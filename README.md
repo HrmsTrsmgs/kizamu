@@ -2,13 +2,15 @@
 
 作業を中断せず、プロジェクトごとの時間を素早く記録するタイムトラッカー。
 
-現在はASP.NET Core／Nodeの業務APIと、Blazor WebAssembly／既存React版を組み合わせて、プロジェクト未指定の時間記録の開始、終了、一覧、開始・終了時刻、作業時間の表示を利用できます。記録は業務APIのメモリ上だけに保持し、そのサーバーを再起動すると失われます。
+## 現在の機能と制約
+
+現在はASP.NET Core／Nodeの業務APIと、Blazor WebAssembly／Reactを組み合わせて、時間記録の開始、終了、一覧、開始・終了時刻、作業時間の表示を利用できます。両画面にプロジェクト登録・タブ選択と対象別の記録中状態がありますが、プロジェクトと記録の関連付けはサーバーへ送信・保存されません。プロジェクト別記録の復元やサーバー側での二重開始拒否まで完成した状態ではありません。記録は業務APIのメモリ上だけに保持し、そのサーバーを再起動すると失われます。
 
 開始・終了に失敗すると、失敗を表示して一覧を再取得します。その再取得にも失敗した場合は、最後に確認できた一覧を残して「最新状態を確認できません」と表示します。「再取得」で状態を確認できるまで開始・終了は停止し、再取得に成功すると操作を再開できます。
 
 既知の制約として、操作前に要求した初回一覧の応答が、操作と後続の一覧再取得の失敗後に届くと、未確認状態と操作停止が解除される問題が残っています。
 
-MVPの第一実装はASP.NET CoreとBlazor WebAssemblyです。既存の時間記録機能をBlazorへ移し、Reactは現状を保持して追加開発を保留します。
+現時点のmainに認証・利用者別分離はなく、公開サービスとして安全に利用できる状態ではありません。開発対象と公開の段階は[実装とリリースの方針](#実装とリリースの方針)を参照してください。
 
 製品構想は [docs/concept.md](docs/concept.md)、MVPまでの暫定的な順序は [docs/roadmap.md](docs/roadmap.md)、具体的な作業計画は [ai-notes/mvp-implementation-plan.md](ai-notes/mvp-implementation-plan.md) を参照してください。
 
@@ -42,11 +44,11 @@ kizamu/
 │  │     └─ app.ts                  アプリの組み立て
 │  ├─ frontends/
 │  │  ├─ blazor/
-│  │  │  ├─ Kizamu.Frontend.Blazor.Client/   第一実装・WebAssembly UI
+│  │  │  ├─ Kizamu.Frontend.Blazor.Client/   Blazor WebAssembly UI
 │  │  │  ├─ Kizamu.Frontend.Blazor.Presentation/   記録画面の状態・操作とサービス契約
 │  │  │  ├─ Kizamu.Frontend.Blazor.Infrastructure/ HTTP通信・応答DTO
 │  │  │  └─ Kizamu.Frontend.Blazor.Server/   画面配信・API中継
-│  │  └─ react/                     既存React実装・追加開発は保留
+│  │  └─ react/                     React UI
 │  │     ├─ kizamu-frontend-react.esproj
 │  │     ├─ package.json
 │  │     └─ src/
@@ -94,7 +96,7 @@ Visual Studioのソリューション表示は、物理配置や公開時の組�
 
 npmパッケージは各技術の習慣に合わせて小文字のハイフン区切りにし、React版は `kizamu-frontend-react`、Node版は `kizamu-backend-node` と命名します。テストは.NETで `.Tests`、npmで `-tests` を付け、`.esproj` もnpmパッケージ名に揃えます。
 
-Domainはバックエンド専用の位置から分離し、ASP.NET CoreとBlazorから共用しています。Blazorの画面は通信DTOではなくDomainの作業記録を保持します。配置の共通化によって、すべてのフロントエンドへ同じ内部モデルの利用を強制するものではありません。
+Domainはバックエンド専用の位置から分離し、ASP.NET CoreとBlazorから共用しています。Blazorの画面は通信DTOではなくDomainの作業記録を保持します。配置の共通化によって、すべてのフロントエンドへ同じ内部モデルの利用を強制するものではなく、ApplicationやInfrastructureまで共用する前提でもありません。
 
 ReactとNodeの製品・テストパッケージは独立させ、ルートのnpm workspacesで管理します。依存関係のインストールとlockfileの更新はリポジトリルートで行います。各 `.esproj` による個別の自動 `npm install` は無効にしており、最初にルートで `npm ci` を実行する必要があります。
 
@@ -125,6 +127,8 @@ React版は同じ製品パッケージ内の `src/presentation/`（画面状態�
 
 通信用DTOは共通のOpenAPI契約から各言語向けに生成する方針です。API呼び出しコードの生成も検討対象とし、対象言語・ランタイムの進化への追随、必要な機能への対応速度、拡張性、実際の更新履歴と生成結果を確認して採否を決めます。生成ツールは未選定です。生成物は手書き部分と区別し、手修正せず、ツールのバージョンと設定を固定して再生成できるようにします。生成DTOと呼び出し処理のプロジェクト分割は、採用ツールの出力と依存関係を確認して決めます。
 
+### 現在の責務と依存関係
+
 ASP.NET Coreの開始・終了・一覧取得は `Kizamu.Backend.AspNetCore.Application` に置き、HTTPを使わずに時刻の取得、記録状態の更新、一覧の読取結果への変換を確認します。終了時は指定IDで保存された記録を取得し、その記録オブジェクトを終了します。終了済み記録への再要求では終了時刻を更新し、対象外の記録は変更しません。Apiはルート・状態コード・JSON応答への変換と起動時の構成、Infrastructureはメモリ上の記録保持とID検索を担当します。依存方向は `Api → Application / Infrastructure`、`Infrastructure → Application / Domain`、`Application → Domain` です。アセンブリ参照のテストでこの方向とApplication・DomainのHTTP/JSONからの独立を確認します。対象はコンパイル結果に残る参照であり、未使用の参照設定や動的ロードまでは検出しません。
 
 Blazorの記録画面の状態と操作は `Kizamu.Frontend.Blazor.Presentation` に置き、Domainだけを参照する通常の.NETライブラリにしています。`ITimeRecordService` を通じて確定した作業記録を受け取り、HTMLやHTTPを準備せずにテストできます。ClientのRazorは表示と操作の接続を担当します。
@@ -145,11 +149,13 @@ Visual Studio用の共有一括起動設定は `Kizamu.slnLaunch` と `Kizamu.Bl
 
 ## 実装とリリースの方針
 
-1. 既存の時間記録機能はBlazorへ移行済みです。ASP.NET Coreとの組み合わせを第一実装としてMVPを進めます。
-2. .NETの業務APIと画面配信を分離し、Node版に現在の正常性確認・記録の開始・終了・一覧APIを追加しました。Reactの追加機能開発は引き続き保留し、NodeやReactが将来のMVPと同じ機能を持つとは扱いません。
+1. バックエンドはASP.NET CoreとNode、フロントエンドはBlazorとReactを、それぞれ対応する実装の組として開発・検証します。Reactの追加開発を保留していた方針は終了しています。片方を先に進めた場合は、次の作業へ進む前にもう片方を確認し、必要な対応を行います。責務を揃えつつ言語・フレームワークに適した形式を使う理由は [D008](docs/decisions.md#d008viewmodelと通信サービスを分け内側の仕様を直接テストする)を参照してください。
+2. MVP完成前のベータ公開を先行します。公開条件・表示・保存の扱いは[ロードマップ](docs/roadmap.md#mvp前のベータ公開)を正本とし、この文書のセットアップ手順だけでインターネット公開が可能とは扱いません。
 3. 業務APIとフロントサーバーを独立した起動・配備単位にします。ブラウザーはフロントサーバーだけに接続し、API通信はそこから業務APIへ中継します。
 
 当初は製品として一つのリリースバージョンを使い、含まれる実装の機能範囲と検証済みの組み合わせを明示する方針です。全組み合わせを毎回配布する前提にはしません。HTTP APIの互換性と保存データの互換性は別に設計し、別サーバーに同じデータベース構造を強制しません。
+
+ASP.NET CoreとBlazorの先行配布を想定した従来案はありますが、Webサービスでの配備範囲と組み合わせは別に確認します。公開する組み合わせを絞ることと、他の実装の追加開発を止めることは別の判断です。
 
 対応OS、ランタイム同梱、ZIPやインストーラーなどの配布形態と、その組み立て処理は未実装・未確定です。
 
@@ -245,9 +251,9 @@ npm start --workspace=kizamu-backend-node
 
 互換性の範囲は、既存画面から行う正常性確認・開始・終了・一覧と、[NodeのHTTPテスト](tests/backends/node/)で確認しています。不明なIDの終了など未確定の異常系まで、両実装が同じ応答を保証するものではありません。
 
-## 現行React版のセットアップと起動
+## React版のセットアップと起動
 
-保留中のReact版を確認する場合の手順です。以下のコマンドはリポジトリルートから実行します。
+以下のコマンドはリポジトリルートから実行します。
 
 ```powershell
 dotnet restore Kizamu.slnx
@@ -296,7 +302,7 @@ dotnet build Kizamu.AspNetCore.slnx --no-restore
 dotnet test Kizamu.AspNetCore.slnx --no-build --no-restore
 ```
 
-構成整理などでReactに影響する変更を行った場合は、Reactも確認します。保留中でも既存機能を壊さないための検証は行います。
+TypeScriptのDomain、React、Nodeは次のコマンドで検証します。対応する実装の確認を省かず、.NETだけの検証を全実装の成功とは扱いません。
 
 ```powershell
 npm run lint
@@ -327,8 +333,8 @@ BlazorサーバーのAPI中継には、Microsoft提供の [Yarp.ReverseProxy](ht
 
 ## 未実装
 
-プロジェクト登録・タブ切替、プロジェクト単位の複数同時記録、記録の修正、作業ツリー、時間配分、Clockify連携、ログイン、ユーザー管理、永続化、集計、公開用成果物の組み立ては未実装です。直近の作業状況は実装計画の「現在の次作業」を参照してください。
+部分的に実装されている機能の制約は[冒頭の機能状況](#現在の機能と制約)を参照してください。記録の修正・削除、作業ノードのツリー、時間配分、Clockify連携、永続化、集計、公開用成果物の組み立ては未実装です。開発中の作業版と停止位置は[実装計画の現在位置](ai-notes/mvp-implementation-plan.md#現在の次作業)で管理します。
 
-AsData連携およびWord・Excel・PDFの入出力は今後の検討対象です。今回のBlazor移行には含めず、対応形式、処理場所、依存ライブラリを決めてから別の作業単位として扱います。
+Word・Excel出力の採用範囲と未決事項は[ロードマップの予定](docs/roadmap.md#wordexcel出力の予定)に集約します。
 
 Excelには既存のSpreadsheetAsData、Word（DOCX）には既存のDocumentAsDataを連携候補として確認します。DocumentAsDataは名前付きのMERGEFIELDやContent Controlなどをデータとして読み書きするライブラリであり、自由文書の推測抽出、PDF化、レイアウト計算は行いません。PDF入出力は別途検討が必要です。これらの依存関係はまだ導入しておらず、Blazor上での実行も未検証です。

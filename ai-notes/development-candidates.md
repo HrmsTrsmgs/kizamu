@@ -10,7 +10,7 @@ INPCは `INotifyPropertyChanged`、INCCは `INotifyCollectionChanged` を指し�
 
 * 状態：方式・適用範囲は未確定。機能未実装。
 * 発言として確認済み：開発者は「クライアント全体でのドメイン変更の感知」を基本機能として考えたいと述べ、DomainでのINPC・INCC利用にも価値があるという案を提示しました。
-* コード上の事実：現在の [TimeRecord](../src/domains/dotnet/Kizamu.Domain/TimeRecord.cs) はINPCを実装していません。[TimeRecorder](../src/frontends/blazor/Kizamu.Frontend.Blazor.Client/TimeRecords/TimeRecorder.razor) は終了応答に応じて画面の記録を差し替えています。これは現状の観測であり、今後の仕様を確定する根拠とはしません。
+* コード上の事実（mainの64a34b2）：[TimeRecord](../src/domains/dotnet/Kizamu.Domain/TimeRecord.cs) はINPCを実装していません。[TimeRecorderViewModel](../src/frontends/blazor/Kizamu.Frontend.Blazor.Presentation/TimeRecords/TimeRecorderViewModel.cs) が終了応答に応じて一覧・表示対象を更新し、Razorがその状態を表示します。これは現状の観測であり、今後の仕様を確定する根拠とはしません。
 * AIの提案：同じ記録の状態を共有し、通知の購読と各UIの再描画の接続を共通化する案があります。採用は未決定です。
 * 必要になった際に確認すること：どの変更をどの表示へ伝えるか、モデルの同一性をどこで管理するか、DomainへのINPC・INCC導入範囲、MVP内の優先順位。
 
@@ -24,6 +24,6 @@ INPCは `INotifyPropertyChanged`、INCCは `INotifyCollectionChanged` を指し�
 
 ## C003：Reactの一覧取得で古い応答を反映する範囲
 
-* 状態：未確定。今回の責務分離では挙動を変えていない。
-* コード上の事実：抽出した [useTimeRecorder](../src/frontends/react/src/presentation/useTimeRecorder.ts) の一覧取得は、元のコンポーネントと同様、アンマウントやサービス切替後の旧応答を区別するガードを持たない。Refactor中に追加したガードは新しい競合制御になるため、今回から外した。
+* 状態：アンマウント・サービス切替後の応答を反映する範囲は未確定。認証導入時には、利用者切替後に以前の利用者の情報を復活させない契約も確認する（優先工程U）。
+* コード上の事実（mainの64a34b2）：[useTimeRecorder](../src/frontends/react/src/presentation/useTimeRecorder.ts) は取得中の操作結果を要求ごとに合成するが、アンマウントやサービス切替後の旧応答を区別するガードを持たない。先行する責務分離で追加したガードは新しい競合制御になるため取り除いた。操作失敗後に初回一覧の古い応答が未確認状態を解除する既知の制約はREADMEを参照し、この候補と同じ解決範囲と決めつけない。
 * AIの提案：サービス切替後に古い一覧で上書きしないよう、応答を反映する寿命を決める案がある。現行の組み立てではサービスは固定であり、製品での発生条件・利用場面・期待挙動は未確認。必要になった際に再現と仕様を確認し、採用するなら別のRedから扱う。実装許可ではない。
