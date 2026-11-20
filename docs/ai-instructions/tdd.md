@@ -9,6 +9,6 @@
 - [Red](tdd-context/red.md)
 - [Green](tdd-context/green.md)
 - [Refactor](tdd-context/refactor.md)
-- [モデル方針（進行役が必要な場合だけ）](tdd-context/models.md)
+- [モデル方針（担当起動前に確認）](tdd-context/models.md)
 
 共通Skillと参照版は同じ工程内で混用しない。参照版の基準は `codex-workflows e66db1d`。この索引は工程別の検討を一括で読み込ませるためのものではない。
