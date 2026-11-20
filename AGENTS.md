@@ -5,7 +5,7 @@
 
 ## 読むべき指示
 
-* 進行役は、委任の利用条件とRGRのモデル・推論レベルを [モデル方針](docs/ai-instructions/tdd-context/models.md) に従う。導入済み共通Skillに旧割り当てが残る場合も、この方針を優先する。
+* 進行役は、委任の可否・統括による代行とRGRのモデル・推論レベルを [モデル方針](docs/ai-instructions/tdd-context/models.md) で確認する。導入済み共通Skillに旧割り当てや代行禁止が残る場合も、この方針を優先する。
 * 常に適用する共通指示: ユーザー共通のAGENTS。未導入の場合は `docs/ai-instructions/common.md` の参照版を読む。
 * 新しい主チャットでの振る舞い追加、仕様変更、不具合修正: 共通Skill `tdd-workflow`。未導入の場合は `docs/ai-instructions/tdd.md` を入口とする。
 * 振る舞いを維持するリファクタリングの進行役: 共通Skill内の `references/run.md`。未導入の場合は `docs/ai-instructions/tdd-context/run.md`。性能調査・計測だけの依頼をTDDへ振り分けない。
