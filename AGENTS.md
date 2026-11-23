@@ -5,6 +5,8 @@
 
 ## 読むべき指示
 
+* 公開APIの設計・検証では [APIの契約](docs/ai-instructions/common.md#設計抽象化依存関係)、Greenで既存コードを再利用する場合は [適用先での確認](docs/ai-instructions/tdd-context/green.md#既存コードを再利用するときの確認) に従う。
+* TypeScriptの型・分岐・テストの書き方は [型と分岐](docs/ai-instructions/typescript-react.md#typescriptとreact)・[テスト](docs/ai-instructions/typescript-react.md#テスト) を参照する。
 * 進行役は、委任の可否・統括による代行とRGRのモデル・推論レベルを [モデル方針](docs/ai-instructions/tdd-context/models.md) で確認する。導入済み共通Skillに旧割り当てや代行禁止が残る場合も、この方針を優先する。
 * 常に適用する共通指示: ユーザー共通のAGENTS。未導入の場合は `docs/ai-instructions/common.md` の参照版を読む。
 * 新しい主チャットでの振る舞い追加、仕様変更、不具合修正: 共通Skill `tdd-workflow`。未導入の場合は `docs/ai-instructions/tdd.md` を入口とする。
