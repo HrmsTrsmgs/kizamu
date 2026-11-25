@@ -1,7 +1,7 @@
 import { beforeEach, describe, test } from 'vitest'
 import { Temporal } from 'temporal-polyfill'
 import { TimeRecord } from 'kizamu-domain-typescript'
-import { TimeRecordNotFoundError } from '../../../../../src/backends/node/application/timeRecords.js'
+import { TimeRecordNotFoundError } from '../../../../../src/backends/node/application/timeRecordOperations.js'
 import { InMemoryTimeRecordState } from '../../../../../src/backends/node/infrastructure/timeRecords/timeRecordState.js'
 
 describe('メモリ上の記録', () => {

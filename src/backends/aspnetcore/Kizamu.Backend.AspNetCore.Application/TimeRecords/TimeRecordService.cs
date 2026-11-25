@@ -10,5 +10,5 @@ public sealed class TimeRecordService(TimeProvider timeProvider, IUserTimeRecord
     /// <summary>本人の記録を操作します。保存先は初めて記録を開始した時点で作成します。</summary>
     /// <param name="user">認証済みの利用者。</param>
     /// <returns>指定した利用者の作業記録。</returns>
-    public TimeRecords For(User user) => new(user, timeProvider, store);
+    public TimeRecordOperations For(User user) => new(user, timeProvider, store);
 }

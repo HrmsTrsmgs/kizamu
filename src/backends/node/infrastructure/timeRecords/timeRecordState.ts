@@ -1,6 +1,6 @@
 import type { TimeRecord } from 'kizamu-domain-typescript'
-import { TimeRecordNotFoundError } from '../../application/timeRecords.js'
-import type { TimeRecordState } from '../../application/timeRecords.js'
+import { TimeRecordNotFoundError } from '../../application/timeRecordOperations.js'
+import type { TimeRecordState } from '../../application/timeRecordOperations.js'
 
 export class InMemoryTimeRecordState implements TimeRecordState {
   private readonly records: TimeRecord[] = []

@@ -5,14 +5,12 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace Kizamu.Backend.AspNetCore.Application.Tests.TimeRecords;
 
-using TimeRecords = global::Kizamu.Backend.AspNetCore.Application.TimeRecords.TimeRecords;
-
 public sealed class TimeRecordServiceTests
 {
     readonly FakeUserTimeRecordStore states = new();
     readonly TimeRecordService tested;
-    readonly TimeRecords 本人の記録;
-    readonly TimeRecords 別の利用者の記録;
+    readonly TimeRecordOperations 本人の記録;
+    readonly TimeRecordOperations 別の利用者の記録;
 
     public TimeRecordServiceTests()
     {

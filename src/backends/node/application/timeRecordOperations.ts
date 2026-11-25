@@ -22,7 +22,7 @@ export interface TimeRecordSources {
 /** 指定した作業記録が保存先に存在しないことを示します。 */
 export class TimeRecordNotFoundError extends Error {}
 
-export class TimeRecords {
+export class TimeRecordOperations {
   constructor(private readonly store: UserTimeRecordStore, private readonly sources: TimeRecordSources) {}
 
   start(): TimeRecord {

@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify'
-import { TimeRecordNotFoundError } from '../../application/timeRecords.js'
+import { TimeRecordNotFoundError } from '../../application/timeRecordOperations.js'
 import type { TimeRecordService } from '../../application/timeRecordService.js'
 import { getAuthenticatedUser, type IdTokenVerifier } from '../authentication/bearerAuthentication.js'
 import { toTimeRecordResponse } from './timeRecordResponse.js'

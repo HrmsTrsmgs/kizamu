@@ -6,7 +6,7 @@ namespace Kizamu.Backend.AspNetCore.Application.TimeRecords;
 /// <param name="user">記録を操作する認証済みの利用者。</param>
 /// <param name="timeProvider">記録の開始・終了時刻の取得元。</param>
 /// <param name="store">利用者ごとの記録の保存先。</param>
-public sealed class TimeRecords(User user, TimeProvider timeProvider, IUserTimeRecordStore store)
+public sealed class TimeRecordOperations(User user, TimeProvider timeProvider, IUserTimeRecordStore store)
 {
     /// <summary>利用者の保存先に新しい記録を追加します。</summary>
     /// <returns>開始した作業記録。</returns>
