@@ -24,7 +24,7 @@ public sealed class TimeRecordServiceTests
     [Fact]
     public void 一覧を列挙するたびにその利用者が開始した記録だけを保存順に取得できます()
     {
-        var 一覧 = 本人の記録.List();
+        var 一覧 = 本人の記録.GetRecords();
         var 最初の記録 = 本人の記録.Start();
         別の利用者の記録.Start();
 
@@ -44,13 +44,13 @@ public sealed class TimeRecordServiceTests
         var 終了する = () => 別の利用者の記録.End(他人の記録.Id);
 
         終了する.Should().ThrowExactly<TimeRecordNotFoundException>();
-        本人の記録.List().Should().Equal(new GetTimeRecordResult(他人の記録.Id, 他人の記録.StartedAt, null));
+        本人の記録.GetRecords().Should().Equal(new GetTimeRecordResult(他人の記録.Id, 他人の記録.StartedAt, null));
     }
 
     [Fact]
     public void 記録を開始していない利用者が一覧を取得すると空の一覧が返り保存先は作成されません()
     {
-        本人の記録.List().Should().BeEmpty();
+        本人の記録.GetRecords().Should().BeEmpty();
 
         states.Find(new("first-user")).Should().BeNull();
     }

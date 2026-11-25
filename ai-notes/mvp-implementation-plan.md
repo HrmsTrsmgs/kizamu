@@ -518,11 +518,11 @@ MVPではモックテストを主な自動検証とし、実Clockify確認は公
 
 ## 現在の次作業
 
-### ASP.NET Core の記録操作の型名
+### ASP.NET Core の記録一覧取得メソッド名
 
-* 2026-11-25、作業ブランチは `codex/react-feature-directories`、基準は `729840a`。了承済みの変更は Application の `UserTimeRecords` から `TimeRecords` への改名と、型参照・文書リンクの更新。差分は未ステージ・未コミットで、次は利用者のレビューとコミット了承を待つ。
-* 検証対象は基準に型名変更を適用した版。ASP.NET Core ソリューションの非増分ビルドは警告・エラー0、テスト105件成功・Skip 0、formatと差分検査は成功、SARIFに診断なし。
-* [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) の「Kizamu: UserTimeRecords の型名を TimeRecords に整理する」は進行中。コミット案は `Rename UserTimeRecords to TimeRecords`。
+* 2026-11-25、作業ブランチは `codex/react-feature-directories`。型名変更は利用者の了承を得てローカルの `ec425a3` にコミット済み。このコミットを基準に `TimeRecords.List()` を `GetRecords()` に改名し、API と既存テストの呼び出しを更新した。
+* 検証対象は基準にメソッド名変更を適用した版。ASP.NET Core ソリューションの非増分ビルドは警告・エラー0、テスト105件成功・Skip 0、formatと差分検査は成功、SARIFに診断なし。
+* 利用者の了承を受け、メソッド名変更をこのコミットに保存する。対応する作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。次は ASP.NET Core Application 層のコードレビューを続ける。
 
 ### Google ログインの引き継ぎ
 

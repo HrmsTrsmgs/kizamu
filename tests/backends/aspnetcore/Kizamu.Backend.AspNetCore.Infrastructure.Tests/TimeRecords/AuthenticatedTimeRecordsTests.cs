@@ -34,7 +34,7 @@ public sealed class AuthenticatedTimeRecordsTests
         var 本人の操作 = await tested.ForTokenAsync("valid-token");
 
         本人の操作.Should().NotBeNull();
-        本人の操作.List().Select(it => it.Id).Should().Equal(本人の記録.Id);
+        本人の操作.GetRecords().Select(it => it.Id).Should().Equal(本人の記録.Id);
     }
 
     [Fact]

@@ -25,7 +25,7 @@ public sealed class TimeRecords(User user, TimeProvider timeProvider, IUserTimeR
 
     /// <summary>列挙開始時点で利用者が所有する記録を保存順に取得します。</summary>
     /// <returns>利用者の記録一覧。保存先がなければ空です。</returns>
-    public IEnumerable<GetTimeRecordResult> List()
+    public IEnumerable<GetTimeRecordResult> GetRecords()
     {
         if (store.Find(user) is not { } state)
             yield break;

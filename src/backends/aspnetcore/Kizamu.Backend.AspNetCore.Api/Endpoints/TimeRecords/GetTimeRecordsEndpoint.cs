@@ -22,7 +22,7 @@ static class GetTimeRecordsEndpoint
                     if (userTimeRecords is null) return Results.Unauthorized();
 
                     var records =
-                        from record in userTimeRecords.List()
+                        from record in userTimeRecords.GetRecords()
                         select TimeRecordResponseMapper.ToResponse(record);
                     return Results.Ok(records);
                 });
