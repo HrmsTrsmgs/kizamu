@@ -1,11 +1,12 @@
 using Google.Apis.Auth;
 using Google.Apis.Http;
 using Newtonsoft.Json;
+using Kizamu.Backend.AspNetCore.Application;
 
 namespace Kizamu.Backend.AspNetCore.Infrastructure.Authentication;
 
 /// <summary>
-/// Google IDトークンを検証し、利用者の安定した識別子を取得します。
+/// Google IDトークンを検証し、本人を識別します。
 /// </summary>
 public sealed class GoogleIdTokenVerifier
 {
@@ -39,8 +40,8 @@ public sealed class GoogleIdTokenVerifier
     /// 署名、Googleの発行元、対象アプリ、有効期限を検証します。
     /// </summary>
     /// <param name="idToken">Googleから取得したIDトークン。</param>
-    /// <returns>検証済みの空でない文字列のsub。トークンやsubが無効な場合はnull。</returns>
-    public async Task<string?> VerifyAsync(string idToken)
+    /// <returns>検証済みのsubで識別した利用者。トークンやsubが無効な場合はnull。</returns>
+    public async Task<User?> VerifyAsync(string idToken)
     {
         try
         {
@@ -48,7 +49,7 @@ public sealed class GoogleIdTokenVerifier
             if (payload.ExpirationTimeSeconds is not long expiresAt || timeProvider.GetUtcNow().ToUnixTimeSeconds() >= expiresAt)
                 return null;
 
-            return payload.Subject;
+            return payload.Subject is { } subject ? new User(subject) : null;
         }
         catch (InvalidJwtException)
         {

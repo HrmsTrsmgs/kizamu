@@ -1,4 +1,4 @@
-import type { TimeRecordService } from '../../../../src/frontends/react/src/presentation/timeRecordService'
+import type { TimeRecordService } from '../../../../src/frontends/react/src/presentation/timeRecords/timeRecordService'
 import { presentedRecord, timestamp } from './timeRecords'
 
 const 開始時刻 = timestamp('2026-08-01T09:00:00Z')

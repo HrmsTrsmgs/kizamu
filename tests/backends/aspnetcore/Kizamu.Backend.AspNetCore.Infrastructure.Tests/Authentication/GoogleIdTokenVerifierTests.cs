@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using AwesomeAssertions;
 using Google.Apis.Auth;
+using Kizamu.Backend.AspNetCore.Application;
 using Kizamu.Backend.AspNetCore.Infrastructure.Authentication;
 using Kizamu.Backend.AspNetCore.TestSupport;
 
@@ -27,8 +28,8 @@ public sealed class GoogleIdTokenVerifierTests : IClassFixture<GoogleIdTokenVeri
         var 初回トークン = CreateToken("google-user", issuer: issuer, email: "before@example.test");
         var 更新後トークン = CreateToken("google-user", issuer: issuer, email: "after@example.test");
 
-        (await tested.VerifyAsync(初回トークン)).Should().Be("google-user");
-        (await tested.VerifyAsync(更新後トークン)).Should().Be("google-user");
+        (await tested.VerifyAsync(初回トークン)).Should().Be(new User("google-user"));
+        (await tested.VerifyAsync(更新後トークン)).Should().Be(new User("google-user"));
     }
 
     [Fact]
@@ -38,8 +39,8 @@ public sealed class GoogleIdTokenVerifierTests : IClassFixture<GoogleIdTokenVeri
         var 最初のトークン = CreateToken("first-user", email: 同じメールアドレス);
         var 別のトークン = CreateToken("second-user", email: 同じメールアドレス);
 
-        (await tested.VerifyAsync(最初のトークン)).Should().Be("first-user");
-        (await tested.VerifyAsync(別のトークン)).Should().Be("second-user");
+        (await tested.VerifyAsync(最初のトークン)).Should().Be(new User("first-user"));
+        (await tested.VerifyAsync(別のトークン)).Should().Be(new User("second-user"));
     }
 
     [Fact]
@@ -79,7 +80,7 @@ public sealed class GoogleIdTokenVerifierTests : IClassFixture<GoogleIdTokenVeri
         var 有効期限 = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
         var verifier = 有効期限と現在時刻を指定した検証器を用意する(有効期限, 有効期限.AddTicks(ticksFromExpiration));
 
-        (await verifier.VerifyAsync("verified-token-placeholder")).Should().Be(expectedSubject);
+        (await verifier.VerifyAsync("verified-token-placeholder")).Should().Be(expectedSubject is null ? null : new User(expectedSubject));
     }
 
     [Fact]
@@ -97,7 +98,7 @@ public sealed class GoogleIdTokenVerifierTests : IClassFixture<GoogleIdTokenVeri
         object subject,
         string? expectedSubject)
     {
-        (await tested.VerifyAsync(CreateToken(subject))).Should().Be(expectedSubject);
+        (await tested.VerifyAsync(CreateToken(subject))).Should().Be(expectedSubject is null ? null : new User(expectedSubject));
     }
 
     [Fact]

@@ -31,7 +31,7 @@ beforeEach(() => {
   state = createState()
   let nextId = 1
   now = 開始時刻
-  tested = new TimeRecords(state, {
+  tested = new TimeRecords({ find: () => state, getOrCreate: () => state }, {
     newId: () => `issued-${nextId++}`, now: () => now,
   })
 })

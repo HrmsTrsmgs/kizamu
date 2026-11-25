@@ -1,39 +1,31 @@
+@using Kizamu.Frontend.Blazor.Client.Authentication
 @using Kizamu.Frontend.Blazor.Client.Projects
-@using Kizamu.Frontend.Blazor.Infrastructure.TimeRecords
-@inject ProjectTabsViewModel ViewModel
-@inject IServiceProvider Services
+@using Kizamu.Frontend.Blazor.Presentation
+@inject RecordingSession Session
+@inject Func<string, ITimeRecordService> CreateAuthenticatedTimeRecords
 
 <main>
     <header class="app-header">
         <h1>Kizamu</h1>
         <p class="app-description">作業時間を記録します。</p>
     </header>
-    <div>
-        @if (ShowAuthenticatedContent)
-        {
-            <button type="button" @onclick="SignOut">ログアウト</button>
-        }
-        else if (GoogleSignIn is not null)
-        {
-            <div @ref="googleButton"></div>
-        }
-        else
-        {
-            <button type="button" @onclick="SignInAsync">Googleでログイン</button>
-        }
-    </div>
-    @if (ActiveTimeRecorder is { } recorder)
+    <AuthenticationControls IsSignedIn="@(Session.Recorder is not null)"
+                            OnCredential="SignIn"
+                            SignInWithGoogle="@(CreateTimeRecords is null ? null : SignInWithGoogle)"
+                            OnSignOut="Session.SignOut" />
+    @if (Session.Recorder is { } recorder)
     {
-        <ProjectTabs Projects="ViewModel.Projects"
-                     SelectedProject="ViewModel.SelectedProject"
-                     OnAddProject="ViewModel.Registration.Open"
-                     OnSelectProject="ViewModel.SelectProject" />
-        <TimeRecorder ViewModel="recorder" SelectedProject="ViewModel.SelectedProject" />
-        @if (ViewModel.Registration.IsOpen)
+        var tabs = Session.ProjectTabs;
+        <ProjectTabs Projects="tabs.Projects"
+                     SelectedProject="tabs.SelectedProject"
+                     OnAddProject="tabs.Registration.Open"
+                     OnSelectProject="tabs.SelectProject" />
+        <TimeRecorder ViewModel="recorder" SelectedProject="tabs.SelectedProject" />
+        @if (tabs.Registration.IsOpen)
         {
-            <ProjectRegistrationDialog @bind-ProjectName="ViewModel.Registration.ProjectName"
-                                       OnRegister="ViewModel.Registration.Register"
-                                       OnCancel="ViewModel.Registration.Cancel" />
+            <ProjectRegistrationDialog @bind-ProjectName="tabs.Registration.ProjectName"
+                                       OnRegister="tabs.Registration.Register"
+                                       OnCancel="tabs.Registration.Cancel" />
         }
     }
     <footer class="app-footer">
@@ -42,34 +34,7 @@
 </main>
 
 @code {
-    TimeRecorderViewModel? timeRecorder;
-    ElementReference googleButton;
-    bool renderGoogleButton = true;
-    bool hasSignedOut;
-
-    IGoogleSignIn? GoogleSignIn => Services.GetService<IGoogleSignIn>();
-    ITimeRecorderViewModel? ActiveTimeRecorder => timeRecorder ?? (hasSignedOut ? null : InitialTimeRecorder);
-    bool ShowAuthenticatedContent => ActiveTimeRecorder is not null;
-
-    /// <inheritdoc />
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (renderGoogleButton && !ShowAuthenticatedContent && GoogleSignIn is { } google)
-        {
-            renderGoogleButton = false;
-            await google.RenderButtonAsync(googleButton, OnCredential);
-        }
-    }
-
-    void OnCredential(string token)
-    {
-        SetTimeRecorder(token, CreateTimeRecords ?? CreateAuthenticatedService);
-        _ = InvokeAsync(StateHasChanged);
-    }
-
-    ITimeRecordService CreateAuthenticatedService(string token) => new TimeRecordApi(Services.GetRequiredService<HttpClient>(), token);
-
-    /// <summary>Google認証を開始する操作を取得または設定します。</summary>
+    /// <summary>SDKを使わないログインボタンでIDトークンを取得する操作です。記録サービスの生成操作と併せて指定します。</summary>
     [Parameter]
     public Func<Task<string>>? SignInWithGoogle { get; set; }
 
@@ -77,27 +42,16 @@
     [Parameter]
     public Func<string, ITimeRecordService>? CreateTimeRecords { get; set; }
 
-    void SignOut()
-    {
-        hasSignedOut = true;
-        timeRecorder = null;
-        ViewModel = new();
-        renderGoogleButton = true;
-    }
-
-    async Task SignInAsync()
-    {
-        if (SignInWithGoogle is not null && CreateTimeRecords is not null)
-        {
-            var token = await SignInWithGoogle();
-            SetTimeRecorder(token, CreateTimeRecords);
-        }
-    }
-
-    void SetTimeRecorder(string token, Func<string, ITimeRecordService> createTimeRecords) =>
-        timeRecorder = new(createTimeRecords(token));
-
     /// <summary>初期表示が認証済みの場合に使用する記録ViewModelを取得または設定します。</summary>
     [Parameter]
     public ITimeRecorderViewModel? InitialTimeRecorder { get; set; }
+
+    /// <inheritdoc />
+    protected override void OnParametersSet() => Session.SetInitialRecorder(InitialTimeRecorder);
+
+    void SignIn(string token)
+    {
+        Session.SignIn((CreateTimeRecords ?? CreateAuthenticatedTimeRecords)(token));
+        _ = InvokeAsync(StateHasChanged);
+    }
 }

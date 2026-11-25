@@ -184,7 +184,7 @@ public sealed class TimeRecorderViewModelTests
 
         tested.SelectProject(プロジェクトA);
 
-        service.EndedIds.Should().BeEmpty();
+        service.EndRequests.Should().BeEmpty();
     }
 
     [Fact]
@@ -250,13 +250,13 @@ public sealed class TimeRecorderViewModelTests
     [Fact]
     public async Task 利用者がプロジェクトAの記録の終了応答を待つ間にBを選ぶとAだけが終了済みになりBの記録は引き続き終了できます()
     {
-        await プロジェクトAとBで記録を開始する();
+        var (Aの記録, Bの記録) = await プロジェクトAとBで記録を開始する();
         var Aの終了済み記録 = new TimeRecord(記録ID, 開始時刻.AddMinutes(1), 終了時刻);
         var 応答 = service.DelayEndResponse();
         tested.SelectProject(プロジェクトA);
 
         var 終了操作 = tested.ToggleRecordingAsync();
-        service.EndedIds.Should().Equal(記録ID);
+        service.EndRequests.Should().Equal(Aの記録);
         tested.SelectProject(プロジェクトB);
         応答.SetResult(Aの終了済み記録);
         await 終了操作;
@@ -264,13 +264,13 @@ public sealed class TimeRecorderViewModelTests
         tested.Records.Should().Equal(Aの終了済み記録, service.StartedRecord);
         service.EndResponse = Task.FromResult(service.StartedRecord.End(終了時刻.AddMinutes(1)));
         await tested.EndTimeRecordAsync();
-        var Bの終了操作直後の要求 = service.EndedIds.ToArray();
+        var Bの終了操作直後の要求 = service.EndRequests.ToArray();
 
         tested.SelectProject(プロジェクトA);
         service.EndResponse = 応答.Task;
         await tested.EndTimeRecordAsync();
-        Bの終了操作直後の要求.Should().Equal(記録ID, 別の記録ID);
-        service.EndedIds.Should().Equal(Bの終了操作直後の要求);
+        Bの終了操作直後の要求.Should().Equal(Aの記録, Bの記録);
+        service.EndRequests.Should().Equal(Bの終了操作直後の要求);
     }
 
     [Fact]
@@ -282,7 +282,7 @@ public sealed class TimeRecorderViewModelTests
         var 応答 = service.DelayEndResponse();
 
         var Bの終了操作 = tested.EndTimeRecordAsync();
-        service.EndedIds.Should().Equal(別の記録ID);
+        service.EndRequests.Should().Equal(Bの記録);
         tested.SelectProject(プロジェクトA);
         応答.SetException(new HttpRequestException());
         await Assert.ThrowsAsync<HttpRequestException>(() => Bの終了操作);
@@ -297,7 +297,7 @@ public sealed class TimeRecorderViewModelTests
         service.EndResponse = null;
         await tested.EndTimeRecordAsync();
 
-        service.EndedIds.Should().Equal(別の記録ID, 記録ID);
+        service.EndRequests.Should().Equal(Bの記録, Aの記録);
     }
 
     [Theory]
@@ -309,7 +309,7 @@ public sealed class TimeRecorderViewModelTests
 
         await tested.EndTimeRecordAsync();
 
-        service.EndedIds.Should().Equal(終了する記録ID);
+        service.EndRequests.Should().ContainSingle().Which.Id.Should().Be(終了する記録ID);
     }
 
     [Theory]
@@ -352,6 +352,7 @@ public sealed class TimeRecorderViewModelTests
     [Fact]
     public async Task Bの開始応答を待つ間はBの再開始と記録中のAの終了を要求できません()
     {
+        var Aの記録 = service.StartedRecord;
         await プロジェクトAで開始して未開始のBを選ぶ();
         var 応答 = service.DelayStartResponse();
         var Bの開始 = tested.StartTimeRecordAsync();
@@ -361,12 +362,12 @@ public sealed class TimeRecorderViewModelTests
         var Aの終了 = tested.EndTimeRecordAsync();
 
         service.StartCount.Should().Be(2);
-        service.EndedIds.Should().BeEmpty();
+        service.EndRequests.Should().BeEmpty();
 
         応答.SetResult(service.StartedRecord);
         await Task.WhenAll(Bの開始, Bの再開始, Aの終了);
         await tested.EndTimeRecordAsync();
-        service.EndedIds.Should().Equal(記録ID);
+        service.EndRequests.Should().Equal(Aの記録);
     }
 
     [Fact]
@@ -381,7 +382,7 @@ public sealed class TimeRecorderViewModelTests
 
         await tested.EndTimeRecordAsync();
 
-        service.EndedIds.Should().Equal(記録ID);
+        service.EndRequests.Should().Equal(service.StartedRecord);
     }
 
     [Fact]
@@ -413,7 +414,7 @@ public sealed class TimeRecorderViewModelTests
         tested.SelectProject(プロジェクトB);
         var Bの開始 = tested.StartTimeRecordAsync();
 
-        service.EndedIds.Should().Equal(記録ID);
+        service.EndRequests.Should().Equal(service.StartedRecord);
         service.StartCount.Should().Be(1);
 
         応答.SetResult(service.EndedRecord);
@@ -452,7 +453,7 @@ public sealed class TimeRecorderViewModelTests
 
         await tested.EndTimeRecordAsync();
 
-        service.EndedIds.Should().Equal(記録ID, 記録ID);
+        service.EndRequests.Should().Equal(service.StartedRecord, service.StartedRecord);
     }
 
     [Theory]
@@ -511,7 +512,7 @@ public sealed class TimeRecorderViewModelTests
 
         await Assert.ThrowsAsync<HttpRequestException>(終了操作);
 
-        service.EndedIds.Should().Equal(記録ID);
+        service.EndRequests.Should().Equal(service.StartedRecord);
         service.ListCount.Should().Be(1);
         tested.Records.Should().Equal(service.EndedRecord);
         tested.IsRecording.Should().BeFalse();
@@ -589,7 +590,7 @@ public sealed class TimeRecorderViewModelTests
         await tested.EndTimeRecordAsync();
 
         service.StartCount.Should().Be(1);
-        service.EndedIds.Should().BeEmpty();
+        service.EndRequests.Should().BeEmpty();
         service.ListCount.Should().Be(1);
     }
 
@@ -602,7 +603,7 @@ public sealed class TimeRecorderViewModelTests
         await tested.EndTimeRecordAsync();
         await tested.StartTimeRecordAsync();
 
-        service.EndedIds.Should().Equal(記録ID);
+        service.EndRequests.Should().Equal(service.StartedRecord);
         service.StartCount.Should().Be(1);
         service.ListCount.Should().Be(1);
     }
@@ -651,7 +652,7 @@ public sealed class TimeRecorderViewModelTests
 
         await tested.EndTimeRecordAsync();
 
-        service.EndedIds.Should().Equal(記録ID);
+        service.EndRequests.Should().Equal(service.StartedRecord);
     }
 
     [Fact]
@@ -747,7 +748,7 @@ public sealed class TimeRecorderViewModelTests
         await Task.WhenAll(再取得, 重複再取得);
 
         service.StartCount.Should().Be(1);
-        service.EndedIds.Should().BeEmpty();
+        service.EndRequests.Should().BeEmpty();
     }
 
     [Fact]
@@ -873,7 +874,7 @@ public sealed class TimeRecorderViewModelTests
 
         await tested.EndTimeRecordAsync();
 
-        service.EndedIds.Should().Equal(記録ID);
+        service.EndRequests.Should().Equal(service.StartedRecord);
     }
 
     [Fact]
@@ -930,12 +931,12 @@ public sealed class TimeRecorderViewModelTests
 
         tested.IsRecording.Should().BeFalse();
         await tested.EndTimeRecordAsync();
-        service.EndedIds.Should().BeEmpty();
+        service.EndRequests.Should().BeEmpty();
 
         tested.SelectProject(プロジェクトA);
         await tested.EndTimeRecordAsync();
 
-        service.EndedIds.Should().Equal(記録ID);
+        service.EndRequests.Should().Equal(service.StartedRecord);
         tested.Records.Should().Equal(service.EndedRecord);
     }
 
@@ -961,7 +962,7 @@ public sealed class TimeRecorderViewModelTests
         tested.SelectProject(プロジェクトB);
 
         await tested.EndTimeRecordAsync();
-        service.EndedIds.Should().BeEmpty();
+        service.EndRequests.Should().BeEmpty();
 
         service.StartedRecord = new(Guid.Parse("019cdeac-b600-7000-8000-000000000003"), 終了時刻, null);
         await tested.StartTimeRecordAsync();
@@ -982,13 +983,14 @@ public sealed class TimeRecorderViewModelTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task 記録を終了すると記録サービスに終了対象の記録IDを渡します(bool 一覧から読み込む)
+    public async Task 記録を終了すると記録サービスに終了対象の記録を渡します(bool 一覧から読み込む)
     {
         await 終了対象の記録を用意する(一覧から読み込む);
+        var 終了する記録 = 一覧から読み込む ? service.Records[1] : service.StartedRecord;
 
         await tested.EndTimeRecordAsync();
 
-        service.EndedIds.Should().Equal(記録ID);
+        service.EndRequests.Should().Equal(終了する記録);
     }
 
     [Theory]
@@ -1071,7 +1073,7 @@ public sealed class TimeRecorderViewModelTests
     {
         await tested.EndTimeRecordAsync();
 
-        service.EndedIds.Should().BeEmpty();
+        service.EndRequests.Should().BeEmpty();
     }
 
     [Fact]

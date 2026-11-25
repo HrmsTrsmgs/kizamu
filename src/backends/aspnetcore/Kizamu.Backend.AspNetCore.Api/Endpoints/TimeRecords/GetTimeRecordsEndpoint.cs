@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using Kizamu.Backend.AspNetCore.Infrastructure.Authentication;
 using Kizamu.Backend.AspNetCore.Application.TimeRecords;
 
@@ -14,18 +13,17 @@ static class GetTimeRecordsEndpoint
         /// <summary>
         /// 作業記録一覧APIをアプリケーションへ登録します。
         /// </summary>
-        internal void MapGetTimeRecordsEndpoint(ConcurrentDictionary<Guid, string> owners)
+        internal void MapGetTimeRecordsEndpoint()
         {
             self.MapGet(
                 "/api/time-records",
-                async (HttpRequest request, TimeRecordReader timeRecordReader, GoogleIdTokenVerifier verifier) =>
+                async (HttpRequest request, TimeRecordService timeRecords, GoogleIdTokenVerifier verifier) =>
                 {
-                    var owner = await TimeRecordAuthentication.GetOwnerAsync(request, verifier);
-                    if (owner is null) return Results.Unauthorized();
+                    var user = await TimeRecordAuthentication.GetUserAsync(request, verifier);
+                    if (user is null) return Results.Unauthorized();
 
                     var records =
-                        from record in timeRecordReader.Execute()
-                        where owners.GetValueOrDefault(record.Id) == owner
+                        from record in timeRecords.For(user).List()
                         select TimeRecordResponseMapper.ToResponse(record);
                     return Results.Ok(records);
                 });

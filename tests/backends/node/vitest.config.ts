@@ -6,7 +6,7 @@ export default defineConfig({
     alias: {
       // The Node build expands the response mapper before the HTTP tests run.
       './timeRecordResponse.js': fileURLToPath(
-        new URL('../../../src/backends/node/dist/api/timeRecordResponse.js', import.meta.url),
+        new URL('../../../src/backends/node/dist/api/timeRecords/timeRecordResponse.js', import.meta.url),
       ),
     },
   },

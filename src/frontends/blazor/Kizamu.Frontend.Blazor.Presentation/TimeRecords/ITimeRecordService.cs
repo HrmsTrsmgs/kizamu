@@ -15,7 +15,7 @@ public interface ITimeRecordService
     Task<TimeRecord> StartTimeRecordAsync();
 
     /// <summary>指定した作業記録を終了します。</summary>
-    /// <param name="id">終了する記録の識別子。</param>
+    /// <param name="record">終了する作業記録。</param>
     /// <returns>終了時刻が確定した作業記録。</returns>
-    Task<TimeRecord> EndTimeRecordAsync(Guid id);
+    Task<TimeRecord> EndTimeRecordAsync(TimeRecord record);
 }

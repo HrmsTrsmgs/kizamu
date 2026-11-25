@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using System.Text.Json.Nodes;
+using Kizamu.Backend.AspNetCore.Application;
 using Kizamu.Backend.AspNetCore.Application.TimeRecords;
 using Microsoft.AspNetCore.Hosting;
 using Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords;
@@ -224,7 +225,7 @@ public sealed class TimeRecordEndpointTests :
     WebApplicationFactory<Program> 終了処理専用の空の保存先を持つAPIを構成する() =>
         configuredFactory.WithWebHostBuilder(builder =>
             builder.ConfigureServices(services => services.Replace(
-                ServiceDescriptor.Singleton(new TimeRecordEndOperation(timeProvider, new InMemoryTimeRecordState())))));
+                ServiceDescriptor.Singleton<IUserTimeRecordStore>(new 終了時に空の保存先を返す保存先一覧()))));
 
     async Task<TimeRecordResponse[]?> 記録一覧を取得する(string user = "google-user")
     {
@@ -309,6 +310,16 @@ public sealed class TimeRecordEndpointTests :
         client.Dispose();
         configuredFactory.Dispose();
         publicKeyClient.Dispose();
+    }
+
+    sealed class 終了時に空の保存先を返す保存先一覧 : IUserTimeRecordStore
+    {
+        readonly InMemoryTimeRecordState 開始時の保存先 = new();
+        readonly InMemoryTimeRecordState 終了時の保存先 = new();
+
+        public ITimeRecordState GetOrCreate(User user) => 開始時の保存先;
+
+        public ITimeRecordState Find(User user) => 終了時の保存先;
     }
 
     public sealed class SigningKey() : GoogleIdTokenFixture("endpoint-test-key") { }

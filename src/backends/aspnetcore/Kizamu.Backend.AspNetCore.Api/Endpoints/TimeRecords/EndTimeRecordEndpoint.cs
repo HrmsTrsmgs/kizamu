@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using Kizamu.Backend.AspNetCore.Application.TimeRecords;
 using Kizamu.Backend.AspNetCore.Infrastructure.Authentication;
 
@@ -14,16 +13,16 @@ static class EndTimeRecordEndpoint
         /// <summary>
         /// 記録終了APIをグループへ登録します。
         /// </summary>
-        internal void MapEndTimeRecordEndpoint(ConcurrentDictionary<Guid, string> owners)
+        internal void MapEndTimeRecordEndpoint()
         {
-            self.MapPost("/api/time-records/{id:guid}/end", async (Guid id, HttpRequest request, TimeRecordEndOperation timeRecordEndOperation, GoogleIdTokenVerifier verifier) =>
+            self.MapPost("/api/time-records/{id:guid}/end", async (Guid id, HttpRequest request, TimeRecordService timeRecords, GoogleIdTokenVerifier verifier) =>
             {
-                var owner = await TimeRecordAuthentication.GetOwnerAsync(request, verifier);
-                if (owner is null) return Results.Unauthorized();
-                if (!owners.TryGetValue(id, out var recordOwner) || recordOwner != owner) return Results.NotFound();
+                var user = await TimeRecordAuthentication.GetUserAsync(request, verifier);
+                if (user is null) return Results.Unauthorized();
+
                 try
                 {
-                    return Results.Ok(TimeRecordResponseMapper.ToResponse(timeRecordEndOperation.Execute(id)));
+                    return Results.Ok(TimeRecordResponseMapper.ToResponse(timeRecords.For(user).End(id)));
                 }
                 catch (TimeRecordNotFoundException)
                 {

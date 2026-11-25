@@ -1,0 +1,64 @@
+@inject IServiceProvider Services
+
+<div>
+    @if (IsSignedIn)
+    {
+        <button type="button" @onclick="SignOutAsync">ログアウト</button>
+    }
+    else if (GoogleSignIn is not null)
+    {
+        <div @ref="googleButton"></div>
+    }
+    else
+    {
+        <button type="button" @onclick="SignInAsync">Googleでログイン</button>
+    }
+</div>
+
+@code {
+    ElementReference googleButton;
+    bool renderGoogleButton = true;
+
+    IGoogleSignIn? GoogleSignIn => Services.GetService<IGoogleSignIn>();
+
+    /// <summary>認証済みの記録画面を表示しているかどうかを取得または設定します。</summary>
+    [Parameter]
+    public bool IsSignedIn { get; set; }
+
+    /// <summary>ログインで受け取ったIDトークンの通知先を取得または設定します。</summary>
+    [Parameter, EditorRequired]
+    public required Action<string> OnCredential { get; set; }
+
+    /// <summary>SDKを使わないログインボタンでIDトークンを取得する操作を取得または設定します。</summary>
+    [Parameter]
+    public Func<Task<string>>? SignInWithGoogle { get; set; }
+
+    /// <summary>ログアウト時に認証済みの画面を閉じる操作を取得または設定します。</summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnSignOut { get; set; }
+
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (renderGoogleButton && !IsSignedIn && GoogleSignIn is { } google)
+        {
+            renderGoogleButton = false;
+            await google.RenderButtonAsync(googleButton, OnCredential);
+        }
+    }
+
+    async Task SignInAsync()
+    {
+        if (SignInWithGoogle is { } signIn)
+        {
+            OnCredential(await signIn());
+        }
+    }
+
+    Task SignOutAsync()
+    {
+        // 認証済み表示の一時的な切り替えではSDKを再初期化しない。
+        renderGoogleButton = true;
+        return OnSignOut.InvokeAsync();
+    }
+}

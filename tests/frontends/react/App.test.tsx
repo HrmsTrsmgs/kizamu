@@ -2,11 +2,19 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { beforeEach, describe, it, vi, type Mock } from 'vitest'
 import { should } from '../../should.mjs'
 import App from '../../../src/frontends/react/src/App'
-import type { HealthService } from '../../../src/frontends/react/src/presentation/healthService'
-import type { TimeRecordService } from '../../../src/frontends/react/src/presentation/timeRecordService'
+import type { RenderGoogleButton } from '../../../src/frontends/react/src/components/authentication/GoogleSignInButton'
+import type { HealthService } from '../../../src/frontends/react/src/presentation/health/healthService'
+import type { TimeRecordService } from '../../../src/frontends/react/src/presentation/timeRecords/timeRecordService'
 import { createTimeRecordServiceStub } from './test/createTimeRecordServiceStub'
 import { deferred } from './test/deferred'
 import { presentedRecord, timestamp } from './test/timeRecords'
+
+const renderGoogleButton: RenderGoogleButton = (container, onCredential) => {
+  const button = document.createElement('button')
+  button.textContent = 'Googleでログイン'
+  button.onclick = () => onCredential('google-id-token')
+  container.replaceChildren(button)
+}
 
 let health: HealthService
 
@@ -20,7 +28,7 @@ describe('未ログインのApp', () => {
 
     beforeEach(() => {
       createTimeRecords = vi.fn(() => createTimeRecordServiceStub())
-      render(<App health={health} signInWithGoogle={async () => 'google-id-token'} createTimeRecords={createTimeRecords} />)
+      render(<App health={health} renderGoogleButton={renderGoogleButton} createTimeRecords={createTimeRecords} />)
     })
 
     it('Googleログインに成功するとログインボタンに代わって記録画面を表示します', async () => {
@@ -109,16 +117,34 @@ describe('未ログインのApp', () => {
   })
 
   it('ログイン前の画面にはGoogleのログインボタンが表示され、記録の開始ボタンは表示されません', () => {
-    render(<App health={health} timeRecords={createTimeRecordServiceStub()} />)
+    render(<App health={health} createTimeRecords={() => createTimeRecordServiceStub()} renderGoogleButton={renderGoogleButton} />)
 
     screen.getByRole('button', { name: 'Googleでログイン' }).should.toBeInTheDocument()
     should.not.exist(screen.queryByRole('button', { name: '記録を開始' }))
   })
 })
 
+it('認証済みサービスが一時的に外れても、再接続すると選択中のプロジェクトで新しい一覧を開きます', async () => {
+  const authentication = { createTimeRecords: () => createTimeRecordServiceStub(), renderGoogleButton }
+  const { rerender } = render(<App health={health} {...authentication} authenticatedTimeRecords={createTimeRecordServiceStub()} />)
+  プロジェクトを登録する('プロジェクトA')
+  fireEvent.click(screen.getByRole('tab', { name: 'プロジェクトA' }))
+
+  rerender(<App health={health} {...authentication} />)
+  screen.getByRole('button', { name: 'Googleでログイン' }).should.toBeInTheDocument()
+  should.not.exist(screen.queryByRole('list', { name: '作業記録一覧' }))
+
+  const 記録 = presentedRecord('再接続時の記録', timestamp('2026-08-01T09:00:00Z'))
+  const service = createTimeRecordServiceStub({ getTimeRecords: async () => [記録] })
+  rerender(<App health={health} {...authentication} authenticatedTimeRecords={service} />)
+
+  ;(await screen.findByRole('button', { name: '記録を終了' })).should.toBeInTheDocument()
+  screen.getByRole('tab', { name: 'プロジェクトA' }).should.toHaveAttribute('aria-selected', 'true')
+})
+
 describe('ログイン済みのApp', () => {
   beforeEach(() => {
-    render(<App isAuthenticated health={health} timeRecords={createTimeRecordServiceStub()} />)
+    render(<App health={health} authenticatedTimeRecords={createTimeRecordServiceStub()} createTimeRecords={() => createTimeRecordServiceStub()} renderGoogleButton={renderGoogleButton} />)
   })
 
   it('初期認証済みの画面でログアウトすると作業記録一覧が消えてGoogleのログインボタンが表示されます', () => {

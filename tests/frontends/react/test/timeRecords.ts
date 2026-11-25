@@ -1,6 +1,6 @@
 import { Temporal } from 'temporal-polyfill'
 import { TimeRecord } from 'kizamu-domain-typescript'
-import type { TimeRecordPresentation } from '../../../../src/frontends/react/src/presentation/timeRecordPresentation'
+import type { TimeRecordPresentation } from '../../../../src/frontends/react/src/presentation/timeRecords/timeRecordPresentation'
 
 export function timestamp(isoText: string) {
   return { instant: Temporal.Instant.from(isoText), isoText }

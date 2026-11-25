@@ -129,7 +129,7 @@
 * 理由：APIの接続先変更を中継設定へ閉じ込め、画面の公開URLをAPI側の許可リストへ同期する依存と、UIが独自ヘッダーを付ける通信契約を増やさないためです。CORSの許可設定とは独立して、HTTP境界で更新を拒否します。
 * 中継との契約：元のFetch Metadataを保持し、追加・書き換えずに転送します。情報が失われた場合も更新を拒否します。この契約を満たす必要はありますが、特定のプロキシ製品やバックエンド実装を相互参照しません。これはブラウザー経由の更新制約であり、認証を実装したことにはなりません。
 * 検討した別案：ブラウザーからAPIへ直接接続してCORSを許可する案は、画面専用APIという今回の前提に対し、APIの外向き接続先と画面の許可オリジンの対応管理が増えます。Origin照合は画面URLをAPI設定へ持たせる必要があります。独自ヘッダー方式はUIとAPIの通信契約が増え、中継側のCORS許可にも防御が依存するため、今回は採用しません。
-* 根拠：開発者の同一オリジン構成とFetch Metadata検証への実装指示。[OWASPのFetch Metadata対策](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html#fetch-metadata-headers)、[MDNのSec-Fetch-Siteの説明](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Sec-Fetch-Site)。動作仕様は [ASP.NETのAPIテスト](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api.Tests/Endpoints/TimeRecords/TimeRecordEndpointTests.cs) と [NodeのAPIテスト](../tests/backends/node/api/timeRecordEndpoints.test.ts) で確認します。
+* 根拠：開発者の同一オリジン構成とFetch Metadata検証への実装指示。[OWASPのFetch Metadata対策](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html#fetch-metadata-headers)、[MDNのSec-Fetch-Siteの説明](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Sec-Fetch-Site)。動作仕様は [ASP.NETのAPIテスト](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api.Tests/Endpoints/TimeRecords/TimeRecordEndpointTests.cs) と [NodeのAPIテスト](../tests/backends/node/api/timeRecords/timeRecordEndpoints.test.ts) で確認します。
 
 ## D011：画面テストにMoqを使用する
 
@@ -147,7 +147,7 @@
 * 実装での具体化：未確認の間は開始・終了をViewModel／hookで抑止します。手動の再取得に成功したら一覧と終了対象を更新して操作を戻し、再失敗したら未確認の状態を維持して再試行できるようにします。再取得中の追加操作も抑止します。再取得した一覧で既知の記録が終了済みと確認できたら、別のタブに切り替えていても元のタブの終了対象から解除します。BlazorとReactを組として対応します。
 * 理由：通信失敗だけではサーバーで操作が完了したか判断できません。古い状態のまま開始・終了を繰り返すことを避け、一覧の取得で現在の状態を確認してから操作を再開するためです。
 * 比較した案：古い一覧を表示したまま開始・終了も許可する案に対し、今回は状態を確認するまで操作を止める実装方針としました。初回読み込み失敗の扱いや自動リトライは、この変更の対象にしません。
-* 根拠：開発者による「失敗を知らせて一覧を再取得する」の選択回答と、今回の復旧対応を進める指示。振る舞いは [Blazor ViewModelのテスト](../tests/frontends/blazor/Kizamu.Frontend.Blazor.Presentation.Tests/TimeRecords/TimeRecorderViewModelTests.cs) と [React hookのテスト](../tests/frontends/react/presentation/useTimeRecorder.test.ts)、表示と委譲は両画面のテストを参照します。
+* 根拠：開発者による「失敗を知らせて一覧を再取得する」の選択回答と、今回の復旧対応を進める指示。振る舞いは [Blazor ViewModelのテスト](../tests/frontends/blazor/Kizamu.Frontend.Blazor.Presentation.Tests/TimeRecords/TimeRecorderViewModelTests.cs) と [Reactの要求と復旧のテスト](../tests/frontends/react/presentation/timeRecords/timeRecorderSession.test.ts)、[フックとの接続テスト](../tests/frontends/react/presentation/timeRecords/useTimeRecorder.test.ts)、表示と委譲は両画面のテストを参照します。
 
 ## D013：公開サービス向けユーザー管理をMVPで優先する
 
@@ -161,6 +161,7 @@
 
 * 確認日・状態：2026-11-12、当面の認証方針とログアウトの制約、検証ライブラリの採用・追加を開発者が了承。両バックエンドのトークン検証器はGreen完了、開発者が差分のコミットを了承。その後、両画面と両記録APIへの認証接続、メモリ内の記録の所有者別分離を実装した。実機で確認した組み合わせは [README](../README.md) を参照。永続化の方式は別途検討。
 * 決定：利用者向けの範囲は [ロードマップの優先工程U](roadmap.md#優先工程u-登録認証と利用者ごとのデータ分離) を参照する。Googleで本人を識別し、各自の記録を分離する最小構成から始める。Kizamuで氏名・メールアドレス・パスワードを管理する機能は設けない。
+* 2026-11-25、両業務APIで、認証の結果をApplicationの `User` で表し、利用者を指定すると本人の作業記録を操作できる形にした。これにより開始・終了・一覧取得のたびに識別子を渡す必要がなくなり、HTTPを通さずに利用者間の記録の分離を確認できる。 [ASP.NET Coreの記録操作](../src/backends/aspnetcore/Kizamu.Backend.AspNetCore.Application/TimeRecords/UserTimeRecords.cs) · [Nodeの記録操作](../src/backends/node/application/timeRecordService.ts)
 * 認証境界：画面で得たGoogleのIDトークンをメモリに保持し、API要求ごとに中継を通して送る。両業務APIが署名・発行元・対象アプリ・期限を検証して本人を特定する。サーバー側に利用者ごとのセッション状態は保存しない。所有者には検証済みの識別情報を使い、画面からの利用者IDだけを信用しない。識別子と業務データの保存形式は別途決める。
 * 依存（追加了承済み）：.NET Infrastructureへ `Google.Apis.Auth 1.78.0`、Nodeバックエンドへ `google-auth-library 11.3.4`（ともにApache-2.0）を実行時依存として追加する。Google公式の検証処理を使用するため。推移依存が配布物へ加わり、公開鍵の取得・更新には外部通信を使う。開発者はこの影響の提示後に追加を了承した。
 * 今回の作業範囲：開発者の指示により、認証・利用者別分離は既存のメモリ構成のまま進める。永続ディスクを使えることは確認したが、保存方式の決定やDB導入の了承ではない。永続化は別途検討する。AIが先行して提案したSQLiteの選定は、今回の認証作業の前提から外す。
@@ -174,7 +175,7 @@
 * 確認日・状態：2026-11-24、開発者から両実装で揃える順序の選択を委ねられ、Blazorの既存動作を採用してReactに反映した。
 * 決定：一覧取得中の更新を合成するとき、応答に含まれない記録は、各IDが更新に最初に現れた順に最新値を一件ずつ末尾へ追加する。A開始、B開始、A終了の順なら、Aの終了済み記録、Bの未終了記録の順になる。応答に含まれる記録は応答順で表示し、同じIDの取得中の更新を値に反映する。
 * 理由：記録を開始したときの並びを保ち、終了の更新後も同じ位置で記録を追えるようにする。Reactが採っていた最終更新順では、この場合に終了したAがBの後ろに移動する。
-* 根拠：開発者の順序統一の指示と、[BlazorのViewModelテスト](../tests/frontends/blazor/Kizamu.Frontend.Blazor.Presentation.Tests/TimeRecords/TimeRecorderViewModelTests.cs#L898)、[ReactのReducerテスト](../tests/frontends/react/presentation/timeRecorderState.test.ts#L208)。
+* 根拠：開発者の順序統一の指示と、[BlazorのViewModelテスト](../tests/frontends/blazor/Kizamu.Frontend.Blazor.Presentation.Tests/TimeRecords/TimeRecorderViewModelTests.cs#L898)、[ReactのReducerテスト](../tests/frontends/react/presentation/timeRecords/timeRecorderState.test.ts#L217)。
 
 ## D016：ASP.NET Coreの作業記録の応答変換にMapperlyを使う
 
@@ -186,6 +187,6 @@
 
 ## D017：Nodeの作業記録の応答変換にTypeSugarを使う
 
-* 2026-11-24、開始・終了・一覧APIの応答変換をAutoMapperからTypeSugarへ移す。返す項目は `TimeRecordResponse` で定義し、同名の `id` の転記を生成する。日時のミリ秒3桁の書式と、進行中の終了時刻を `null` にする規則は `compute` で指定する。 [応答変換](../src/backends/node/api/timeRecordResponse.ts)
+* 2026-11-24、開始・終了・一覧APIの応答変換をAutoMapperからTypeSugarへ移す。返す項目は `TimeRecordResponse` で定義し、同名の `id` の転記を生成する。日時のミリ秒3桁の書式と、進行中の終了時刻を `null` にする規則は `compute` で指定する。 [応答変換](../src/backends/node/api/timeRecords/timeRecordResponse.ts)
 * AutoMapperを試した `c9ef993` では、モデル名と同名項目の対応を個別に登録していた。TypeSugarはコンパイラーが持つ型から対応を生成するため、応答の型と固有の変換規則を読めばよい。 `@typesugar/mapper` と `@typesugar/transformer` の0.1.1（MIT）をNodeの開発依存として固定する。 [対応付けの公式例](https://www.npmjs.com/package/@typesugar/mapper) · [Nodeの依存定義](../src/backends/node/package.json)
-* Vitestで変換を別に行う試行では応答の識別子が欠けた。HTTPテストは既存の `pretest` で生成したNodeのマッパーを読み込み、本番と同じ変換を検証する。 [Vitest設定](../tests/backends/node/vitest.config.ts) · [作業記録APIのテスト](../tests/backends/node/api/timeRecordEndpoints.test.ts)
+* Vitestで変換を別に行う試行では応答の識別子が欠けた。HTTPテストは既存の `pretest` で生成したNodeのマッパーを読み込み、本番と同じ変換を検証する。 [Vitest設定](../tests/backends/node/vitest.config.ts) · [作業記録APIのテスト](../tests/backends/node/api/timeRecords/timeRecordEndpoints.test.ts)

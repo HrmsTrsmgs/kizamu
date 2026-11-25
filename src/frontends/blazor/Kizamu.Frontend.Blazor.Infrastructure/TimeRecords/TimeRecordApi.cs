@@ -31,15 +31,15 @@ public sealed partial class TimeRecordApi(HttpClient client, string? token = nul
         TimeRecordResponseMapper.ToDomain(await PostTimeRecordAsync("api/time-records/start"));
 
     /// <summary>指定した記録を終了します。</summary>
-    /// <param name="id">終了する記録の識別子。</param>
+    /// <param name="record">終了する作業記録。</param>
     /// <returns>サーバーが確定した終了時刻を含む記録。</returns>
     /// <exception cref="InvalidDataException">成功応答が指定した記録と一致しないか、終了時刻を含まない場合。</exception>
-    public async Task<TimeRecord> EndTimeRecordAsync(Guid id)
+    public async Task<TimeRecord> EndTimeRecordAsync(TimeRecord record)
     {
-        var record = await PostTimeRecordAsync($"api/time-records/{id}/end");
-        if (record.Id != id || record.EndedAt is null)
+        var response = await PostTimeRecordAsync($"api/time-records/{record.Id}/end");
+        if (response.Id != record.Id || response.EndedAt is null)
             throw new InvalidDataException("終了応答に指定した記録の終了時刻が含まれていません。");
-        return TimeRecordResponseMapper.ToDomain(record);
+        return TimeRecordResponseMapper.ToDomain(response);
     }
 
     Task<TimeRecordResponse> PostTimeRecordAsync(string endpoint) =>

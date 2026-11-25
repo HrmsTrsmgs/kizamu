@@ -19,8 +19,8 @@
 
 - ASP.NET Coreは空の保存先を持つ専用APIの組み立てと、トークン検証器の生成を補助に移した。所有者登録から終了要求までの順序、401と404、一覧の完全一致、期限・JSONの境界値は本文で確認する。 [終了API](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api.Tests/Endpoints/TimeRecords/TimeRecordEndpointTests.cs) · [トークン検証](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure.Tests/Authentication/GoogleIdTokenVerifierTests.cs)
 - Blazorは手動再取得前の失敗と応答保留を共用し、初回一覧と時刻表示では既存の補助を再利用した。競合する操作の順序・回数と、日時の境界値・HTML属性は本文で確認する。 [ViewModel](../tests/frontends/blazor/Kizamu.Frontend.Blazor.Presentation.Tests/TimeRecords/TimeRecorderViewModelTests.cs) · [時刻表示](../tests/frontends/blazor/Kizamu.Frontend.Blazor.Client.Tests/TimeRecords/TimeRecordTimesTests.cs)
-- Reactは複数プロジェクトで開始済みの状態、記録中の初回一覧、登録済みのタブ、失敗後に再取得できる画面の準備をまとめた。状態遷移はReducerで直接確認し、通信の順序・回数、表示や再取得ボタンの接続は元の境界で確認する。 [Reducer](../tests/frontends/react/presentation/timeRecorderState.test.ts) · [フック](../tests/frontends/react/presentation/useTimeRecorder.test.ts) · [App](../tests/frontends/react/App.test.tsx) · [記録画面](../tests/frontends/react/timeRecords/TimeRecorder.test.tsx)
-- Nodeは既存のアプリ生成を公開鍵の応答を差し替えるケースから再利用し、疑似プロセスの組み立てを補助に移した。アプリの生成・終了と、起動URLの分割出力から改行までの観測順を保った。 [API](../tests/backends/node/api/timeRecordEndpoints.test.ts) · [起動](../tests/backends/node/serverStartup.test.ts)
+- Reactは複数プロジェクトで開始済みの状態、記録中の初回一覧、登録済みのタブ、失敗後に再取得できる画面の準備をまとめた。状態遷移はReducerで直接確認し、通信の順序・回数、表示や再取得ボタンの接続は元の境界で確認する。 [Reducer](https://github.com/HrmsTrsmgs/kizamu/blob/4a0c146aeb0387208f18a15b5de0ab12ada09c47/tests/frontends/react/presentation/timeRecorderState.test.ts) · [フック](https://github.com/HrmsTrsmgs/kizamu/blob/4a0c146aeb0387208f18a15b5de0ab12ada09c47/tests/frontends/react/presentation/useTimeRecorder.test.ts) · [App](https://github.com/HrmsTrsmgs/kizamu/blob/4a0c146aeb0387208f18a15b5de0ab12ada09c47/tests/frontends/react/App.test.tsx) · [記録操作の画面](../tests/frontends/react/components/timeRecords/AuthenticatedTimeRecords.test.tsx)
+- Nodeは既存のアプリ生成を公開鍵の応答を差し替えるケースから再利用し、疑似プロセスの組み立てを補助に移した。アプリの生成・終了と、起動URLの分割出力から改行までの観測順を保った。 [API](../tests/backends/node/api/timeRecords/timeRecordEndpoints.test.ts) · [起動](../tests/backends/node/serverStartup.test.ts)
 
 基準版と最終版のテスト名・ケース宣言を全56ファイルで照合した。検証結果は変更前後とも.NET 318件・TypeScript 244件が成功し、失敗・Skipは0件。最終版は.NETの非増分ビルド、対象C#の書式検査、TypeScriptのLint・ビルド、差分検査も成功した。16プロジェクトのSARIFで、基準版にもあった `BL0016` の警告1件を確認した。手動の起動確認スクリプト3件は通読した。
 
@@ -68,10 +68,10 @@ Skipは解除しておらず、その本体から抽出した準備の動作は�
 
 | 対象 | テスト定義数 | 共通準備へまとめた内容 | 本文へ残す条件・操作 |
 | --- | ---: | --- | --- |
-| [healthService.test.ts](../tests/frontends/react/infrastructure/healthService.test.ts) | 4 | fetchモックの生成とグローバルfetchの差し替え。既存のafterEachで差し替えを解除する。 | HTTPステータス、応答内容、正常性確認の呼び出しと期待値。 |
-| [timeRecordService.test.ts](../tests/frontends/react/infrastructure/timeRecordService.test.ts) | 8 | fetchモックの生成とグローバルfetchの差し替え。応答を作る既存関数は利用する。 | 一覧・開始・終了それぞれのDTO、日時表記、呼び出すAPIと変換結果。 |
-| [useHealthStatus.test.ts](../tests/frontends/react/presentation/useHealthStatus.test.ts) | 4 | 接続確認用のモックと依存オブジェクトの生成。フックは条件設定後に生成する。 | 未応答・成功・失敗、旧応答の保留と完了、新しい接続先への切替順序とオブジェクトの区別。 |
-| [TimeRecorder.test.tsx](../tests/frontends/react/timeRecords/TimeRecorder.test.tsx) | 3 | 一覧・開始・終了のモックとサービスStubの生成。画面は個別条件の設定後に描画する。 | 一覧に返す記録、画面の描画、開始・終了・再開始の操作と表示の期待値。再開始の仕様分離は既存候補C1として扱う。 |
+| [healthService.test.ts](https://github.com/HrmsTrsmgs/kizamu/blob/96be4290e8a31e326e901e3b81d14ed1f463af6c/tests/frontends/react/infrastructure/healthService.test.ts) | 4 | fetchモックの生成とグローバルfetchの差し替え。既存のafterEachで差し替えを解除する。 | HTTPステータス、応答内容、正常性確認の呼び出しと期待値。 |
+| [timeRecordService.test.ts](https://github.com/HrmsTrsmgs/kizamu/blob/96be4290e8a31e326e901e3b81d14ed1f463af6c/tests/frontends/react/infrastructure/timeRecordService.test.ts) | 8 | fetchモックの生成とグローバルfetchの差し替え。応答を作る既存関数は利用する。 | 一覧・開始・終了それぞれのDTO、日時表記、呼び出すAPIと変換結果。 |
+| [useHealthStatus.test.ts](https://github.com/HrmsTrsmgs/kizamu/blob/96be4290e8a31e326e901e3b81d14ed1f463af6c/tests/frontends/react/presentation/useHealthStatus.test.ts) | 4 | 接続確認用のモックと依存オブジェクトの生成。フックは条件設定後に生成する。 | 未応答・成功・失敗、旧応答の保留と完了、新しい接続先への切替順序とオブジェクトの区別。 |
+| [AuthenticatedTimeRecords.test.tsx](../tests/frontends/react/components/timeRecords/AuthenticatedTimeRecords.test.tsx) | 3 | 一覧・開始・終了のモックとサービスStubの生成。画面は個別条件の設定後に描画する。 | 一覧に返す記録、画面の描画、開始・終了・再開始の操作と表示の期待値。再開始の仕様分離は既存候補C1として扱う。 |
 | [NodeのtimeRecords.test.ts](../tests/backends/node/application/timeRecords.test.ts) | 3 | 空の状態Fake、ID生成カウンター、時計、TimeRecordsの接続に共通する初期化。 | 保存済み記録、IDと時刻の条件、二件の開始順、終了対象、再終了時刻。 |
 
 NodeのB2で検討した開始済み状態の補助関数とは分け、今回はFake・時刻・ID生成の共通初期化を対象にする。準備の短さだけで判断せず、共有する初期化と各テストの条件を分けられるかで検討する。ファイル全体の行数の増減は評価基準にしない。

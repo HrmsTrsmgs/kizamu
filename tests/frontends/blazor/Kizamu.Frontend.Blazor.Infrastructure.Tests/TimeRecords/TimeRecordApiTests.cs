@@ -14,6 +14,7 @@ public sealed class TimeRecordApiTests : IDisposable
     static readonly Guid 別の記録ID = Guid.Parse("019cdeac-b600-7000-8000-000000000002");
     static readonly DateTimeOffset 開始時刻 = DateTimeOffset.Parse("2026-08-01T09:00:00Z");
     static readonly DateTimeOffset 終了時刻 = DateTimeOffset.Parse("2026-08-01T10:30:00Z");
+    readonly TimeRecord 終了対象の記録 = new(記録ID, 開始時刻, null);
     readonly TimeRecordResponse 開始した記録 = new(記録ID, 開始時刻, null);
     readonly TimeRecordResponse 終了した記録 = new(記録ID, 開始時刻, 終了時刻);
     readonly TestHttpMessageHandler handler = new();
@@ -90,7 +91,7 @@ public sealed class TimeRecordApiTests : IDisposable
     {
         handler.RespondWithJson(終了した記録);
 
-        await tested.EndTimeRecordAsync(記録ID);
+        await tested.EndTimeRecordAsync(終了対象の記録);
 
         handler.Requests.Should().Equal((HttpMethod.Post, $"/api/time-records/{記録ID}/end"));
     }
@@ -100,7 +101,7 @@ public sealed class TimeRecordApiTests : IDisposable
     {
         handler.RespondWithJson(終了した記録);
 
-        TimeRecord 受信した記録 = await tested.EndTimeRecordAsync(記録ID);
+        TimeRecord 受信した記録 = await tested.EndTimeRecordAsync(終了対象の記録);
 
         受信した記録.Should().BeEquivalentTo(終了した記録);
     }
@@ -110,7 +111,7 @@ public sealed class TimeRecordApiTests : IDisposable
     {
         handler.RespondWithJson(終了した記録 with { Id = 別の記録ID });
 
-        var 操作 = () => tested.EndTimeRecordAsync(記録ID);
+        var 操作 = () => tested.EndTimeRecordAsync(終了対象の記録);
 
         await 操作.Should().ThrowAsync<InvalidDataException>();
     }
@@ -120,7 +121,7 @@ public sealed class TimeRecordApiTests : IDisposable
     {
         handler.RespondWithJson(開始した記録);
 
-        var 操作 = () => tested.EndTimeRecordAsync(記録ID);
+        var 操作 = () => tested.EndTimeRecordAsync(終了対象の記録);
 
         await 操作.Should().ThrowAsync<InvalidDataException>();
     }
@@ -130,7 +131,7 @@ public sealed class TimeRecordApiTests : IDisposable
     {
         handler.RespondWithJson(new { id = 記録ID, startedAt = 開始時刻 });
 
-        var 操作 = () => tested.EndTimeRecordAsync(記録ID);
+        var 操作 = () => tested.EndTimeRecordAsync(終了対象の記録);
 
         await 操作.Should().ThrowAsync<InvalidDataException>();
     }
@@ -162,7 +163,7 @@ public sealed class TimeRecordApiTests : IDisposable
     {
         handler.RespondWithJson(終了した記録, HttpStatusCode.InternalServerError);
 
-        var 操作 = () => tested.EndTimeRecordAsync(記録ID);
+        var 操作 = () => tested.EndTimeRecordAsync(終了対象の記録);
 
         (await 操作.Should().ThrowAsync<HttpRequestException>())
             .Which.StatusCode.Should().Be(HttpStatusCode.InternalServerError);

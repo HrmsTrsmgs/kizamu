@@ -37,10 +37,11 @@ kizamu/
 │  │  │  └─ Kizamu.Backend.AspNetCore.Infrastructure/
 │  │  └─ node/                      kizamu-backend-node・業務APIのみ
 │  │     ├─ api/                    HTTPルート・応答DTO変換
-│  │     ├─ application/            記録操作・依存契約
-│  │     ├─ infrastructure/         メモリ保持・時刻・ID生成
+│  │     ├─ application/            所有者別の記録操作・保存先の契約
+│  │     ├─ infrastructure/         Google認証・メモリ保持・時刻とIDの生成
 │  │     └─ app.ts                  アプリの組み立て
 │  ├─ frontends/
+│  │  ├─ shared/app.css             BlazorとReactの共用スタイル
 │  │  ├─ blazor/
 │  │  │  ├─ Kizamu.Frontend.Blazor.Client/   第一実装・WebAssembly UI
 │  │  │  ├─ Kizamu.Frontend.Blazor.Presentation/   記録画面の状態・操作とサービス契約
@@ -102,9 +103,13 @@ TypeScriptの作業記録モデルと期間計算は `src/domains/typescript/` �
 
 Node版は同じ製品パッケージ内の `api/`（HTTPルート・応答DTO変換）、`application/`（開始・指定IDでの終了・一覧と依存契約）、`infrastructure/`（メモリ上の記録保持・時刻とIDの取得）に分けています。`app.ts` で依存を組み立て、記録操作は共有Domainを利用します。依存方向は `api → application / domain`、`infrastructure → application / domain`、`application → domain` です。ApplicationとInfrastructureの単体テストに加え、既存のHTTP経路の接続確認を維持しています。レイヤーは同じnpmパッケージ内のモジュールとして分けており、Node側にレイヤー間の依存を禁止する自動検査はまだありません。
 
-React版は同じ製品パッケージ内の `src/presentation/`（画面状態・操作のフック、Reducer、サービス契約）と `src/infrastructure/`（HTTP通信・DTO変換）に責務を分けています。既存の `App`、`timeRecords/`、`health/` は表示とイベント接続を担当し、`main.tsx` で通信サービスを渡します。通信の時刻文字列は境界で共有Domainの日時点へ変換します。受信した元のISO表記はReactのPresentation側に保持します。HTMLの `datetime` 属性には、Domainの日時点から生成したUTC・ミリ秒3桁の文字列を使います。
+両業務APIでは、認証に成功すると、HTTP層が受け取った `User` に対応する作業記録をApplicationから取得し、本人の記録を開始・終了・一覧取得します。最初の開始時にその利用者のメモリ保存先ができます。記録のない利用者の一覧は空で、他の利用者の記録を指定した終了要求には404が返ります。
 
-依存方向は `表示 → presentation / domain`、`infrastructure → presentation / domain`、`presentation → domain` です。状態を持つクラスやDIコンテナではなく、Reactのフックと純粋なReducerを使用します。ESLintで型専用・未使用を含む静的importと再exportの逆依存、内側からの動的import、直接の通信・DOMグローバル参照を検出します。この検査は記載したパスと構文を対象とし、パス別名や別モジュール経由の間接呼出しを完全に追跡するものではありません。
+画面の共用スタイルは `src/frontends/shared/app.css` にあります。Blazorは静的ファイル `/app.css` として配信し、Reactは `main.tsx` から同じ原本をViteのビルドに取り込みます。
+
+React版では、`src/components/` に表示とイベント接続を担う画面部品、`src/presentation/` に画面状態・操作のフック、Reducer、サービス契約を置きます。両方を `health/`、`projects/`、`timeRecords/` に分け、Googleログインボタンは `src/components/authentication/` に置きます。`src/infrastructure/` は正常性確認と記録のHTTP通信、記録のDTO変換、`authentication/` のGoogleログインSDK連携を担います。`main.tsx` でこれらを `App` に渡します。通信の時刻文字列は境界で共有Domainの日時点へ変換します。受信した元のISO表記はReactのPresentation側に保持します。HTMLの `datetime` 属性には、Domainの日時点から生成したUTC・ミリ秒3桁の文字列を使います。
+
+依存方向は `表示 → presentation / domain`、`infrastructure → presentation / domain`、`presentation → domain` です。記録画面では `TimeRecorderSession` が進行中の一覧取得・開始・終了の要求を管理し、結果をReactに通知します。`useTimeRecorder` のReducerが一覧、終了対象、操作可否を更新し、その状態をReactが画面に反映します。ESLintで型専用・未使用を含む静的importと再exportの逆依存、内側からの動的import、直接の通信・DOMグローバル参照を検出します。この検査は記載したパスと構文を対象とし、パス別名や別モジュール経由の間接呼出しを完全に追跡するものではありません。
 
 共有DomainはESMのJavaScriptと型宣言を `dist/` へビルドし、利用側はパッケージ名でimportします。ルートのworkspacesはDomainを先に処理します。個別のReact開発・ビルド、Nodeビルド、各テストの前処理でもDomainをビルドするため、生成物がない状態から単独コマンドを実行できます。Visual Studioの `.esproj` にもDomainへのプロジェクト参照を置き、`Domains/TypeScript` に製品とテストを表示します。Nodeの起動用出力は従来どおり `npm run build --workspace=kizamu-backend-node` で作成し、`npm run start --workspace=kizamu-backend-node` で起動します。
 

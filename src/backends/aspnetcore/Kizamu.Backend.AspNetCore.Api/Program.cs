@@ -18,12 +18,11 @@ static WebApplication CreateApplication(string[] args)
     var app = builder.Build();
     app.MapHealthEndpoint();
 
-    var owners = new System.Collections.Concurrent.ConcurrentDictionary<Guid, string>();
     var sameOriginEndpoints = app.MapGroup("").AddEndpointFilter(RequireSameOrigin);
-    sameOriginEndpoints.MapStartTimeRecordEndpoint(owners);
-    sameOriginEndpoints.MapEndTimeRecordEndpoint(owners);
+    sameOriginEndpoints.MapStartTimeRecordEndpoint();
+    sameOriginEndpoints.MapEndTimeRecordEndpoint();
 
-    app.MapGetTimeRecordsEndpoint(owners);
+    app.MapGetTimeRecordsEndpoint();
 
     return app;
 }
@@ -31,10 +30,8 @@ static WebApplication CreateApplication(string[] args)
 static void AddTimeRecordServices(IServiceCollection services)
 {
     services.AddSingleton<TimeProvider>(TimeProvider.System);
-    services.AddSingleton<TimeRecordStartOperation>();
-    services.AddSingleton<TimeRecordEndOperation>();
-    services.AddSingleton<TimeRecordReader>();
-    services.AddSingleton<ITimeRecordState, InMemoryTimeRecordState>();
+    services.AddSingleton<IUserTimeRecordStore, InMemoryUserTimeRecordStore>();
+    services.AddSingleton<TimeRecordService>();
 }
 
 static async ValueTask<object?> RequireSameOrigin(EndpointFilterInvocationContext context, EndpointFilterDelegate next)

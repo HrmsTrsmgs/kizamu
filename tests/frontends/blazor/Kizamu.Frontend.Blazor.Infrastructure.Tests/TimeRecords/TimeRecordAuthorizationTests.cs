@@ -45,7 +45,7 @@ public sealed class TimeRecordAuthorizationTests : IDisposable
     {
         responseBody = new TimeRecordResponse(Guid.Empty, 開始時刻, 終了時刻);
 
-        await tested.EndTimeRecordAsync(Guid.Empty);
+        await tested.EndTimeRecordAsync(new(Guid.Empty, 開始時刻, null));
 
         authorization.Should().Be("Bearer id-token");
     }

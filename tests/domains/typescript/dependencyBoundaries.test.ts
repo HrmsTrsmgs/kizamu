@@ -11,7 +11,7 @@ describe('共有Domainに適用するESLintの依存制約', () => {
   }, 30_000)
 
   it.each([
-    ['フロントエンドへの型専用import', "import type { TimeRecordService } from '../../frontends/react/src/presentation/timeRecordService'"],
+    ['フロントエンドへの型専用import', "import type { TimeRecordService } from '../../frontends/react/src/presentation/timeRecords/timeRecordService'"],
     ['Reactからの再エクスポート', "export { useState } from 'react'"],
     ['Node固有APIへの未使用のimport', "import { randomUUID } from 'node:crypto'"],
     ['Fastifyへのimport', "import Fastify from 'fastify'"],

@@ -13,9 +13,11 @@ internal sealed class TimeRecorderState
     /// <summary>操作欄が参照するプロジェクトを取得または設定します。<see langword="null"/> は未指定を表します。</summary>
     public Project? SelectedProject { get; set; }
 
-    /// <summary>選択中の対象で終了を要求できる記録のIDを取得します。終了対象がなければ <see langword="null"/> です。</summary>
-    public Guid? CurrentId =>
+    Guid? CurrentId =>
         SelectedProject is null ? unspecifiedCurrentId : projectCurrentIds.GetValueOrDefault(SelectedProject);
+
+    /// <summary>選択中のプロジェクトで終了する記録を一覧から取得します。割当がなければ <see langword="null"/> です。</summary>
+    public TimeRecord? RecordToEnd => CurrentId is { } id ? records.Find(record => record.Id == id) : null;
 
     /// <summary>サーバーの応答順を保ち、取得中に確定した操作を反映した一覧を取得します。</summary>
     public IReadOnlyList<TimeRecord> Records => records;

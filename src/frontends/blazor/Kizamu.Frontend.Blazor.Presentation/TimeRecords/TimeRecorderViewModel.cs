@@ -7,14 +7,13 @@ namespace Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 public sealed class TimeRecorderViewModel(ITimeRecordService service) : ITimeRecorderViewModel
 {
     readonly TimeRecorderState state = new();
-    readonly List<List<TimeRecord>> pendingLoads = [];
-    int operationFailureVersion;
+    readonly PendingTimeRecordLoads pendingLoads = new();
 
     /// <summary>取得した順序に、新たに開始した記録を追加した一覧を取得します。</summary>
     public IReadOnlyList<TimeRecord> Records => state.Records;
 
     /// <summary>終了操作の対象となる記録があるかどうかを取得します。</summary>
-    public bool IsRecording => state.CurrentId is not null;
+    public bool IsRecording => state.RecordToEnd is not null;
 
     /// <summary>記録操作または状態確認の通信中かどうかを取得します。</summary>
     public bool IsBusy { get; private set; }
@@ -70,25 +69,22 @@ public sealed class TimeRecorderViewModel(ITimeRecordService service) : ITimeRec
     /// <returns>読み込みと画面状態の更新の完了。</returns>
     public async Task LoadAsync()
     {
-        var versionAtLoadStart = operationFailureVersion;
         var isRecovery = IsStateUnconfirmed;
         if (isRecovery)
         {
             if (IsBusy) return;
             IsBusy = true;
         }
-        List<TimeRecord> updatesDuringLoad = [];
-        pendingLoads.Add(updatesDuringLoad);
+        using var load = pendingLoads.Begin();
         try
         {
             var loadedRecords = await service.GetTimeRecordsAsync();
-            if (versionAtLoadStart != operationFailureVersion) return;
-            state.ApplyLoadedRecords(loadedRecords, updatesDuringLoad);
+            if (!load.IsCurrent) return;
+            state.ApplyLoadedRecords(loadedRecords, load.Updates);
             IsStateUnconfirmed = false;
         }
         finally
         {
-            pendingLoads.Remove(updatesDuringLoad);
             if (isRecovery) IsBusy = false;
         }
     }
@@ -96,7 +92,7 @@ public sealed class TimeRecorderViewModel(ITimeRecordService service) : ITimeRec
     /// <summary>操作の成否を一覧で確認し、再取得できなければ未確認状態として操作を止めます。</summary>
     async Task ReloadAfterOperationFailureAsync()
     {
-        operationFailureVersion++;
+        pendingLoads.Invalidate();
         try
         {
             await LoadAsync();
@@ -121,9 +117,9 @@ public sealed class TimeRecorderViewModel(ITimeRecordService service) : ITimeRec
     /// <returns>終了と画面状態の更新の完了。</returns>
     public Task EndTimeRecordAsync()
     {
-        if (!CanOperate || state.CurrentId is not { } id) return Task.CompletedTask;
+        if (!CanOperate || state.RecordToEnd is not { } recordToEnd) return Task.CompletedTask;
         var project = state.SelectedProject;
-        return RunRecordOperationAsync(() => service.EndTimeRecordAsync(id), record => state.ApplyEndedRecord(project, record));
+        return RunRecordOperationAsync(() => service.EndTimeRecordAsync(recordToEnd), record => state.ApplyEndedRecord(project, record));
     }
 
     /// <summary>要求から状態反映まで二重操作を防ぎ、失敗した場合は一覧で結果を確認します。</summary>
@@ -134,7 +130,7 @@ public sealed class TimeRecorderViewModel(ITimeRecordService service) : ITimeRec
         {
             var record = await request();
             applyRecord(record);
-            TrackUpdateForPendingLoads(record);
+            pendingLoads.RecordUpdate(record);
         }
         catch
         {
@@ -144,15 +140,6 @@ public sealed class TimeRecorderViewModel(ITimeRecordService service) : ITimeRec
         finally
         {
             IsBusy = false;
-        }
-    }
-
-    /// <summary>応答待ちの各一覧に、この操作で確定した記録を引き継ぎます。</summary>
-    void TrackUpdateForPendingLoads(TimeRecord record)
-    {
-        foreach (var updates in pendingLoads)
-        {
-            updates.Add(record);
         }
     }
 }

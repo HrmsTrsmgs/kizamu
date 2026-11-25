@@ -4,7 +4,7 @@ using AwesomeAssertions;
 using Bunit;
 using Kizamu.Domain;
 using Kizamu.Frontend.Blazor.Presentation.Health;
-using Kizamu.Frontend.Blazor.Presentation.Projects;
+using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 using Kizamu.Frontend.Blazor.TestSupport;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -26,7 +26,7 @@ public sealed class GoogleSignInTests : IDisposable
         context.Services.AddSingleton(client);
         context.Services.AddSingleton<Client.IGoogleSignIn>(google);
         context.Services.AddSingleton(new HealthStatusViewModel(new StubHealthService()));
-        context.Services.AddSingleton(new ProjectTabsViewModel());
+        context.Services.AddRecordingSession();
         context.Services.AddSingleton(TimeProvider.System);
     }
 
@@ -81,6 +81,22 @@ public sealed class GoogleSignInTests : IDisposable
         tested.FindAll("button").Single(button => button.TextContent == "ログアウト").Click();
 
         tested.WaitForAssertion(() => google.RenderCount.Should().Be(2));
+    }
+
+    [Fact]
+    public void 初期認証済み表示に一時的に切り替えて元に戻してもGoogleボタンを再初期化しません()
+    {
+        var tested = context.Render<Client.App>();
+        var 記録 = TimeRecord.Start(DateTimeOffset.UnixEpoch);
+        var 初期の記録画面 = new TimeRecorderViewModel(new StubTimeRecordService(記録, 記録));
+        google.RenderCount.Should().Be(1);
+
+        tested.Render(parameters => parameters.Add(it => it.InitialTimeRecorder, 初期の記録画面));
+        tested.FindAll(".recorder-panel").Should().ContainSingle();
+        tested.Render(parameters => parameters.Add(it => it.InitialTimeRecorder, null));
+
+        tested.FindAll(".recorder-panel").Should().BeEmpty();
+        google.RenderCount.Should().Be(1);
     }
 
     IRenderedComponent<Client.App> 記録サービスの生成を差し替えて画面を表示する(Action<string> トークンを記録する)

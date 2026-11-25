@@ -28,7 +28,22 @@ public sealed class TimeRecorderStateTests
 
         tested.ApplyLoadedRecords([次に開始した記録], [先に開始した記録]);
 
-        tested.CurrentId.Should().Be(先に開始した記録.Id);
+        tested.RecordToEnd.Should().Be(先に開始した記録);
+    }
+
+    [Fact]
+    public void 別のプロジェクトの記録を表示中でも終了対象には選んだプロジェクトの最新の記録が入ります()
+    {
+        tested.ApplyStartedRecord(null, 先に開始した記録);
+        tested.SelectedProject = new("プロジェクトA");
+        tested.ApplyStartedRecord(tested.SelectedProject, 次に開始した記録);
+        var 再取得した記録 = new TimeRecord(先に開始した記録.Id, 開始時刻.AddMinutes(1), null);
+        tested.ApplyLoadedRecords([再取得した記録, 次に開始した記録], []);
+
+        tested.SelectedProject = null;
+
+        tested.DisplayedRecord.Should().Be(次に開始した記録);
+        tested.RecordToEnd.Should().Be(再取得した記録);
     }
 
     [Fact]
@@ -41,6 +56,6 @@ public sealed class TimeRecorderStateTests
         tested.ApplyLoadedRecords([次に開始した記録], []);
         tested.SelectedProject = null;
 
-        tested.CurrentId.Should().BeNull();
+        tested.RecordToEnd.Should().BeNull();
     }
 }

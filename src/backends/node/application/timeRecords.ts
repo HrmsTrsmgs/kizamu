@@ -8,6 +8,12 @@ export interface TimeRecordState {
   all(): readonly TimeRecord[]
 }
 
+/** 一人の利用者の保存先を参照し、開始時だけ作成します。 */
+export interface UserTimeRecordStore {
+  find(): TimeRecordState | undefined
+  getOrCreate(): TimeRecordState
+}
+
 export interface TimeRecordSources {
   newId(): string
   now(): Temporal.Instant
@@ -17,24 +23,27 @@ export interface TimeRecordSources {
 export class TimeRecordNotFoundError extends Error {}
 
 export class TimeRecords {
-  constructor(private readonly state: TimeRecordState, private readonly sources: TimeRecordSources) {}
+  constructor(private readonly store: UserTimeRecordStore, private readonly sources: TimeRecordSources) {}
 
   start(): TimeRecord {
+    const state = this.store.getOrCreate()
     const record = TimeRecord.start(this.sources.newId(), this.sources.now())
-    this.state.add(record)
+    state.add(record)
     return record
   }
 
   /** 指定した記録を終了します。保存先に存在しない場合は TimeRecordNotFoundError を投げます。 */
   end(id: string): TimeRecord {
-    const record = this.state.find(id)
+    const state = this.store.find()
+    if (!state) throw new TimeRecordNotFoundError()
+    const record = state.find(id)
     if (!record) throw new TimeRecordNotFoundError()
     const ended = record.end(this.sources.now())
-    this.state.replace(ended)
+    state.replace(ended)
     return ended
   }
 
   list(): readonly TimeRecord[] {
-    return this.state.all()
+    return this.store.find()?.all() ?? []
   }
 }

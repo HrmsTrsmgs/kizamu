@@ -25,5 +25,5 @@ INPCは `INotifyPropertyChanged`、INCCは `INotifyCollectionChanged` を指し�
 ## C003：Reactの一覧取得で古い応答を反映する範囲
 
 * 状態：未確定。今回の責務分離では挙動を変えていない。
-* コード上の事実：抽出した [useTimeRecorder](../src/frontends/react/src/presentation/useTimeRecorder.ts) の一覧取得は、元のコンポーネントと同様、アンマウントやサービス切替後の旧応答を区別するガードを持たない。Refactor中に追加したガードは新しい競合制御になるため、今回から外した。
+* コード上の事実：抽出した [useTimeRecorder](https://github.com/HrmsTrsmgs/kizamu/blob/eab248ad38c0952dfff97b72287bf884665e5757/src/frontends/react/src/presentation/useTimeRecorder.ts) の一覧取得は、元のコンポーネントと同様、アンマウントやサービス切替後の旧応答を区別するガードを持たない。Refactor中に追加したガードは新しい競合制御になるため、今回から外した。
 * AIの提案：サービス切替後に古い一覧で上書きしないよう、応答を反映する寿命を決める案がある。現行の組み立てではサービスは固定であり、製品での発生条件・利用場面・期待挙動は未確認。必要になった際に再現と仕様を確認し、採用するなら別のRedから扱う。実装許可ではない。

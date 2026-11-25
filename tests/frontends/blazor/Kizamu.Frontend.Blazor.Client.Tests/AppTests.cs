@@ -3,7 +3,7 @@ using Bunit;
 using Kizamu.Domain;
 using Kizamu.Frontend.Blazor.Client.Health;
 using Kizamu.Frontend.Blazor.Presentation.Health;
-using Kizamu.Frontend.Blazor.Presentation.Projects;
+using Kizamu.Frontend.Blazor.Presentation;
 using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 using Kizamu.Frontend.Blazor.TestSupport;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,7 +14,7 @@ public sealed class AppTests : IDisposable
 {
     static readonly TimeRecord 未終了の記録 = new(Guid.Parse("019cde5b-4c00-7000-8000-000000000001"), DateTimeOffset.Parse("2026-08-01T09:00:00Z"), null);
     readonly BunitContext context = new();
-    readonly ProjectTabsViewModel projectTabs = new();
+    readonly RecordingSession session = new();
     readonly StubTimeRecordService 記録サービス = new(未終了の記録, 未終了の記録);
 
     IRenderedComponent<Client.App> 未ログインの画面 => field ??= context.Render<Client.App>();
@@ -25,7 +25,8 @@ public sealed class AppTests : IDisposable
     public AppTests()
     {
         context.Services.AddSingleton(new HealthStatusViewModel(new StubHealthService()));
-        context.Services.AddSingleton(projectTabs);
+        context.Services.AddSingleton(session);
+        context.Services.AddSingleton<Func<string, ITimeRecordService>>(_ => 記録サービス);
         context.Services.AddSingleton(TimeProvider.System);
     }
 
@@ -189,7 +190,7 @@ public sealed class AppTests : IDisposable
 
         ログイン済みの画面.Find("[role=dialog] input").Change("プロジェクトA");
 
-        projectTabs.Registration.ProjectName.Should().Be("プロジェクトA");
+        session.ProjectTabs.Registration.ProjectName.Should().Be("プロジェクトA");
     }
 
     [Fact]
@@ -260,14 +261,14 @@ public sealed class AppTests : IDisposable
 
     void 追加ダイアログを開いておく(string プロジェクト名 = "")
     {
-        projectTabs.Registration.Open();
-        projectTabs.Registration.ProjectName = プロジェクト名;
+        session.ProjectTabs.Registration.Open();
+        session.ProjectTabs.Registration.ProjectName = プロジェクト名;
     }
 
     void プロジェクトを登録する(string name)
     {
-        projectTabs.Registration.ProjectName = name;
-        projectTabs.Registration.Register();
+        session.ProjectTabs.Registration.ProjectName = name;
+        session.ProjectTabs.Registration.Register();
     }
 
     static void プロジェクトを選ぶ(IRenderedComponent<Client.App> tested, string name) =>

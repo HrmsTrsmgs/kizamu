@@ -17,7 +17,7 @@ sealed class StubTimeRecordService(TimeRecord startedRecord, TimeRecord endedRec
     public int StartCount { get; private set; }
     public int ListCount { get; private set; }
     public TimeRecord EndedRecord { get; } = endedRecord;
-    public List<Guid> EndedIds { get; } = [];
+    public List<TimeRecord> EndRequests { get; } = [];
 
     /// <summary>一覧の応答を、呼び出し側が完了させるまで保留します。</summary>
     public TaskCompletionSource<ImmutableArray<TimeRecord>> DelayListResponse()
@@ -55,9 +55,9 @@ sealed class StubTimeRecordService(TimeRecord startedRecord, TimeRecord endedRec
         return StartResponse ?? Task.FromResult(StartedRecord);
     }
 
-    public Task<TimeRecord> EndTimeRecordAsync(Guid id)
+    public Task<TimeRecord> EndTimeRecordAsync(TimeRecord record)
     {
-        EndedIds.Add(id);
+        EndRequests.Add(record);
         return EndResponse ?? Task.FromResult(EndedRecord);
     }
 }

@@ -1,41 +1,23 @@
-import { useEffect, useRef, useState } from 'react'
-import HealthStatus from './health/HealthStatus'
-import AuthenticatedTimeRecords from './timeRecords/AuthenticatedTimeRecords'
-import type { HealthService } from './presentation/healthService'
-import type { TimeRecordService } from './presentation/timeRecordService'
-import '../../blazor/Kizamu.Frontend.Blazor.Client/wwwroot/app.css'
+import { useCallback, useState } from 'react'
+import GoogleSignInButton, { type RenderGoogleButton } from './components/authentication/GoogleSignInButton'
+import HealthStatus from './components/health/HealthStatus'
+import AuthenticatedTimeRecords from './components/timeRecords/AuthenticatedTimeRecords'
+import type { HealthService } from './presentation/health/healthService'
+import type { TimeRecordService } from './presentation/timeRecords/timeRecordService'
 
 type AppProps = {
-  isAuthenticated?: boolean
   health: HealthService
-  timeRecords?: TimeRecordService
-  signInWithGoogle?: () => Promise<string>
-  createTimeRecords?: (token: string) => TimeRecordService
-  renderGoogleButton?: (container: HTMLElement, onCredential: (token: string) => void) => void
+  authenticatedTimeRecords?: TimeRecordService
+  createTimeRecords: (token: string) => TimeRecordService
+  renderGoogleButton: RenderGoogleButton
 }
 
-export default function App({ isAuthenticated = false, health, timeRecords, signInWithGoogle, createTimeRecords, renderGoogleButton }: AppProps) {
-  const [signedInTimeRecords, setSignedInTimeRecords] = useState<TimeRecordService>()
-  const [hasSignedOut, setHasSignedOut] = useState(false)
-  const googleButton = useRef<HTMLDivElement>(null)
-  const activeTimeRecords = signedInTimeRecords ?? (isAuthenticated && !hasSignedOut ? timeRecords : undefined)
-  useEffect(() => {
-    if (googleButton.current && renderGoogleButton && createTimeRecords) {
-      renderGoogleButton(googleButton.current, token => setSignedInTimeRecords(createTimeRecords(token)))
-    }
-  }, [renderGoogleButton, createTimeRecords, activeTimeRecords])
-
-  async function signIn() {
-    if (signInWithGoogle && createTimeRecords) {
-      const token = await signInWithGoogle()
-      setSignedInTimeRecords(createTimeRecords(token))
-    }
-  }
-
-  function signOut() {
-    setHasSignedOut(true)
-    setSignedInTimeRecords(undefined)
-  }
+export default function App({ health, authenticatedTimeRecords, createTimeRecords, renderGoogleButton }: AppProps) {
+  const [session, setSession] = useState<TimeRecordService | 'signedOut'>()
+  const timeRecords = session === 'signedOut' ? undefined : session ?? authenticatedTimeRecords
+  const receiveGoogleCredential = useCallback((token: string) => {
+    setSession(createTimeRecords(token))
+  }, [createTimeRecords])
 
   return (
     <main>
@@ -43,10 +25,10 @@ export default function App({ isAuthenticated = false, health, timeRecords, sign
         <h1>Kizamu</h1>
         <p className="app-description">作業時間を記録します。</p>
       </header>
-      {!activeTimeRecords && (
-        renderGoogleButton ? <div ref={googleButton} /> : <button type="button" onClick={signIn}>Googleでログイン</button>
+      {!timeRecords && (
+        <GoogleSignInButton renderGoogleButton={renderGoogleButton} onCredential={receiveGoogleCredential} />
       )}
-      <AuthenticatedTimeRecords timeRecords={activeTimeRecords} onSignOut={signOut} />
+      <AuthenticatedTimeRecords timeRecords={timeRecords} onSignOut={() => setSession('signedOut')} />
       <footer className="app-footer">
         <HealthStatus health={health} />
       </footer>
