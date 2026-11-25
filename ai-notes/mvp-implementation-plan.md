@@ -518,6 +518,14 @@ MVPではモックテストを主な自動検証とし、実Clockify確認は公
 
 ## 現在の次作業
 
+### ASP.NET Core の記録操作の型名
+
+* 2026-11-25、作業ブランチは `codex/react-feature-directories`、基準は `729840a`。了承済みの変更は Application の `UserTimeRecords` から `TimeRecords` への改名と、型参照・文書リンクの更新。差分は未ステージ・未コミットで、次は利用者のレビューとコミット了承を待つ。
+* 検証対象は基準に型名変更を適用した版。ASP.NET Core ソリューションの非増分ビルドは警告・エラー0、テスト105件成功・Skip 0、formatと差分検査は成功、SARIFに診断なし。
+* [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) の「Kizamu: UserTimeRecords の型名を TimeRecords に整理する」は進行中。コミット案は `Rename UserTimeRecords to TimeRecords`。
+
+### Google ログインの引き継ぎ
+
 * 作業ブランチはcodex/google-login-plan。実機確認の基準は327e58b。実機記録のコミットはbbf2fbc。mainのd28c367を統合。Googleログイン接続、ログアウト、表示条件のRefactorとローカル設定手順はコミット済み。
 * mainの記録ID欠落拒否、古い一覧応答の制御、表示・テスト整理を取り込み、Reactの認証付き画面とReducer内のプロジェクト名参照を両立させる。統合版は.NETテスト186件、npmテスト180件、全体ビルド・npm lint・C# formatが成功。非増分ビルドの警告・エラー0、16件のSARIFの診断0を確認した。統合版の実Googleログイン操作は再実行していない。main側の記録ID欠落修正の経緯はPR #25とd28c367以前の履歴を参照。JSONキー名の扱いは引き続き検討事項。
 * 2026-11-17に、指定アカウントの既存WebクライアントIDをBlazorのwwwroot/appsettings.jsonとReactの.env.localへ設定した。両ファイルのID一致とGit除外を確認済み。実値は出力・追跡対象へ保存せず、業務APIには起動プロセスの環境変数で渡した。Windowsの永続的なユーザー環境変数は設定していない。
