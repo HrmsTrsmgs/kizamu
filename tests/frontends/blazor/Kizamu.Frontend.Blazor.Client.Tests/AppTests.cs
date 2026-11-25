@@ -122,11 +122,12 @@ public sealed class AppTests : IDisposable
     [Fact]
     public void 再ログイン後の一覧が空なら前の記録行が消えて記録欄に開始ボタンを表示します()
     {
-        var ログインごとの記録サービス = new Queue<StubTimeRecordService>(
-        [
-            new(未終了の記録, 未終了の記録) { Records = [未終了の記録] },
-            new(未終了の記録, 未終了の記録) { Records = [] },
-        ]);
+        var ログインごとの記録サービス =
+            new Queue<StubTimeRecordService>(
+                [
+                    new(未終了の記録, 未終了の記録) { Records = [未終了の記録] },
+                    new(未終了の記録, 未終了の記録) { Records = [] },
+                ]);
         var tested = ログイン可能な画面を表示する(_ => ログインごとの記録サービス.Dequeue());
         ログインする(tested);
         tested.FindAll("ul[aria-label='作業記録一覧'] li").Should().ContainSingle();
@@ -241,9 +242,10 @@ public sealed class AppTests : IDisposable
     }
 
     IRenderedComponent<Client.App> ログイン可能な画面を表示する(Func<string, ITimeRecordService>? 記録サービスを作る = null) =>
-        context.Render<Client.App>(parameters => parameters
-            .Add(it => it.SignInWithGoogle, () => Task.FromResult("google-id-token"))
-            .Add(it => it.CreateTimeRecords, 記録サービスを作る ?? (_ => new StubTimeRecordService(未終了の記録, 未終了の記録))));
+        context.Render<Client.App>(
+            parameters => parameters
+                .Add(it => it.SignInWithGoogle, () => Task.FromResult("google-id-token"))
+                .Add(it => it.CreateTimeRecords, 記録サービスを作る ?? (_ => new StubTimeRecordService(未終了の記録, 未終了の記録))));
 
     static IEnumerable<string> ボタンの表示名(IRenderedComponent<Client.App> tested) =>
         from button in tested.FindAll("button")

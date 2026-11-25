@@ -102,11 +102,14 @@ public sealed class GoogleSignInTests : IDisposable
     IRenderedComponent<Client.App> 記録サービスの生成を差し替えて画面を表示する(Action<string> トークンを記録する)
     {
         var 記録 = new TimeRecord(Guid.Empty, DateTimeOffset.UnixEpoch, null);
-        return context.Render<Client.App>(parameters => parameters.Add(it => it.CreateTimeRecords, token =>
-        {
-            トークンを記録する(token);
-            return new StubTimeRecordService(記録, 記録);
-        }));
+        return context.Render<Client.App>(
+            parameters => parameters.Add(
+                it => it.CreateTimeRecords,
+                token =>
+                {
+                    トークンを記録する(token);
+                    return new StubTimeRecordService(記録, 記録);
+                }));
     }
 
     Task<HttpResponseMessage> 一覧要求の認証情報を記録して空の一覧を返す(HttpRequestMessage request)

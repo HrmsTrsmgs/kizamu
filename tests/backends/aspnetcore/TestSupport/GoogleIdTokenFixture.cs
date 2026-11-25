@@ -41,10 +41,19 @@ public abstract class GoogleIdTokenFixture(string keyId) : IDisposable
                 JsonSerializer.Serialize(
                     new
                     {
-                        keys = new[]
-                        {
-                            new { kty = "RSA", alg = "RS256", use = "sig", kid = keyId, n = Base64Url.EncodeToString(parameters.Modulus), e = Base64Url.EncodeToString(parameters.Exponent) }
-                        }
+                        keys =
+                            new[]
+                            {
+                                new
+                                {
+                                    kty = "RSA",
+                                    alg = "RS256",
+                                    use = "sig",
+                                    kid = keyId,
+                                    n = Base64Url.EncodeToString(parameters.Modulus),
+                                    e = Base64Url.EncodeToString(parameters.Exponent)
+                                }
+                            }
                     });
             return Task.FromResult(
                 new HttpResponseMessage(HttpStatusCode.OK)

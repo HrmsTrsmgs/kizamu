@@ -107,16 +107,20 @@ public sealed class ApiProxyTests : IDisposable
 
     static WebApplicationFactory<global::Program> CreateFactoryWithApiBackend(
         string backendAddress, RecordingBackend backend) =>
-        new WebApplicationFactory<global::Program>().WithWebHostBuilder(builder =>
-        {
-            builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
-                new Dictionary<string, string?>
+        new WebApplicationFactory<global::Program>()
+            .WithWebHostBuilder(
+                builder =>
                 {
-                    ["ReverseProxy:Clusters:backend:Destinations:backend:Address"] = backendAddress,
-                }));
-            builder.ConfigureServices(services => services.Replace(
-                ServiceDescriptor.Singleton<IForwarderHttpClientFactory>(backend)));
-        });
+                    builder.ConfigureAppConfiguration(
+                        (_, configuration) => configuration.AddInMemoryCollection(
+                            new Dictionary<string, string?>
+                            {
+                                ["ReverseProxy:Clusters:backend:Destinations:backend:Address"] = backendAddress,
+                            }));
+                    builder.ConfigureServices(
+                        services => services.Replace(
+                            ServiceDescriptor.Singleton<IForwarderHttpClientFactory>(backend)));
+                });
 
     sealed class RecordingBackend : HttpMessageHandler, IForwarderHttpClientFactory
     {

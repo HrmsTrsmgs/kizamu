@@ -9,6 +9,7 @@ using System.Net;
 using System.Net.Http.Json;
 using AwesomeAssertions;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Time.Testing;
@@ -34,12 +35,15 @@ public sealed class TimeRecordEndpointTests :
         this.signingKey = signingKey;
         publicKeyClient = signingKey.CreatePublicKeyClient();
         timeProvider = new FakeTimeProvider();
-        configuredFactory = factory.WithWebHostBuilder(builder =>
-            builder.UseSetting("GOOGLE_CLIENT_ID", "kizamu-client").ConfigureServices(services =>
-            {
-                services.AddSingleton<TimeProvider>(timeProvider);
-                services.AddSingleton(publicKeyClient);
-            }));
+        configuredFactory =
+            factory.WithWebHostBuilder(
+                builder => builder.UseSetting("GOOGLE_CLIENT_ID", "kizamu-client")
+                    .ConfigureServices(
+                        services =>
+                        {
+                            services.AddSingleton<TimeProvider>(timeProvider);
+                            services.AddSingleton(publicKeyClient);
+                        }));
         client = configuredFactory.CreateClient();
     }
 
@@ -61,6 +65,24 @@ public sealed class TimeRecordEndpointTests :
     public async Task 未認証で記録一覧を要求すると401が返ります()
     {
         using var response = await client.GetAsync("/api/time-records", CancellationToken);
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task GoogleクライアントIDが設定されていなくても未認証の記録一覧要求には401が返ります()
+    {
+        await using var unconfiguredFactory =
+            configuredFactory.WithWebHostBuilder(
+                builder => builder.ConfigureAppConfiguration(
+                    (_, configuration) => configuration.AddInMemoryCollection(
+                        new Dictionary<string, string?>
+                        {
+                            ["GOOGLE_CLIENT_ID"] = null
+                        })));
+        using var apiClient = unconfiguredFactory.CreateClient();
+
+        using var response = await apiClient.GetAsync("/api/time-records", CancellationToken);
+
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
@@ -223,9 +245,10 @@ public sealed class TimeRecordEndpointTests :
     }
 
     WebApplicationFactory<Program> 終了処理専用の空の保存先を持つAPIを構成する() =>
-        configuredFactory.WithWebHostBuilder(builder =>
-            builder.ConfigureServices(services => services.Replace(
-                ServiceDescriptor.Singleton<IUserTimeRecordStore>(new 終了時に空の保存先を返す保存先一覧()))));
+        configuredFactory.WithWebHostBuilder(
+            builder => builder.ConfigureServices(
+                services => services.Replace(
+                    ServiceDescriptor.Singleton<IUserTimeRecordStore>(new 終了時に空の保存先を返す保存先一覧()))));
 
     async Task<TimeRecordResponse[]?> 記録一覧を取得する(string user = "google-user")
     {

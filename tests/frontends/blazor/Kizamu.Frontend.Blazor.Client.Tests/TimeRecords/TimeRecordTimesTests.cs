@@ -118,9 +118,11 @@ public sealed class TimeRecordTimesTests : IDisposable
     [InlineData(false)]
     public void 操作欄にだけ時刻のアクセシブルな名前を付けます(bool 操作欄)
     {
-        var tested = context.Render<TimeRecordTimes>(it => it
-            .Add(it => it.Record, new TimeRecord(Guid.Empty, 開始時刻, 終了時刻))
-            .Add(it => it.Labelled, 操作欄));
+        var tested =
+            context.Render<TimeRecordTimes>(
+                it => it
+                    .Add(it => it.Record, new TimeRecord(Guid.Empty, 開始時刻, 終了時刻))
+                    .Add(it => it.Labelled, 操作欄));
 
         var 時刻のアクセシブルな名前 =
             from time in tested.FindAll("time")
@@ -130,8 +132,8 @@ public sealed class TimeRecordTimesTests : IDisposable
     }
 
     IRenderedComponent<TimeRecordTimes> 表示する(DateTimeOffset 開始時刻, DateTimeOffset? 終了時刻) =>
-        context.Render<TimeRecordTimes>(it => it
-            .Add(it => it.Record, new TimeRecord(Guid.Empty, 開始時刻, 終了時刻)));
+        context.Render<TimeRecordTimes>(
+            it => it.Add(it => it.Record, new TimeRecord(Guid.Empty, 開始時刻, 終了時刻)));
 
     public void Dispose() => context.Dispose();
 }

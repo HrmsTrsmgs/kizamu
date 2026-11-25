@@ -37,9 +37,11 @@ public sealed class TimeRecordListTests : IDisposable
     [Fact]
     public void 記録一覧には渡された順に各記録の開始時刻を表示します()
     {
-        var tested = context.Render<TimeRecordList>(parameters => parameters.Add(
-            it => it.Records,
-            [TimeRecord.Start(開始時刻.AddHours(1)), TimeRecord.Start(開始時刻)]));
+        var tested =
+            context.Render<TimeRecordList>(
+                parameters => parameters.Add(
+                    it => it.Records,
+                    [TimeRecord.Start(開始時刻.AddHours(1)), TimeRecord.Start(開始時刻)]));
 
         var 開始時刻の表示 =
             from item in tested.FindAll("ul[aria-label='作業記録一覧'] li")

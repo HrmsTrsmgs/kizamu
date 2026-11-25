@@ -12,10 +12,11 @@ public static class RecordingServices
         /// <summary>ルート画面ごとに独立したセッションと、HTTPで作業記録を操作するファクトリを登録します。</summary>
         public IServiceCollection AddRecordingSession() =>
             self.AddTransient<RecordingSession>()
-                .AddScoped<Func<string, ITimeRecordService>>(provider =>
-                {
-                    var client = provider.GetRequiredService<HttpClient>();
-                    return token => new TimeRecordApi(client, token);
-                });
+                .AddScoped<Func<string, ITimeRecordService>>(
+                    provider =>
+                    {
+                        var client = provider.GetRequiredService<HttpClient>();
+                        return token => new TimeRecordApi(client, token);
+                    });
     }
 }
