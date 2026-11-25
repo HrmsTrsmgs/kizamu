@@ -13,62 +13,62 @@ describe('TimeRecord', () => {
   })
 
   describe('開始した記録', () => {
-    let record: TimeRecord
+    let tested: TimeRecord
 
     beforeEach(() => {
-      record = TimeRecord.start(記録ID, 開始時刻)
+      tested = TimeRecord.start(記録ID, 開始時刻)
     })
 
     it('記録中の経過時間は、日付をまたいでも開始から指定時刻までの通算時間です', () => {
       const 翌日の基準時刻 = 開始時刻.add({ hours: 26, minutes: 15 })
 
-      record.durationAt(翌日の基準時刻).should.deep.equal(Temporal.Duration.from({ hours: 26, minutes: 15 }))
+      tested.durationAt(翌日の基準時刻).should.deep.equal(Temporal.Duration.from({ hours: 26, minutes: 15 }))
     })
 
     it('記録を終了すると、元の識別子と開始時刻を保ち、指定時刻を終了時刻とする新しい記録が返されます', () => {
-      const endedRecord = record.end(終了時刻)
+      const endedRecord = tested.end(終了時刻)
 
-      endedRecord.should.not.equal(record)
+      endedRecord.should.not.equal(tested)
       endedRecord.should.toStrictEqual(new TimeRecord(記録ID, 開始時刻, 終了時刻))
     })
 
     it('記録を終了しても元の記録の終了時刻は空のままです', () => {
-      record.end(終了時刻)
+      tested.end(終了時刻)
 
-      record.should.have.property('endedAt', null)
+      tested.should.have.property('endedAt', null)
     })
   })
 
   it('既存の識別子と開始時刻と終了時刻から記録を復元できます', () => {
-    const record = new TimeRecord(記録ID, 開始時刻, 終了時刻)
+    const tested = new TimeRecord(記録ID, 開始時刻, 終了時刻)
 
-    record.id.should.equal(記録ID)
-    record.startedAt.should.deep.equal(開始時刻)
-    record.should.have.property('endedAt').that.deep.equal(終了時刻)
+    tested.id.should.equal(記録ID)
+    tested.startedAt.should.deep.equal(開始時刻)
+    tested.should.have.property('endedAt').that.deep.equal(終了時刻)
   })
 
   describe('復元した終了済みの記録', () => {
-    let record: TimeRecord
+    let tested: TimeRecord
 
     beforeEach(() => {
-      record = new TimeRecord(記録ID, 開始時刻, 終了時刻)
+      tested = new TimeRecord(記録ID, 開始時刻, 終了時刻)
     })
 
     it('終了済みの記録の経過時間は、指定時刻が終了後でも開始から終了までの長さです', () => {
-      record.durationAt(次の終了時刻).should.deep.equal(Temporal.Duration.from({ hours: 1, minutes: 30 }))
+      tested.durationAt(次の終了時刻).should.deep.equal(Temporal.Duration.from({ hours: 1, minutes: 30 }))
     })
 
     it('終了済みの記録を再び終了すると終了時刻を更新した新しい記録が返されます', () => {
-      const endedRecord = record.end(次の終了時刻)
+      const endedRecord = tested.end(次の終了時刻)
 
-      endedRecord.should.not.equal(record)
+      endedRecord.should.not.equal(tested)
       endedRecord.should.toStrictEqual(new TimeRecord(記録ID, 開始時刻, 次の終了時刻))
     })
 
     it('終了済みの記録を再び終了しても元の記録には以前の終了時刻が残ります', () => {
-      record.end(次の終了時刻)
+      tested.end(次の終了時刻)
 
-      record.should.have.property('endedAt').that.deep.equal(終了時刻)
+      tested.should.have.property('endedAt').that.deep.equal(終了時刻)
     })
   })
 })

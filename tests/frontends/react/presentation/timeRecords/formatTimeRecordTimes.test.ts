@@ -11,10 +11,10 @@ const 開始から2時間15分後 = timestamp('2026-08-01T11:15:00Z').instant
 
 describe('formatTimeRecordTimes', () => {
   it('開始と終了の日時点を日本時間の分単位に整形します', () => {
-    const times = formatTimeRecordTimes(記録.end(終了時刻), 開始から2時間15分後)
+    const tested = formatTimeRecordTimes(記録.end(終了時刻), 開始から2時間15分後)
 
-    times.startedAtText.should.equal('2026/08/01 18:00')
-    times.should.have.property('endedAtText', '2026/08/01 19:30')
+    tested.startedAtText.should.equal('2026/08/01 18:00')
+    tested.should.have.property('endedAtText', '2026/08/01 19:30')
   })
 
   it.each([

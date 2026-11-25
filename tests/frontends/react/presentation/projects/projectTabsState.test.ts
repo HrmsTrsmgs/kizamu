@@ -7,17 +7,17 @@ describe('projectTabsReducer', () => {
   it('入力したプロジェクト名を保持します', () => {
     initialProjectTabsState.projectName.should.equal('')
 
-    const state = projectTabsReducer(initialProjectTabsState, { type: 'projectNameChanged', name: 'プロジェクトA' })
+    const tested = projectTabsReducer(initialProjectTabsState, { type: 'projectNameChanged', name: 'プロジェクトA' })
 
-    state.projectName.should.equal('プロジェクトA')
+    tested.projectName.should.equal('プロジェクトA')
   })
 
   it('プロジェクトの追加を始めると、追加ダイアログが開きます', () => {
     initialProjectTabsState.showProjectDialog.should.equal(false)
 
-    const state = projectTabsReducer(initialProjectTabsState, { type: 'dialogOpened' })
+    const tested = projectTabsReducer(initialProjectTabsState, { type: 'dialogOpened' })
 
-    state.showProjectDialog.should.equal(true)
+    tested.showProjectDialog.should.equal(true)
   })
 
   describe('追加ダイアログを開いたとき', () => {
@@ -28,15 +28,15 @@ describe('projectTabsReducer', () => {
     })
 
     it('追加をキャンセルするとダイアログを閉じます', () => {
-      const state = projectTabsReducer(opened, { type: 'dialogCancelled' })
+      const tested = projectTabsReducer(opened, { type: 'dialogCancelled' })
 
-      state.showProjectDialog.should.equal(false)
+      tested.showProjectDialog.should.equal(false)
     })
 
     it('プロジェクトの追加をキャンセルすると、登録済みの一覧は空のままです', () => {
-      const state = projectTabsReducer(opened, { type: 'dialogCancelled' })
+      const tested = projectTabsReducer(opened, { type: 'dialogCancelled' })
 
-      state.projects.should.toStrictEqual([])
+      tested.projects.should.toStrictEqual([])
     })
 
     it('プロジェクトの追加をキャンセルして開き直すと、入力中の名前が残ります', () => {
@@ -61,9 +61,9 @@ describe('projectTabsReducer', () => {
   it('入力したプロジェクトを登録すると追加ダイアログが閉じます', () => {
     const opened = { ...initialProjectTabsState, showProjectDialog: true, projectName: 'プロジェクトA' }
 
-    const state = projectTabsReducer(opened, { type: 'projectRegistered' })
+    const tested = projectTabsReducer(opened, { type: 'projectRegistered' })
 
-    state.showProjectDialog.should.equal(false)
+    tested.showProjectDialog.should.equal(false)
   })
 
   describe('プロジェクトAを登録したとき', () => {
@@ -77,9 +77,9 @@ describe('projectTabsReducer', () => {
     it('二つのプロジェクトを順に登録すると、一覧に両方が登録順に並びます', () => {
       const next = projectTabsReducer(registered, { type: 'projectNameChanged', name: 'プロジェクトB' })
 
-      const state = projectTabsReducer(next, { type: 'projectRegistered' })
+      const tested = projectTabsReducer(next, { type: 'projectRegistered' })
 
-      state.projects.should.toStrictEqual([new Project('プロジェクトA'), new Project('プロジェクトB')])
+      tested.projects.should.toStrictEqual([new Project('プロジェクトA'), new Project('プロジェクトB')])
     })
   })
 })

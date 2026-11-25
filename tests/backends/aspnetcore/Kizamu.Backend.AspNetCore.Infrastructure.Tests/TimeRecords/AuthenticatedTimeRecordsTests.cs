@@ -15,11 +15,12 @@ public sealed class AuthenticatedTimeRecordsTests
         tested =
             new(
                 new(
-                    token => Task.FromResult(new JsonWebToken.Payload
-                    {
-                        Subject = token == "valid-token" ? "first-user" : null,
-                        ExpirationTimeSeconds = DateTimeOffset.MaxValue.ToUnixTimeSeconds()
-                    }),
+                    token => Task.FromResult(
+                        new JsonWebToken.Payload
+                        {
+                            Subject = token == "valid-token" ? "first-user" : null,
+                            ExpirationTimeSeconds = DateTimeOffset.MaxValue.ToUnixTimeSeconds()
+                        }),
                     TimeProvider.System),
                 timeRecords);
     }

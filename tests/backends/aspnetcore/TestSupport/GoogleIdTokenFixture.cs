@@ -37,17 +37,20 @@ public abstract class GoogleIdTokenFixture(string keyId) : IDisposable
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             var parameters = key.ExportParameters(false);
-            var jwks = JsonSerializer.Serialize(new
-            {
-                keys = new[]
+            var jwks =
+                JsonSerializer.Serialize(
+                    new
+                    {
+                        keys = new[]
+                        {
+                            new { kty = "RSA", alg = "RS256", use = "sig", kid = keyId, n = Base64Url.EncodeToString(parameters.Modulus), e = Base64Url.EncodeToString(parameters.Exponent) }
+                        }
+                    });
+            return Task.FromResult(
+                new HttpResponseMessage(HttpStatusCode.OK)
                 {
-                    new { kty = "RSA", alg = "RS256", use = "sig", kid = keyId, n = Base64Url.EncodeToString(parameters.Modulus), e = Base64Url.EncodeToString(parameters.Exponent) }
-                }
-            });
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
-            {
-                Content = new StringContent(jwks, Encoding.UTF8, "application/json")
-            });
+                    Content = new StringContent(jwks, Encoding.UTF8, "application/json")
+                });
         }
     }
 }

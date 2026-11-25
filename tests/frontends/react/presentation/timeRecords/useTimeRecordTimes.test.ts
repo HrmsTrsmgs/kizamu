@@ -29,22 +29,22 @@ describe('useTimeRecordTimes', () => {
   })
 
   describe('記録中の時刻を表示したとき', () => {
-    let view: ReturnType<typeof 記録中の時刻を表示する>
+    let tested: ReturnType<typeof 記録中の時刻を表示する>
 
     beforeEach(() => {
-      view = 記録中の時刻を表示する()
+      tested = 記録中の時刻を表示する()
     })
 
     it('終了済みの記録の作業時間は時計が進んでも変わりません', async () => {
-      view.rerender(記録.end(終了時刻.instant))
+      tested.rerender(記録.end(終了時刻.instant))
 
       await act(() => vi.advanceTimersByTimeAsync(60_000))
 
-      view.result.current.durationText.should.equal('1時間30分')
+      tested.result.current.durationText.should.equal('1時間30分')
     })
 
     it('記録が終了したら時刻の更新タイマーを解除します', async () => {
-      view.rerender(記録.end(終了時刻.instant))
+      tested.rerender(記録.end(終了時刻.instant))
       await act(() => vi.advanceTimersByTimeAsync(60_000))
 
       vi.getTimerCount().should.equal(0)
@@ -53,7 +53,7 @@ describe('useTimeRecordTimes', () => {
     it('記録画面から離れると、作業時間の更新タイマーを解除します', () => {
       vi.getTimerCount().should.equal(1)
 
-      view.unmount()
+      tested.unmount()
 
       vi.getTimerCount().should.equal(0)
     })
@@ -61,12 +61,12 @@ describe('useTimeRecordTimes', () => {
 
   it('開始からの経過時間が次の分に達した時点で、作業時間の表示が1分増えます', async () => {
     vi.setSystemTime(開始から1時間31分後の1秒前)
-    const { result } = renderHook(() => useTimeRecordTimes(記録))
-    result.current.durationText.should.equal('1時間30分')
+    const { result: tested } = renderHook(() => useTimeRecordTimes(記録))
+    tested.current.durationText.should.equal('1時間30分')
 
     await act(() => vi.advanceTimersByTimeAsync(1_000))
 
-    result.current.durationText.should.equal('1時間31分')
+    tested.current.durationText.should.equal('1時間31分')
   })
 })
 

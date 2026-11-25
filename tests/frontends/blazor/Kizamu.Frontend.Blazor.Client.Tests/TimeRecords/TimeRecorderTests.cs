@@ -21,7 +21,7 @@ public sealed class TimeRecorderTests : IDisposable
     readonly BunitContext context = new();
     readonly Mock<ITimeRecorderViewModel> recorder = new();
 
-    IRenderedComponent<TimeRecorder> 画面 => field ??= 記録画面を表示する(recorder.Object);
+    IRenderedComponent<TimeRecorder> Tested => field ??= 記録画面を表示する(recorder.Object);
     IRenderedComponent<TimeRecorder> 開始後の画面 => field ??= 操作結果のある画面を表示する(開始した記録);
     IRenderedComponent<TimeRecorder> 終了後の画面 => field ??= 操作結果のある画面を表示する(終了した記録);
 
@@ -36,7 +36,7 @@ public sealed class TimeRecorderTests : IDisposable
     [Fact]
     public void 記録画面の初期表示では記録の開始ボタンを表示します()
     {
-        画面.Find("button").TextContent.Should().Be("記録を開始");
+        Tested.Find("button").TextContent.Should().Be("記録を開始");
     }
 
     [Fact]
@@ -54,7 +54,7 @@ public sealed class TimeRecorderTests : IDisposable
     {
         var 差し替え先の記録サービス = new StubTimeRecordService(開始した記録, 終了した記録);
 
-        画面.Render(parameters => parameters.Add(it => it.ViewModel, new TimeRecorderViewModel(差し替え先の記録サービス)));
+        Tested.Render(parameters => parameters.Add(it => it.ViewModel, new TimeRecorderViewModel(差し替え先の記録サービス)));
 
         差し替え先の記録サービス.ListCount.Should().Be(1);
     }
@@ -62,7 +62,7 @@ public sealed class TimeRecorderTests : IDisposable
     [Fact]
     public void 同じViewModelでプロジェクトを切り替えても記録一覧を再取得しません()
     {
-        画面.Render(parameters => parameters.Add(it => it.SelectedProject, new Project("プロジェクトA")));
+        Tested.Render(parameters => parameters.Add(it => it.SelectedProject, new Project("プロジェクトA")));
 
         一覧読み込みの呼び出しを確認する(Times.Once());
     }
@@ -70,7 +70,7 @@ public sealed class TimeRecorderTests : IDisposable
     [Fact]
     public void 初期表示では作業記録一覧が空です()
     {
-        画面.Find("ul[aria-label='作業記録一覧']").Children.Should().BeEmpty();
+        Tested.Find("ul[aria-label='作業記録一覧']").Children.Should().BeEmpty();
     }
 
     [Theory]
@@ -80,7 +80,7 @@ public sealed class TimeRecorderTests : IDisposable
     {
         記録中の状態を用意する(記録中);
 
-        画面.FindAll(".recorder-action button").Single(it => it.TextContent == 操作名).Click();
+        Tested.FindAll(".recorder-action button").Single(it => it.TextContent == 操作名).Click();
 
         記録操作の呼び出しを確認する(Times.Once());
         再取得の呼び出しを確認する(Times.Never());
@@ -148,10 +148,10 @@ public sealed class TimeRecorderTests : IDisposable
     public void 記録を操作できない間は開始ボタンが無効になり操作できるようになると有効に戻ります()
     {
         記録操作の可否を用意する(false);
-        画面.Find("button").HasAttribute("disabled").Should().BeTrue();
+        Tested.Find("button").HasAttribute("disabled").Should().BeTrue();
         記録操作の可否を用意する(true);
-        画面.Render();
-        画面.Find("button").HasAttribute("disabled").Should().BeFalse();
+        Tested.Render();
+        Tested.Find("button").HasAttribute("disabled").Should().BeFalse();
     }
 
     [Fact]
@@ -159,7 +159,7 @@ public sealed class TimeRecorderTests : IDisposable
     {
         最新状態を未確認にする(記録中: false);
 
-        画面.Find("[role='alert']").TextContent.Should().Contain("最新状態を確認できません");
+        Tested.Find("[role='alert']").TextContent.Should().Contain("最新状態を確認できません");
     }
 
     [Theory]
@@ -169,7 +169,7 @@ public sealed class TimeRecorderTests : IDisposable
     {
         最新状態を未確認にする(記録中);
 
-        画面.FindAll("button").Single(it => it.TextContent == 操作名).HasAttribute("disabled").Should().BeTrue();
+        Tested.FindAll("button").Single(it => it.TextContent == 操作名).HasAttribute("disabled").Should().BeTrue();
     }
 
     [Fact]
@@ -177,7 +177,7 @@ public sealed class TimeRecorderTests : IDisposable
     {
         最新状態を未確認にする(記録中: false);
 
-        画面.FindAll("button").Single(it => it.TextContent == "再取得").HasAttribute("disabled").Should().BeFalse();
+        Tested.FindAll("button").Single(it => it.TextContent == "再取得").HasAttribute("disabled").Should().BeFalse();
     }
 
     [Fact]
@@ -185,7 +185,7 @@ public sealed class TimeRecorderTests : IDisposable
     {
         再取得の案内を用意する();
 
-        await 画面.FindAll("button").Single(it => it.TextContent == "再取得").ClickAsync(new());
+        await Tested.FindAll("button").Single(it => it.TextContent == "再取得").ClickAsync(new());
 
         一覧読み込みの呼び出しを確認する(Times.Once());
         再取得の呼び出しを確認する(Times.Once());
@@ -198,7 +198,7 @@ public sealed class TimeRecorderTests : IDisposable
         再取得の案内を用意する();
         再取得の可否を用意する(false);
 
-        画面.FindAll("button").Single(it => it.TextContent == "再取得").HasAttribute("disabled").Should().BeTrue();
+        Tested.FindAll("button").Single(it => it.TextContent == "再取得").HasAttribute("disabled").Should().BeTrue();
     }
 
     IRenderedComponent<TimeRecorder> 操作結果のある画面を表示する(TimeRecord 記録)

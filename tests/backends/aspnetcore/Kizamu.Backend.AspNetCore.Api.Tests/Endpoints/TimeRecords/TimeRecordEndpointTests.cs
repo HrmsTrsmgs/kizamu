@@ -244,14 +244,17 @@ public sealed class TimeRecordEndpointTests :
     AuthenticationHeaderValue 認証情報を用意する(string user = "google-user", DateTimeOffset? expiresAt = null)
     {
         var now = DateTimeOffset.UtcNow;
-        return new AuthenticationHeaderValue("Bearer", signingKey.CreateToken(new
-        {
-            iss = "https://accounts.google.com",
-            aud = "kizamu-client",
-            sub = user,
-            iat = now.AddHours(-2).ToUnixTimeSeconds(),
-            exp = (expiresAt ?? now.AddHours(1)).ToUnixTimeSeconds()
-        }));
+        return new AuthenticationHeaderValue(
+            "Bearer",
+            signingKey.CreateToken(
+                new
+                {
+                    iss = "https://accounts.google.com",
+                    aud = "kizamu-client",
+                    sub = user,
+                    iat = now.AddHours(-2).ToUnixTimeSeconds(),
+                    exp = (expiresAt ?? now.AddHours(1)).ToUnixTimeSeconds()
+                }));
     }
 
     static HttpRequestMessage 同一オリジンの未認証POST要求を用意する(string requestUri)

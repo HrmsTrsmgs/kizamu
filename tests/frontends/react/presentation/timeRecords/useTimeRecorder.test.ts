@@ -30,12 +30,12 @@ describe('useTimeRecorder', () => {
   it('同じイベント内で記録の開始を二度要求しても、開始要求は一度だけ送ります', async () => {
     const response = deferred<typeof 記録>()
     startTimeRecord.mockReturnValueOnce(response.promise)
-    const { result } = renderRecorder()
+    const { result: tested } = renderRecorder()
     let operation = Promise.resolve()
 
     act(() => {
-      operation = result.current.startTimeRecord()
-      void result.current.startTimeRecord()
+      operation = tested.current.startTimeRecord()
+      void tested.current.startTimeRecord()
     })
 
     startTimeRecord.should.have.callCount(1)
@@ -53,27 +53,27 @@ describe('useTimeRecorder', () => {
     })
 
     it('初期化時に作業記録の一覧を一度だけ要求します', async () => {
-      const { result } = renderRecorder()
+      const { result: tested } = renderRecorder()
 
-      await waitFor(() => result.current.state.records.should.have.lengthOf(2))
+      await waitFor(() => tested.current.state.records.should.have.lengthOf(2))
       getTimeRecords.should.have.callCount(1)
     })
 
     it('初回一覧に終了済みと記録中の作業があると、両方を一覧に載せ、記録中の作業を終了対象にします', async () => {
-      const { result } = renderRecorder()
+      const { result: tested } = renderRecorder()
 
-      await waitFor(() => result.current.state.records.should.toStrictEqual([終了済み記録, 一覧の記録中の記録]))
-      result.current.state.should.have.property('endTarget', 一覧の記録中の記録.record)
+      await waitFor(() => tested.current.state.records.should.toStrictEqual([終了済み記録, 一覧の記録中の記録]))
+      tested.current.state.should.have.property('endTarget', 一覧の記録中の記録.record)
     })
   })
 
   it('待機中に記録を操作すると開始を要求し、応答の記録を一覧・操作欄・終了対象に反映します', async () => {
-    const { result } = renderRecorder()
+    const { result: tested } = renderRecorder()
 
-    await act(() => result.current.toggleRecording())
+    await act(() => tested.current.toggleRecording())
 
     startTimeRecord.should.have.callCount(1)
-    result.current.state.should.toStrictEqual({
+    tested.current.state.should.toStrictEqual({
       records: [記録], endTarget: 記録.record, displayedRecord: 記録,
     })
   })
@@ -82,48 +82,48 @@ describe('useTimeRecorder', () => {
     const プロジェクトA = new Project('プロジェクトA')
     const 応答 = deferred<typeof 記録>()
     startTimeRecord.mockReturnValue(応答.promise)
-    const { result } = renderRecorder()
+    const { result: tested } = renderRecorder()
     await waitFor(() => getTimeRecords.should.have.callCount(1))
 
-    act(() => result.current.selectProject(プロジェクトA))
+    act(() => tested.current.selectProject(プロジェクトA))
     let 開始操作 = Promise.resolve()
-    act(() => { 開始操作 = result.current.startTimeRecord() })
-    act(() => result.current.selectProject(undefined))
+    act(() => { 開始操作 = tested.current.startTimeRecord() })
+    act(() => tested.current.selectProject(undefined))
     await act(async () => {
       応答.resolve(記録)
       await 開始操作
     })
 
-    result.current.state.records.should.deep.equal([記録])
-    result.current.state.should.have.property('endTarget', null)
-    act(() => result.current.selectProject(プロジェクトA))
-    result.current.state.should.have.property('endTarget', 記録.record)
+    tested.current.state.records.should.deep.equal([記録])
+    tested.current.state.should.have.property('endTarget', null)
+    act(() => tested.current.selectProject(プロジェクトA))
+    tested.current.state.should.have.property('endTarget', 記録.record)
   })
 
   it('プロジェクトBの開始応答を待つ間はAの終了要求を送らず、応答後はAの記録を指定して終了を要求できます', async () => {
     const プロジェクトA = new Project('プロジェクトA')
     const プロジェクトB = new Project('プロジェクトB')
     const Bの開始応答 = deferred<typeof 記録>()
-    const { result } = renderRecorder()
+    const { result: tested } = renderRecorder()
 
-    act(() => result.current.selectProject(プロジェクトA))
-    await act(() => result.current.startTimeRecord())
-    act(() => result.current.selectProject(プロジェクトB))
+    act(() => tested.current.selectProject(プロジェクトA))
+    await act(() => tested.current.startTimeRecord())
+    act(() => tested.current.selectProject(プロジェクトB))
     startTimeRecord.mockReturnValueOnce(Bの開始応答.promise)
     let Bの開始操作 = Promise.resolve()
-    act(() => { Bの開始操作 = result.current.startTimeRecord() })
+    act(() => { Bの開始操作 = tested.current.startTimeRecord() })
     startTimeRecord.should.have.callCount(2)
 
-    act(() => result.current.selectProject(プロジェクトA))
-    result.current.state.should.have.property('endTarget', 記録.record)
-    await act(() => result.current.endTimeRecord())
+    act(() => tested.current.selectProject(プロジェクトA))
+    tested.current.state.should.have.property('endTarget', 記録.record)
+    await act(() => tested.current.endTimeRecord())
     endTimeRecord.should.have.callCount(0)
 
     await act(async () => {
       Bの開始応答.resolve(presentedRecord(次の記録ID, 終了時刻))
       await Bの開始操作
     })
-    await act(() => result.current.endTimeRecord())
+    await act(() => tested.current.endTimeRecord())
 
     endTimeRecord.should.have.been.calledOnceWith(記録.record)
   })
@@ -133,50 +133,50 @@ describe('useTimeRecorder', () => {
     const プロジェクトB = new Project('プロジェクトB')
     const 応答 = deferred<(typeof 記録)[]>()
     getTimeRecords.mockReturnValueOnce(応答.promise)
-    const { result } = renderRecorder()
+    const { result: tested } = renderRecorder()
 
-    act(() => result.current.selectProject(プロジェクトA))
-    await act(() => result.current.startTimeRecord())
-    act(() => result.current.selectProject(プロジェクトB))
+    act(() => tested.current.selectProject(プロジェクトA))
+    await act(() => tested.current.startTimeRecord())
+    act(() => tested.current.selectProject(プロジェクトB))
 
     await act(async () => {
       応答.resolve([])
       await 応答.promise
     })
 
-    result.current.state.should.have.property('endTarget', null)
-    await act(() => result.current.endTimeRecord())
+    tested.current.state.should.have.property('endTarget', null)
+    await act(() => tested.current.endTimeRecord())
     endTimeRecord.should.have.callCount(0)
 
-    act(() => result.current.selectProject(プロジェクトA))
-    await act(() => result.current.endTimeRecord())
+    act(() => tested.current.selectProject(プロジェクトA))
+    await act(() => tested.current.endTimeRecord())
 
     endTimeRecord.should.have.been.calledOnceWith(記録.record)
-    result.current.state.records.should.toStrictEqual([終了済み記録])
+    tested.current.state.records.should.toStrictEqual([終了済み記録])
   })
 
   it('記録開始後に別の記録サービスから一覧を取得すると、サーバーで終了した記録を更新し、サーバーから消えた記録を一覧から除きます', async () => {
     const 過去の記録 = presentedRecord(次の記録ID, 開始時刻, 終了時刻)
     getTimeRecords.mockResolvedValue([過去の記録])
-    const { result, rerender } = renderRecorder()
-    await waitFor(() => result.current.state.records.should.toStrictEqual([過去の記録]))
-    await act(() => result.current.startTimeRecord())
+    const { result: tested, rerender } = renderRecorder()
+    await waitFor(() => tested.current.state.records.should.toStrictEqual([過去の記録]))
+    await act(() => tested.current.startTimeRecord())
 
     rerender({
       service: { ...service, getTimeRecords: async () => [終了済み記録] },
     })
 
-    await waitFor(() => result.current.state.records.should.toStrictEqual([終了済み記録]))
-    result.current.state.should.have.property('endTarget', null)
+    await waitFor(() => tested.current.state.records.should.toStrictEqual([終了済み記録]))
+    tested.current.state.should.have.property('endTarget', null)
   })
 
   it('記録中に操作すると対象の記録を指定して終了を要求し、応答の終了済み記録を一覧と操作欄に反映します', async () => {
-    const { result } = await renderStartedRecorder()
+    const { result: tested } = await renderStartedRecorder()
 
-    await act(() => result.current.toggleRecording())
+    await act(() => tested.current.toggleRecording())
 
     endTimeRecord.should.have.been.calledOnceWith(記録.record)
-    result.current.state.should.toStrictEqual({
+    tested.current.state.should.toStrictEqual({
       records: [終了済み記録], endTarget: null, displayedRecord: 終了済み記録,
     })
   })
@@ -185,11 +185,11 @@ describe('useTimeRecorder', () => {
     const プロジェクトA = new Project('プロジェクトA')
     const プロジェクトB = new Project('プロジェクトB')
     const Bの記録 = presentedRecord(次の記録ID, 終了時刻)
-    let result: ReturnType<typeof renderRecorder>['result']
+    let tested: ReturnType<typeof renderRecorder>['result']
 
     beforeEach(async () => {
       startTimeRecord.mockResolvedValueOnce(記録).mockResolvedValueOnce(Bの記録)
-      result = await 二つのプロジェクトで記録を開始する(プロジェクトA, プロジェクトB)
+      tested = await 二つのプロジェクトで記録を開始する(プロジェクトA, プロジェクトB)
     })
 
     it('利用者がプロジェクトAの記録の終了応答を待つ間にBを選ぶと、Aだけが終了済みになり、Bの記録は引き続き終了できます', async () => {
@@ -197,24 +197,24 @@ describe('useTimeRecorder', () => {
       const 応答 = deferred<typeof Aの終了済み記録>()
       endTimeRecord.mockReturnValueOnce(応答.promise)
 
-      act(() => result.current.selectProject(プロジェクトA))
+      act(() => tested.current.selectProject(プロジェクトA))
       let 終了操作 = Promise.resolve()
-      act(() => { 終了操作 = result.current.endTimeRecord() })
+      act(() => { 終了操作 = tested.current.endTimeRecord() })
       endTimeRecord.should.have.been.calledOnceWith(記録.record)
-      act(() => result.current.selectProject(プロジェクトB))
+      act(() => tested.current.selectProject(プロジェクトB))
       await act(async () => {
         応答.resolve(Aの終了済み記録)
         await 終了操作
       })
 
-      result.current.state.records.should.toStrictEqual([Aの終了済み記録, Bの記録])
+      tested.current.state.records.should.toStrictEqual([Aの終了済み記録, Bの記録])
       endTimeRecord.mockResolvedValue(presentedRecord(次の記録ID, 終了時刻, timestamp('2026-08-01T10:31:00Z')))
-      await act(() => result.current.endTimeRecord())
+      await act(() => tested.current.endTimeRecord())
       endTimeRecord.mock.calls.should.deep.equal([[記録.record], [Bの記録.record]])
 
-      act(() => result.current.selectProject(プロジェクトA))
+      act(() => tested.current.selectProject(プロジェクトA))
       endTimeRecord.mockResolvedValue(Aの終了済み記録)
-      await act(() => result.current.endTimeRecord())
+      await act(() => tested.current.endTimeRecord())
       endTimeRecord.should.have.callCount(2)
     })
 
@@ -226,23 +226,23 @@ describe('useTimeRecorder', () => {
       endTimeRecord.mockReturnValueOnce(応答.promise)
 
       let Bの終了操作 = Promise.resolve()
-      act(() => { Bの終了操作 = result.current.endTimeRecord() })
+      act(() => { Bの終了操作 = tested.current.endTimeRecord() })
       endTimeRecord.should.have.been.calledOnceWith(Bの記録.record)
-      act(() => result.current.selectProject(プロジェクトA))
+      act(() => tested.current.selectProject(プロジェクトA))
       await act(async () => {
         応答.reject(終了失敗)
         await Bの終了操作.should.rejects.toBe(終了失敗)
       })
 
-      result.current.state.records.should.toStrictEqual([記録, Bの終了済み記録])
+      tested.current.state.records.should.toStrictEqual([記録, Bの終了済み記録])
 
-      act(() => result.current.selectProject(プロジェクトB))
+      act(() => tested.current.selectProject(プロジェクトB))
       endTimeRecord.mockResolvedValue(Bの終了済み記録)
-      await act(() => result.current.endTimeRecord())
+      await act(() => tested.current.endTimeRecord())
 
-      act(() => result.current.selectProject(プロジェクトA))
+      act(() => tested.current.selectProject(プロジェクトA))
       endTimeRecord.mockResolvedValue(終了済み記録)
-      await act(() => result.current.endTimeRecord())
+      await act(() => tested.current.endTimeRecord())
 
       endTimeRecord.mock.calls.should.deep.equal([[Bの記録.record], [記録.record]])
     })
@@ -253,19 +253,19 @@ describe('useTimeRecorder', () => {
   }
 
   async function renderStartedRecorder() {
-    const recorder = renderRecorder()
-    await act(() => recorder.result.current.startTimeRecord())
+    const tested = renderRecorder()
+    await act(() => tested.result.current.startTimeRecord())
 
-    return recorder
+    return tested
   }
 
   async function 二つのプロジェクトで記録を開始する(first: Project, second: Project) {
-    const { result } = renderRecorder()
-    act(() => result.current.selectProject(first))
-    await act(() => result.current.startTimeRecord())
-    act(() => result.current.selectProject(second))
-    await act(() => result.current.startTimeRecord())
+    const { result: tested } = renderRecorder()
+    act(() => tested.current.selectProject(first))
+    await act(() => tested.current.startTimeRecord())
+    act(() => tested.current.selectProject(second))
+    await act(() => tested.current.startTimeRecord())
 
-    return result
+    return tested
   }
 })

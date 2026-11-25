@@ -48,15 +48,15 @@ describe('検証時刻を指定するとき', () => {
     const fetchPublicKey = vi.fn<typeof fetch>(async () =>
       googleTokens.publicKeyResponse({ headers: { 'Cache-Control': 'public, max-age=60' } }),
     )
-    const verifier = new GoogleIdTokenVerifier('kizamu-client', fetchPublicKey)
+    const tested = new GoogleIdTokenVerifier('kizamu-client', fetchPublicKey)
     const token = createToken()
 
-    await verifier.verify(token).should.resolves.toStrictEqual(new User('google-user'))
-    await verifier.verify(token).should.resolves.toStrictEqual(new User('google-user'))
+    await tested.verify(token).should.resolves.toStrictEqual(new User('google-user'))
+    await tested.verify(token).should.resolves.toStrictEqual(new User('google-user'))
     fetchPublicKey.should.have.callCount(1)
 
     vi.setSystemTime(new Date('2026-01-01T00:01:01Z'))
-    await verifier.verify(token).should.resolves.toStrictEqual(new User('google-user'))
+    await tested.verify(token).should.resolves.toStrictEqual(new User('google-user'))
     fetchPublicKey.should.have.callCount(2)
   })
 })

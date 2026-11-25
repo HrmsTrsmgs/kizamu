@@ -78,9 +78,9 @@ public sealed class GoogleIdTokenVerifierTests : IClassFixture<GoogleIdTokenVeri
         string? expectedSubject)
     {
         var 有効期限 = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
-        var verifier = 有効期限と現在時刻を指定した検証器を用意する(有効期限, 有効期限.AddTicks(ticksFromExpiration));
+        var tested = 有効期限と現在時刻を指定した検証器を用意する(有効期限, 有効期限.AddTicks(ticksFromExpiration));
 
-        (await verifier.VerifyAsync("verified-token-placeholder")).Should().Be(expectedSubject is null ? null : new User(expectedSubject));
+        (await tested.VerifyAsync("verified-token-placeholder")).Should().Be(expectedSubject is null ? null : new User(expectedSubject));
     }
 
     [Fact]
@@ -111,11 +111,12 @@ public sealed class GoogleIdTokenVerifierTests : IClassFixture<GoogleIdTokenVeri
         DateTimeOffset expiresAt,
         DateTimeOffset utcNow) =>
         new(
-            verifySignedToken: _ => Task.FromResult(new JsonWebToken.Payload
-            {
-                Subject = "google-user",
-                ExpirationTimeSeconds = expiresAt.ToUnixTimeSeconds()
-            }),
+            verifySignedToken: _ => Task.FromResult(
+                new JsonWebToken.Payload
+                {
+                    Subject = "google-user",
+                    ExpirationTimeSeconds = expiresAt.ToUnixTimeSeconds()
+                }),
             timeProvider: new FixedTimeProvider(utcNow));
 
     string CreateToken(

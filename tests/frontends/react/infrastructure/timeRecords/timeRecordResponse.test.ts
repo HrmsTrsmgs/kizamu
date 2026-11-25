@@ -25,14 +25,14 @@ describe('readTimeRecordResponse', () => {
 
   describe('時差と小数秒を含む開始時刻', () => {
     const 開始時刻の別表記 = '2026-08-01T18:00:00.0000000+09:00'
-    const record = readTimeRecordResponse({ ...記録中の応答, startedAt: 開始時刻の別表記 })
+    const tested = readTimeRecordResponse({ ...記録中の応答, startedAt: 開始時刻の別表記 })
 
     it('開始時刻の元のISO表記を保持します', () => {
-      record.isoText.startedAt.should.equal(開始時刻の別表記)
+      tested.isoText.startedAt.should.equal(開始時刻の別表記)
     })
 
     it('時差付きの開始時刻をUTC表記と同じ日時点として復元します', () => {
-      record.record.startedAt.epochNanoseconds.should.equal(timestamp(開始時刻).instant.epochNanoseconds)
+      tested.record.startedAt.epochNanoseconds.should.equal(timestamp(開始時刻).instant.epochNanoseconds)
     })
   })
 })
