@@ -18,6 +18,6 @@
     <ItemGroup>
         <Using Include="Xunit" />
         <ProjectReference Include="../../../../src/frontends/blazor/Kizamu.Frontend.Blazor.Server/Kizamu.Frontend.Blazor.Server.csproj" />
-        <Compile Include="../../../TestSupport/TestCancellation.cs" Link="TestSupport/TestCancellation.cs" />
+        <ProjectReference Include="../../../TestSupport/Kizamu.TestSupport.csproj" />
     </ItemGroup>
 </Project>

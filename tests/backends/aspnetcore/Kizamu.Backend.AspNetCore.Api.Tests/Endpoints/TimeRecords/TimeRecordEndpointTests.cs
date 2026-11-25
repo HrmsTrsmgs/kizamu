@@ -16,7 +16,7 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace Kizamu.Backend.AspNetCore.Api.Tests.Endpoints.TimeRecords;
 
-using static Kizamu.Tests.TestCancellation;
+using static Kizamu.TestSupport.TestCancellation;
 
 public sealed class TimeRecordEndpointTests :
     IClassFixture<WebApplicationFactory<Program>>, IClassFixture<TimeRecordEndpointTests.SigningKey>, IDisposable

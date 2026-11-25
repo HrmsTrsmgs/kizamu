@@ -3,13 +3,18 @@ using System.Net.Http.Json;
 
 namespace Kizamu.Frontend.Blazor.TestSupport;
 
-sealed class TestHttpMessageHandler : HttpMessageHandler
+/// <summary>HTTP要求を記録し、実際の通信をせず設定された応答を返します。</summary>
+public sealed class TestHttpMessageHandler : HttpMessageHandler
 {
+    /// <summary>受け取った要求のHTTPメソッドとパスを要求順に保持します。</summary>
     public List<(HttpMethod Method, string Path)> Requests { get; } = [];
+    /// <summary>各要求への応答を生成します。既定では空配列のJSONを200で返します。</summary>
     public Func<HttpRequestMessage, Task<HttpResponseMessage>> Respond { get; set; } =
         _ => JsonResponse(Array.Empty<object>(), HttpStatusCode.OK);
 
     /// <summary>各要求に対して指定した内容のJSON応答を新しく返します。</summary>
+    /// <param name="body">応答のJSONに含める内容。</param>
+    /// <param name="statusCode">応答のステータスコード。</param>
     public void RespondWithJson<T>(T body, HttpStatusCode statusCode = HttpStatusCode.OK) =>
         Respond = _ => JsonResponse(body, statusCode);
 

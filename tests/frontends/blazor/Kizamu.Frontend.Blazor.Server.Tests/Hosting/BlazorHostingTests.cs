@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Kizamu.Frontend.Blazor.Server.Tests.Hosting;
 
-using static Kizamu.Tests.TestCancellation;
+using static Kizamu.TestSupport.TestCancellation;
 
 public sealed class BlazorHostingTests(WebApplicationFactory<global::Program> factory)
     : IClassFixture<WebApplicationFactory<global::Program>>, IDisposable

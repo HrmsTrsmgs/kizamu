@@ -20,12 +20,11 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
-    <Compile Include="..\TestSupport\GoogleIdTokenFixture.cs" Link="TestSupport\GoogleIdTokenFixture.cs" />
-    <Compile Include="..\..\..\TestSupport\TestCancellation.cs" Link="TestSupport\TestCancellation.cs" />
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="..\..\..\TestSupport\AssemblyReferences.cs" Link="TestSupport\AssemblyReferences.cs" />
+    <ProjectReference Include="..\..\..\TestSupport\Kizamu.TestSupport.csproj" />
+    <ProjectReference Include="..\TestSupport\Kizamu.Backend.AspNetCore.TestSupport.csproj" />
     <ProjectReference Include="..\..\..\..\src\backends\aspnetcore\Kizamu.Backend.AspNetCore.Api\Kizamu.Backend.AspNetCore.Api.csproj" />
   </ItemGroup>
 

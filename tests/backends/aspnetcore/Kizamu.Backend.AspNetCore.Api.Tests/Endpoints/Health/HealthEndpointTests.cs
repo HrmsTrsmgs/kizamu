@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Kizamu.Backend.AspNetCore.Api.Tests.Endpoints.Health;
 
-using static Kizamu.Tests.TestCancellation;
+using static Kizamu.TestSupport.TestCancellation;
 
 public sealed class HealthEndpointTests(WebApplicationFactory<Program> factory)
     : IClassFixture<WebApplicationFactory<Program>>, IDisposable

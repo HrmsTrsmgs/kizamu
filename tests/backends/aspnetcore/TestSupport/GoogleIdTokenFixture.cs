@@ -7,6 +7,7 @@ using System.Text.Json;
 namespace Kizamu.Backend.AspNetCore.TestSupport;
 
 /// <summary>公開鍵キャッシュと両立するよう、テストクラス内で同じ署名鍵を使います。</summary>
+/// <param name="keyId">テスト用署名鍵の識別子。</param>
 public abstract class GoogleIdTokenFixture(string keyId) : IDisposable
 {
     readonly RSA key = RSA.Create(2048);
@@ -25,6 +26,7 @@ public abstract class GoogleIdTokenFixture(string keyId) : IDisposable
         return $"{content}.{Base64Url.EncodeToString(signature)}";
     }
 
+    /// <summary>テストクラスで共用した署名鍵のリソースを解放します。</summary>
     public void Dispose()
     {
         key.Dispose();

@@ -56,19 +56,20 @@ kizamu/
 │     │  └─ Kizamu.Domain/
 │     └─ typescript/                kizamu-domain-typescript・Node/React共用
 ├─ tests/
-│  ├─ TestSupport/                  .NET実装間で共有するテスト補助（ソースリンク）
+│  ├─ TestSupport/                  Kizamu.TestSupport・全.NETテスト共通の補助ライブラリ
 │  ├─ backends/
 │  │  ├─ aspnetcore/
 │  │  │  ├─ Kizamu.Backend.AspNetCore.Api.Tests/
 │  │  │  ├─ Kizamu.Backend.AspNetCore.Application.Tests/
-│  │  │  └─ Kizamu.Backend.AspNetCore.Infrastructure.Tests/
+│  │  │  ├─ Kizamu.Backend.AspNetCore.Infrastructure.Tests/
+│  │  │  └─ TestSupport/             Kizamu.Backend.AspNetCore.TestSupport・バックエンド固有のテスト補助
 │  │  └─ node/                      kizamu-backend-node-tests
 │  ├─ frontends/
 │  │  ├─ blazor/
 │  │  │  ├─ Kizamu.Frontend.Blazor.Client.Tests/
 │  │  │  ├─ Kizamu.Frontend.Blazor.Presentation.Tests/
 │  │  │  ├─ Kizamu.Frontend.Blazor.Infrastructure.Tests/
-│  │  │  ├─ TestSupport/             テスト間で共有する小さなスタブ（ソースリンク）
+│  │  │  ├─ TestSupport/             Kizamu.Frontend.Blazor.TestSupport・Blazor固有のテスト補助
 │  │  │  └─ Kizamu.Frontend.Blazor.Server.Tests/
 │  │  └─ react/
 │  │     ├─ kizamu-frontend-react-tests.esproj
@@ -89,11 +90,11 @@ kizamu/
 └─ package-lock.json                npm依存関係の共通lockfile
 ```
 
-Visual Studioのソリューション表示は、物理配置や公開時の組み合わせとは別に扱います。同じ実装のプロジェクトとテストを、`Backends/ASP.NET Core`、`Backends/Node`、`Frontends/Blazor`、`Frontends/React`、`Domains/.NET` の論理フォルダーへまとめています。BlazorとASP.NET Coreの開発には `Kizamu.Blazor.slnx`、ASP.NET CoreとDomainのテストだけの実行には `Kizamu.AspNetCore.slnx` を使います。業務APIはBlazorを参照せず、バックエンドだけでビルド・起動できます。
+Visual Studioのソリューション表示は、物理配置や公開時の組み合わせとは別に扱います。同じ実装のプロジェクトとテストを、`Backends/ASP.NET Core`、`Backends/Node`、`Frontends/Blazor`、`Frontends/React`、`Domains/.NET` の論理フォルダーへまとめています。実装をまたぐ `Kizamu.TestSupport` は最上位の `TestSupport` に、ASP.NET CoreとBlazorそれぞれの補助プロジェクトは対応する実装の論理フォルダーに置きます。BlazorとASP.NET Coreの開発には `Kizamu.Blazor.slnx`、ASP.NET CoreとDomainのテストだけの実行には `Kizamu.AspNetCore.slnx` を使います。業務APIはBlazorを参照せず、バックエンドだけでビルド・起動できます。
 
 .NETの実装固有プロジェクトは `Kizamu.<所属>.<技術>.<役割>` と命名します。業務バックエンドのHTTP APIは `Backend.AspNetCore.Api`、Blazorのブラウザー側UIは `Frontend.Blazor.Client`、画面配信・API中継サーバーは `Frontend.Blazor.Server` とし、ClientとServerは同じUI実装内の対になる名前です。Domainと通信契約は実装技術に所属させず、それぞれ `Kizamu.Domain` と将来の `Kizamu.Api.Contracts` として区別します。
 
-npmパッケージは各技術の習慣に合わせて小文字のハイフン区切りにし、React版は `kizamu-frontend-react`、Node版は `kizamu-backend-node` と命名します。テストは.NETで `.Tests`、npmで `-tests` を付け、`.esproj` もnpmパッケージ名に揃えます。
+npmパッケージは各技術の習慣に合わせて小文字のハイフン区切りにし、React版は `kizamu-frontend-react`、Node版は `kizamu-backend-node` と命名します。テスト実行プロジェクトは.NETで `.Tests`、npmで `-tests` を付け、`.esproj` もnpmパッケージ名に揃えます。.NETの共用テスト補助ライブラリには `.TestSupport` を付けます。
 
 Domainはバックエンド専用の位置から分離し、ASP.NET CoreとBlazorから共用しています。Blazorの画面は通信DTOではなくDomainの作業記録を保持します。配置の共通化によって、すべてのフロントエンドへ同じ内部モデルの利用を強制するものではありません。
 
@@ -345,14 +346,14 @@ npm run dev
 
 Blazor、バックエンド、Domainのビルドとテスト:
 
-.NETテストはxUnit.net v3を使い、既存のVSTest経由で実行します。テストプロジェクトだけを実行可能形式に変更しており、製品側のプロジェクト構成は変えていません。Microsoft Testing Platformへの切替は行っていません。
+.NETテストはxUnit.net v3を使い、既存のVSTest経由で実行します。テストプロジェクトだけを実行可能形式に変更しており、製品側のプロジェクト構成は変えていません。Microsoft Testing Platformへの切替は行っていません。共用のテスト補助は実行用プロジェクトと分けたクラスライブラリとし、利用するテストプロジェクトから `ProjectReference` で参照します。
 
 ```powershell
 dotnet build Kizamu.Blazor.slnx --no-restore
 dotnet test Kizamu.Blazor.slnx --no-build --no-restore
 ```
 
-記録画面の状態・操作と通信境界は、Blazorの画面テストと別の通常.NETテストプロジェクトでも確認できます。Presentation.TestsはBlazor・HTTPテスト基盤を参照せず、Infrastructure.TestsはHTTP要求と応答変換を確認します。どちらもbUnitやASP.NET Coreのテストホストは使用しません。
+記録画面の状態・操作と通信境界は、Blazorの画面テストと別の通常.NETテストプロジェクトでも確認できます。Presentation.Testsは画面描画やHTTPを介さず状態と操作を確認し、Infrastructure.TestsはHTTP要求と応答変換を確認します。どちらもbUnitやASP.NET Coreのテストホストは使用しません。
 
 ```powershell
 dotnet test tests/frontends/blazor/Kizamu.Frontend.Blazor.Presentation.Tests --no-restore

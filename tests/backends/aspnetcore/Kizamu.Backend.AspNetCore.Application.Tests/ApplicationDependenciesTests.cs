@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using Kizamu.Tests;
+using Kizamu.TestSupport;
 using Kizamu.Backend.AspNetCore.Application.TimeRecords;
 
 namespace Kizamu.Backend.AspNetCore.Application.Tests;

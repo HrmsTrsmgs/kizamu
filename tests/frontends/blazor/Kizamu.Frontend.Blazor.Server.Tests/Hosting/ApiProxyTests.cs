@@ -10,7 +10,7 @@ using Yarp.ReverseProxy.Forwarder;
 
 namespace Kizamu.Frontend.Blazor.Server.Tests.Hosting;
 
-using static Kizamu.Tests.TestCancellation;
+using static Kizamu.TestSupport.TestCancellation;
 
 public sealed class ApiProxyTests : IDisposable
 {

@@ -341,4 +341,12 @@ C#の製品コード・テスト98ファイル、Razor10ファイル（6,644行�
 
 基準 `67450d4` に対する最終版の.NET全348件、非増分ビルド、変更C#のformat、SARIF・差分・改行検査が成功した。既知の未変更箇所のBL0016のみ。coverlet計測対象の変更行129/129、分岐16/16を確認。全ソース・テストの計測は行3,591/3,721、分岐353/444で、未網羅は変更差分外。変更したテストメソッド全体のうちTimeRecordListTestsの時刻要素が欠けた場合のnull側は未網羅であり、欠落時にテストが失敗する契約のため、その分岐を通すテストは追加していない。TypeScript・PowerShellは変更していないため、コミット `2a68ff4` の検証結果を維持する。既存のC#インデント規約を適用し、複数行のコレクション式と入れ子の呼び出し・ラムダへの適用を明記した。
 
-今回のC#整形・追加テストは `4564db1`、共通規約の補足は `codex-workflows` の `db61384` にコミット済み。次の作業は未選定。GitHub Projectsの照合はCLIの認証エラー（401）により未確認。
+今回のC#整形・追加テストは `4564db1`、Kizamuの規約補足・記録は `0c09eba`、共通規約の補足は `codex-workflows` の `db61384` にコミット済み。
+
+### 共有テスト補助のプロジェクト化（2026-11-25）
+
+基準 `0c09eba`（`codex/react-feature-directories`）。既存の6補助クラスを [全.NET共通](../tests/TestSupport/Kizamu.TestSupport.csproj)、[ASP.NET Core固有](../tests/backends/aspnetcore/TestSupport/Kizamu.Backend.AspNetCore.TestSupport.csproj)、[Blazor固有](../tests/frontends/blazor/TestSupport/Kizamu.Frontend.Blazor.TestSupport.csproj) の3テスト専用クラスライブラリで共用する。8テストプロジェクトの16ソースリンクを12プロジェクト参照へ整理し、ソリューション3件の構成を同期した。全体共通の名前空間を `Kizamu.TestSupport` に揃え、補助クラスを参照可能にした。既存の外部パッケージと製品コードは変更していない。公開した参照分類の契約を直接確認する [テスト](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api.Tests/AssemblyReferencesTests.cs) を2件追加した。
+
+復元、3ソリューションのプロジェクト一覧確認、Blazorソリューションの非増分ビルド、分類テスト追加後のASP.NET Core単独非増分ビルド、最終.NET全350テスト（失敗・Skipなし）が成功。3補助プロジェクトはテスト収集対象外であることを確認した。coverletのテストアセンブリを含む計測で共有6クラスの行106/106（100%）、分岐18/20（90%）。追加テストの行7/7。未網羅の2分岐は `TestHttpMessageHandler` の要求URIのnull側で、既存の利用経路では `HttpClient` が送信前にURIを検証・解決するため、網羅だけを目的とした直接呼び出しテストは追加しない。全体の計測は行3,472/3,562、分岐335/392。変更C#18ファイルのformat検証は成功。全体のSARIF19件と `dotnet format --verify-no-changes --severity info` は変更外の既知のBL0016（`GoogleSignIn.cs`）のみで、全体formatの終了コードは1。差分・UTF-8・改行の検査は成功。TypeScriptとPowerShellは変更していない。計測成果物はローカルの `.artifacts/test-support-refactor-20261125-final` にあり、コミット対象外。
+
+READMEとKizamuのC#・構成規約を同期し、共通C#規約の正本にも共有補助の集約・依存範囲の検討を追記した（正本の基準 `db61384`、導入済みの共通Skillへの再配布は未実施）。検証済み差分をユーザーが了承したため、本コミットでプロジェクト化と関連文書を記録する。個人用の[GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) の照合が復旧し、`Kizamu: 共通テスト補助をテスト専用プロジェクトに分離する` として対象リポジトリ `kizamu`・進行中で登録した。本コミット作成後に成果への参照と完了状態を同期する。

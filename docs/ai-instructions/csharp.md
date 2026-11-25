@@ -8,7 +8,7 @@
 * 不変のrecordの更新、入れ子の生成式のインデント、LINQクエリ構文の改行、参照同一性の比較はそれぞれ [記述と命名](#記述と命名)、[LINQ・型の規約](#linq型null) に従う。導入済みSkillに規則が欠けている場合は参照版の該当箇所で補う。
 * コレクションから `null` を除くときは `where value is not null` または `Where(value => value is not null)` を使う。`OfType<T>()` は要素を型で絞り込む場合に限る。
 * .NETテストはxUnit.net v3を使う。採用パッケージは `xunit.v3.mtp-off` 4.0.2と `xunit.runner.visualstudio` 4.0.1。VSTestによる既存の `dotnet test` とVisual Studio Test Explorerの経路を維持し、Microsoft Testing Platformへの移行は含めない。
-* 取消可能な非同期APIには `Xunit.TestContext.Current.CancellationToken` を渡す。テスト本体では [TestCancellation](../../tests/TestSupport/TestCancellation.cs) の読み取り専用プロパティを `using static` で読み込み、`CancellationToken` と記述する。このstatic usingは、暗黙に読み込まれる型名との衝突を避けるため名前空間内（file-scoped namespace宣言の後）に置く。共通ソースは利用するテストプロジェクトへソースリンクし、クラスごとのgetterを重複させない。アクセス時のテストコンテキストを参照し、コンストラクターやstaticフィールドへキャッシュしない。テストのためだけに製品APIへ引数を追加せず、既存の対応APIに適用する。
+* 取消可能な非同期APIには `Xunit.TestContext.Current.CancellationToken` を渡す。テスト本体では [TestCancellation](../../tests/TestSupport/TestCancellation.cs) の読み取り専用プロパティを `using static` で読み込み、`CancellationToken` と記述する。このstatic usingは、暗黙に読み込まれる型名との衝突を避けるため名前空間内（file-scoped namespace宣言の後）に置く。共通のテスト補助プロジェクト `Kizamu.TestSupport` を利用するテストプロジェクトから参照し、クラスごとのgetterを重複させない。アクセス時のテストコンテキストを参照し、コンストラクターやstaticフィールドへキャッシュしない。テストのためだけに製品APIへ引数を追加せず、既存の対応APIに適用する。
 * 複数列の `TheoryData` は、型と検証する組合せを維持できる場合、v3のタプルを使ったコレクション式で記述する。単一列など既に簡潔な記述を、記法統一のためだけに冗長にしない。
 * ASP.NET Core統合テストでは、必要に応じて `WebApplicationFactory` を使い、HTTPパイプラインを通す。
 * .NETテストでは、Apache-2.0のOSSフォークであるAwesomeAssertionsを使う。既存のFluentAssertionsからの移行は、機能追加やAI指示の取り込みとは別の変更単位にする。
@@ -59,6 +59,7 @@ Kizamu、両AsData、Kotowariで育てた規約を統合したもの。既存の
 ## テストの構成
 
 - 既存フレームワークを使い、テストは実際の公開型・責務に対応する既存クラスへ追加する。長さや将来の増加だけで先回りしてクラスを分けない。
+- 複数のテストプロジェクトで実際に共用する補助コードは、利用範囲と依存関係を確認し、テスト専用の共通クラスライブラリへの集約を検討する。必要なテストだけが参照し、実装固有の補助を全体共通に混ぜない。テスト実行用のプロジェクトと補助ライブラリを区別する。
 - 新しいテスト名は原則として日本語文で振る舞いと期待結果を表す。HTTP APIや画面等は利用者に読める敬語にし、内部処理には敬語を機械的に強制しない。既存の別規約や言語を変更する場合は範囲を確認する。
 - 静的型で保証される型を実行時Assertしない。型自体を示すAPI例が必要なら明示型で受ける。
 - 委譲する処理は代表経路で接続と同等性を確かめ、委譲先の全仕様を二重にテストしない。委譲元独自の対応付け等は個別に確認し、既存テストを一括削除する根拠にはしない。

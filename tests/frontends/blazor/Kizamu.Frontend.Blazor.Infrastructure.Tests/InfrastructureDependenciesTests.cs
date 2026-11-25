@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using Kizamu.Tests;
+using Kizamu.TestSupport;
 using Kizamu.Frontend.Blazor.Infrastructure.TimeRecords;
 
 namespace Kizamu.Frontend.Blazor.Infrastructure.Tests;

@@ -1,7 +1,8 @@
-namespace Kizamu.Tests;
+namespace Kizamu.TestSupport;
 
 /// <summary>対象の型が属するアセンブリの直接参照を、層の依存規則で扱う種類ごとに取得します。</summary>
-sealed class AssemblyReferences(Type type)
+/// <param name="type">直接参照を調べるアセンブリに属する型。</param>
+public sealed class AssemblyReferences(Type type)
 {
     readonly IEnumerable<string> names =
         from reference in type.Assembly.GetReferencedAssemblies()

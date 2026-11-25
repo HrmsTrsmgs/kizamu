@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using Kizamu.Tests;
+using Kizamu.TestSupport;
 
 namespace Kizamu.Backend.AspNetCore.Api.Tests;
 
