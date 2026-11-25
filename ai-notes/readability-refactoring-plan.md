@@ -325,4 +325,14 @@
 
 コミット `b8fd67e` 時点の.NETテスト342件とVitest 266件が成功し、失敗・スキップは0件。全npmワークスペースのビルド・型検査・Lintと.NET全16プロジェクトの非増分ビルドが成功した。SARIFとソリューション全体のformat検査には変更前からの `GoogleSignIn.cs` の `BL0016` が1件残り、formatは終了コード1。実GoogleログインとVisual Studio起動は未確認。
 
-画面とディレクトリの整理は `b8fd67e` にコミット済み。その後、作業時間を記録する利用者を [C# の共有Domain](../src/domains/dotnet/Kizamu.Domain/User.cs) と [TypeScript の共有Domain](../src/domains/typescript/user.ts) に移した。Googleの本人確認は認証側に残し、HTTP層の依存制約を含むASP.NET Coreソリューション99件とVitest全266件が成功。配置の訂正は未コミットで差分レビュー待ち。
+画面とディレクトリの整理は `b8fd67e` にコミット済み。作業時間を記録する利用者を [C# の共有Domain](../src/domains/dotnet/Kizamu.Domain/User.cs) と [TypeScript の共有Domain](../src/domains/typescript/user.ts) に移した変更は `eca9925`。Googleの本人確認は認証側に残し、HTTP層の依存制約を含むASP.NET Coreソリューション99件とVitest全266件が成功した。両Domainに利用者の識別子と等価性のテストを加えた `9d19bb7` ではC# Domain全21件、TypeScript Domain全20件と対象静的検査に成功した。
+
+クラスレベルの設計、Domainの配置、識別子や状態・操作の抽象化、対応テストの確認、構成の精査については [共通設計規約](../docs/ai-instructions/common.md#設計と依存関係)、[Refactorの手順](../docs/ai-instructions/tdd-context/refactor.md)、[Kizamu固有の責務分担](../docs/ai-instructions/kizamu.md#domain画面テストの責務) を更新した（基準 `9d19bb7`）。作業単位ごとの規約化の検討と [変更コード全体のカバレッジの検討](../docs/ai-instructions/common.md#変更コードのカバレッジ) も明記した。
+
+2026-11-25、`tests/` 配下のC#・TS・TSX・MTS・PowerShell全99ファイルを通読した。検証対象の型名や汎用名を言い換えるだけの変数を `tested` に揃え、比較相手や依存の役割名を維持した。変更はC# 3ファイルとTypeScript 10ファイルの識別子のみ。既存の命名規約の適用漏れであったため、共通C#・TypeScript規約とKizamuの参照版に、C#のプロパティの `Tested` とフックの `{ result: tested }` の適用例を補った。
+
+最終版の全.NET 347件、Vitest 269件（変更テスト51件・116件）、PowerShell 3スクリプト7項目が成功。非増分.NETビルド、npmのビルド・型検査・Lint、変更C#のformat、差分検査も成功。SARIF全16件の診断は既知の `BL0016` のみ。coverletでテストアセンブリを含め変更C#3ファイルの実行行270/270・分岐14/14、変更行24/24・分岐4/4を確認した。TypeScriptはVitestのカバレッジ計測機能が未導入で、NodeのV8計測結果には対象テストのソースを対応付けられず、変更行と分岐の数値は未測定。変更10ファイルで116ケースを実行して失敗・Skipなしを確認した。
+
+続けてC#の複数行の生成式について、呼び出しと引数の階層が同じインデントになっていた4ファイル5か所を整形した。`return`・ラムダ等の引数の改行位置を [C#の規約](../docs/ai-instructions/csharp.md#記述と命名) に補足。整形前後の非空白文字列は一致し、ASP.NET Core・Domainの102件、非増分ビルド、変更ファイルのformat、SARIF、差分検査が成功した。整形範囲の行37/37・分岐4/4を確認した。
+
+テスト対象の命名と入れ子の生成式5か所のインデント整理は `2a68ff4` にコミットした。共通規約の正本は `codex-workflows` の `b2ac857`。次の作業は、C#の製品コード・テストおよびRazor内のC#について、改行・インデント規約を全体精査し、必要な整形を行うこと。GitHub Projectsの照合はCLIの認証エラー（401）により未確認。
