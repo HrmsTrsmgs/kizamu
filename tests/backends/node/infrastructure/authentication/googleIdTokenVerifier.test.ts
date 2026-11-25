@@ -1,6 +1,6 @@
 import { generateKeyPairSync, type KeyObject } from 'node:crypto'
 import { afterEach, beforeEach, describe, test, vi } from 'vitest'
-import { User } from '../../../../../src/backends/node/application/user.js'
+import { User } from 'kizamu-domain-typescript'
 import { GoogleIdTokenVerifier } from '../../../../../src/backends/node/infrastructure/authentication/googleIdTokenVerifier.js'
 import { createGoogleIdTokenFixture } from '../../test/googleIdTokenFixture.js'
 

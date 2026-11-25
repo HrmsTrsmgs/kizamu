@@ -1,5 +1,4 @@
-using Kizamu.Backend.AspNetCore.Application.TimeRecords;
-using Kizamu.Backend.AspNetCore.Infrastructure.Authentication;
+using Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords;
 
 namespace Kizamu.Backend.AspNetCore.Api.Endpoints.TimeRecords;
 
@@ -15,12 +14,12 @@ static class StartTimeRecordEndpoint
         /// </summary>
         internal void MapStartTimeRecordEndpoint()
         {
-            self.MapPost("/api/time-records/start", async (HttpRequest request, TimeRecordService timeRecords, GoogleIdTokenVerifier verifier) =>
+            self.MapPost("/api/time-records/start", async (HttpRequest request, AuthenticatedTimeRecords authentication) =>
             {
-                var user = await TimeRecordAuthentication.GetUserAsync(request, verifier);
-                if (user is null) return Results.Unauthorized();
+                var userTimeRecords = await TimeRecordAuthentication.GetUserTimeRecordsAsync(request, authentication);
+                if (userTimeRecords is null) return Results.Unauthorized();
 
-                var record = timeRecords.For(user).Start();
+                var record = userTimeRecords.Start();
                 return Results.Json(TimeRecordResponseMapper.ToResponse(record), statusCode: StatusCodes.Status201Created);
             });
         }

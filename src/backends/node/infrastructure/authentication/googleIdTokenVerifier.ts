@@ -1,5 +1,5 @@
 import { OAuth2Client } from 'google-auth-library'
-import { User } from '../../application/user.js'
+import { User } from 'kizamu-domain-typescript'
 
 /** Google IDトークンを検証し、本人を識別します。 */
 export class GoogleIdTokenVerifier {

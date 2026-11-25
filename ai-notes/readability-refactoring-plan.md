@@ -316,13 +316,13 @@
 
 ### 利用者と作業記録のクラス設計
 
-両バックエンドでは認証済みの利用者を Application の `User` で表し、その人の作業記録を選んでから開始・終了・一覧取得を行う。保存先は本人が最初に記録を開始したときに作成する。識別子を使った検索は保存先とHTTPの境界で扱う。 [認証と利用者分離の判断](../docs/decisions.md)
+両バックエンドでは認証で特定した利用者を共有Domainの `User` で表し、その人の作業記録を選んでから開始・終了・一覧取得を行う。保存先は本人が最初に記録を開始したときに作成する。識別子を使った検索は保存先とHTTPの境界で扱う。 [認証と利用者分離の判断](../docs/decisions.md)
 
 両画面とも、選択中のプロジェクトで終了する `TimeRecord` をサービスに渡す。操作結果として表示する記録は別に保持し、要求後にタブが変わっても元のプロジェクトに結果を反映する。
 
 * Reactの [TimeRecorderSession](../src/frontends/react/src/presentation/timeRecords/timeRecorderSession.ts) が操作、選択、通信待ちの状態を持つ。フックは記録サービスの接続と描画への反映を担当する。
 * Blazorの [RecordingSession](../src/frontends/blazor/Kizamu.Frontend.Blazor.Presentation/RecordingSession.cs) が認証に伴う記録画面とタブの寿命を扱う。明示的にログアウトすると登録済みプロジェクトと下書きを破棄する。初期表示の一時切り替えではタブを保持する。
 
-最終版の.NETテスト342件とVitest 266件が成功し、失敗・スキップは0件。全npmワークスペースのビルド・型検査・Lintと.NET全16プロジェクトの非増分ビルドが成功した。SARIFとソリューション全体のformat検査には変更前からの `GoogleSignIn.cs` の `BL0016` が1件残り、formatは終了コード1。実GoogleログインとVisual Studio起動は未確認。
+コミット `b8fd67e` 時点の.NETテスト342件とVitest 266件が成功し、失敗・スキップは0件。全npmワークスペースのビルド・型検査・Lintと.NET全16プロジェクトの非増分ビルドが成功した。SARIFとソリューション全体のformat検査には変更前からの `GoogleSignIn.cs` の `BL0016` が1件残り、formatは終了コード1。実GoogleログインとVisual Studio起動は未確認。
 
-作業ツリーは基準 `5bd2bf8` の `codex/react-feature-directories`。今回の変更と前回の画面・ディレクトリ整理は未ステージ・未コミットで、次は差分レビュー。
+画面とディレクトリの整理は `b8fd67e` にコミット済み。その後、作業時間を記録する利用者を [C# の共有Domain](../src/domains/dotnet/Kizamu.Domain/User.cs) と [TypeScript の共有Domain](../src/domains/typescript/user.ts) に移した。Googleの本人確認は認証側に残し、HTTP層の依存制約を含むASP.NET Coreソリューション99件とVitest全266件が成功。配置の訂正は未コミットで差分レビュー待ち。

@@ -1,5 +1,5 @@
 import { TimeRecords, type TimeRecordSources, type TimeRecordState } from './timeRecords.js'
-import type { User } from './user.js'
+import type { User } from 'kizamu-domain-typescript'
 
 /** 認証済みの利用者に、その人の記録操作を提供します。 */
 export class TimeRecordService {

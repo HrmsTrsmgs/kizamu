@@ -1,5 +1,5 @@
 using Kizamu.Backend.AspNetCore.Application.TimeRecords;
-using Kizamu.Backend.AspNetCore.Infrastructure.Authentication;
+using Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords;
 
 namespace Kizamu.Backend.AspNetCore.Api.Endpoints.TimeRecords;
 
@@ -15,14 +15,14 @@ static class EndTimeRecordEndpoint
         /// </summary>
         internal void MapEndTimeRecordEndpoint()
         {
-            self.MapPost("/api/time-records/{id:guid}/end", async (Guid id, HttpRequest request, TimeRecordService timeRecords, GoogleIdTokenVerifier verifier) =>
+            self.MapPost("/api/time-records/{id:guid}/end", async (Guid id, HttpRequest request, AuthenticatedTimeRecords authentication) =>
             {
-                var user = await TimeRecordAuthentication.GetUserAsync(request, verifier);
-                if (user is null) return Results.Unauthorized();
+                var userTimeRecords = await TimeRecordAuthentication.GetUserTimeRecordsAsync(request, authentication);
+                if (userTimeRecords is null) return Results.Unauthorized();
 
                 try
                 {
-                    return Results.Ok(TimeRecordResponseMapper.ToResponse(timeRecords.For(user).End(id)));
+                    return Results.Ok(TimeRecordResponseMapper.ToResponse(userTimeRecords.End(id)));
                 }
                 catch (TimeRecordNotFoundException)
                 {

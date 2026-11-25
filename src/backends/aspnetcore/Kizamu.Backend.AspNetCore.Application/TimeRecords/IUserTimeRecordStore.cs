@@ -1,3 +1,5 @@
+using Kizamu.Domain;
+
 namespace Kizamu.Backend.AspNetCore.Application.TimeRecords;
 
 /// <summary>利用者ごとに独立した作業記録の保存先を提供します。</summary>

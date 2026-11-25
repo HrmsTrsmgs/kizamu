@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
-using Kizamu.Backend.AspNetCore.Application;
 using Kizamu.Backend.AspNetCore.Application.TimeRecords;
+using Kizamu.Domain;
 
 namespace Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords;
 

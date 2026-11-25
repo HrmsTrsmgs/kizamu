@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using AwesomeAssertions;
 using Google.Apis.Auth;
-using Kizamu.Backend.AspNetCore.Application;
+using Kizamu.Domain;
 using Kizamu.Backend.AspNetCore.Infrastructure.Authentication;
 using Kizamu.Backend.AspNetCore.TestSupport;
 

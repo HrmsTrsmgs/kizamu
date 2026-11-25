@@ -1,7 +1,7 @@
 using Google.Apis.Auth;
 using Google.Apis.Http;
 using Newtonsoft.Json;
-using Kizamu.Backend.AspNetCore.Application;
+using Kizamu.Domain;
 
 namespace Kizamu.Backend.AspNetCore.Infrastructure.Authentication;
 

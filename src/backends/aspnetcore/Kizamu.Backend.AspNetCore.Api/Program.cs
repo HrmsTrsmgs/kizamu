@@ -32,6 +32,7 @@ static void AddTimeRecordServices(IServiceCollection services)
     services.AddSingleton<TimeProvider>(TimeProvider.System);
     services.AddSingleton<IUserTimeRecordStore, InMemoryUserTimeRecordStore>();
     services.AddSingleton<TimeRecordService>();
+    services.AddSingleton<AuthenticatedTimeRecords>();
 }
 
 static async ValueTask<object?> RequireSameOrigin(EndpointFilterInvocationContext context, EndpointFilterDelegate next)

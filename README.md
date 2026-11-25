@@ -103,7 +103,7 @@ TypeScriptの作業記録モデルと期間計算は `src/domains/typescript/` �
 
 Node版は同じ製品パッケージ内の `api/`（HTTPルート・応答DTO変換）、`application/`（開始・指定IDでの終了・一覧と依存契約）、`infrastructure/`（メモリ上の記録保持・時刻とIDの取得）に分けています。`app.ts` で依存を組み立て、記録操作は共有Domainを利用します。依存方向は `api → application / domain`、`infrastructure → application / domain`、`application → domain` です。ApplicationとInfrastructureの単体テストに加え、既存のHTTP経路の接続確認を維持しています。レイヤーは同じnpmパッケージ内のモジュールとして分けており、Node側にレイヤー間の依存を禁止する自動検査はまだありません。
 
-両業務APIでは、認証に成功すると、HTTP層が受け取った `User` に対応する作業記録をApplicationから取得し、本人の記録を開始・終了・一覧取得します。最初の開始時にその利用者のメモリ保存先ができます。記録のない利用者の一覧は空で、他の利用者の記録を指定した終了要求には404が返ります。
+作業記録を持つ利用者を共有Domainの `User` で表します。両業務APIはGoogleのIDトークンで本人を確認し、その利用者の記録を開始・終了・一覧取得します。最初の開始時にその利用者のメモリ保存先ができます。記録のない利用者の一覧は空で、他の利用者の記録を指定した終了要求には404が返ります。
 
 画面の共用スタイルは `src/frontends/shared/app.css` にあります。Blazorは静的ファイル `/app.css` として配信し、Reactは `main.tsx` から同じ原本をViteのビルドに取り込みます。
 

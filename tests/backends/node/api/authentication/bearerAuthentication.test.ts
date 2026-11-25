@@ -1,5 +1,5 @@
 import { test, vi } from 'vitest'
-import { User } from '../../../../../src/backends/node/application/user.js'
+import { User } from 'kizamu-domain-typescript'
 import { getAuthenticatedUser } from '../../../../../src/backends/node/api/authentication/bearerAuthentication.js'
 
 test.each([undefined, 'Basic token'])('Bearer資格情報がない場合（%s）は検証を呼ばずnullを返します', async (authorization) => {

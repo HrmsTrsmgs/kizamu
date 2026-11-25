@@ -1,5 +1,4 @@
-using Kizamu.Backend.AspNetCore.Infrastructure.Authentication;
-using Kizamu.Backend.AspNetCore.Application.TimeRecords;
+using Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords;
 
 namespace Kizamu.Backend.AspNetCore.Api.Endpoints.TimeRecords;
 
@@ -17,13 +16,13 @@ static class GetTimeRecordsEndpoint
         {
             self.MapGet(
                 "/api/time-records",
-                async (HttpRequest request, TimeRecordService timeRecords, GoogleIdTokenVerifier verifier) =>
+                async (HttpRequest request, AuthenticatedTimeRecords authentication) =>
                 {
-                    var user = await TimeRecordAuthentication.GetUserAsync(request, verifier);
-                    if (user is null) return Results.Unauthorized();
+                    var userTimeRecords = await TimeRecordAuthentication.GetUserTimeRecordsAsync(request, authentication);
+                    if (userTimeRecords is null) return Results.Unauthorized();
 
                     var records =
-                        from record in timeRecords.For(user).List()
+                        from record in userTimeRecords.List()
                         select TimeRecordResponseMapper.ToResponse(record);
                     return Results.Ok(records);
                 });

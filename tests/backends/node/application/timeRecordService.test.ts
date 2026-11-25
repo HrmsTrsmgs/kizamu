@@ -2,7 +2,7 @@ import { beforeEach, test, vi, type Mock } from 'vitest'
 import { Temporal } from 'temporal-polyfill'
 import { type TimeRecords, type TimeRecordState, TimeRecordNotFoundError } from '../../../../src/backends/node/application/timeRecords.js'
 import { TimeRecordService } from '../../../../src/backends/node/application/timeRecordService.js'
-import { User } from '../../../../src/backends/node/application/user.js'
+import { User } from 'kizamu-domain-typescript'
 import { InMemoryTimeRecordState } from '../../../../src/backends/node/infrastructure/timeRecords/timeRecordState.js'
 
 const 操作時刻 = Temporal.Instant.from('2026-08-01T09:00:00Z')

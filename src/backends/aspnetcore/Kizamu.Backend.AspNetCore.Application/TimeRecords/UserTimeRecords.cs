@@ -1,3 +1,5 @@
+using Kizamu.Domain;
+
 namespace Kizamu.Backend.AspNetCore.Application.TimeRecords;
 
 /// <summary>検証済みの利用者が所有する作業記録を開始・終了・一覧取得します。</summary>

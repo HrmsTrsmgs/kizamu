@@ -1,4 +1,4 @@
-import type { User } from '../../application/user.js'
+import type { User } from 'kizamu-domain-typescript'
 
 export interface IdTokenVerifier {
   verify(idToken: string): Promise<User | null>

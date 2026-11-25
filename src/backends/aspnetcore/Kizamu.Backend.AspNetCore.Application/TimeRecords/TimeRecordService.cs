@@ -1,3 +1,5 @@
+using Kizamu.Domain;
+
 namespace Kizamu.Backend.AspNetCore.Application.TimeRecords;
 
 /// <summary>記録操作の対象を認証済みの利用者に限定します。</summary>
