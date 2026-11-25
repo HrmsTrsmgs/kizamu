@@ -43,7 +43,7 @@ export class TimeRecordOperations {
     return ended
   }
 
-  list(): readonly TimeRecord[] {
+  getRecords(): readonly TimeRecord[] {
     return this.store.find()?.all() ?? []
   }
 }

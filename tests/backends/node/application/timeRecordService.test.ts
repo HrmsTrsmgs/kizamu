@@ -24,7 +24,7 @@ beforeEach(() => {
 })
 
 test('記録のない利用者が一覧を取得すると、保存先を作らず空の一覧を返します', () => {
-  本人の記録.list().should.toStrictEqual([])
+  本人の記録.getRecords().should.toStrictEqual([])
   createState.should.not.toHaveBeenCalled()
 })
 
@@ -40,8 +40,8 @@ test('二人が交互に開始すると、それぞれの一覧に本人の記�
   const 別の利用者が開始した記録 = 別の利用者の記録.start()
   const 次の記録 = tested.for(new User('first-user')).start()
 
-  本人の記録.list().should.toStrictEqual([最初の記録, 次の記録])
-  別の利用者の記録.list().should.toStrictEqual([別の利用者が開始した記録])
+  本人の記録.getRecords().should.toStrictEqual([最初の記録, 次の記録])
+  別の利用者の記録.getRecords().should.toStrictEqual([別の利用者が開始した記録])
 })
 
 test('記録を持つ利用者が他人の記録の終了を要求すると不在が通知され、本人だけが終了できます', () => {
@@ -51,8 +51,8 @@ test('記録を持つ利用者が他人の記録の終了を要求すると不�
   const 他人の記録を終了する = () => 別の利用者の記録.end(記録.id)
 
   他人の記録を終了する.should.throw(TimeRecordNotFoundError)
-  本人の記録.list().should.toStrictEqual([記録])
+  本人の記録.getRecords().should.toStrictEqual([記録])
   const 終了した記録 = 本人の記録.end(記録.id)
   終了した記録.should.have.property('endedAt').that.deep.equals(操作時刻)
-  本人の記録.list().should.toStrictEqual([終了した記録])
+  本人の記録.getRecords().should.toStrictEqual([終了した記録])
 })

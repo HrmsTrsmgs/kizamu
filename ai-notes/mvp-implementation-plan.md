@@ -518,11 +518,11 @@ MVPではモックテストを主な自動検証とし、実Clockify確認は公
 
 ## 現在の次作業
 
-### 両業務 API の記録操作の型名
+### Node の記録一覧取得メソッド名
 
-* 2026-11-25、作業ブランチは `codex/react-feature-directories`、基準は `eccd839`。開発者の了承を受け、ASP.NET Core と Node の Application で `TimeRecords` を `TimeRecordOperations` に改名した。命名規約と理由は [Kizamu の指示](../docs/ai-instructions/kizamu.md#domain画面テストの責務) と [判断記録](../docs/decisions.md) を参照。
-* 基準に改名と文書更新を適用した版で、ASP.NET Core の非増分ビルドは警告・エラー0、テスト105件成功。format・静的解析成功。npm は全ワークスペースのビルド・lint・テスト269件成功。失敗・Skip 0、差分検査成功。
-* 開発者の了承を受け、両業務 API の型名変更と命名規約をこのコミットに保存する。対応する作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。次は Application 層のコードレビューを続ける。
+* 2026-11-25、作業ブランチは `codex/react-feature-directories`、基準は `0a8cc9e`。Node の `TimeRecordOperations.list()` を `getRecords()` に改名し、API と既存テストの呼び出しを更新した。ASP.NET Core の `GetRecords()` への改名は `eccd839` を参照。
+* 基準にメソッド名変更を適用した版で npm 全ワークスペースのビルド・lint・テスト269件成功、失敗・Skip 0、差分検査成功。.NET のビルド・テストは Node のメソッド名を参照しないため未実行。
+* 開発者の了承を受け、Node のメソッド名変更をこのコミットに保存する。対応する作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。次は Application 層のコードレビューを続ける。
 
 ### Google ログインの引き継ぎ
 

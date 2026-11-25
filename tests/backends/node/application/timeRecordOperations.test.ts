@@ -51,7 +51,7 @@ test('二件の記録を開始すると、一覧には開始した記録が保�
   const first = tested.start()
   const second = tested.start()
 
-  tested.list().should.toStrictEqual([first, second])
+  tested.getRecords().should.toStrictEqual([first, second])
 })
 
 test('保存先にない記録の終了を要求するとTimeRecordNotFoundErrorが投げられます', () => {
@@ -82,6 +82,6 @@ describe.each([
   test('先に保存した記録を終了すると、一覧ではその記録だけに今回の終了時刻が反映されます', () => {
     tested.end(最初の記録.id)
 
-    tested.list().should.toStrictEqual([new TimeRecord(最初の記録.id, 開始時刻, requestedAt), 次の記録])
+    tested.getRecords().should.toStrictEqual([new TimeRecord(最初の記録.id, 開始時刻, requestedAt), 次の記録])
   })
 })

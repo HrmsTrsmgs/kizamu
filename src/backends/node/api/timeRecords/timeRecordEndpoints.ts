@@ -28,6 +28,6 @@ export function registerTimeRecordEndpoints(app: FastifyInstance, timeRecords: T
   app.get('/api/time-records', async (request, reply) => {
     const user = await getAuthenticatedUser(request.headers.authorization, verifier)
     if (user === null) return reply.code(401).send()
-    return timeRecords.for(user).list().map(toTimeRecordResponse)
+    return timeRecords.for(user).getRecords().map(toTimeRecordResponse)
   })
 }
