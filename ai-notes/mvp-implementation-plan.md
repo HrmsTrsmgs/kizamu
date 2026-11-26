@@ -520,8 +520,9 @@ MVPではモックテストを主な自動検証とし、実Clockify確認は公
 
 ### Blazor のテストダブルを一件ずつ見直す
 
-* 2026-11-27、作業ブランチは `codex/readability-review-fixes`、基準は `4e443ce`。Blazor Client.Tests の `StubTimeRecordService` を既存の Moq で置き換えた。一覧応答の設定はテストプロジェクト内で共用し、一覧、取得回数、開始時の例外を利用箇所に明示した。開発者の了承を受け、差分をこのコミットに保存する。Presentation.Tests の同スタブは、Moq の依存追加を伴うため使用を継続する。
-* Blazor Client.Tests の非増分ビルド成功（既存 BL0016 が1件）、全71件合格（失敗・Skip 0）、変更ファイルの書式と差分検査に成功。次は今回のレビュー後に Google ボタンの描画回数を数える代役を確認する。GitHub Project は認証エラーで照合できていない。
+* 2026-11-27、作業ブランチは `codex/readability-review-fixes`、基準は `4e443ce`。Blazor Client.Tests の `StubTimeRecordService` を既存の Moq で置き換えた。一覧応答の設定はテストプロジェクト内で共用し、一覧、取得回数、開始時の例外を利用箇所に明示した。開発者の了承を受け、差分をコミット済み。Presentation.Tests の同スタブは、Moq の依存追加を伴うため使用を継続する。
+* Blazor Client.Tests の非増分ビルド成功（既存 BL0016 が1件）、全71件合格（失敗・Skip 0）、変更ファイルの書式と差分検査に成功。`862c0af` を `codex/readability-second-pass` の `3a7da62` に取り込み済み。GitHub Project は認証エラーで照合できていない。
+* `3a7da62` を基準に `GoogleSignInTests` の `StubGoogleSignIn` を Moq に変更。認証コールバックの通知と再描画待ちを保ち、期待する描画回数を本文に示した。非増分ビルド（既存 BL0016 が1件）、全71テスト（失敗・Skip 0）、変更ファイルの書式と差分検査に成功。差分は未ステージでレビュー待ち。
 
 ### 作業記録 API のテストを操作別に分ける
 

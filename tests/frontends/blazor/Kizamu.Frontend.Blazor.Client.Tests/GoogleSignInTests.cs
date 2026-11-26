@@ -6,6 +6,7 @@ using Kizamu.Frontend.Blazor.TestSupport;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
+using Moq;
 
 namespace Kizamu.Frontend.Blazor.Client.Tests;
 
@@ -14,15 +15,17 @@ using static TimeRecords.TimeRecordServiceMocks;
 public sealed class GoogleSignInTests : IDisposable
 {
     readonly BunitContext context = new();
-    readonly StubGoogleSignIn google = new();
+    readonly Mock<Client.IGoogleSignIn> google = new();
     readonly TestHttpMessageHandler handler = new();
     readonly HttpClient client;
+    Action<string>? onCredential;
 
     public GoogleSignInTests()
     {
         client = new(handler) { BaseAddress = new("http://localhost/") };
         context.Services.AddSingleton(client);
-        context.Services.AddSingleton<Client.IGoogleSignIn>(google);
+        Googleの認証コールバックを受け取るよう設定する();
+        context.Services.AddSingleton(google.Object);
         context.Services.AddSingleton(new HealthStatusViewModel(new StubHealthService()));
         context.Services.AddRecordingSession();
         context.Services.AddSingleton<TimeProvider>(new FakeTimeProvider());
@@ -33,7 +36,7 @@ public sealed class GoogleSignInTests : IDisposable
     {
         var tested = context.Render<Client.App>();
 
-        await tested.InvokeAsync(() => google.SignIn("google-id-token"));
+        await tested.InvokeAsync(() => Googleの認証結果を通知する("google-id-token"));
 
         tested.WaitForAssertion(() =>
         {
@@ -50,7 +53,7 @@ public sealed class GoogleSignInTests : IDisposable
         string? 記録通信に渡されたトークン = null;
         var tested = 記録サービスの生成を差し替えて画面を表示する(token => 記録通信に渡されたトークン = token);
 
-        await tested.InvokeAsync(() => google.SignIn("google-id-token"));
+        await tested.InvokeAsync(() => Googleの認証結果を通知する("google-id-token"));
 
         記録通信に渡されたトークン.Should().Be("google-id-token");
     }
@@ -60,7 +63,7 @@ public sealed class GoogleSignInTests : IDisposable
     {
         var tested = context.Render<Client.App>();
 
-        await tested.InvokeAsync(() => google.SignIn("google-id-token"));
+        await tested.InvokeAsync(() => Googleの認証結果を通知する("google-id-token"));
 
         tested.WaitForAssertion(() =>
         {
@@ -72,12 +75,12 @@ public sealed class GoogleSignInTests : IDisposable
     public async Task ログアウトするとGoogleのログインボタンを再描画します()
     {
         var tested = context.Render<Client.App>();
-        await tested.InvokeAsync(() => google.SignIn("google-id-token"));
-        google.RenderCount.Should().Be(1);
+        await tested.InvokeAsync(() => Googleの認証結果を通知する("google-id-token"));
+        Googleボタンの描画回数を確認する(Times.Once());
 
         tested.FindAll("button").Single(button => button.TextContent == "ログアウト").Click();
 
-        tested.WaitForAssertion(() => google.RenderCount.Should().Be(2));
+        tested.WaitForAssertion(() => Googleボタンの描画回数を確認する(Times.Exactly(2)));
     }
 
     [Fact]
@@ -85,14 +88,14 @@ public sealed class GoogleSignInTests : IDisposable
     {
         var tested = context.Render<Client.App>();
         var 初期の記録画面 = new TimeRecorderViewModel(一覧を返す記録サービスを用意する([]).Object);
-        google.RenderCount.Should().Be(1);
+        Googleボタンの描画回数を確認する(Times.Once());
 
         tested.Render(parameters => parameters.Add(it => it.InitialTimeRecorder, 初期の記録画面));
         tested.FindAll(".recorder-panel").Should().ContainSingle();
         tested.Render(parameters => parameters.Add(it => it.InitialTimeRecorder, null));
 
         tested.FindAll(".recorder-panel").Should().BeEmpty();
-        google.RenderCount.Should().Be(1);
+        Googleボタンの描画回数を確認する(Times.Once());
     }
 
     IRenderedComponent<Client.App> 記録サービスの生成を差し替えて画面を表示する(Action<string> トークンを記録する) =>
@@ -111,23 +114,17 @@ public sealed class GoogleSignInTests : IDisposable
         client.Dispose();
     }
 
-    sealed class StubGoogleSignIn : Client.IGoogleSignIn
+    void Googleの認証コールバックを受け取るよう設定する() =>
+        google.Setup(it => it.RenderButtonAsync(It.IsAny<ElementReference>(), It.IsAny<Action<string>>()))
+            .Callback<ElementReference, Action<string>>((_, callback) => onCredential = callback)
+            .Returns(Task.CompletedTask);
+
+    void Googleの認証結果を通知する(string token)
     {
-        Action<string>? onCredential;
-
-        public int RenderCount { get; private set; }
-
-        public void SignIn(string token)
-        {
-            onCredential.Should().NotBeNull();
-            onCredential(token);
-        }
-
-        public Task RenderButtonAsync(ElementReference container, Action<string> onCredential)
-        {
-            RenderCount++;
-            this.onCredential = onCredential;
-            return Task.CompletedTask;
-        }
+        onCredential.Should().NotBeNull();
+        onCredential(token);
     }
+
+    void Googleボタンの描画回数を確認する(Times times) =>
+        google.Verify(it => it.RenderButtonAsync(It.IsAny<ElementReference>(), It.IsAny<Action<string>>()), times);
 }
