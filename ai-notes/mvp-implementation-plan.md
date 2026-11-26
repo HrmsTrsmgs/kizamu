@@ -534,12 +534,12 @@ MVPではモックテストを主な自動検証とし、実Clockify確認は公
 * 分割の前後で ASP.NET Core の対象24件、Node の対象28件に成功。最終版では ASP.NET Core 非増分ビルド（警告・エラー0）、全108テスト、format、静的解析と npm build・lint・全282テストが成功。差分検査も成功。
 * 開発者の了承を受け、分割を `5879de7` に保存した。取り込み先は `codex/readability-second-pass`。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。
 
-### TypeScript Domainで許す依存先（DRY検証の項目24）
+### ASP.NET Coreのログレベル（DRY検証の項目25）
 
-* 2026-11-27、作業ブランチ codex/readability-second-pass、基準 8836fa1。項目23は了承後にコミット済み。
-* DomainのESLint設定で、内部モジュールの相対パス接頭辞・日時ライブラリ名・診断文を一箇所に置き、静的importの正規表現と型importのセレクターへ展開する。型importの完全一致条件と動的importの一律禁止、グローバル依存制限は維持した。
-* 許可先と拒否先（サブパス・似た名前・親ディレクトリ）、型import、許可先への動的import、診断内容の検証を補い、依存制約18ケースが変更前後とも成功した。12入力の診断（ruleId・message）も完全一致。最終版のTypeScript Domain全31件・ビルド・型検査・製品/テストのlint・差分検査成功。新しい定義は静的importと型importの許可・拒否の各ケースで使用されることを照合した。数値カバレッジは未測定。製品コードや他プロジェクトの設定は変更なしのため再検証しない。既存規約で扱えるため新規規約は不要。
-* 開発者の了承を受け、このコミットに保存する。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。次は項目25（ASP.NET Coreのログレベル）。
+* 2026-11-27、codex/readability-second-pass、基準145106c。項目24は93d88d8にコミット済み。
+* 開発用appsettingsは共通設定と同一のLoggingしか持たないため削除する。共通設定と起動処理は変更しない。
+* 実際のASP.NET Coreホスト構成でDevelopment・Productionの有効値とログフィルターが削除前後で完全一致することを確認した。既定Information、Microsoft.AspNetCoreはWarning。静的検査付きビルド成功（警告・エラー0）、ASP.NET Coreソリューションのテスト108件成功。コード変更・カバレッジ対象の追加なし。
+* ローカル未コミット・レビュー待ち。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。次は項目26（プロジェクト追加・キャンセルボタンの配色）。
 
 ### Blazor の作業記録応答で endedAt を必須にする
 
