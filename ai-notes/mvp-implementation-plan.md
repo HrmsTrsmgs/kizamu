@@ -524,13 +524,12 @@ MVPではモックテストを主な自動検証とし、実Clockify確認は公
 * 分割の前後で ASP.NET Core の対象24件、Node の対象28件に成功。最終版では ASP.NET Core 非増分ビルド（警告・エラー0）、全108テスト、format、静的解析と npm build・lint・全282テストが成功。差分検査も成功。
 * 開発者の了承を受け、分割を `5879de7` に保存した。取り込み先は `codex/readability-second-pass`。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。
 
-### 見出しとアクセシビリティー参照のテスト（DRY検証の項目18）
+### Blazorの遅れた初回一覧の準備（DRY検証の項目19）
 
-* 2026-11-27、作業ブランチ codex/readability-second-pass、基準 3db851d。項目17を了承後にコミット済み。
-* 開発者の指摘に従い、補助処理HeadingReferences/readHeadingReferencesは各部品の見出しIDと参照先を返すだけに変更し、件数・非空・一意性・参照先の期待値は各テスト本文へ戻した。見出しの文言・入力ラベルも維持。製品コード変更なし。
-* 項目1〜17のDRY関連履歴（作業記録および追加されたアサーション）を確認した。NodeのreadTimeRecordsが一覧取得のHTTP 200検証を内部に持っていたため、getTimeRecordsResponseに変更し、呼び出し元でHTTPステータスと本文を直接検証する。準備の成立確認（開始・終了のHTTP成功など）と既存規約で許容されるMoqの検証補助は対象外。今回確認したDRY履歴のうち他の主題のアサーション外出しは見つからなかった。既存のテスト記述規約に従い新規規約は不要。
-* 最終版のReact全192件、Node全74件、各型検査・ビルド・lint成功。Blazorソリューション非増分ビルド成功（既存BL0016警告1件、エラー0）、全367件成功（失敗・Skip 0）、変更箇所のformat・差分検査成功。追加した値取得処理の通常経路を6ケース、Nodeの一覧取得を呼ぶ全ケースで確認。数値カバレッジ未測定（Blazorの見出し欠落時のnull経路は各検証の失敗条件であり未実行）。
-* 開発者の了承を受け、見出しテストを c8e14f1 に保存し、Nodeのステータス検証をこのコミットに保存する。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。次は項目19（Blazorの遅れた初回一覧の準備）。
+* 2026-11-27、作業ブランチ codex/readability-second-pass、基準 d3a0b23。項目18は c8e14f1、追加のNodeのステータス検証は d3a0b23 に了承後コミット済み。
+* TimeRecorderViewModelTestsで、記録開始後に古い初回一覧を受け取る前提を既存の共通準備に揃えた（5ケース）。同じ応答順序を繰り返していた隣接2ケースも、記録終了と別記録の開始後に終了前の一覧を受け取る準備へ集約した。非同期の呼出し・完了順序、応答内容、テスト名、全アサーションを維持した。製品コード変更なし。
+* Blazorソリューションの非増分ビルド成功（既存BL0016警告1件、エラー0）、全367件成功（失敗・Skip 0）、変更箇所のformat・差分検査成功。条件分岐のない二つの準備処理の全実行文を既存7ケースで確認した。カバレッジ数値は未測定。TypeScriptは変更なしのため再実行しない。既存規約に従い新規規約は不要。
+* 開発者の了承を受け、このコミットに保存する。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。次は項目20（C# Domainの値等価性テストの基準値）。
 
 ### Blazor の作業記録応答で endedAt を必須にする
 
