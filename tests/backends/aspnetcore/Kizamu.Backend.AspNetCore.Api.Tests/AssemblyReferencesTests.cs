@@ -7,7 +7,7 @@ namespace Kizamu.Backend.AspNetCore.Api.Tests;
 public sealed class AssemblyReferencesTests
 {
     // HTTPクライアント、WebApplicationFactory、JSONを使う既存のHTTPテストのアセンブリを調べます。
-    readonly AssemblyReferences 参照先 = new(typeof(TimeRecordEndpointTests));
+    readonly AssemblyReferences 参照先 = new(typeof(StartTimeRecordEndpointTests));
 
     [Fact]
     public void HttpはHTTPクライアントとASPNetCoreの直接参照を含みます()
