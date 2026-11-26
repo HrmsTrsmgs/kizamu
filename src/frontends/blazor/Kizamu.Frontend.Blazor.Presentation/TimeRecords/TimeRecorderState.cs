@@ -6,15 +6,16 @@ namespace Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 internal sealed class TimeRecorderState
 {
     List<TimeRecord> records = [];
-    // 「未指定」の終了対象は、プロジェクトを選び直しても保持する。
-    Guid? unspecifiedCurrentId;
-    readonly Dictionary<Project, Guid?> projectCurrentIds = [];
+    readonly Dictionary<ProjectKey, Guid> projectCurrentIds = [];
+
+    /// <summary>プロジェクト未指定も辞書のキーとして表し、各タブの終了対象を同じ方法で保持します。</summary>
+    readonly record struct ProjectKey(Project? Project);
 
     /// <summary>操作欄が参照するプロジェクトを取得または設定します。<see langword="null"/> は未指定を表します。</summary>
     public Project? SelectedProject { get; set; }
 
     Guid? CurrentId =>
-        SelectedProject is null ? unspecifiedCurrentId : projectCurrentIds.GetValueOrDefault(SelectedProject);
+        projectCurrentIds.TryGetValue(new(SelectedProject), out var id) ? id : null;
 
     /// <summary>選択中のプロジェクトで終了する記録を一覧から取得します。割当がなければ <see langword="null"/> です。</summary>
     public TimeRecord? RecordToEnd => CurrentId is { } id ? records.Find(record => record.Id == id) : null;
@@ -60,17 +61,14 @@ internal sealed class TimeRecorderState
         SetCurrentId(project, null);
     }
 
-    /// <summary>要求元の終了対象を書き換えます。未指定の割当はプロジェクト別の辞書から独立して保持します。</summary>
+    /// <summary>要求元の終了対象を設定し、対象がなければ割当を解除します。</summary>
     void SetCurrentId(Project? project, Guid? id)
     {
-        if (project is null)
-        {
-            unspecifiedCurrentId = id;
-        }
+        var key = new ProjectKey(project);
+        if (id is { } currentId)
+            projectCurrentIds[key] = currentId;
         else
-        {
-            projectCurrentIds[project] = id;
-        }
+            projectCurrentIds.Remove(key);
     }
 
     /// <summary>応答の順序を保って同じIDを最新の操作結果に置き換え、応答にないIDは最初に操作した順に加えます。</summary>
@@ -96,16 +94,15 @@ internal sealed class TimeRecorderState
             (from record in records
              where record.IsRecording
              select record.Id).ToHashSet();
-        if (unspecifiedCurrentId is { } id && !activeIds.Contains(id)) unspecifiedCurrentId = null;
 
         var unavailableProjects =
             from assignment in projectCurrentIds
-            where assignment.Value is { } currentId && !activeIds.Contains(currentId)
+            where !activeIds.Contains(assignment.Value)
             select assignment.Key;
 
         foreach (var project in unavailableProjects.ToArray())
         {
-            projectCurrentIds[project] = null;
+            projectCurrentIds.Remove(project);
         }
     }
 
@@ -121,8 +118,7 @@ internal sealed class TimeRecorderState
         var availableRecords =
             from record in records
             where record.IsRecording
-            where record.Id == currentId ||
-                (record.Id != unspecifiedCurrentId && !projectCurrentIds.ContainsValue(record.Id))
+            where record.Id == currentId || !projectCurrentIds.ContainsValue(record.Id)
             select record;
 
         return availableRecords.FirstOrDefault()?.Id;

@@ -198,6 +198,17 @@ public sealed class TimeRecorderViewModelTests
     }
 
     [Fact]
+    public async Task 記録中に同じ名前の別プロジェクトを選んでもそのプロジェクトは記録中になりません()
+    {
+        tested.SelectProject(プロジェクトA);
+        await tested.StartTimeRecordAsync();
+
+        tested.SelectProject(new Project(プロジェクトA.Name));
+
+        tested.IsRecording.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task プロジェクト未指定で記録を開始して別のプロジェクトでも記録を開始すると未指定に戻っても記録中です()
     {
         tested.SelectProject(null);
