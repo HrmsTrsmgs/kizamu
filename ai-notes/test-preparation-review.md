@@ -17,10 +17,10 @@
 | Node・React・TypeScript Domain | 44 | 24 | 6 |
 | 共用テスト補助 | 2 | 0 | 0 |
 
-- ASP.NET Coreは空の保存先を持つ専用APIの組み立てと、トークン検証器の生成を補助に移した。所有者登録から終了要求までの順序、401と404、一覧の完全一致、期限・JSONの境界値は本文で確認する。 [終了API](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api.Tests/Endpoints/TimeRecords/TimeRecordEndpointTests.cs) · [トークン検証](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure.Tests/Authentication/GoogleIdTokenVerifierTests.cs)
+- ASP.NET Coreは空の保存先を持つ専用APIの組み立てと、トークン検証器の生成を補助に移した。所有者登録から終了要求までの順序、401と404、一覧の完全一致、期限・JSONの境界値は本文で確認する。 [終了API](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api.Tests/Endpoints/TimeRecords/EndTimeRecordEndpointTests.cs) · [トークン検証](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure.Tests/Authentication/GoogleIdTokenVerifierTests.cs)
 - Blazorは手動再取得前の失敗と応答保留を共用し、初回一覧と時刻表示では既存の補助を再利用した。競合する操作の順序・回数と、日時の境界値・HTML属性は本文で確認する。 [ViewModel](../tests/frontends/blazor/Kizamu.Frontend.Blazor.Presentation.Tests/TimeRecords/TimeRecorderViewModelTests.cs) · [時刻表示](../tests/frontends/blazor/Kizamu.Frontend.Blazor.Client.Tests/TimeRecords/TimeRecordTimesTests.cs)
 - Reactは複数プロジェクトで開始済みの状態、記録中の初回一覧、登録済みのタブ、失敗後に再取得できる画面の準備をまとめた。状態遷移はReducerで直接確認し、通信の順序・回数、表示や再取得ボタンの接続は元の境界で確認する。 [Reducer](https://github.com/HrmsTrsmgs/kizamu/blob/4a0c146aeb0387208f18a15b5de0ab12ada09c47/tests/frontends/react/presentation/timeRecorderState.test.ts) · [フック](https://github.com/HrmsTrsmgs/kizamu/blob/4a0c146aeb0387208f18a15b5de0ab12ada09c47/tests/frontends/react/presentation/useTimeRecorder.test.ts) · [App](https://github.com/HrmsTrsmgs/kizamu/blob/4a0c146aeb0387208f18a15b5de0ab12ada09c47/tests/frontends/react/App.test.tsx) · [記録操作の画面](../tests/frontends/react/components/timeRecords/AuthenticatedTimeRecords.test.tsx)
-- Nodeは既存のアプリ生成を公開鍵の応答を差し替えるケースから再利用し、疑似プロセスの組み立てを補助に移した。アプリの生成・終了と、起動URLの分割出力から改行までの観測順を保った。 [API](../tests/backends/node/api/timeRecords/timeRecordEndpoints.test.ts) · [起動](../tests/backends/node/serverStartup.test.ts)
+- Nodeは既存のアプリ生成を公開鍵の応答を差し替えるケースから再利用し、疑似プロセスの組み立てを補助に移した。アプリの生成・終了と、起動URLの分割出力から改行までの観測順を保った。 [一覧API](../tests/backends/node/api/timeRecords/getTimeRecordsEndpoint.test.ts#L20) · [起動](../tests/backends/node/serverStartup.test.ts)
 
 基準版と最終版のテスト名・ケース宣言を全56ファイルで照合した。検証結果は変更前後とも.NET 318件・TypeScript 244件が成功し、失敗・Skipは0件。最終版は.NETの非増分ビルド、対象C#の書式検査、TypeScriptのLint・ビルド、差分検査も成功した。16プロジェクトのSARIFで、基準版にもあった `BL0016` の警告1件を確認した。手動の起動確認スクリプト3件は通読した。
 
@@ -46,7 +46,7 @@
 
 | ファイル | 整理した内容 |
 | --- | --- |
-| [TimeRecordEndpointTests.cs](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api.Tests/Endpoints/TimeRecords/TimeRecordEndpointTests.cs) | 一覧取得前の時計設定と終了要求を抽出。終了応答を単一値で返し、using・200確認・GET応答より後の破棄を本文に維持。 |
+| [TimeRecordEndpointTests.cs](https://github.com/HrmsTrsmgs/kizamu/blob/a7991a32754aa121681cd5d48c8fec83986c594d/tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api.Tests/TimeRecordEndpointTests.cs) | 一覧取得前の時計設定と終了要求を抽出。終了応答を単一値で返し、using・200確認・GET応答より後の破棄を本文に維持。 |
 | [TimeRecordEndOperationTests.cs](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Application.Tests/TimeRecords/TimeRecordEndOperationTests.cs) | 空のstateを共通化。開始時刻の異なる二件と、終了済み記録を含む二件の準備から、検証に使う記録二つをタプルで返す。生成・終了・保存の順序を維持。 |
 | [TimeRecordReaderTests.cs](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Application.Tests/TimeRecords/TimeRecordReaderTests.cs) | stateとtestedを共通化。記録中・終了済みの混在状態から記録二つをタプルで返す。列挙前・列挙中の追加と列挙子の破棄は本文に維持。 |
 | [InMemoryTimeRecordStateTests.cs](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure.Tests/TimeRecords/InMemoryTimeRecordStateTests.cs) | testedの反復生成をコンストラクターへ集約。追加・コピー・列挙の操作は本文に維持。 |
