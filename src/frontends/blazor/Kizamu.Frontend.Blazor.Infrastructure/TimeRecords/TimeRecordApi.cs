@@ -2,7 +2,6 @@ using System.Collections.Immutable;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using Kizamu.Domain;
 using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
@@ -12,7 +11,7 @@ namespace Kizamu.Frontend.Blazor.Infrastructure.TimeRecords;
 /// <summary>作業記録のHTTP APIを呼び出します。HttpClientの所有権は呼び出し側にあります。</summary>
 /// <param name="client">APIと同じオリジンを基底URIとするHTTPクライアント。</param>
 /// <param name="token">APIへ送信する認証トークン。</param>
-public sealed partial class TimeRecordApi(HttpClient client, string? token = null) : ITimeRecordService
+public sealed class TimeRecordApi(HttpClient client, string? token = null) : ITimeRecordService
 {
     static readonly JsonSerializerOptions requiredEndedAtJsonOptions = CreateRequiredEndedAtJsonOptions();
 
@@ -43,7 +42,7 @@ public sealed partial class TimeRecordApi(HttpClient client, string? token = nul
     public async Task<TimeRecord> EndTimeRecordAsync(TimeRecord record)
     {
         var response = await RequestJsonAsync(
-            HttpMethod.Post, $"api/time-records/{record.Id}/end", TimeRecordJsonContext.Default.TimeRecordResponse);
+            HttpMethod.Post, $"api/time-records/{record.Id}/end", ApiResponseJsonContext.Default.TimeRecordResponse);
         if (response.Id != record.Id || response.EndedAt is null)
             throw new InvalidDataException("終了応答に指定した記録の終了時刻が含まれていません。");
         return TimeRecordResponseMapper.ToDomain(response);
@@ -51,7 +50,7 @@ public sealed partial class TimeRecordApi(HttpClient client, string? token = nul
 
     static JsonSerializerOptions CreateRequiredEndedAtJsonOptions()
     {
-        var context = TimeRecordJsonContext.Default;
+        var context = ApiResponseJsonContext.Default;
         var options = new JsonSerializerOptions(context.Options)
         {
             TypeInfoResolver = context.WithAddedModifier(static typeInfo =>
@@ -79,11 +78,4 @@ public sealed partial class TimeRecordApi(HttpClient client, string? token = nul
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return request;
     }
-
-    /// <summary>公開時のコード縮小でも、応答の読み取りに必要な型情報を保持します。</summary>
-    [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
-        PropertyNameCaseInsensitive = true, GenerationMode = JsonSourceGenerationMode.Metadata)]
-    [JsonSerializable(typeof(ImmutableArray<TimeRecordResponse>))]
-    [JsonSerializable(typeof(TimeRecordResponse))]
-    partial class TimeRecordJsonContext : JsonSerializerContext;
 }

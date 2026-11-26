@@ -47,6 +47,14 @@ public sealed class TimeRecordApiTests : IDisposable
     }
 
     [Fact]
+    public async Task 記録一覧APIの成功応答のJSONでプロパティ名が大文字でも作業記録を取得できます()
+    {
+        handler.RespondWithJson<Dictionary<string, object?>[]>([大文字のJSONプロパティを持つ記録(開始した記録)]);
+
+        (await tested.GetTimeRecordsAsync()).Should().ContainSingle().Which.Should().BeEquivalentTo(開始した記録);
+    }
+
+    [Fact]
     public async Task 記録一覧APIの成功応答に終了時刻がない記録があるとJsonExceptionが発生します()
     {
         handler.RespondWithJson(new[] { new { id = 記録ID, startedAt = 開始時刻 } });
@@ -127,6 +135,14 @@ public sealed class TimeRecordApiTests : IDisposable
     }
 
     [Fact]
+    public async Task 記録終了APIの成功応答のJSONでプロパティ名が大文字でも終了した作業記録を取得できます()
+    {
+        handler.RespondWithJson(大文字のJSONプロパティを持つ記録(終了した記録));
+
+        (await tested.EndTimeRecordAsync(終了対象の記録)).Should().BeEquivalentTo(終了した記録);
+    }
+
+    [Fact]
     public async Task 記録終了APIが指定と異なる記録IDを返すとInvalidDataExceptionが発生します()
     {
         handler.RespondWithJson(終了した記録 with { Id = 別の記録ID });
@@ -188,6 +204,14 @@ public sealed class TimeRecordApiTests : IDisposable
         (await 操作.Should().ThrowAsync<HttpRequestException>())
             .Which.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
     }
+
+    static Dictionary<string, object?> 大文字のJSONプロパティを持つ記録(TimeRecordResponse record) =>
+        new()
+        {
+            ["ID"] = record.Id,
+            ["STARTEDAT"] = record.StartedAt,
+            ["ENDEDAT"] = record.EndedAt
+        };
 
     public void Dispose() => client.Dispose();
 }
