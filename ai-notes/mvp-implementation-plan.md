@@ -531,13 +531,13 @@ MVPではモックテストを主な自動検証とし、実Clockify確認は公
 * 分割の前後で ASP.NET Core の対象24件、Node の対象28件に成功。最終版では ASP.NET Core 非増分ビルド（警告・エラー0）、全108テスト、format、静的解析と npm build・lint・全282テストが成功。差分検査も成功。
 * 開発者の了承を受け、分割を `5879de7` に保存した。取り込み先は `codex/readability-second-pass`。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。
 
-### 手動確認スクリプトのサーバー起動（DRY検証の項目21）
+### .NETのビルド共通設定と依存バージョン（DRY検証の項目22）
 
-* 2026-11-27、作業ブランチ codex/readability-second-pass、基準 4e443ce。項目20は了承後にコミット済み。
-* FrontendCheckにAPIのディレクトリ・DLL・ポート、サーバーURL、起動・ヘルス確認・起動直後のプロセス登録・一時ログと後始末を共通化した。ReactのVite起動・依存確認・ビルド・終了コードと標準エラー末尾10行の診断・プロセスツリー停止、Blazorのビルド・両ログの診断・個別プロセス停止は維持した。製品コード変更なし。
-* Check-React.TestsをCheck-Frontends.Testsに統合し、React・Blazorそれぞれの正常起動・画面側即時終了・API即時終了・ヘルス確認失敗・起動例外の10ケースを検証。既存のログ取得1ケース、ポート検査3ケース、ヘルス待機5ケースも成功。PowerShell全3テストスクリプト・7ファイルの構文検査・差分検査成功。変更した起動設定、両停止方式、診断と例外時のログ・子プロセス削除、空き／使用中ポート条件をケースと照合した。PSScriptAnalyzerは未導入、カバレッジ数値未測定。
-* 実スクリプト2本も、ブラウザー起動と入力待ちだけを差し替えて実行し、API・React・Blazorのビルド、ヘルス確認、トップページのHTTP OK、終了後のプロセス停止とポート解放を確認した。Blazorビルドに既存BL0016警告1件。画面の手動操作は未実施。製品・単体テストのコードは未変更のため全製品テストの再実行は不要。既存規約で扱えるため新規規約は不要。
-* 開発者の了承を受け、このコミットに保存する。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。次は項目22（.NETのビルド共通設定と依存バージョン）。
+* 2026-11-27、作業ブランチ codex/readability-second-pass、開始基準 ce7637c。作業中に別チャットのBlazor Clientテスト修正が 3a7da62 に取り込まれた。ビルド設定とは非競合で、統合後のClientテスト71件を非増分ビルドから再検証し成功。項目21は了承後にコミット済み。コミット直前の 5c1e0ac のGoogleログインテスト修正も非競合で、対象5件を追加検証し成功。
+* 19個のcsprojのTargetFramework・Nullable・ImplicitUsingsをルートDirectory.Build.props、テスト側のIsPackable=falseをtests/Directory.Build.props（親設定をImport）、57個のバージョン指定を15種類のPackageVersionとしてDirectory.Packages.propsに共通化した。.csprojだけに適用し、実行形態・SDK・PackageReference / ProjectReference・固有メタデータは各プロジェクトに残す。公開単位は変更しない。READMEの設定先と既存のRuntime 10誤記を更新し、C#指示のパッケージバージョン参照を正本へ向けた。
+* 変更前後の19プロジェクトでMSBuild評価（TFM・言語設定・パック可否・出力型・テスト属性、パッケージ名/版/主要メタデータ、参照/Using/InternalsVisibleTo、復元済みのターゲット別ライブラリ名と版）がすべて一致。新規依存、バージョン変更、参照増減なし。VSのMSBuildで全8 esprojへの.NET設定・CPMの適用がないことも確認した。22 XMLファイルの構文・差分検査成功。
+* 両ソリューション復元、非増分ビルド、ASP.NET Core全108件・Blazorソリューション全367件、代表のDomain23件・Blazor.Client71件の個別実行成功、失敗・Skip 0。Blazorビルドに既存BL0016警告1件。API/Blazor.Server個別のRelease publish成功、net11.0と他製品アセンブリの不在、BlazorのClient静的出力を確認し一時出力を削除した。公開版の起動・IDE GUI操作は未実施。製品ソース未変更のためformatとTypeScript全テストは再実行しない。全変更設定の適用と非適用を評価で照合し、コードカバレッジ数値は未測定。新規規約は不要。
+* 開発者の了承を受け、このコミットに保存する。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。次は項目23（TypeScriptの検査とVisual StudioのJavaScriptテスト設定）。
 
 ### Blazor の作業記録応答で endedAt を必須にする
 
