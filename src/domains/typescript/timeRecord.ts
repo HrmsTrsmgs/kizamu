@@ -7,6 +7,11 @@ export class TimeRecord {
     readonly endedAt: Temporal.Instant | null,
   ) {}
 
+  /** 作業記録が記録中かどうかを取得します。 */
+  get isRecording(): boolean {
+    return this.endedAt === null
+  }
+
   static start(id: string, startedAt: Temporal.Instant): TimeRecord {
     return new TimeRecord(id, startedAt, null)
   }

@@ -13,7 +13,7 @@ public sealed class TimeRecordRefreshTimerTests : IDisposable
     public TimeRecordRefreshTimerTests()
     {
         tested = new(clock, () => 更新回数++);
-        tested.ScheduleRefresh(null);
+        tested.ScheduleRefresh(true);
     }
 
     [Fact]
@@ -21,7 +21,7 @@ public sealed class TimeRecordRefreshTimerTests : IDisposable
     {
         clock.Advance(TimeSpan.FromMilliseconds(500));
 
-        tested.ScheduleRefresh(null);
+        tested.ScheduleRefresh(true);
 
         clock.Advance(TimeSpan.FromMilliseconds(500));
         更新回数.Should().Be(0);
@@ -32,9 +32,9 @@ public sealed class TimeRecordRefreshTimerTests : IDisposable
     }
 
     [Fact]
-    public void 記録の終了時刻を設定すると更新タイマーの定期通知が止まります()
+    public void 記録が終了済みになると更新タイマーの定期通知が止まります()
     {
-        tested.ScheduleRefresh(clock.GetUtcNow());
+        tested.ScheduleRefresh(false);
         clock.Advance(TimeSpan.FromSeconds(1));
 
         更新回数.Should().Be(0);

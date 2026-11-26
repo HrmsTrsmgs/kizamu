@@ -15,7 +15,7 @@ export function createTimeRecordService(token?: string): TimeRecordService {
     },
     async endTimeRecord(target) {
       const record = await postTimeRecord(`/api/time-records/${target.id}/end`, headers)
-      if (record.record.id !== target.id || record.record.endedAt === null) {
+      if (record.record.id !== target.id || record.record.isRecording) {
         throw new Error()
       }
       return record

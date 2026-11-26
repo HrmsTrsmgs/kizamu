@@ -7,7 +7,7 @@
         @foreach (var record in Records)
         {
             <li @key="record.Id">
-                <span class="record-status @(record.EndedAt is null ? "is-active" : "")" aria-hidden="true"></span>
+                <span class="record-status @(record.IsRecording ? "is-active" : "")" aria-hidden="true"></span>
                 <TimeRecordTimes Record="record" />
             </li>
         }

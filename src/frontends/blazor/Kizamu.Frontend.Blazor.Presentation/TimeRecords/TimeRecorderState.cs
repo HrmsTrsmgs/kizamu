@@ -94,7 +94,7 @@ internal sealed class TimeRecorderState
     {
         var activeIds =
             (from record in records
-             where record.EndedAt is null
+             where record.IsRecording
              select record.Id).ToHashSet();
         if (unspecifiedCurrentId is { } id && !activeIds.Contains(id)) unspecifiedCurrentId = null;
 
@@ -113,14 +113,14 @@ internal sealed class TimeRecorderState
     Guid? FindCurrentIdAfterLoad(IReadOnlyList<TimeRecord> updatesDuringLoad)
     {
         var currentId = CurrentId;
-        if (updatesDuringLoad.Any(record => record.Id == currentId && record.EndedAt is null))
+        if (updatesDuringLoad.Any(record => record.Id == currentId && record.IsRecording))
         {
             return currentId;
         }
 
         var availableRecords =
             from record in records
-            where record.EndedAt is null
+            where record.IsRecording
             where record.Id == currentId ||
                 (record.Id != unspecifiedCurrentId && !projectCurrentIds.ContainsValue(record.Id))
             select record;

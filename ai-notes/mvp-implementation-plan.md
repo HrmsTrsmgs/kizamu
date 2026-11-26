@@ -518,6 +518,13 @@ MVPではモックテストを主な自動検証とし、実Clockify確認は公
 
 ## 現在の次作業
 
+### 記録中の判定の共通化（DRY検証の項目3）
+
+* 2026-11-26、基準は `4e9a37d`。両言語のDomainのTimeRecordへ記録中判定を集約し、一覧、状態管理、タイマー、Reactの終了応答確認に使用した。HTTP DTOへのマッピング対象は従来の3項目のままにした。
+* Domainに開始済み・終了済みの直接テストを各2件追加した。.NET全353テストとTypeScript全276テスト、ビルド、変更C#のformat、npm lintは成功。既存のGoogleSignIn.csのBL0016警告1件があり、全範囲のformatでは同警告が検出される。
+* 未コミット・レビュー待ち。コミット案は「作業記録が記録中かの判定をDomainに集約する」。[GitHub Project の作業項目](https://github.com/users/HrmsTrsmgs/projects/1)。次はDRY検証の項目4（Reactの操作可否）。
+
+
 ### 作業記録 API の認証とテストの重複整理
 
 * 2026-11-26、作業ブランチは `codex/react-feature-directories`、基準は `5ff5d64`。両業務 API で、一覧・開始・終了に共通する認証と401応答を API 層に集約した。各操作のルートと応答、更新前の同一オリジン判定を維持した。

@@ -72,7 +72,7 @@ function applyLoadedRecords(
 }
 
 function findOpenRecord(records: readonly TimeRecordPresentation[], id: string) {
-  return records.find(({ record }) => record.id === id && record.endedAt === null)?.record
+  return records.find(({ record }) => record.id === id && record.isRecording)?.record
 }
 
 function mergeLoadedRecords(
@@ -108,7 +108,7 @@ function getEndTargetsAfterLoad(
   if (updatedTarget) return targets.set(state.selectedProject, updatedTarget)
 
   const assignedIds = new Set(Array.from(targets.values(), record => record.id))
-  const available = records.find(({ record }) => record.endedAt === null && !assignedIds.has(record.id))
+  const available = records.find(({ record }) => record.isRecording && !assignedIds.has(record.id))
   if (available) targets.set(state.selectedProject, available.record)
   return targets
 }

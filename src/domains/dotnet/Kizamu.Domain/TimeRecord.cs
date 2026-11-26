@@ -33,6 +33,9 @@ public sealed record TimeRecord
     /// </summary>
     public DateTimeOffset? EndedAt { get; private init; }
 
+    /// <summary>作業記録が記録中かどうかを取得します。</summary>
+    public bool IsRecording => EndedAt is null;
+
     /// <summary>
     /// 指定した時刻に開始した作業記録を生成します。
     /// </summary>

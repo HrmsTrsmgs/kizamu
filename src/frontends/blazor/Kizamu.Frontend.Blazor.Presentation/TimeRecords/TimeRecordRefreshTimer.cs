@@ -9,12 +9,12 @@ public sealed class TimeRecordRefreshTimer(TimeProvider clock, Action refresh) :
     ITimer? timer;
 
     /// <summary>以前の定期更新を停止し、記録中であれば一秒後から一秒ごとに更新します。</summary>
-    /// <param name="endedAt">記録の終了時刻。記録中の場合はnull。</param>
-    public void ScheduleRefresh(DateTimeOffset? endedAt)
+    /// <param name="isRecording">作業記録が記録中かどうか。</param>
+    public void ScheduleRefresh(bool isRecording)
     {
         timer?.Dispose();
         timer = null;
-        if (endedAt is null)
+        if (isRecording)
         {
             timer = clock.CreateTimer(_ => refresh(), null, interval, interval);
         }

@@ -15,7 +15,7 @@ export default function TimeRecordList({ records }: { records: readonly TimeReco
       <ul className="records-list" aria-label="作業記録一覧">
         {records.map(record => (
           <li key={record.id}>
-            <span className={`record-status ${record.endedAt === null ? 'is-active' : ''}`} aria-hidden="true" />
+            <span className={`record-status ${record.isRecording ? 'is-active' : ''}`} aria-hidden="true" />
             <TimeRecordTimes record={record} />
           </li>
         ))}

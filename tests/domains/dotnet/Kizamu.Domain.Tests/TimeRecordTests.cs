@@ -88,6 +88,18 @@ public sealed class TimeRecordTests
     }
 
     [Fact]
+    public void 開始した記録は記録中です()
+    {
+        tested.IsRecording.Should().BeTrue();
+    }
+
+    [Fact]
+    public void 終了した記録は記録中ではありません()
+    {
+        tested.End(終了時刻).IsRecording.Should().BeFalse();
+    }
+
+    [Fact]
     public void 記録中の経過時間は開始から指定した時刻までです()
     {
         tested.DurationAt(開始時刻.AddHours(26).AddMinutes(15)).Should().Be(new TimeSpan(26, 15, 0));

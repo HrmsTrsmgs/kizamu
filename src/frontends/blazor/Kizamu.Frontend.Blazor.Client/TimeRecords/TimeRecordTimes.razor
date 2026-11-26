@@ -41,7 +41,7 @@
     protected override void OnParametersSet()
     {
         refreshTimer ??= new(Clock, () => InvokeAsync(StateHasChanged));
-        refreshTimer.ScheduleRefresh(Record.EndedAt);
+        refreshTimer.ScheduleRefresh(Record.IsRecording);
     }
 
     /// <summary>画面から取り除かれた際に、経過時間表示用のタイマーを解放します。</summary>

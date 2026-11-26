@@ -19,6 +19,10 @@ describe('TimeRecord', () => {
       tested = TimeRecord.start(記録ID, 開始時刻)
     })
 
+    it('開始した記録は記録中です', () => {
+      tested.isRecording.should.equal(true)
+    })
+
     it('記録中の経過時間は、日付をまたいでも開始から指定時刻までの通算時間です', () => {
       const 翌日の基準時刻 = 開始時刻.add({ hours: 26, minutes: 15 })
 
@@ -52,6 +56,10 @@ describe('TimeRecord', () => {
 
     beforeEach(() => {
       tested = new TimeRecord(記録ID, 開始時刻, 終了時刻)
+    })
+
+    it('終了済みの記録は記録中ではありません', () => {
+      tested.isRecording.should.equal(false)
     })
 
     it('終了済みの記録の経過時間は、指定時刻が終了後でも開始から終了までの長さです', () => {
