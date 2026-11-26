@@ -1,3 +1,4 @@
+import { constants as HttpStatus } from 'node:http2'
 import { ChildProcess, spawn, type ChildProcessByStdio } from 'node:child_process'
 import { PassThrough, type Readable } from 'node:stream'
 import { fileURLToPath } from 'node:url'
@@ -7,7 +8,7 @@ test('Node版の業務APIを空きポートで起動すると、出力されたU
   await withListeningServer(async (listeningUrl) => {
     const response = await fetch(`${listeningUrl}/api/health`, { signal: AbortSignal.timeout(3000) })
 
-    response.status.should.equal(200)
+    response.status.should.equal(HttpStatus.HTTP_STATUS_OK)
   })
 }, 10000)
 

@@ -1,3 +1,4 @@
+import { constants as HttpStatus } from 'node:http2'
 import { TimeRecord } from 'kizamu-domain-typescript'
 import { afterEach, beforeEach, describe, it, vi, type Mock } from 'vitest'
 import { timeRecordService } from '../../../../../src/frontends/react/src/infrastructure/timeRecords/timeRecordService'
@@ -113,7 +114,7 @@ describe('timeRecordService', () => {
     { 操作: '開始', 要求: () => tested.startTimeRecord(), 有効な本文: 記録中の応答 },
     { 操作: '終了', 要求: () => tested.endTimeRecord(記録中の記録), 有効な本文: 終了済みの応答 },
   ])('$操作の応答がHTTP 500なら、本文が有効なJSONでも呼び出し元にエラーを返します', async ({ 要求, 有効な本文 }) => {
-    fetchMock.mockImplementation(async () => Response.json(有効な本文, { status: 500 }))
+    fetchMock.mockImplementation(async () => Response.json(有効な本文, { status: HttpStatus.HTTP_STATUS_INTERNAL_SERVER_ERROR }))
 
     await 要求().should.rejects.toThrow()
   })

@@ -1,3 +1,4 @@
+import { constants as HttpStatus } from 'node:http2'
 import { afterEach, beforeEach, describe, it, vi, type Mock } from 'vitest'
 import { healthService } from '../../../../../src/frontends/react/src/infrastructure/health/healthService'
 
@@ -27,7 +28,7 @@ describe('healthService', () => {
   })
 
   it('接続確認APIが503を返すと、接続確認の結果はfalseです', async () => {
-    fetchMock.mockImplementation(async () => new Response(null, { status: 503 }))
+    fetchMock.mockImplementation(async () => new Response(null, { status: HttpStatus.HTTP_STATUS_SERVICE_UNAVAILABLE }))
 
     const isHealthy = await tested.checkHealth()
     isHealthy.should.equal(false)

@@ -1,3 +1,4 @@
+import { constants as HttpStatus } from 'node:http2'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { TimeRecordNotFoundError, type TimeRecordOperations } from '../../application/timeRecordOperations.js'
 import type { TimeRecordService } from '../../application/timeRecordService.js'
@@ -9,17 +10,17 @@ export function registerTimeRecordEndpoints(app: FastifyInstance, timeRecords: T
     request: FastifyRequest, reply: FastifyReply, operation: (records: TimeRecordOperations) => TResult,
   ) {
     const user = await getAuthenticatedUser(request.headers.authorization, verifier)
-    if (user === null) return reply.code(401).send()
+    if (user === null) return reply.code(HttpStatus.HTTP_STATUS_UNAUTHORIZED).send()
     return operation(timeRecords.for(user))
   }
 
   app.register(async (sameOriginApp) => {
     sameOriginApp.addHook('preHandler', async (request, reply) => {
-      if (request.headers['sec-fetch-site'] !== 'same-origin') return reply.code(403).send()
+      if (request.headers['sec-fetch-site'] !== 'same-origin') return reply.code(HttpStatus.HTTP_STATUS_FORBIDDEN).send()
     })
     sameOriginApp.post('/api/time-records/start', (request, reply) =>
       withAuthenticatedRecords(request, reply, (operations) =>
-        reply.code(201).send(toTimeRecordResponse(operations.start())),
+        reply.code(HttpStatus.HTTP_STATUS_CREATED).send(toTimeRecordResponse(operations.start())),
       ),
     )
     sameOriginApp.post<{ Params: { id: string } }>('/api/time-records/:id/end', (request, reply) =>
@@ -27,7 +28,7 @@ export function registerTimeRecordEndpoints(app: FastifyInstance, timeRecords: T
         try {
           return toTimeRecordResponse(operations.end(request.params.id))
         } catch (error) {
-          if (error instanceof TimeRecordNotFoundError) return reply.code(404).send()
+          if (error instanceof TimeRecordNotFoundError) return reply.code(HttpStatus.HTTP_STATUS_NOT_FOUND).send()
           throw error
         }
       }),

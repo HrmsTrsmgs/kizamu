@@ -9,7 +9,7 @@ function Wait-HealthEndpoint {
         if ($Process.HasExited) { return $false }
         try {
             $response = Invoke-WebRequest -Uri $Uri -UseBasicParsing -TimeoutSec 1
-            if ($response.StatusCode -eq 200) { return $true }
+            if ($response.StatusCode -eq [int][System.Net.HttpStatusCode]::OK) { return $true }
         } catch {
             # The endpoint may still be starting.
         }

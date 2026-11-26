@@ -25,7 +25,7 @@ function node { & cmd.exe /d /c exit 0 }
 function Invoke-WebRequest {
     param([string]$Uri, [switch]$UseBasicParsing, [int]$TimeoutSec)
 
-    if ($Uri -eq 'http://localhost:5213/api/health') { @{ StatusCode = 200 } }
+    if ($Uri -eq 'http://localhost:5213/api/health') { @{ StatusCode = [int][System.Net.HttpStatusCode]::OK } }
 }
 
 function Start-Process {

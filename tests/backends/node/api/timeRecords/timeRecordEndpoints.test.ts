@@ -1,3 +1,4 @@
+import { constants as HttpStatus } from 'node:http2'
 import { GoogleIdTokenVerifier } from '../../../../../src/backends/node/infrastructure/authentication/googleIdTokenVerifier.js'
 import { afterEach, beforeEach, describe, test, vi, type Mock } from 'vitest'
 import Fastify from 'fastify'
@@ -53,13 +54,13 @@ test.each([
     headers: { authorization: 'Basic token', 'sec-fetch-site': 'same-origin' },
   })
 
-  response.statusCode.should.equal(401)
+  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
 })
 
 test('同一オリジンを示さず認証情報もない開始要求には403が返されます', async () => {
   const response = await app.inject({ method: 'POST', url: '/api/time-records/start' })
 
-  response.statusCode.should.equal(403)
+  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_FORBIDDEN)
 })
 
 test('有効なBearer認証の方式名が小文字でも記録一覧を取得できます', async () => {
@@ -69,11 +70,11 @@ test('有効なBearer認証の方式名が小文字でも記録一覧を取得�
     headers: { authorization: authorization().replace('Bearer ', 'bearer ') },
   })
 
-  response.statusCode.should.equal(200)
+  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
 })
 
 test('公開鍵の配信元が401を返すと記録一覧の取得要求には500が返されます', async () => {
-  fetchPublicKeys.mockResolvedValueOnce(new Response(null, { status: 401 }))
+  fetchPublicKeys.mockResolvedValueOnce(new Response(null, { status: HttpStatus.HTTP_STATUS_UNAUTHORIZED }))
 
   const response = await app.inject({
     method: 'GET',
@@ -82,19 +83,19 @@ test('公開鍵の配信元が401を返すと記録一覧の取得要求には50
   })
 
   fetchPublicKeys.should.toHaveBeenCalled()
-  response.statusCode.should.equal(500)
+  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_INTERNAL_SERVER_ERROR)
 })
 
 test('認証情報のない記録一覧の取得要求には401が返されます', async () => {
   const response = await app.inject({ method: 'GET', url: '/api/time-records' })
 
-  response.statusCode.should.equal(401)
+  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
 })
 
 test('未認証の利用者が記録の開始を要求すると401が返り、認証済み利用者の一覧は空のままです', async () => {
   const response = await postWithoutAuthorization(app, '/api/time-records/start')
 
-  response.statusCode.should.equal(401)
+  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
   const records = await readTimeRecords(app)
   records.should.deep.equal([])
 })
@@ -110,7 +111,7 @@ describe('記録を開始して終了時刻まで進めたとき', () => {
   test('未認証の利用者が記録の終了を要求すると401が返り、所有者の一覧には開始時の記録が残ります', async () => {
     const response = await postWithoutAuthorization(app, `/api/time-records/${startedRecord.id}/end`)
 
-    response.statusCode.should.equal(401)
+    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
     const records = await readTimeRecords(app)
     records.should.deep.equal([startedRecord])
   })
@@ -122,7 +123,7 @@ describe('記録を開始して終了時刻まで進めたとき', () => {
       headers: { authorization: authorization('google-user', -3600), 'sec-fetch-site': 'same-origin' },
     })
 
-    response.statusCode.should.equal(401)
+    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
     const records = await readTimeRecords(app)
     records.should.deep.equal([startedRecord])
     records[0].should.have.property('endedAt', null)
@@ -131,7 +132,7 @@ describe('記録を開始して終了時刻まで進めたとき', () => {
   test('記録を終了すると、元の識別子と開始時刻が保たれ、サーバーの現在時刻が終了時刻として返されます', async () => {
     const response = await postFromSameOrigin(app, `/api/time-records/${startedRecord.id}/end`)
 
-    response.statusCode.should.equal(200)
+    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
     const endedRecord = response.json<TimeRecordResponse>()
     endedRecord.id.should.equal(startedRecord.id)
     endedRecord.startedAt.should.equal(startedRecord.startedAt)
@@ -160,7 +161,7 @@ describe('記録を開始して終了時刻まで進めたとき', () => {
     async (secFetchSite) => {
       const response = await postWithFetchSite(app, `/api/time-records/${startedRecord.id}/end`, secFetchSite)
 
-      response.statusCode.should.equal(403)
+      response.statusCode.should.equal(HttpStatus.HTTP_STATUS_FORBIDDEN)
       const records = await readTimeRecords(app)
       records.should.deep.equal([startedRecord])
     },
@@ -178,7 +179,7 @@ describe('別の利用者が開始した記録があるとき', () => {
   test('他の利用者が記録の終了を要求すると404が返り、所有者の一覧には元の記録が残ります', async () => {
     const response = await postFromSameOrigin(app, `/api/time-records/${startedRecord.id}/end`, 'second-user')
 
-    response.statusCode.should.equal(404)
+    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_NOT_FOUND)
     const records = await readTimeRecords(app, 'first-user')
     records.should.deep.equal([startedRecord])
   })
@@ -200,7 +201,7 @@ test('所有者が保存先にない記録の終了を要求すると404が返�
 
     const response = await postFromSameOrigin(endpointApp, `/api/time-records/${startedRecord.id}/end`)
 
-    response.statusCode.should.equal(404)
+    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_NOT_FOUND)
   } finally {
     await endpointApp.close()
   }
@@ -218,7 +219,7 @@ test('二人がそれぞれ記録を開始すると、各利用者の一覧に�
 test('記録を開始すると、空でないGUIDとサーバーの現在時刻を持ち、終了時刻はnullの記録がHTTP 201で返されます', async () => {
   const response = await postFromSameOrigin(app, '/api/time-records/start')
 
-  response.statusCode.should.equal(201)
+  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_CREATED)
   const startedRecord = response.json<TimeRecordResponse>()
   startedRecord.id.should.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i)
   startedRecord.id.should.not.equal('00000000-0000-0000-0000-000000000000')
@@ -249,7 +250,7 @@ test.each(同一オリジンを示さないヘッダー値)(
   async (secFetchSite) => {
     const response = await postWithFetchSite(app, '/api/time-records/start', secFetchSite)
 
-    response.statusCode.should.equal(403)
+    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_FORBIDDEN)
     const records = await readTimeRecords(app)
     records.should.deep.equal([])
   },
@@ -257,7 +258,7 @@ test.each(同一オリジンを示さないヘッダー値)(
 
 async function readTimeRecords(app: ReturnType<typeof createApp>, user = 'google-user'): Promise<TimeRecordResponse[]> {
   const response = await app.inject({ method: 'GET', url: '/api/time-records', headers: { authorization: authorization(user) } })
-  response.statusCode.should.equal(200)
+  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
   return response.json<TimeRecordResponse[]>()
 }
 
@@ -279,11 +280,11 @@ function postWithFetchSite(app: ReturnType<typeof createApp>, url: string, secFe
 
 async function prepareStartedRecord(app: ReturnType<typeof createApp>, user = 'google-user'): Promise<TimeRecordResponse> {
   const response = await postFromSameOrigin(app, '/api/time-records/start', user)
-  response.statusCode.should.equal(201)
+  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_CREATED)
   return response.json<TimeRecordResponse>()
 }
 
 async function prepareEndedRecord(app: ReturnType<typeof createApp>, recordId: string): Promise<void> {
   const response = await postFromSameOrigin(app, `/api/time-records/${recordId}/end`)
-  response.statusCode.should.equal(200)
+  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
 }
