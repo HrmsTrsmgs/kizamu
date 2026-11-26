@@ -191,3 +191,8 @@
 * 2026-11-24、開始・終了・一覧APIの応答変換をAutoMapperからTypeSugarへ移す。返す項目は `TimeRecordResponse` で定義し、同名の `id` の転記を生成する。日時のミリ秒3桁の書式と、進行中の終了時刻を `null` にする規則は `compute` で指定する。 [応答変換](../src/backends/node/api/timeRecords/timeRecordResponse.ts)
 * AutoMapperを試した `c9ef993` では、モデル名と同名項目の対応を個別に登録していた。TypeSugarはコンパイラーが持つ型から対応を生成するため、応答の型と固有の変換規則を読めばよい。 `@typesugar/mapper` と `@typesugar/transformer` の0.1.1（MIT）をNodeの開発依存として固定する。 [対応付けの公式例](https://www.npmjs.com/package/@typesugar/mapper) · [Nodeの依存定義](../src/backends/node/package.json)
 * Vitestで変換を別に行う試行では応答の識別子が欠けた。HTTPテストは既存の `pretest` で生成したNodeのマッパーを読み込み、本番と同じ変換を検証する。 [Vitest設定](../tests/backends/node/vitest.config.ts) · [作業記録APIのテスト](../tests/backends/node/api/timeRecords/timeRecordEndpoints.test.ts)
+
+## D018：作業記録の応答には endedAt を必須とする
+
+* 2026-11-26、開発者が了承。一覧・開始の HTTP 成功応答は `endedAt` を含み、記録中は `null` を明示する。欠落は応答契約違反として扱う。
+* Blazor では欠落も `null` として記録中に見えていた。欠落を受け入れる従来の読み取りを改め、既に欠落を拒否する React と揃えた。終了応答は指定した記録と終了時刻を引き続き確認する。 [Blazorの通信テスト](../tests/frontends/blazor/Kizamu.Frontend.Blazor.Infrastructure.Tests/TimeRecords/TimeRecordApiTests.cs)
