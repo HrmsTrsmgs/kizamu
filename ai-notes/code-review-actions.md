@@ -761,7 +761,7 @@ Reactでは記録通信のJSONをunknownから検証し、Nodeでは外部の本
 | `Kizamu.Frontend.Blazor.Server.Tests/Hosting/BlazorHostingTests.cs` | 維持 |
 | `Kizamu.Frontend.Blazor.Server.Tests/Kizamu.Frontend.Blazor.Server.Tests.csproj` | 維持 |
 | `TestSupport/StubHealthService.cs` | 維持 |
-| `TestSupport/StubTimeRecordService.cs` | 維持 |
+| `Kizamu.Frontend.Blazor.Presentation.Tests/TimeRecords/StubTimeRecordService.cs` | ViewModel テストの配置に移動 |
 | `TestSupport/TestHttpMessageHandler.cs` | 維持 |
 
 </details>

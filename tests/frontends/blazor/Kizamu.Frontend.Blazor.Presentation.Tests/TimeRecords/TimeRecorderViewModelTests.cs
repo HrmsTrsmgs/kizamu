@@ -2,7 +2,6 @@ using System.Collections.Immutable;
 using AwesomeAssertions;
 using Kizamu.Domain;
 using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
-using Kizamu.Frontend.Blazor.TestSupport;
 
 namespace Kizamu.Frontend.Blazor.Presentation.Tests.TimeRecords;
 
