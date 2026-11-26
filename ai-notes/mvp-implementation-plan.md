@@ -518,6 +518,13 @@ MVPではモックテストを主な自動検証とし、実Clockify確認は公
 
 ## 現在の次作業
 
+### 作業記録 API の認証とテストの重複整理
+
+* 2026-11-26、作業ブランチは `codex/react-feature-directories`、基準は `5ff5d64`。両業務 API で、一覧・開始・終了に共通する認証と401応答を API 層に集約した。各操作のルートと応答、更新前の同一オリジン判定を維持した。
+* [TimeRecordEndpointTests.cs](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api.Tests/Endpoints/TimeRecords/TimeRecordEndpointTests.cs) はヘッダー付き要求の送信と、認証情報なし・期限切れの終了要求で共通する操作と検証を整理。変更前後とも検出24ケース。
+* 製品とテストの両差分を含む版で、ASP.NET Core の非増分ビルドは警告・エラー0、106テスト成功、format・静的解析成功。npm 全ワークスペースのビルド・lint・274テスト、差分検査は成功。共通認証の成功・拒否経路を両実装で計測した。
+* 製品コードは `a53c6bf` にコミット済み。テスト差分は開発者の了承を受け、`0e5c667` を基準に ASP.NET Core のビルド（警告・エラー0）、全106テスト、書式検査を再確認し、このコミットに保存する。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。
+
 ### .NETテストの時計
 
 * `d5dc5be` のBlazor Client.Testsの時計と規約の変更を `codex/react-feature-directories` に取り込んだ。画面のテストは既存の依存登録を使い、終了済みの記録では表示後もテスト時計が進んでいないことを確認する。 [C#の作業指示](../docs/ai-instructions/csharp.md#テストの構成) · [ポートフォリオの作業項目](https://github.com/users/HrmsTrsmgs/projects/1/views/3)

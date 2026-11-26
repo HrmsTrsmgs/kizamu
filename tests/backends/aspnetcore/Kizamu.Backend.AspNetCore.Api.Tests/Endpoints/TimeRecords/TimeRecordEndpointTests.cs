@@ -21,6 +21,9 @@ using static Kizamu.TestSupport.TestCancellation;
 public sealed class TimeRecordEndpointTests :
     IClassFixture<WebApplicationFactory<Program>>, IClassFixture<TimeRecordEndpointTests.SigningKey>, IDisposable
 {
+    const string 同一オリジン = "same-origin";
+    const string 既定の利用者 = "google-user";
+
     static readonly DateTimeOffset 早い時刻 = new(2026, 8, 1, 9, 0, 0, TimeSpan.Zero);
     static readonly DateTimeOffset 遅い時刻 = new(2026, 8, 1, 11, 0, 0, TimeSpan.Zero);
 
@@ -54,10 +57,8 @@ public sealed class TimeRecordEndpointTests :
     [InlineData("POST", "/api/time-records/start")]
     public async Task Basic認証で記録の一覧取得や開始を要求すると401が返ります(string method, string path)
     {
-        using var request = new HttpRequestMessage(new HttpMethod(method), path);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Basic", "token");
-        request.Headers.Add("Sec-Fetch-Site", "same-origin");
-        using var response = await client.SendAsync(request, CancellationToken);
+        using var response = await HTTP要求を送る(
+            new HttpMethod(method), path, authorization: new("Basic", "token"), secFetchSite: 同一オリジン);
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
@@ -89,35 +90,26 @@ public sealed class TimeRecordEndpointTests :
     [Fact]
     public async Task 未認証の利用者が記録の開始を要求すると401が返り認証済み利用者の一覧は空のままです()
     {
-        using var request = 同一オリジンの未認証POST要求を用意する("/api/time-records/start");
-
-        using var response = await client.SendAsync(request, CancellationToken);
+        using var response = await HTTP要求を送る(
+            HttpMethod.Post, "/api/time-records/start", authorization: null, secFetchSite: 同一オリジン);
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await 記録一覧を取得する()).Should().BeEmpty();
     }
 
-    [Fact]
-    public async Task 未認証の利用者が記録の終了を要求すると401が返り所有者の一覧では終了時刻は未設定のままです()
+    [Theory]
+    [InlineData(false, Label = "認証情報なし")]
+    [InlineData(true, Label = "期限切れの認証情報")]
+    public async Task 有効な認証情報なしで記録の終了を要求すると401が返り所有者の一覧には開始時の記録が残ります(
+        bool 期限切れの認証情報を送る)
     {
         var startedRecord = await 記録を開始して終了要求の時刻まで進める(早い時刻, 遅い時刻);
-        using var request = 同一オリジンの未認証POST要求を用意する($"/api/time-records/{startedRecord.Id}/end");
+        var authorization = 期限切れの認証情報を送る
+            ? 認証情報を用意する(expiresAt: DateTimeOffset.UtcNow.AddHours(-1))
+            : null;
 
-        using var response = await client.SendAsync(request, CancellationToken);
-
-        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        startedRecord.EndedAt.Should().BeNull();
-        (await 記録一覧を取得する()).Should().Equal(startedRecord);
-    }
-
-    [Fact]
-    public async Task 期限切れの認証情報で記録の終了を要求すると401が返り終了時刻は未設定のままです()
-    {
-        var startedRecord = await 記録を開始して終了要求の時刻まで進める(早い時刻, 遅い時刻);
-        using var request = 同一オリジンの未認証POST要求を用意する($"/api/time-records/{startedRecord.Id}/end");
-        request.Headers.Authorization = 認証情報を用意する(expiresAt: DateTimeOffset.UtcNow.AddHours(-1));
-
-        using var response = await client.SendAsync(request, CancellationToken);
+        using var response = await HTTP要求を送る(
+            HttpMethod.Post, $"/api/time-records/{startedRecord.Id}/end", authorization, secFetchSite: 同一オリジン);
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         startedRecord.EndedAt.Should().BeNull();
@@ -128,9 +120,9 @@ public sealed class TimeRecordEndpointTests :
     public async Task 別の利用者が記録の終了を要求すると404が返り所有者の一覧には元の記録が残ります()
     {
         var startedRecord = await 記録を開始して終了要求の時刻まで進める(早い時刻, 遅い時刻, "first-user");
-        using var request = 同一オリジンのPOST要求を用意する($"/api/time-records/{startedRecord.Id}/end", "second-user");
 
-        using var response = await client.SendAsync(request, CancellationToken);
+        using var response = await 同一オリジンの認証済みPOST要求を送る(
+            $"/api/time-records/{startedRecord.Id}/end", user: "second-user");
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await 記録一覧を取得する("first-user")).Should().Equal(startedRecord);
@@ -141,11 +133,11 @@ public sealed class TimeRecordEndpointTests :
     {
         await using var factoryWithEmptyEndState = 終了処理専用の空の保存先を持つAPIを構成する();
         using var apiClient = factoryWithEmptyEndState.CreateClient();
-        var startedRecord = await 開始済みの記録を用意する(apiClient, 早い時刻);
+        var startedRecord = await 開始済みの記録を用意する(早い時刻, apiClient: apiClient);
         timeProvider.SetUtcNow(遅い時刻);
-        using var request = 同一オリジンのPOST要求を用意する($"/api/time-records/{startedRecord.Id}/end");
 
-        using var response = await apiClient.SendAsync(request, CancellationToken);
+        using var response = await 同一オリジンの認証済みPOST要求を送る(
+            $"/api/time-records/{startedRecord.Id}/end", apiClient: apiClient);
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
@@ -164,8 +156,7 @@ public sealed class TimeRecordEndpointTests :
     {
         timeProvider.SetUtcNow(早い時刻);
 
-        using var request = 同一オリジンのPOST要求を用意する("/api/time-records/start");
-        using var response = await client.SendAsync(request, CancellationToken);
+        using var response = await 同一オリジンの認証済みPOST要求を送る("/api/time-records/start");
         response.StatusCode.Should().Be(HttpStatusCode.Created);
 
         var body = await response.Content.ReadFromJsonAsync<TimeRecordResponse>(CancellationToken);
@@ -178,9 +169,7 @@ public sealed class TimeRecordEndpointTests :
     [Fact]
     public async Task 記録の開始応答のJSONには終了時刻を表すendedAtがnullで含まれます()
     {
-        using var request = 同一オリジンのPOST要求を用意する("/api/time-records/start");
-
-        using var response = await client.SendAsync(request, CancellationToken);
+        using var response = await 同一オリジンの認証済みPOST要求を送る("/api/time-records/start");
 
         response.StatusCode.Should().Be(HttpStatusCode.Created);
         var json = await response.Content.ReadFromJsonAsync<JsonObject>(CancellationToken);
@@ -189,14 +178,12 @@ public sealed class TimeRecordEndpointTests :
         json["endedAt"].Should().BeNull();
     }
 
-
     [Fact]
     public async Task 記録を終了すると200と終了した作業記録のJSONが返されます()
     {
         var startedRecord = await 記録を開始して終了要求の時刻まで進める(早い時刻, 遅い時刻);
 
-        using var request = 同一オリジンのPOST要求を用意する($"/api/time-records/{startedRecord.Id}/end");
-        using var response = await client.SendAsync(request, CancellationToken);
+        using var response = await 同一オリジンの認証済みPOST要求を送る($"/api/time-records/{startedRecord.Id}/end");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var body = await response.Content.ReadFromJsonAsync<TimeRecordResponse>(CancellationToken);
@@ -223,9 +210,8 @@ public sealed class TimeRecordEndpointTests :
     [MemberData(nameof(同一オリジンを示さないヘッダー値))]
     public async Task 認証済みでもSecFetchSiteが同一オリジンを示さない開始要求では403が返り一覧は空のままです(string? secFetchSite)
     {
-        using var request = 認証済みのPOST要求を用意する("/api/time-records/start", secFetchSite);
-
-        using var response = await client.SendAsync(request, CancellationToken);
+        using var response = await HTTP要求を送る(
+            HttpMethod.Post, "/api/time-records/start", 認証情報を用意する(), secFetchSite);
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await 記録一覧を取得する()).Should().BeEmpty();
@@ -236,9 +222,9 @@ public sealed class TimeRecordEndpointTests :
     public async Task 認証済みでもSecFetchSiteが同一オリジンを示さない終了要求では403が返り一覧の記録は開始時のままです(string? secFetchSite)
     {
         var startedRecord = await 記録を開始して終了要求の時刻まで進める(早い時刻, 遅い時刻);
-        using var request = 認証済みのPOST要求を用意する($"/api/time-records/{startedRecord.Id}/end", secFetchSite);
 
-        using var response = await client.SendAsync(request, CancellationToken);
+        using var response = await HTTP要求を送る(
+            HttpMethod.Post, $"/api/time-records/{startedRecord.Id}/end", 認証情報を用意する(), secFetchSite);
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await 記録一覧を取得する()).Should().Equal(startedRecord);
@@ -250,21 +236,17 @@ public sealed class TimeRecordEndpointTests :
                 services => services.Replace(
                     ServiceDescriptor.Singleton<IUserTimeRecordStore>(new 終了時に空の保存先を返す保存先一覧()))));
 
-    async Task<TimeRecordResponse[]?> 記録一覧を取得する(string user = "google-user")
+    async Task<TimeRecordResponse[]?> 記録一覧を取得する(string user = 既定の利用者)
     {
         using var response = await 認証済みの一覧要求を送る(user);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         return await response.Content.ReadFromJsonAsync<TimeRecordResponse[]>(CancellationToken);
     }
 
-    async Task<HttpResponseMessage> 認証済みの一覧要求を送る(string user = "google-user")
-    {
-        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/time-records");
-        request.Headers.Authorization = 認証情報を用意する(user);
-        return await client.SendAsync(request, CancellationToken);
-    }
+    Task<HttpResponseMessage> 認証済みの一覧要求を送る(string user = 既定の利用者) =>
+        HTTP要求を送る(HttpMethod.Get, "/api/time-records", 認証情報を用意する(user));
 
-    AuthenticationHeaderValue 認証情報を用意する(string user = "google-user", DateTimeOffset? expiresAt = null)
+    AuthenticationHeaderValue 認証情報を用意する(string user = 既定の利用者, DateTimeOffset? expiresAt = null)
     {
         var now = DateTimeOffset.UtcNow;
         return new AuthenticationHeaderValue(
@@ -280,34 +262,26 @@ public sealed class TimeRecordEndpointTests :
                 }));
     }
 
-    static HttpRequestMessage 同一オリジンの未認証POST要求を用意する(string requestUri)
-    {
-        var request = new HttpRequestMessage(HttpMethod.Post, requestUri);
-        request.Headers.Add("Sec-Fetch-Site", "same-origin");
-        return request;
-    }
+    Task<HttpResponseMessage> 同一オリジンの認証済みPOST要求を送る(
+        string requestUri, string user = 既定の利用者, HttpClient? apiClient = null) =>
+        HTTP要求を送る(HttpMethod.Post, requestUri, 認証情報を用意する(user), 同一オリジン, apiClient);
 
-    HttpRequestMessage 同一オリジンのPOST要求を用意する(string requestUri, string user = "google-user") =>
-        認証済みのPOST要求を用意する(requestUri, "same-origin", user);
-
-    HttpRequestMessage 認証済みのPOST要求を用意する(string requestUri, string? secFetchSite, string user = "google-user")
+    async Task<HttpResponseMessage> HTTP要求を送る(
+        HttpMethod method, string requestUri, AuthenticationHeaderValue? authorization,
+        string? secFetchSite = null, HttpClient? apiClient = null)
     {
-        var request = new HttpRequestMessage(HttpMethod.Post, requestUri);
-        request.Headers.Authorization = 認証情報を用意する(user);
+        using var request = new HttpRequestMessage(method, requestUri);
+        request.Headers.Authorization = authorization;
         if (secFetchSite is not null)
             request.Headers.Add("Sec-Fetch-Site", secFetchSite);
-        return request;
+        return await (apiClient ?? client).SendAsync(request, CancellationToken);
     }
 
-    Task<TimeRecordResponse> 開始済みの記録を用意する(DateTimeOffset startedAt, string user = "google-user") =>
-        開始済みの記録を用意する(client, startedAt, user);
-
     async Task<TimeRecordResponse> 開始済みの記録を用意する(
-        HttpClient apiClient, DateTimeOffset startedAt, string user = "google-user")
+        DateTimeOffset startedAt, string user = 既定の利用者, HttpClient? apiClient = null)
     {
         timeProvider.SetUtcNow(startedAt);
-        using var request = 同一オリジンのPOST要求を用意する("/api/time-records/start", user);
-        using var response = await apiClient.SendAsync(request, CancellationToken);
+        using var response = await 同一オリジンの認証済みPOST要求を送る("/api/time-records/start", user, apiClient);
         response.StatusCode.Should().Be(HttpStatusCode.Created);
         var body = await response.Content.ReadFromJsonAsync<TimeRecordResponse>(CancellationToken);
         body.Should().NotBeNull();
@@ -315,7 +289,7 @@ public sealed class TimeRecordEndpointTests :
     }
 
     async Task<TimeRecordResponse> 記録を開始して終了要求の時刻まで進める(
-        DateTimeOffset startedAt, DateTimeOffset endRequestedAt, string user = "google-user")
+        DateTimeOffset startedAt, DateTimeOffset endRequestedAt, string user = 既定の利用者)
     {
         var startedRecord = await 開始済みの記録を用意する(startedAt, user);
         timeProvider.SetUtcNow(endRequestedAt);
@@ -325,8 +299,7 @@ public sealed class TimeRecordEndpointTests :
     async Task<Guid> 終了済みの記録を用意する(DateTimeOffset startedAt, DateTimeOffset endedAt)
     {
         var startedRecord = await 記録を開始して終了要求の時刻まで進める(startedAt, endedAt);
-        using var request = 同一オリジンのPOST要求を用意する($"/api/time-records/{startedRecord.Id}/end");
-        using var response = await client.SendAsync(request, CancellationToken);
+        using var response = await 同一オリジンの認証済みPOST要求を送る($"/api/time-records/{startedRecord.Id}/end");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         return startedRecord.Id;
     }
