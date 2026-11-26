@@ -3,18 +3,19 @@ using System.Text.Json;
 using AwesomeAssertions;
 using Kizamu.Frontend.Blazor.Infrastructure.Health;
 using Kizamu.Frontend.Blazor.TestSupport;
+using Moq;
 
 namespace Kizamu.Frontend.Blazor.Infrastructure.Tests.Health;
 
 public sealed class HealthApiTests : IDisposable
 {
-    readonly TestHttpMessageHandler handler = new();
+    readonly Mock<HttpMessageHandler> handler = HttpMessageHandlerMocks.Create();
     readonly HttpClient client;
     readonly HealthApi tested;
 
     public HealthApiTests()
     {
-        client = new(handler) { BaseAddress = new("http://localhost/") };
+        client = new(handler.Object) { BaseAddress = new("http://localhost/") };
         tested = new(client);
         handler.RespondWithJson(new { status = "ok" });
     }
@@ -24,7 +25,7 @@ public sealed class HealthApiTests : IDisposable
     {
         await tested.CheckHealthAsync();
 
-        handler.Requests.Should().Equal((HttpMethod.Get, "/api/health", null));
+        handler.VerifyRequest(HttpMethod.Get, "/api/health", authorization: null, Times.Once());
     }
 
     [Fact]
@@ -54,7 +55,7 @@ public sealed class HealthApiTests : IDisposable
     [Fact]
     public async Task 正常性確認APIがHTTPエラーを返すと接続確認はfalseを返します()
     {
-        handler.Respond = it => Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+        handler.RespondWith(() => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
 
         (await tested.CheckHealthAsync()).Should().BeFalse();
     }
@@ -65,7 +66,7 @@ public sealed class HealthApiTests : IDisposable
     [InlineData("null")]
     public async Task 正常性確認APIが成功しても本文のstatusがokでなければ接続確認はfalseを返します(string json)
     {
-        handler.Respond = it => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json) });
+        handler.RespondWith(() => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json) });
 
         (await tested.CheckHealthAsync()).Should().BeFalse();
     }

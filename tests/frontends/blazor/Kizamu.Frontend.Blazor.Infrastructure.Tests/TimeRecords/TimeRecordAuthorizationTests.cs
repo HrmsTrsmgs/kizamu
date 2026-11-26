@@ -1,6 +1,6 @@
-using AwesomeAssertions;
 using Kizamu.Frontend.Blazor.Infrastructure.TimeRecords;
 using Kizamu.Frontend.Blazor.TestSupport;
+using Moq;
 
 namespace Kizamu.Frontend.Blazor.Infrastructure.Tests.TimeRecords;
 
@@ -10,11 +10,11 @@ public sealed class TimeRecordAuthorizationTests : IDisposable
     static readonly DateTimeOffset 終了時刻 = DateTimeOffset.Parse("2026-08-01T10:30:00Z");
     readonly HttpClient client;
     readonly TimeRecordApi tested;
-    readonly TestHttpMessageHandler handler = new();
+    readonly Mock<HttpMessageHandler> handler = HttpMessageHandlerMocks.Create();
 
     public TimeRecordAuthorizationTests()
     {
-        client = new(handler) { BaseAddress = new("http://localhost/") };
+        client = new(handler.Object) { BaseAddress = new("http://localhost/") };
         tested = new(client, "id-token");
     }
 
@@ -25,7 +25,7 @@ public sealed class TimeRecordAuthorizationTests : IDisposable
 
         await tested.GetTimeRecordsAsync();
 
-        handler.Requests.Should().ContainSingle().Which.Authorization.Should().Be("Bearer id-token");
+        handler.VerifyAuthorization("Bearer id-token", Times.Once());
     }
 
     [Fact]
@@ -35,7 +35,7 @@ public sealed class TimeRecordAuthorizationTests : IDisposable
 
         await tested.StartTimeRecordAsync();
 
-        handler.Requests.Should().ContainSingle().Which.Authorization.Should().Be("Bearer id-token");
+        handler.VerifyAuthorization("Bearer id-token", Times.Once());
     }
 
     [Fact]
@@ -45,7 +45,7 @@ public sealed class TimeRecordAuthorizationTests : IDisposable
 
         await tested.EndTimeRecordAsync(new(Guid.Empty, 開始時刻, null));
 
-        handler.Requests.Should().ContainSingle().Which.Authorization.Should().Be("Bearer id-token");
+        handler.VerifyAuthorization("Bearer id-token", Times.Once());
     }
 
     public void Dispose() => client.Dispose();

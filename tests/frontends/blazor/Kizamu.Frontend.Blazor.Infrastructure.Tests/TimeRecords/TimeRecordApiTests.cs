@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using Kizamu.Domain;
 using Kizamu.Frontend.Blazor.Infrastructure.TimeRecords;
 using Kizamu.Frontend.Blazor.TestSupport;
+using Moq;
 
 namespace Kizamu.Frontend.Blazor.Infrastructure.Tests.TimeRecords;
 
@@ -17,13 +18,13 @@ public sealed class TimeRecordApiTests : IDisposable
     readonly TimeRecord 終了対象の記録 = new(記録ID, 開始時刻, null);
     readonly TimeRecordResponse 開始した記録 = new(記録ID, 開始時刻, null);
     readonly TimeRecordResponse 終了した記録 = new(記録ID, 開始時刻, 終了時刻);
-    readonly TestHttpMessageHandler handler = new();
+    readonly Mock<HttpMessageHandler> handler = HttpMessageHandlerMocks.Create();
     readonly HttpClient client;
     readonly TimeRecordApi tested;
 
     public TimeRecordApiTests()
     {
-        client = new(handler) { BaseAddress = new("http://localhost/") };
+        client = new(handler.Object) { BaseAddress = new("http://localhost/") };
         tested = new(client);
     }
 
@@ -34,7 +35,7 @@ public sealed class TimeRecordApiTests : IDisposable
 
         await tested.GetTimeRecordsAsync();
 
-        handler.Requests.Should().Equal((HttpMethod.Get, "/api/time-records", null));
+        handler.VerifyRequest(HttpMethod.Get, "/api/time-records", authorization: null, Times.Once());
     }
 
     [Fact]
@@ -73,7 +74,7 @@ public sealed class TimeRecordApiTests : IDisposable
 
         await tested.StartTimeRecordAsync();
 
-        handler.Requests.Should().Equal((HttpMethod.Post, "/api/time-records/start", null));
+        handler.VerifyRequest(HttpMethod.Post, "/api/time-records/start", authorization: null, Times.Once());
     }
 
     [Fact]
@@ -123,7 +124,7 @@ public sealed class TimeRecordApiTests : IDisposable
 
         await tested.EndTimeRecordAsync(終了対象の記録);
 
-        handler.Requests.Should().Equal((HttpMethod.Post, $"/api/time-records/{記録ID}/end", null));
+        handler.VerifyRequest(HttpMethod.Post, $"/api/time-records/{記録ID}/end", authorization: null, Times.Once());
     }
 
     [Fact]

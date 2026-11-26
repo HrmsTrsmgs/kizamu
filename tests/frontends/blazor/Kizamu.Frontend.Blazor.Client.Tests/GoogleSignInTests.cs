@@ -17,14 +17,14 @@ public sealed class GoogleSignInTests : IDisposable
 {
     readonly BunitContext context = new();
     readonly Mock<Client.IGoogleSignIn> google = new();
-    readonly TestHttpMessageHandler handler = new();
+    readonly Mock<HttpMessageHandler> handler = HttpMessageHandlerMocks.Create();
     readonly HttpClient client;
     Action<string>? onCredential;
 
     public GoogleSignInTests()
     {
         handler.RespondWithJson<TimeRecordResponse[]>([]);
-        client = new(handler) { BaseAddress = new("http://localhost/") };
+        client = new(handler.Object) { BaseAddress = new("http://localhost/") };
         context.Services.AddSingleton(client);
         Googleの認証コールバックを受け取るよう設定する();
         context.Services.AddSingleton(google.Object);
@@ -69,7 +69,7 @@ public sealed class GoogleSignInTests : IDisposable
 
         tested.WaitForAssertion(() =>
         {
-            handler.Requests.Should().Equal((HttpMethod.Get, "/api/time-records", "Bearer google-id-token"));
+            handler.VerifyRequest(HttpMethod.Get, "/api/time-records", "Bearer google-id-token", Times.Once());
         });
     }
 
