@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Kizamu.Backend.AspNetCore.Application.TimeRecords;
 using Kizamu.Domain;
 using Microsoft.Extensions.Time.Testing;
+using Moq;
 
 namespace Kizamu.Backend.AspNetCore.Application.Tests.TimeRecords;
 
@@ -10,10 +11,14 @@ public sealed class TimeRecordStartOperationTests
     static readonly DateTimeOffset 最初の開始時刻 = new(2026, 8, 1, 9, 0, 0, TimeSpan.Zero);
     static readonly DateTimeOffset 次の開始時刻 = new(2026, 8, 1, 10, 30, 0, TimeSpan.Zero);
     readonly FakeTimeProvider timeProvider = new();
-    readonly StubTimeRecordState state = new();
+    readonly Mock<ITimeRecordState> state = new(MockBehavior.Strict);
     readonly TimeRecordStartOperation tested;
 
-    public TimeRecordStartOperationTests() => tested = new(timeProvider, state);
+    public TimeRecordStartOperationTests()
+    {
+        state.Setup(it => it.Add(It.IsAny<TimeRecord>()));
+        tested = new(timeProvider, state.Object);
+    }
 
     [Fact]
     public void 記録を二回開始するとそれぞれの開始時点の現在時刻が返ります()
@@ -32,6 +37,12 @@ public sealed class TimeRecordStartOperationTests
 
         var result = tested.Execute();
 
-        state.Added.Should().ContainSingle().Which.Should().Be(new TimeRecord(result.Id, result.StartedAt, null));
+        追加要求を確認する(new TimeRecord(result.Id, result.StartedAt, null), Times.Once());
+    }
+
+    void 追加要求を確認する(TimeRecord record, Times times)
+    {
+        state.Verify(it => it.Add(record), times);
+        state.Verify(it => it.Add(It.IsAny<TimeRecord>()), times);
     }
 }
