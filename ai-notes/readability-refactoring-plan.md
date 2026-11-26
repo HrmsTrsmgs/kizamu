@@ -350,3 +350,7 @@ C#の製品コード・テスト98ファイル、Razor10ファイル（6,644行�
 復元、3ソリューションのプロジェクト一覧確認、Blazorソリューションの非増分ビルド、分類テスト追加後のASP.NET Core単独非増分ビルド、最終.NET全350テスト（失敗・Skipなし）が成功。3補助プロジェクトはテスト収集対象外であることを確認した。coverletのテストアセンブリを含む計測で共有6クラスの行106/106（100%）、分岐18/20（90%）。追加テストの行7/7。未網羅の2分岐は `TestHttpMessageHandler` の要求URIのnull側で、既存の利用経路では `HttpClient` が送信前にURIを検証・解決するため、網羅だけを目的とした直接呼び出しテストは追加しない。全体の計測は行3,472/3,562、分岐335/392。変更C#18ファイルのformat検証は成功。全体のSARIF19件と `dotnet format --verify-no-changes --severity info` は変更外の既知のBL0016（`GoogleSignIn.cs`）のみで、全体formatの終了コードは1。差分・UTF-8・改行の検査は成功。TypeScriptとPowerShellは変更していない。計測成果物はローカルの `.artifacts/test-support-refactor-20261125-final` にあり、コミット対象外。
 
 READMEとKizamuのC#・構成規約を同期し、共通C#規約の正本にも共有補助の集約・依存範囲の検討を追記した（正本の基準 `db61384`、導入済みの共通Skillへの再配布は未実施）。検証済み差分をユーザーが了承したため、本コミットでプロジェクト化と関連文書を記録する。個人用の[GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) の照合が復旧し、`Kizamu: 共通テスト補助をテスト専用プロジェクトに分離する` として対象リポジトリ `kizamu`・進行中で登録した。本コミット作成後に成果への参照と完了状態を同期する。
+
+### 並行開始テストのデータ準備
+
+利用者別の[並行開始テスト](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure.Tests/TimeRecords/InMemoryUserTimeRecordStoreTests.cs#L13)の32件はクエリ構文とコレクション式で配列にし、操作と期待値で共用した。非増分ビルドは警告・エラー0、Infrastructure.Tests全33件、変更ファイルのformatと差分検査に成功した。Coverletで変更した実行行を確認した。

@@ -10,7 +10,9 @@ public sealed class InMemoryUserTimeRecordStoreTests
     public void 同じ利用者が並行して開始した作業記録はすべて同じ保存先に残ります()
     {
         var tested = new InMemoryUserTimeRecordStore();
-        var 記録 = Enumerable.Range(0, 32).Select(_ => TimeRecord.Start(DateTimeOffset.UnixEpoch)).ToArray();
+        TimeRecord[] 記録 =
+            [.. from _ in Enumerable.Range(0, 32)
+                select TimeRecord.Start(DateTimeOffset.UnixEpoch)];
 
         Parallel.ForEach(記録, record => tested.GetOrCreate(new("same-user")).Add(record));
 
