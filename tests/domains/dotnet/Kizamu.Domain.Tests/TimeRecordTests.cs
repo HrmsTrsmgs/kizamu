@@ -10,6 +10,7 @@ public sealed class TimeRecordTests
     static readonly DateTimeOffset 終了時刻 = new(2026, 8, 1, 10, 30, 0, TimeSpan.Zero);
 
     readonly TimeRecord tested = TimeRecord.Start(開始時刻);
+    readonly TimeRecord 終了済みの記録 = new(記録ID, 開始時刻, 終了時刻);
 
     public static TheoryData<DateTimeOffset?> 復元する終了時刻 => [(DateTimeOffset?)null, 終了時刻];
 
@@ -27,38 +28,34 @@ public sealed class TimeRecordTests
     [Fact]
     public void 識別子と開始時刻と終了時刻が同じ記録は等しくなります()
     {
-        var 比較元の記録 = new TimeRecord(記録ID, 開始時刻, 終了時刻);
         var 復元した記録 = new TimeRecord(記録ID, 開始時刻, 終了時刻);
 
-        (比較元の記録 == 復元した記録).Should().BeTrue();
+        (終了済みの記録 == 復元した記録).Should().BeTrue();
     }
 
     [Fact]
     public void 識別子だけが異なる記録は等しくなりません()
     {
         var 別の記録ID = Guid.Parse("019cde5b-4c00-7000-8000-000000000002");
-        var 比較元の記録 = new TimeRecord(記録ID, 開始時刻, 終了時刻);
         var 比較する記録 = new TimeRecord(別の記録ID, 開始時刻, 終了時刻);
 
-        (比較元の記録 == 比較する記録).Should().BeFalse();
+        (終了済みの記録 == 比較する記録).Should().BeFalse();
     }
 
     [Fact]
     public void 開始時刻だけが異なる記録は等しくなりません()
     {
-        var 比較元の記録 = new TimeRecord(記録ID, 開始時刻, 終了時刻);
         var 比較する記録 = new TimeRecord(記録ID, 開始時刻.AddMinutes(1), 終了時刻);
 
-        (比較元の記録 == 比較する記録).Should().BeFalse();
+        (終了済みの記録 == 比較する記録).Should().BeFalse();
     }
 
     [Fact]
     public void 終了時刻だけが異なる記録は等しくなりません()
     {
-        var 比較元の記録 = new TimeRecord(記録ID, 開始時刻, 終了時刻);
         var 比較する記録 = new TimeRecord(記録ID, 開始時刻, 終了時刻.AddMinutes(1));
 
-        (比較元の記録 == 比較する記録).Should().BeFalse();
+        (終了済みの記録 == 比較する記録).Should().BeFalse();
     }
 
     [Fact]
@@ -125,7 +122,6 @@ public sealed class TimeRecordTests
     [Fact]
     public void 終了済みの記録を再び終了すると指定時刻で終了した記録が返り元の終了時刻は保たれます()
     {
-        var 終了済みの記録 = new TimeRecord(記録ID, 開始時刻, 終了時刻);
         var 再終了時刻 = 終了時刻.AddMinutes(30);
 
         終了済みの記録.End(再終了時刻).Should().Be(new TimeRecord(記録ID, 開始時刻, 再終了時刻));
