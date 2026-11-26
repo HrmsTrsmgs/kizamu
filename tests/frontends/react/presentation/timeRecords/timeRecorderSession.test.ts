@@ -7,10 +7,14 @@ import { deferred } from '../../test/deferred'
 import { presentedRecord, timestamp } from '../../test/timeRecords'
 
 const 記録ID = '019cde5b-4c00-7000-8000-000000000001'
+const 次の記録ID = '019cdeac-b600-7000-8000-000000000002'
 const 開始時刻 = timestamp('2026-08-01T09:00:00Z')
 const 終了時刻 = timestamp('2026-08-01T10:30:00Z')
 const 記録 = presentedRecord(記録ID, 開始時刻)
 const 終了済み記録 = presentedRecord(記録ID, 開始時刻, 終了時刻)
+const プロジェクトA = new Project('プロジェクトA')
+const プロジェクトB = new Project('プロジェクトB')
+const Bの記録 = presentedRecord(次の記録ID, 終了時刻)
 
 describe('TimeRecorderSession', () => {
   let service: ReturnType<typeof createTimeRecordServiceMock>
@@ -22,6 +26,32 @@ describe('TimeRecorderSession', () => {
     tested.connect(service)
   })
 
+  it('待機中に記録を操作すると開始を要求します', async () => {
+    await tested.toggleRecording()
+
+    service.startTimeRecord.should.have.callCount(1)
+  })
+
+  it('記録中に記録を操作すると、その記録の終了を要求します', async () => {
+    await tested.startTimeRecord()
+
+    await tested.toggleRecording()
+
+    service.endTimeRecord.should.have.been.calledOnceWith(記録.record)
+  })
+
+  it('開始応答を待たず続けて開始を要求しても、開始要求は一度だけ送ります', async () => {
+    const response = deferred<typeof 記録>()
+    service.startTimeRecord.mockReturnValueOnce(response.promise)
+
+    const operation = tested.startTimeRecord()
+    await tested.startTimeRecord()
+
+    service.startTimeRecord.should.have.callCount(1)
+    response.resolve(記録)
+    await operation
+  })
+
   describe('開始応答を待っているとき', () => {
     let response: ReturnType<typeof deferred<typeof 記録>>
     let operation: Promise<void>
@@ -30,14 +60,6 @@ describe('TimeRecorderSession', () => {
       response = deferred<typeof 記録>()
       service.startTimeRecord.mockReturnValueOnce(response.promise)
       operation = tested.startTimeRecord()
-    })
-
-    it('追加の開始要求を送りません', async () => {
-      await tested.startTimeRecord()
-      service.startTimeRecord.should.have.callCount(1)
-
-      response.resolve(記録)
-      await operation
     })
 
     it('開始要求が成功した後は、その記録の終了を要求できます', async () => {
@@ -97,6 +119,106 @@ describe('TimeRecorderSession', () => {
       await tested.endTimeRecord()
 
       service.endTimeRecord.mock.calls.should.deep.equal([[記録.record], [記録.record]])
+    })
+  })
+
+  describe('プロジェクトを切り替えるとき', () => {
+    it('プロジェクトの開始応答を待つ間に未指定のタブへ切り替えても、開始元に戻るとその記録が終了対象になります', async () => {
+      const 応答 = deferred<typeof 記録>()
+      service.startTimeRecord.mockReturnValueOnce(応答.promise)
+      tested.selectProject(プロジェクトA)
+
+      const 開始操作 = tested.startTimeRecord()
+      tested.selectProject(undefined)
+      応答.resolve(記録)
+      await 開始操作
+
+      tested.getSnapshot().state.records.should.deep.equal([記録])
+      tested.getSnapshot().state.should.have.property('endTarget', null)
+      tested.selectProject(プロジェクトA)
+      tested.getSnapshot().state.should.have.property('endTarget', 記録.record)
+    })
+
+    describe('プロジェクトAで記録を開始した後', () => {
+      beforeEach(async () => {
+        await プロジェクトで記録を開始する(プロジェクトA)
+      })
+
+      it('プロジェクトBの開始応答を待つ間はAの終了を要求せず、応答後はAの記録を指定して終了を要求できます', async () => {
+        const Bの開始応答 = deferred<typeof 記録>()
+        service.startTimeRecord.mockReturnValueOnce(Bの開始応答.promise)
+        tested.selectProject(プロジェクトB)
+
+        const Bの開始操作 = tested.startTimeRecord()
+        service.startTimeRecord.should.have.callCount(2)
+        tested.selectProject(プロジェクトA)
+        tested.getSnapshot().state.should.have.property('endTarget', 記録.record)
+        await tested.endTimeRecord()
+        service.endTimeRecord.should.have.callCount(0)
+
+        Bの開始応答.resolve(Bの記録)
+        await Bの開始操作
+        await tested.endTimeRecord()
+
+        service.endTimeRecord.should.have.been.calledOnceWith(記録.record)
+      })
+
+      describe('続けてプロジェクトBで記録を開始した後', () => {
+        const Bの終了済み記録 = presentedRecord(次の記録ID, 終了時刻, timestamp('2026-08-01T10:31:00Z'))
+
+        beforeEach(async () => {
+          service.startTimeRecord.mockResolvedValueOnce(Bの記録)
+          await プロジェクトで記録を開始する(プロジェクトB)
+        })
+
+        it('プロジェクトAの終了応答を待つ間にBを選んでも、Aだけが終了済みになり、Bの記録は引き続き終了できます', async () => {
+          const Aの終了済み記録 = presentedRecord(記録ID, timestamp('2026-08-01T09:01:00Z'), 終了時刻)
+          const 応答 = deferred<typeof Aの終了済み記録>()
+          service.endTimeRecord.mockReturnValueOnce(応答.promise)
+          tested.selectProject(プロジェクトA)
+
+          const 終了操作 = tested.endTimeRecord()
+          service.endTimeRecord.should.have.been.calledOnceWith(記録.record)
+          tested.selectProject(プロジェクトB)
+          応答.resolve(Aの終了済み記録)
+          await 終了操作
+
+          tested.getSnapshot().state.records.should.toStrictEqual([Aの終了済み記録, Bの記録])
+          service.endTimeRecord.mockResolvedValue(Bの終了済み記録)
+          await tested.endTimeRecord()
+          service.endTimeRecord.mock.calls.should.deep.equal([[記録.record], [Bの記録.record]])
+
+          tested.selectProject(プロジェクトA)
+          service.endTimeRecord.mockResolvedValue(Aの終了済み記録)
+          await tested.endTimeRecord()
+          service.endTimeRecord.should.have.callCount(2)
+        })
+
+        it('終了通信の失敗を待つ間に別のプロジェクトを選んでも、再取得で確認した終了済み記録の終了は再要求しません', async () => {
+          const 応答 = deferred<typeof Bの終了済み記録>()
+          const 終了失敗 = new Error('終了通信の失敗')
+          service.getTimeRecords.mockResolvedValueOnce([記録, Bの終了済み記録])
+          service.endTimeRecord.mockReturnValueOnce(応答.promise)
+
+          const Bの終了操作 = tested.endTimeRecord()
+          service.endTimeRecord.should.have.been.calledOnceWith(Bの記録.record)
+          tested.selectProject(プロジェクトA)
+          応答.reject(終了失敗)
+          await Bの終了操作.should.rejects.toBe(終了失敗)
+
+          tested.getSnapshot().state.records.should.toStrictEqual([記録, Bの終了済み記録])
+
+          tested.selectProject(プロジェクトB)
+          service.endTimeRecord.mockResolvedValue(Bの終了済み記録)
+          await tested.endTimeRecord()
+
+          tested.selectProject(プロジェクトA)
+          service.endTimeRecord.mockResolvedValue(終了済み記録)
+          await tested.endTimeRecord()
+
+          service.endTimeRecord.mock.calls.should.deep.equal([[Bの記録.record], [記録.record]])
+        })
+      })
     })
   })
 
@@ -273,6 +395,24 @@ describe('TimeRecorderSession', () => {
       tested.getSnapshot().state.should.have.property('endTarget', 記録.record)
     })
 
+    it('初回一覧の取得中にプロジェクトAで記録を開始して未開始のBを選んでも、Aに戻るとその記録だけを終了できます', async () => {
+      await プロジェクトで記録を開始する(プロジェクトA)
+      tested.selectProject(プロジェクトB)
+
+      response.resolve([])
+      await 初回取得
+
+      tested.getSnapshot().state.should.have.property('endTarget', null)
+      await tested.endTimeRecord()
+      service.endTimeRecord.should.have.callCount(0)
+
+      tested.selectProject(プロジェクトA)
+      await tested.endTimeRecord()
+
+      service.endTimeRecord.should.have.been.calledOnceWith(記録.record)
+      tested.getSnapshot().state.records.should.toStrictEqual([終了済み記録])
+    })
+
     describe('初回一覧より前に記録を開始したとき', () => {
       const 過去の記録 = presentedRecord('以前の記録', 開始時刻, 終了時刻)
 
@@ -356,4 +496,9 @@ describe('TimeRecorderSession', () => {
     tested.getSnapshot().state.should.have.property('endTarget', null)
     tested.getSnapshot().state.should.have.property('displayedRecord', 終了済み記録)
   })
+
+  async function プロジェクトで記録を開始する(project: Project) {
+    tested.selectProject(project)
+    await tested.startTimeRecord()
+  }
 })

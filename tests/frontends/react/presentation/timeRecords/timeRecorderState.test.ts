@@ -11,6 +11,7 @@ import {
 import { presentedRecord, timestamp } from '../../test/timeRecords'
 
 const 記録ID = '019cde5b-4c00-7000-8000-000000000001'
+const 次の記録ID = '019cdeac-b600-7000-8000-000000000002'
 const 開始時刻 = timestamp('2026-08-01T09:00:00Z')
 const 終了時刻 = timestamp('2026-08-01T10:30:00Z')
 const 記録 = presentedRecord(記録ID, 開始時刻)
@@ -30,20 +31,23 @@ describe('timeRecorderReducer', () => {
       tested.should.have.property('selectedProject', プロジェクトA)
     })
 
-    it('記録中に別のプロジェクトへ切り替えて戻ると、元のプロジェクトで始めた記録が再び終了対象になります', () => {
-      const プロジェクトB = new Project('プロジェクトB')
-      let tested = プロジェクトで記録を開始した状態(プロジェクトA)
+    it.each([
+      { 名称: 'プロジェクト指定', project: new Project('プロジェクトA') },
+      { 名称: 'プロジェクト未指定', project: undefined },
+    ])('$名称 で記録中に別のプロジェクトへ切り替えて戻ると、元のタブで始めた記録が再び終了対象になります', ({ project }) => {
+      const 別のプロジェクト = new Project('プロジェクトB')
+      let tested = タブで記録を開始した状態(project)
 
       tested = timeRecorderReducer(tested, {
         type: 'projectSelected',
-        project: プロジェクトB,
+        project: 別のプロジェクト,
       })
 
       getTimeRecorderViewState(tested).should.have.property('endTarget', null)
 
       tested = timeRecorderReducer(tested, {
         type: 'projectSelected',
-        project: プロジェクトA,
+        project,
       })
 
       getTimeRecorderViewState(tested).should.have.property('endTarget', 記録.record)
@@ -53,7 +57,7 @@ describe('timeRecorderReducer', () => {
     it('プロジェクトAとBで記録を開始してAに戻り終了すると、操作欄の表示対象はAの終了済み記録です', () => {
       const プロジェクトB = new Project('プロジェクトB')
       const Bの記録 = presentedRecord('Bの記録', timestamp('2026-08-01T10:00:00Z'))
-      let tested = プロジェクトで記録を開始した状態(プロジェクトA)
+      let tested = タブで記録を開始した状態(プロジェクトA)
       tested = timeRecorderReducer(tested, { type: 'projectSelected', project: プロジェクトB })
       tested = timeRecorderReducer(tested, { type: 'recordStarted', project: プロジェクトB, record: Bの記録 })
       tested = timeRecorderReducer(tested, { type: 'projectSelected', project: プロジェクトA })
@@ -63,36 +67,12 @@ describe('timeRecorderReducer', () => {
       tested.should.have.property('displayedRecord', 終了済み記録)
     })
 
-    it('プロジェクト未指定で記録を開始し、別のプロジェクトから未指定に戻ると、元の記録が再び終了対象になります', () => {
-      let tested = timeRecorderReducer(initialTimeRecorderState, {
-        type: 'recordStarted',
-        project: undefined,
-        record: 記録,
-      })
-
-      tested = timeRecorderReducer(tested, {
-        type: 'projectSelected',
-        project: プロジェクトA,
-      })
-
-      getTimeRecorderViewState(tested).should.have.property('endTarget', null)
-
-      tested = timeRecorderReducer(tested, {
-        type: 'projectSelected',
-        project: undefined,
-      })
-
-      getTimeRecorderViewState(tested).should.have.property('endTarget', 記録.record)
-      tested.records.should.deep.equal([記録])
-    })
-
     describe('未指定とプロジェクトAの両方で記録中のとき', () => {
-      const プロジェクトの記録ID = '019cdeac-b600-7000-8000-000000000002'
       let プロジェクトの記録: typeof 記録
       let tested: TimeRecorderState
 
       beforeEach(() => {
-        プロジェクトの記録 = presentedRecord(プロジェクトの記録ID, 開始時刻)
+        プロジェクトの記録 = presentedRecord(次の記録ID, 開始時刻)
         tested = timeRecorderReducer(initialTimeRecorderState, { type: 'recordStarted', project: undefined, record: 記録 })
         tested = timeRecorderReducer(tested, { type: 'projectSelected', project: プロジェクトA })
         tested = timeRecorderReducer(tested, { type: 'recordStarted', project: プロジェクトA, record: プロジェクトの記録 })
@@ -106,7 +86,7 @@ describe('timeRecorderReducer', () => {
       })
 
       it('プロジェクトの記録を終了しても未指定の記録は記録中のままです', () => {
-        const 終了済みのプロジェクトの記録 = presentedRecord(プロジェクトの記録ID, 開始時刻, 終了時刻)
+        const 終了済みのプロジェクトの記録 = presentedRecord(次の記録ID, 開始時刻, 終了時刻)
 
         tested = timeRecorderReducer(tested, { type: 'recordEnded', project: プロジェクトA, record: 終了済みのプロジェクトの記録 })
         tested = timeRecorderReducer(tested, { type: 'projectSelected', project: undefined })
@@ -125,23 +105,30 @@ describe('timeRecorderReducer', () => {
       })
     })
 
-    function プロジェクトで記録を開始した状態(project: Project) {
+    function タブで記録を開始した状態(project: Project | undefined) {
       const selected = timeRecorderReducer(initialTimeRecorderState, { type: 'projectSelected', project })
 
       return timeRecorderReducer(selected, { type: 'recordStarted', project, record: 記録 })
     }
   })
 
-  it('取得した一覧に記録中の作業があると、その一覧を保持し、記録中の作業を終了対象にします', () => {
-    const tested = timeRecorderReducer(initialTimeRecorderState, {
-      type: 'recordsLoaded',
-      records: [記録],
-    })
+  describe('取得した一覧に記録中の作業があるとき', () => {
+    const 一覧の記録中の記録 = presentedRecord(次の記録ID, 開始時刻)
 
-    getTimeRecorderViewState(tested).should.toStrictEqual({
-      records: [記録],
-      endTarget: 記録.record,
-      displayedRecord: null,
+    it.each([
+      { 条件: '記録中の作業だけ', 一覧: [記録], 終了対象: 記録.record },
+      { 条件: '終了済みと記録中の作業', 一覧: [終了済み記録, 一覧の記録中の記録], 終了対象: 一覧の記録中の記録.record },
+    ])('$条件 の一覧を取得すると、その一覧を保持し、記録中の作業を終了対象にします', ({ 一覧, 終了対象 }) => {
+      const tested = timeRecorderReducer(initialTimeRecorderState, {
+        type: 'recordsLoaded',
+        records: 一覧,
+      })
+
+      getTimeRecorderViewState(tested).should.toStrictEqual({
+        records: 一覧,
+        endTarget: 終了対象,
+        displayedRecord: null,
+      })
     })
   })
 
@@ -152,13 +139,24 @@ describe('timeRecorderReducer', () => {
       取得前の状態 = timeRecorderReducer(initialTimeRecorderState, { type: 'recordsLoaded', records: [記録] })
     })
 
-    it('取得した一覧の記録がすべて終了済みなら、以前の終了対象を解除します', () => {
-      const tested = timeRecorderReducer(取得前の状態, {
+    it('取得した一覧で終了済みになった記録を反映し、サーバーから消えた記録を除き、終了対象を解除します', () => {
+      const 過去の記録 = presentedRecord(次の記録ID, 開始時刻, 終了時刻)
+      const state = {
+        ...取得前の状態,
+        records: [過去の記録, 記録],
+        displayedRecord: 記録,
+      }
+
+      const tested = timeRecorderReducer(state, {
         type: 'recordsLoaded',
         records: [終了済み記録],
       })
 
-      getTimeRecorderViewState(tested).should.have.property('endTarget', null)
+      getTimeRecorderViewState(tested).should.toStrictEqual({
+        records: [終了済み記録],
+        endTarget: null,
+        displayedRecord: 終了済み記録,
+      })
     })
 
     it('一覧の取得中に終了対象の記録中と終了済みの更新が順に届くと、一覧では終了済みになり、終了対象のIDは変わりません', () => {
@@ -251,7 +249,6 @@ describe('timeRecorderReducer', () => {
 
   it('再び記録を開始すると、前回の終了済み記録を一覧に残し、操作欄には今回の記録を表示します', () => {
     const 次の開始時刻 = timestamp('2026-08-01T11:00:00Z')
-    const 次の記録ID = '019cdeac-b600-7000-8000-000000000002'
     const 次の記録 = presentedRecord(次の記録ID, 次の開始時刻)
     const 前回を終了した状態 = {
       ...initialTimeRecorderState,
