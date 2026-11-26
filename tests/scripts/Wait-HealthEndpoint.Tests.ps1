@@ -30,12 +30,12 @@ function Assert-HealthCheck {
 $running = [System.Diagnostics.Process]::GetCurrentProcess()
 $exited = Start-Process -FilePath 'cmd.exe' -ArgumentList '/c exit 0' -WindowStyle Hidden -PassThru -Wait
 try {
-    Assert-HealthCheck 'HTTP 200を受け取ると直ちに成功します' $running @([int][System.Net.HttpStatusCode]::OK) $true @('request')
-    Assert-HealthCheck 'HTTP 204を受け取ると待ってから再試行します' $running @([int][System.Net.HttpStatusCode]::NoContent, [int][System.Net.HttpStatusCode]::OK) $true @('request', 'wait:500', 'request')
+    Assert-HealthCheck 'HTTP OK を受け取ると直ちに成功します' $running @([int][System.Net.HttpStatusCode]::OK) $true @('request')
+    Assert-HealthCheck 'HTTP No Content を受け取ると待ってから再試行します' $running @([int][System.Net.HttpStatusCode]::NoContent, [int][System.Net.HttpStatusCode]::OK) $true @('request', 'wait:500', 'request')
     Assert-HealthCheck '接続に失敗すると待ってから再試行します' $running @('error', [int][System.Net.HttpStatusCode]::OK) $true @('request', 'wait:500', 'request')
     Assert-HealthCheck 'プロセスが終了済みなら直ちに失敗します' $exited @() $false @()
     $attempts = @('request', 'wait:500') * 59 + 'request'
-    Assert-HealthCheck '60回目までHTTP 200が来なければ最後の待機なしで失敗します' $running (@([int][System.Net.HttpStatusCode]::NoContent) * 60) $false $attempts
+    Assert-HealthCheck '60回目まで HTTP OK が来なければ最後の待機なしで失敗します' $running (@([int][System.Net.HttpStatusCode]::NoContent) * 60) $false $attempts
 } finally {
     $exited.Dispose()
     $running.Dispose()

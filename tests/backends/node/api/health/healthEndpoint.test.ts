@@ -2,7 +2,7 @@ import { constants as HttpStatus } from 'node:http2'
 import { test } from 'vitest'
 import { createApp } from '../../../../../src/backends/node/app.js'
 
-test('GET /api/health は HTTP 200 と status が ok の JSON を返します', async () => {
+test('GET /api/health は HTTP OK と status が ok の JSON を返します', async () => {
   const app = createApp()
   try {
     const response = await app.inject({ method: 'GET', url: '/api/health' })

@@ -518,6 +518,12 @@ MVPではモックテストを主な自動検証とし、実Clockify確認は公
 
 ## 現在の次作業
 
+### HTTP テスト名のステータス表記
+
+* 2026-11-26、基準 `5a98937`、作業ブランチ `codex/react-feature-directories`。ASP.NET Core・Node・React・PowerShell のテスト名とラベルで、HTTPの数値を標準ステータス名に変更した。対象は8ファイル32箇所。
+* ASP.NET Core 非増分ビルド（警告・エラー0）、108テスト、書式・静的検査に成功。APIテストの検出件数は31件。npmのビルド・lint・276テスト、PowerShellの5ケース・構文検査、差分検査も成功。PSScriptAnalyzer は未導入のため未実行。
+* 開発者の了承を受け、テスト名の変更をこのコミットに保存する。検証後に取り込まれた `ea2503f` のコード差分は Blazor の Presentation と対応テストで、今回の検証対象への変更はない。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。
+
 ### Blazorの一覧取得中に届いた更新の合成（DRY検証の項目6）
 
 * 2026-11-26、基準は `5a98937`。IDごとの最後の更新を初出順で一度求め、応答内の置換と応答にない記録の追記に共用した。応答の順序、初出順と最新値を保持する。

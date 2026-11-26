@@ -47,7 +47,7 @@ afterEach(async () => {
 test.each([
   { method: 'GET', url: '/api/time-records' },
   { method: 'POST', url: '/api/time-records/start' },
-] as const)('記録APIにBasic認証で$method要求を送ると401が返されます', async ({ method, url }) => {
+] as const)('記録APIにBasic認証で$method要求を送ると HTTP Unauthorized が返されます', async ({ method, url }) => {
   const response = await app.inject({
     method,
     url,
@@ -57,7 +57,7 @@ test.each([
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
 })
 
-test('同一オリジンを示さず認証情報もない開始要求には403が返されます', async () => {
+test('同一オリジンを示さず認証情報もない開始要求には HTTP Forbidden が返されます', async () => {
   const response = await app.inject({ method: 'POST', url: '/api/time-records/start' })
 
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_FORBIDDEN)
@@ -73,7 +73,7 @@ test('有効なBearer認証の方式名が小文字でも記録一覧を取得�
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
 })
 
-test('公開鍵の配信元が401を返すと記録一覧の取得要求には500が返されます', async () => {
+test('公開鍵の配信元が HTTP Unauthorized を返すと記録一覧の取得要求には HTTP Internal Server Error が返されます', async () => {
   fetchPublicKeys.mockResolvedValueOnce(new Response(null, { status: HttpStatus.HTTP_STATUS_UNAUTHORIZED }))
 
   const response = await app.inject({
@@ -86,13 +86,13 @@ test('公開鍵の配信元が401を返すと記録一覧の取得要求には50
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_INTERNAL_SERVER_ERROR)
 })
 
-test('認証情報のない記録一覧の取得要求には401が返されます', async () => {
+test('認証情報のない記録一覧の取得要求には HTTP Unauthorized が返されます', async () => {
   const response = await app.inject({ method: 'GET', url: '/api/time-records' })
 
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
 })
 
-test('未認証の利用者が記録の開始を要求すると401が返り、認証済み利用者の一覧は空のままです', async () => {
+test('未認証の利用者が記録の開始を要求すると HTTP Unauthorized が返り、認証済み利用者の一覧は空のままです', async () => {
   const response = await postWithoutAuthorization(app, '/api/time-records/start')
 
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
@@ -108,7 +108,7 @@ describe('記録を開始して終了時刻まで進めたとき', () => {
     vi.setSystemTime(終了時刻)
   })
 
-  test('未認証の利用者が記録の終了を要求すると401が返り、所有者の一覧には開始時の記録が残ります', async () => {
+  test('未認証の利用者が記録の終了を要求すると HTTP Unauthorized が返り、所有者の一覧には開始時の記録が残ります', async () => {
     const response = await postWithoutAuthorization(app, `/api/time-records/${startedRecord.id}/end`)
 
     response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
@@ -116,7 +116,7 @@ describe('記録を開始して終了時刻まで進めたとき', () => {
     records.should.deep.equal([startedRecord])
   })
 
-  test('期限切れの認証情報で記録の終了を要求すると401が返り終了時刻は未設定のままです', async () => {
+  test('期限切れの認証情報で記録の終了を要求すると HTTP Unauthorized が返り終了時刻は未設定のままです', async () => {
     const response = await app.inject({
       method: 'POST',
       url: `/api/time-records/${startedRecord.id}/end`,
@@ -157,7 +157,7 @@ describe('記録を開始して終了時刻まで進めたとき', () => {
   })
 
   test.each(同一オリジンを示さないヘッダー値)(
-    'Sec-Fetch-Siteが同一オリジンを示さない終了要求（%s）には403が返り、一覧の記録は開始時のままです',
+    'Sec-Fetch-Siteが同一オリジンを示さない終了要求（%s）には HTTP Forbidden が返り、一覧の記録は開始時のままです',
     async (secFetchSite) => {
       const response = await postWithFetchSite(app, `/api/time-records/${startedRecord.id}/end`, secFetchSite)
 
@@ -176,7 +176,7 @@ describe('別の利用者が開始した記録があるとき', () => {
     vi.setSystemTime(終了時刻)
   })
 
-  test('他の利用者が記録の終了を要求すると404が返り、所有者の一覧には元の記録が残ります', async () => {
+  test('他の利用者が記録の終了を要求すると HTTP Not Found が返り、所有者の一覧には元の記録が残ります', async () => {
     const response = await postFromSameOrigin(app, `/api/time-records/${startedRecord.id}/end`, 'second-user')
 
     response.statusCode.should.equal(HttpStatus.HTTP_STATUS_NOT_FOUND)
@@ -185,7 +185,7 @@ describe('別の利用者が開始した記録があるとき', () => {
   })
 })
 
-test('所有者が保存先にない記録の終了を要求すると404が返ります', async () => {
+test('所有者が保存先にない記録の終了を要求すると HTTP Not Found が返ります', async () => {
   const state = new InMemoryTimeRecordState()
   const endpointApp = Fastify()
   registerTimeRecordEndpoints(
@@ -216,7 +216,7 @@ test('二人がそれぞれ記録を開始すると、各利用者の一覧に�
   secondRecords.should.deep.equal([secondRecord])
 })
 
-test('記録を開始すると、空でないGUIDとサーバーの現在時刻を持ち、終了時刻はnullの記録がHTTP 201で返されます', async () => {
+test('記録を開始すると、空でないGUIDとサーバーの現在時刻を持ち、終了時刻はnullの記録が HTTP Created で返されます', async () => {
   const response = await postFromSameOrigin(app, '/api/time-records/start')
 
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_CREATED)
@@ -246,7 +246,7 @@ test('同じ利用者でも、別に起動したアプリの一覧には元の�
 })
 
 test.each(同一オリジンを示さないヘッダー値)(
-  'Sec-Fetch-Siteが同一オリジンを示さない開始要求（%s）には403が返り、一覧は空のままです',
+  'Sec-Fetch-Siteが同一オリジンを示さない開始要求（%s）には HTTP Forbidden が返り、一覧は空のままです',
   async (secFetchSite) => {
     const response = await postWithFetchSite(app, '/api/time-records/start', secFetchSite)
 

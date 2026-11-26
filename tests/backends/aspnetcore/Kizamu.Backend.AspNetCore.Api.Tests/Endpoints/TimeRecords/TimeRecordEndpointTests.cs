@@ -55,7 +55,7 @@ public sealed class TimeRecordEndpointTests :
     [Theory]
     [InlineData("GET", "/api/time-records")]
     [InlineData("POST", "/api/time-records/start")]
-    public async Task Basic認証で記録の一覧取得や開始を要求すると401が返ります(string method, string path)
+    public async Task Basic認証で記録の一覧取得や開始を要求するとHTTPUnauthorizedが返ります(string method, string path)
     {
         using var response = await HTTP要求を送る(
             new HttpMethod(method), path, authorization: new("Basic", "token"), secFetchSite: 同一オリジン);
@@ -63,14 +63,14 @@ public sealed class TimeRecordEndpointTests :
     }
 
     [Fact]
-    public async Task 未認証で記録一覧を要求すると401が返ります()
+    public async Task 未認証で記録一覧を要求するとHTTPUnauthorizedが返ります()
     {
         using var response = await client.GetAsync("/api/time-records", CancellationToken);
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
     [Fact]
-    public async Task GoogleクライアントIDが設定されていなくても未認証の記録一覧要求には401が返ります()
+    public async Task GoogleクライアントIDが設定されていなくても未認証の記録一覧要求にはHTTPUnauthorizedが返ります()
     {
         await using var unconfiguredFactory =
             configuredFactory.WithWebHostBuilder(
@@ -88,7 +88,7 @@ public sealed class TimeRecordEndpointTests :
     }
 
     [Fact]
-    public async Task 未認証の利用者が記録の開始を要求すると401が返り認証済み利用者の一覧は空のままです()
+    public async Task 未認証の利用者が記録の開始を要求するとHTTPUnauthorizedが返り認証済み利用者の一覧は空のままです()
     {
         using var response = await HTTP要求を送る(
             HttpMethod.Post, "/api/time-records/start", authorization: null, secFetchSite: 同一オリジン);
@@ -100,7 +100,7 @@ public sealed class TimeRecordEndpointTests :
     [Theory]
     [InlineData(false, Label = "認証情報なし")]
     [InlineData(true, Label = "期限切れの認証情報")]
-    public async Task 有効な認証情報なしで記録の終了を要求すると401が返り所有者の一覧には開始時の記録が残ります(
+    public async Task 有効な認証情報なしで記録の終了を要求するとHTTPUnauthorizedが返り所有者の一覧には開始時の記録が残ります(
         bool 期限切れの認証情報を送る)
     {
         var startedRecord = await 記録を開始して終了要求の時刻まで進める(早い時刻, 遅い時刻);
@@ -117,7 +117,7 @@ public sealed class TimeRecordEndpointTests :
     }
 
     [Fact]
-    public async Task 別の利用者が記録の終了を要求すると404が返り所有者の一覧には元の記録が残ります()
+    public async Task 別の利用者が記録の終了を要求するとHTTPNotFoundが返り所有者の一覧には元の記録が残ります()
     {
         var startedRecord = await 記録を開始して終了要求の時刻まで進める(早い時刻, 遅い時刻, "first-user");
 
@@ -129,7 +129,7 @@ public sealed class TimeRecordEndpointTests :
     }
 
     [Fact]
-    public async Task 所有者が保存先にない記録の終了を要求すると404が返ります()
+    public async Task 所有者が保存先にない記録の終了を要求するとHTTPNotFoundが返ります()
     {
         await using var factoryWithEmptyEndState = 終了処理専用の空の保存先を持つAPIを構成する();
         using var apiClient = factoryWithEmptyEndState.CreateClient();
@@ -152,7 +152,7 @@ public sealed class TimeRecordEndpointTests :
     }
 
     [Fact]
-    public async Task 記録を開始すると201と作業記録のJSONが返されます()
+    public async Task 記録を開始するとHTTPCreatedと作業記録のJSONが返されます()
     {
         timeProvider.SetUtcNow(早い時刻);
 
@@ -179,7 +179,7 @@ public sealed class TimeRecordEndpointTests :
     }
 
     [Fact]
-    public async Task 記録を終了すると200と終了した作業記録のJSONが返されます()
+    public async Task 記録を終了するとHTTPOKと終了した作業記録のJSONが返されます()
     {
         var startedRecord = await 記録を開始して終了要求の時刻まで進める(早い時刻, 遅い時刻);
 
@@ -194,7 +194,7 @@ public sealed class TimeRecordEndpointTests :
     }
 
     [Fact]
-    public async Task 記録の終了後に一覧を取得すると200と終了済みの記録を含むJSON配列が返ります()
+    public async Task 記録の終了後に一覧を取得するとHTTPOKと終了済みの記録を含むJSON配列が返ります()
     {
         var recordId = await 終了済みの記録を用意する(早い時刻, 遅い時刻);
 
@@ -208,7 +208,7 @@ public sealed class TimeRecordEndpointTests :
 
     [Theory]
     [MemberData(nameof(同一オリジンを示さないヘッダー値))]
-    public async Task 認証済みでもSecFetchSiteが同一オリジンを示さない開始要求では403が返り一覧は空のままです(string? secFetchSite)
+    public async Task 認証済みでもSecFetchSiteが同一オリジンを示さない開始要求ではHTTPForbiddenが返り一覧は空のままです(string? secFetchSite)
     {
         using var response = await HTTP要求を送る(
             HttpMethod.Post, "/api/time-records/start", 認証情報を用意する(), secFetchSite);
@@ -219,7 +219,7 @@ public sealed class TimeRecordEndpointTests :
 
     [Theory]
     [MemberData(nameof(同一オリジンを示さないヘッダー値))]
-    public async Task 認証済みでもSecFetchSiteが同一オリジンを示さない終了要求では403が返り一覧の記録は開始時のままです(string? secFetchSite)
+    public async Task 認証済みでもSecFetchSiteが同一オリジンを示さない終了要求ではHTTPForbiddenが返り一覧の記録は開始時のままです(string? secFetchSite)
     {
         var startedRecord = await 記録を開始して終了要求の時刻まで進める(早い時刻, 遅い時刻);
 
