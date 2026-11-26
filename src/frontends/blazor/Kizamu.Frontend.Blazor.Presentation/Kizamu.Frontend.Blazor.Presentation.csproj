@@ -1,9 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-    <PropertyGroup>
-        <TargetFramework>net11.0</TargetFramework>
-        <Nullable>enable</Nullable>
-        <ImplicitUsings>enable</ImplicitUsings>
-    </PropertyGroup>
     <ItemGroup>
         <InternalsVisibleTo Include="Kizamu.Frontend.Blazor.Presentation.Tests" />
         <ProjectReference Include="../../../domains/dotnet/Kizamu.Domain/Kizamu.Domain.csproj" />

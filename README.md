@@ -164,7 +164,7 @@ Visual Studio用の共有一括起動設定は `Kizamu.slnLaunch` と `Kizamu.Bl
 
 対応OS、ランタイム同梱、ZIPやインストーラーなどの配布形態と、その組み立て処理は未実装・未確定です。
 
-標準の `dotnet publish` で業務APIとBlazorサーバーを別々の出力先へ公開します。Blazorサーバーの出力にはClientの静的ファイルが含まれます。以下は動作確認用のフレームワーク依存の出力であり、利用環境にはASP.NET Core Runtime 10が必要です。
+標準の `dotnet publish` で業務APIとBlazorサーバーを別々の出力先へ公開します。Blazorサーバーの出力にはClientの静的ファイルが含まれます。以下は動作確認用のフレームワーク依存の出力であり、利用環境にはASP.NET Core Runtime 11が必要です。
 
 ```powershell
 dotnet publish src/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api -c Release -o .artifacts/api-publish
@@ -190,6 +190,8 @@ Pop-Location
 - npm 11.16.0（Node・React版の確認時）
 
 BlazorとASP.NET Coreだけを開発・起動する場合はNode.jsとnpmは不要です。
+
+.NETの共通ビルド設定は [Directory.Build.props](Directory.Build.props)、NuGetパッケージのバージョンは [Directory.Packages.props](Directory.Packages.props) で管理します。各プロジェクトが利用するパッケージとプロジェクトの参照は、個別のcsprojに明示します。
 
 標準のIDEはVisual Studio 2026 18.12以降（ASP.NETとWeb開発ワークロード）です。VS Codeでは `Kizamu.code-workspace` を開くとリポジトリ全体を扱えます。C#拡張向けに既定のソリューションを `Kizamu.slnx` に指定しています。IDE上の起動・テスト操作は今回のCLI検証とは別に確認が必要です。VS Code専用の起動・デバッグ設定はまだ用意していません。
 

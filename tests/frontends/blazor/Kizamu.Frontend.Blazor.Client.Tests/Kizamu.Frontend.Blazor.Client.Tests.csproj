@@ -1,22 +1,18 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
     <PropertyGroup>
-        <TargetFramework>net11.0</TargetFramework>
         <OutputType>Exe</OutputType>
-        <ImplicitUsings>enable</ImplicitUsings>
-        <Nullable>enable</Nullable>
-        <IsPackable>false</IsPackable>
         <IsTestProject>true</IsTestProject>
     </PropertyGroup>
     <ItemGroup>
         <FrameworkReference Include="Microsoft.AspNetCore.App" />
-        <PackageReference Include="bunit" Version="2.9.0" />
-        <PackageReference Include="AwesomeAssertions" Version="9.6.0" />
-        <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.0.0" />
-        <PackageReference Include="Moq" Version="4.21.0" />
-        <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
-        <PackageReference Include="xunit.v3.mtp-off" Version="4.0.2" />
-        <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1" PrivateAssets="all" />
-        <PackageReference Include="coverlet.collector" Version="6.0.4" PrivateAssets="all" />
+        <PackageReference Include="bunit" />
+        <PackageReference Include="AwesomeAssertions" />
+        <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+        <PackageReference Include="Moq" />
+        <PackageReference Include="Microsoft.NET.Test.Sdk" />
+        <PackageReference Include="xunit.v3.mtp-off" />
+        <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+        <PackageReference Include="coverlet.collector" PrivateAssets="all" />
     </ItemGroup>
     <ItemGroup>
         <Using Include="Xunit" />

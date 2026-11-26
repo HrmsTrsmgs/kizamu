@@ -1,0 +1,6 @@
+<Project>
+    <Import Project="../Directory.Build.props" />
+    <PropertyGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+</Project>

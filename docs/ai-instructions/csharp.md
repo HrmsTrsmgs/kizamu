@@ -7,7 +7,7 @@
 * プロダクトコードの識別子は、ポートフォリオとして第三者が読みやすい標準的な英語にする。
 * 不変のrecordの更新、入れ子の生成式のインデント、LINQクエリ構文の改行、参照同一性の比較はそれぞれ [記述と命名](#記述と命名)、[LINQ・型の規約](#linq型null) に従う。導入済みSkillに規則が欠けている場合は参照版の該当箇所で補う。
 * コレクションから `null` を除くときは `where value is not null` または `Where(value => value is not null)` を使う。`OfType<T>()` は要素を型で絞り込む場合に限る。
-* .NETテストはxUnit.net v3を使う。採用パッケージは `xunit.v3.mtp-off` 4.0.2と `xunit.runner.visualstudio` 4.0.1。VSTestによる既存の `dotnet test` とVisual Studio Test Explorerの経路を維持し、Microsoft Testing Platformへの移行は含めない。
+* .NETテストはxUnit.net v3を使う。採用パッケージは `xunit.v3.mtp-off` と `xunit.runner.visualstudio`。バージョンは [Directory.Packages.props](../../Directory.Packages.props) で管理する。VSTestによる既存の `dotnet test` とVisual Studio Test Explorerの経路を維持し、Microsoft Testing Platformへの移行は含めない。
 * 取消可能な非同期APIには `Xunit.TestContext.Current.CancellationToken` を渡す。テスト本体では [TestCancellation](../../tests/TestSupport/TestCancellation.cs) の読み取り専用プロパティを `using static` で読み込み、`CancellationToken` と記述する。このstatic usingは、暗黙に読み込まれる型名との衝突を避けるため名前空間内（file-scoped namespace宣言の後）に置く。共通のテスト補助プロジェクト `Kizamu.TestSupport` を利用するテストプロジェクトから参照し、クラスごとのgetterを重複させない。アクセス時のテストコンテキストを参照し、コンストラクターやstaticフィールドへキャッシュしない。テストのためだけに製品APIへ引数を追加せず、既存の対応APIに適用する。
 * 複数列の `TheoryData` は、型と検証する組合せを維持できる場合、v3のタプルを使ったコレクション式で記述する。単一列など既に簡潔な記述を、記法統一のためだけに冗長にしない。
 * ASP.NET Core統合テストでは、必要に応じて `WebApplicationFactory` を使い、HTTPパイプラインを通す。
