@@ -62,25 +62,25 @@ public abstract class TimeRecordEndpointTestBase : IDisposable
             signingKey.CreateToken(GoogleIdTokenFixture.CreateDefaultClaims(DateTimeOffset.UtcNow, user, expiresAt)));
 
     protected Task<HttpResponseMessage> 同一オリジンの認証済みPOST要求を送る(
-        string requestUri, string user = 既定の利用者, HttpClient? apiClient = null) =>
-        HTTP要求を送る(HttpMethod.Post, requestUri, 認証情報を用意する(user), 同一オリジン, apiClient);
+        string requestUri, string user = 既定の利用者) =>
+        HTTP要求を送る(HttpMethod.Post, requestUri, 認証情報を用意する(user), 同一オリジン);
 
     protected async Task<HttpResponseMessage> HTTP要求を送る(
         HttpMethod method, string requestUri, AuthenticationHeaderValue? authorization,
-        string? secFetchSite = null, HttpClient? apiClient = null)
+        string? secFetchSite = null)
     {
         using var request = new HttpRequestMessage(method, requestUri);
         request.Headers.Authorization = authorization;
         if (secFetchSite is not null)
             request.Headers.Add("Sec-Fetch-Site", secFetchSite);
-        return await (apiClient ?? Client).SendAsync(request, CancellationToken);
+        return await Client.SendAsync(request, CancellationToken);
     }
 
     protected async Task<TimeRecordResponse> 開始済みの記録を用意する(
-        DateTimeOffset startedAt, string user = 既定の利用者, HttpClient? apiClient = null)
+        DateTimeOffset startedAt, string user = 既定の利用者)
     {
         TimeProvider.SetUtcNow(startedAt);
-        using var response = await 同一オリジンの認証済みPOST要求を送る("/api/time-records/start", user, apiClient);
+        using var response = await 同一オリジンの認証済みPOST要求を送る("/api/time-records/start", user);
         response.StatusCode.Should().Be(HttpStatusCode.Created);
         var body = await response.Content.ReadFromJsonAsync<TimeRecordResponse>(CancellationToken);
         body.Should().NotBeNull();

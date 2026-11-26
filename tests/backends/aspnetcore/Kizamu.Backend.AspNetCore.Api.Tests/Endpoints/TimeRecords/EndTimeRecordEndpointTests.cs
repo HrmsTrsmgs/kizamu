@@ -1,12 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using AwesomeAssertions;
-using Kizamu.Backend.AspNetCore.Application.TimeRecords;
-using Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords;
-using Kizamu.Domain;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Kizamu.Backend.AspNetCore.Api.Tests.Endpoints.TimeRecords;
 
@@ -50,13 +45,10 @@ public sealed class EndTimeRecordEndpointTests(WebApplicationFactory<Program> fa
     [Fact]
     public async Task 所有者が保存先にない記録の終了を要求するとHTTPNotFoundが返ります()
     {
-        await using var factoryWithEmptyEndState = 終了処理専用の空の保存先を持つAPIを構成する();
-        using var apiClient = factoryWithEmptyEndState.CreateClient();
-        var startedRecord = await 開始済みの記録を用意する(早い時刻, apiClient: apiClient);
-        TimeProvider.SetUtcNow(遅い時刻);
+        await 記録を開始して終了要求の時刻まで進める(早い時刻, 遅い時刻);
+        var 存在しないID = Guid.NewGuid();
 
-        using var response = await 同一オリジンの認証済みPOST要求を送る(
-            $"/api/time-records/{startedRecord.Id}/end", apiClient: apiClient);
+        using var response = await 同一オリジンの認証済みPOST要求を送る($"/api/time-records/{存在しないID}/end");
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
@@ -87,21 +79,5 @@ public sealed class EndTimeRecordEndpointTests(WebApplicationFactory<Program> fa
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await 記録一覧を取得する()).Should().Equal(startedRecord);
-    }
-
-    WebApplicationFactory<Program> 終了処理専用の空の保存先を持つAPIを構成する() =>
-        ConfiguredFactory.WithWebHostBuilder(
-            builder => builder.ConfigureServices(
-                services => services.Replace(
-                    ServiceDescriptor.Singleton<IUserTimeRecordStore>(new 終了時に空の保存先を返す保存先一覧()))));
-
-    sealed class 終了時に空の保存先を返す保存先一覧 : IUserTimeRecordStore
-    {
-        readonly InMemoryTimeRecordState 開始時の保存先 = new();
-        readonly InMemoryTimeRecordState 終了時の保存先 = new();
-
-        public ITimeRecordState GetOrCreate(User user) => 開始時の保存先;
-
-        public ITimeRecordState Find(User user) => 終了時の保存先;
     }
 }
