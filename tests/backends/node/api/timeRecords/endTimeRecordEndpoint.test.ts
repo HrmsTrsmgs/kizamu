@@ -6,7 +6,7 @@ import { TimeRecordService } from '../../../../../src/backends/node/application/
 import { timeRecordSources } from '../../../../../src/backends/node/infrastructure/timeRecords/timeRecordSources.js'
 import { InMemoryTimeRecordState } from '../../../../../src/backends/node/infrastructure/timeRecords/timeRecordState.js'
 import {
-  authorization, createTestVerifier, postFromSameOrigin, postWithFetchSite, postWithoutAuthorization,
+  authorization, createTestVerifier, postFromSameOrigin, postWithFetchSite,
   prepareStartedRecord, prepareStartedRecordAndAdvanceClock, readTimeRecords, setupTimeRecordEndpointTests,
   同一オリジンを示さないヘッダー値, 終了時刻, type TimeRecordResponse,
 } from './timeRecordEndpointTestSupport.js'
@@ -20,26 +20,27 @@ describe('記録を開始して終了時刻まで進めたとき', () => {
     startedRecord = await prepareStartedRecordAndAdvanceClock(api.app, 終了時刻)
   })
 
-  test('未認証の利用者が記録の終了を要求すると HTTP Unauthorized が返り、所有者の一覧には開始時の記録が残ります', async () => {
-    const response = await postWithoutAuthorization(api.app, `/api/time-records/${startedRecord.id}/end`)
+  test.each([
+    { condition: '認証情報なし', createAuthorizationHeaders: () => ({}) },
+    {
+      condition: '期限切れの認証情報',
+      createAuthorizationHeaders: () => ({ authorization: authorization('google-user', -3600) }),
+    },
+  ])(
+    '$conditionで記録の終了を要求すると HTTP Unauthorized が返り、所有者の一覧には終了時刻が未設定の元の記録が残ります',
+    async ({ createAuthorizationHeaders }) => {
+      const response = await api.app.inject({
+        method: 'POST',
+        url: `/api/time-records/${startedRecord.id}/end`,
+        headers: { 'sec-fetch-site': 'same-origin', ...createAuthorizationHeaders() },
+      })
 
-    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
-    const records = await readTimeRecords(api.app)
-    records.should.deep.equal([startedRecord])
-  })
-
-  test('期限切れの認証情報で記録の終了を要求すると HTTP Unauthorized が返り終了時刻は未設定のままです', async () => {
-    const response = await api.app.inject({
-      method: 'POST',
-      url: `/api/time-records/${startedRecord.id}/end`,
-      headers: { authorization: authorization('google-user', -3600), 'sec-fetch-site': 'same-origin' },
-    })
-
-    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
-    const records = await readTimeRecords(api.app)
-    records.should.deep.equal([startedRecord])
-    records[0].should.have.property('endedAt', null)
-  })
+      response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
+      const records = await readTimeRecords(api.app)
+      records.should.deep.equal([startedRecord])
+      records[0].should.have.property('endedAt', null)
+    },
+  )
 
   test('記録を終了すると、元の識別子と開始時刻が保たれ、サーバーの現在時刻が終了時刻として返されます', async () => {
     const response = await postFromSameOrigin(api.app, `/api/time-records/${startedRecord.id}/end`)
