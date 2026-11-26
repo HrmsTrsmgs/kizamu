@@ -929,6 +929,21 @@ public sealed class TimeRecorderViewModelTests
     }
 
     [Fact]
+    public async Task 初回一覧にない二件の記録を開始してから最初の記録を終了すると一覧には開始順で最新の状態が並びます()
+    {
+        var 応答 = service.DelayListResponse();
+        var 読み込み = tested.LoadAsync();
+        var (_, 二件目の記録) = await プロジェクトAとBで記録を開始する();
+
+        tested.SelectProject(プロジェクトA);
+        await tested.EndTimeRecordAsync();
+        応答.SetResult([]);
+        await 読み込み;
+
+        tested.Records.Should().Equal(service.EndedRecord, 二件目の記録);
+    }
+
+    [Fact]
     public async Task Aで記録を開始して未開始のBを選んだ後に空の初回一覧が届いてもAに戻ってその記録だけを終了できます()
     {
         var 応答 = service.DelayListResponse();

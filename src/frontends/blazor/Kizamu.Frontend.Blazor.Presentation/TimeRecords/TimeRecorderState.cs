@@ -74,15 +74,20 @@ internal sealed class TimeRecorderState
     /// <summary>応答の順序を保って同じIDを最新の操作結果に置き換え、応答にないIDは最初に操作した順に加えます。</summary>
     static List<TimeRecord> MergeLoadedRecords(IReadOnlyList<TimeRecord> loadedRecords, IReadOnlyList<TimeRecord> updatesDuringLoad)
     {
+        var latestUpdates =
+            (from update in updatesDuringLoad
+             group update by update.Id into updates
+             select updates.Last()).ToArray();
+        var latestUpdatesById = latestUpdates.ToDictionary(it => it.Id);
+
         var recordsFromResponse =
             from record in loadedRecords
-            select updatesDuringLoad.LastOrDefault(update => update.Id == record.Id) ?? record;
+            select latestUpdatesById.GetValueOrDefault(record.Id, record);
 
         var recordsMissingFromResponse =
-            from update in updatesDuringLoad
-            group update by update.Id into updates
-            where !loadedRecords.Any(record => record.Id == updates.Key)
-            select updates.Last();
+            from update in latestUpdates
+            where !loadedRecords.Any(record => record.Id == update.Id)
+            select update;
 
         return [.. recordsFromResponse, .. recordsMissingFromResponse];
     }
