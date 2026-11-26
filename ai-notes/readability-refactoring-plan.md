@@ -349,7 +349,15 @@ C#の製品コード・テスト98ファイル、Razor10ファイル（6,644行�
 
 復元、3ソリューションのプロジェクト一覧確認、Blazorソリューションの非増分ビルド、分類テスト追加後のASP.NET Core単独非増分ビルド、最終.NET全350テスト（失敗・Skipなし）が成功。3補助プロジェクトはテスト収集対象外であることを確認した。coverletのテストアセンブリを含む計測で共有6クラスの行106/106（100%）、分岐18/20（90%）。追加テストの行7/7。未網羅の2分岐は `TestHttpMessageHandler` の要求URIのnull側で、既存の利用経路では `HttpClient` が送信前にURIを検証・解決するため、網羅だけを目的とした直接呼び出しテストは追加しない。全体の計測は行3,472/3,562、分岐335/392。変更C#18ファイルのformat検証は成功。全体のSARIF19件と `dotnet format --verify-no-changes --severity info` は変更外の既知のBL0016（`GoogleSignIn.cs`）のみで、全体formatの終了コードは1。差分・UTF-8・改行の検査は成功。TypeScriptとPowerShellは変更していない。計測成果物はローカルの `.artifacts/test-support-refactor-20261125-final` にあり、コミット対象外。
 
-READMEとKizamuのC#・構成規約を同期し、共通C#規約の正本にも共有補助の集約・依存範囲の検討を追記した（正本の基準 `db61384`、導入済みの共通Skillへの再配布は未実施）。検証済み差分をユーザーが了承したため、本コミットでプロジェクト化と関連文書を記録する。個人用の[GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) の照合が復旧し、`Kizamu: 共通テスト補助をテスト専用プロジェクトに分離する` として対象リポジトリ `kizamu`・進行中で登録した。本コミット作成後に成果への参照と完了状態を同期する。
+READMEとKizamuのC#・構成規約を同期し、共通C#規約の正本にも共有補助の集約・依存範囲の検討を追記した（正本の基準 `db61384`、導入済みの共通Skillへの再配布は未実施）。Kizamuのプロジェクト化・関連文書は `729840a` にコミット済み。個人用の[GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) の `Kizamu: 共通テスト補助をテスト専用プロジェクトに分離する` に成果への参照を記録し、完了へ更新した。
+
+### メモリ保存先の対応テストの補完（2026-11-26）
+
+基準 `28d38e0`（`codex/react-feature-directories`）。Nodeの保存先の直接テスト3件とASP.NET Coreの12件を公開契約ごとに比較し、Nodeで追加・保存順・検索の基本検証が不足していたことを確認した。[Nodeの保存テスト](../tests/backends/node/infrastructure/timeRecords/timeRecordState.test.ts) に5件、[ASP.NET Coreの保存テスト](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure.Tests/TimeRecords/InMemoryTimeRecordStateTests.cs) に検索対象が存在しない場合の1件を追加し、後者では一致する2件目の検索も確認した。保存先はDBアクセスの簡易実装であるというユーザーの指摘を受け、識別子・保存内容の一致が契約であり参照同一性は不要と判断した。C#の8か所の `BeSameAs` とNodeの検索の参照比較を値の比較に整理し、[C#の保存契約](../src/backends/aspnetcore/Kizamu.Backend.AspNetCore.Application/TimeRecords/ITimeRecordState.cs) と [Nodeの保存契約](../src/backends/node/application/timeRecordOperations.ts) に明記した。製品の実行コードは変更していない。`Current`・並行処理に伴う`CopyAll`などC#固有の契約や、既存の[保存契約の未確定事項](code-review-actions.md#仕様を決めてから扱う事項)であるNodeの取得済み一覧のライブ性は件数合わせのために固定しない。利用者ごとの保存先の責務はNodeではApplication、ASP.NET CoreではInfrastructureにもあり、React・Blazorの記録通信のテストはパラメーター化込みで24件・17件だった。
+
+Nodeの保存先の直接テスト8件、全TypeScriptテスト274件（Domain20・React183・Node71）、TypeScript全ワークスペースのビルド・型検査・Lintが成功。ASP.NET Core・Domain全106件、対象ソリューションの非増分ビルド（並行作業を取り込んだ基準 `58f175c` と本差分で再確認、30.34秒・警告・エラーなし）、format、SARIF10ファイル・診断0件、差分・改行検査が成功。CoverletでC#保存クラスの行23/23・分岐2/2、変更テストクラスの行79/79を確認した。TypeScriptは既存のVitestカバレッジプロバイダーが未導入で、Node標準V8の生計測にも対象ソースが現れなかったため数値は未測定。保存先の公開操作と条件（検索の一致・不一致、差し替えの存在・不在、空・非空一覧）を8テストで実行して確認した。
+
+既存の対応テスト・参照同一性と値等価性の検討規約の適用漏れであり、保存先の公開契約に具体化した。共通規約の新設は不要と判断した。[GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) の `Kizamu: 作業記録のメモリ保存先のテストを補完する` は進行中。2テストファイル・2保存契約コメント・この記録の差分はユーザー了承済みで、本コミットで記録する。コミット後に作業項目の成果への参照と完了状態を同期する。
 
 ### 並行開始テストのデータ準備
 

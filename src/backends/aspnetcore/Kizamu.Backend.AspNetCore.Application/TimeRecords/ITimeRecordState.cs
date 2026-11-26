@@ -5,6 +5,7 @@ namespace Kizamu.Backend.AspNetCore.Application.TimeRecords;
 /// <summary>
 /// API呼び出しをまたいで保持する作業記録の状態を表します。
 /// </summary>
+/// <remarks>取得した記録は保存した識別子と内容を保持します。保存時と同じインスタンスであることは要求しません。</remarks>
 public interface ITimeRecordState
 {
     /// <summary>
@@ -20,7 +21,7 @@ public interface ITimeRecordState
     /// <summary>
     /// 作業記録の一覧構成を、追加操作と安全に並行してコピーします。
     /// </summary>
-    /// <returns>コピー時点の記録を保存順に保持する配列。記録自体はコピーしません。</returns>
+    /// <returns>コピー時点の記録を保存順に保持する配列。</returns>
     TimeRecord[] CopyAll();
 
     /// <summary>

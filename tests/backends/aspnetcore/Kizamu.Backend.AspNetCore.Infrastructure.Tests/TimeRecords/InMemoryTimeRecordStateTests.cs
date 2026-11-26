@@ -14,22 +14,31 @@ public sealed class InMemoryTimeRecordStateTests
     readonly TimeRecord 次の記録 = TimeRecord.Start(次の開始時刻);
 
     [Fact]
-    public void 作業記録を追加するたびに最後に追加した記録と同じインスタンスを取得できます()
+    public void 作業記録を追加するたびに最後に追加した記録を取得できます()
     {
         tested.Add(次の記録);
-        tested.Current.Should().BeSameAs(次の記録);
+        tested.Current.Should().Be(次の記録);
 
         tested.Add(最初の記録);
-        tested.Current.Should().BeSameAs(最初の記録);
+        tested.Current.Should().Be(最初の記録);
     }
 
     [Fact]
-    public void 複数の作業記録から識別子で検索すると該当する記録と同じインスタンスを取得できます()
+    public void 複数の作業記録から識別子で検索すると該当する記録を取得できます()
     {
         tested.Add(最初の記録);
         tested.Add(次の記録);
 
-        tested.Find(最初の記録.Id).Should().BeSameAs(最初の記録);
+        tested.Find(最初の記録.Id).Should().Be(最初の記録);
+        tested.Find(次の記録.Id).Should().Be(次の記録);
+    }
+
+    [Fact]
+    public void 保存されていない識別子で作業記録を検索するとnullが返ります()
+    {
+        tested.Add(最初の記録);
+
+        tested.Find(次の記録.Id).Should().BeNull();
     }
 
     [Fact]
@@ -75,18 +84,18 @@ public sealed class InMemoryTimeRecordStateTests
         var 更新する = () => tested.Update(次の記録);
         更新する.Should().ThrowExactly<TimeRecordNotFoundException>();
 
-        tested.All.Should().ContainSingle().Which.Should().BeSameAs(最初の記録);
+        tested.All.Should().Equal(最初の記録);
     }
 
     [Fact]
-    public void 記録一覧をコピーしてから記録を追加してもコピーには元の記録インスタンスだけが含まれます()
+    public void 記録一覧をコピーした後に記録を追加してもコピーには追加前の記録だけが含まれます()
     {
         tested.Add(最初の記録);
 
         var コピー = tested.CopyAll();
         tested.Add(次の記録);
 
-        コピー.Should().ContainSingle().Which.Should().BeSameAs(最初の記録);
+        コピー.Should().Equal(最初の記録);
     }
 
     [Fact]
@@ -133,7 +142,7 @@ public sealed class InMemoryTimeRecordStateTests
         tested.Add(最初の記録);
         tested.Add(次の記録);
 
-        一覧[0].Should().BeSameAs(最初の記録);
-        一覧[1].Should().BeSameAs(次の記録);
+        一覧[0].Should().Be(最初の記録);
+        一覧[1].Should().Be(次の記録);
     }
 }
