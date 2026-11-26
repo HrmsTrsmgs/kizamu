@@ -4,6 +4,7 @@ using Google.Apis.Auth;
 using Kizamu.Domain;
 using Kizamu.Backend.AspNetCore.Infrastructure.Authentication;
 using Kizamu.Backend.AspNetCore.TestSupport;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Kizamu.Backend.AspNetCore.Infrastructure.Tests.Authentication;
 
@@ -117,7 +118,7 @@ public sealed class GoogleIdTokenVerifierTests : IClassFixture<GoogleIdTokenVeri
                     Subject = "google-user",
                     ExpirationTimeSeconds = expiresAt.ToUnixTimeSeconds()
                 }),
-            timeProvider: new FixedTimeProvider(utcNow));
+            timeProvider: new FakeTimeProvider(utcNow));
 
     string CreateToken(
         object? subject,
@@ -142,11 +143,6 @@ public sealed class GoogleIdTokenVerifierTests : IClassFixture<GoogleIdTokenVeri
     }
 
     public void Dispose() => publicKeyClient.Dispose();
-
-    sealed class FixedTimeProvider(DateTimeOffset utcNow) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => utcNow;
-    }
 
     public sealed class SigningKey() : GoogleIdTokenFixture("test-key") { }
 }

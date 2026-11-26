@@ -522,7 +522,8 @@ MVPではモックテストを主な自動検証とし、実Clockify確認は公
 
 * `d5dc5be` のBlazor Client.Testsの時計と規約の変更を `codex/react-feature-directories` に取り込んだ。画面のテストは既存の依存登録を使い、終了済みの記録では表示後もテスト時計が進んでいないことを確認する。 [C#の作業指示](../docs/ai-instructions/csharp.md#テストの構成) · [ポートフォリオの作業項目](https://github.com/users/HrmsTrsmgs/projects/1/views/3)
 * 合流先の作業ツリーで `Kizamu.slnx` の非増分ビルド、全.NETテスト351件（失敗・Skip 0）、変更C#の書式検査と差分検査に成功。製品側の既存警告BL0016が1件。
-* 次は `Microsoft.Extensions.TimeProvider.Testing` 11.0.0 をASP.NET Core Infrastructure.Testsに参照追加する了承を確認し、Google IDトークンの期限境界テストの固定時計を置き換える。
+* 2026-11-26、基準 `d5dc5be`。ASP.NET Core Infrastructure.Testsに既存のAPI・Application.Testsと同じ `Microsoft.Extensions.TimeProvider.Testing` 11.0.0 を追加し、Google IDトークンの期限境界テストの固定時計を置き換えた。有効期限の1 tick前・一致・1 tick後の検証を維持した。
+* 認証テストの差分を `codex/react-feature-directories` に取り込んだ。取り込み先の `Kizamu.AspNetCore.slnx` で非増分ビルド（警告・エラー0）、全106テスト（失敗・Skip 0）、formatのinfoレベル、SARIFの診断0件、差分検査を確認した。
 
 ### Node の記録一覧取得メソッド名
 
