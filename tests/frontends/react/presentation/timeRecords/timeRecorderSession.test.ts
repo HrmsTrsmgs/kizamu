@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { Project } from 'kizamu-domain-typescript'
-import { beforeEach, describe, it, vi, type Mock } from 'vitest'
+import { beforeEach, describe, it } from 'vitest'
+import { createTimeRecordServiceMock } from '../../test/createTimeRecordServiceMock'
 import { TimeRecorderSession } from '../../../../../src/frontends/react/src/presentation/timeRecords/timeRecorderSession'
-import type { TimeRecordService } from '../../../../../src/frontends/react/src/presentation/timeRecords/timeRecordService'
 import { deferred } from '../../test/deferred'
 import { presentedRecord, timestamp } from '../../test/timeRecords'
 
@@ -13,17 +13,13 @@ const 記録 = presentedRecord(記録ID, 開始時刻)
 const 終了済み記録 = presentedRecord(記録ID, 開始時刻, 終了時刻)
 
 describe('TimeRecorderSession', () => {
-  let getTimeRecords: Mock<TimeRecordService['getTimeRecords']>
-  let startTimeRecord: Mock<TimeRecordService['startTimeRecord']>
-  let endTimeRecord: Mock<TimeRecordService['endTimeRecord']>
+  let service: ReturnType<typeof createTimeRecordServiceMock>
   let tested: TimeRecorderSession
 
   beforeEach(() => {
-    getTimeRecords = vi.fn(async () => [])
-    startTimeRecord = vi.fn(async () => 記録)
-    endTimeRecord = vi.fn(async () => 終了済み記録)
+    service = createTimeRecordServiceMock(記録, 終了済み記録)
     tested = new TimeRecorderSession()
-    tested.connect({ getTimeRecords, startTimeRecord, endTimeRecord })
+    tested.connect(service)
   })
 
   describe('開始応答を待っているとき', () => {
@@ -32,13 +28,13 @@ describe('TimeRecorderSession', () => {
 
     beforeEach(() => {
       response = deferred<typeof 記録>()
-      startTimeRecord.mockReturnValueOnce(response.promise)
+      service.startTimeRecord.mockReturnValueOnce(response.promise)
       operation = tested.startTimeRecord()
     })
 
     it('追加の開始要求を送りません', async () => {
       await tested.startTimeRecord()
-      startTimeRecord.should.have.callCount(1)
+      service.startTimeRecord.should.have.callCount(1)
 
       response.resolve(記録)
       await operation
@@ -50,7 +46,7 @@ describe('TimeRecorderSession', () => {
 
       await tested.endTimeRecord()
 
-      endTimeRecord.should.have.been.calledOnceWith(記録.record)
+      service.endTimeRecord.should.have.been.calledOnceWith(記録.record)
     })
 
     it('開始失敗後に空の一覧を確認すると、もう一度開始できます', async () => {
@@ -59,7 +55,7 @@ describe('TimeRecorderSession', () => {
 
       await tested.startTimeRecord()
 
-      startTimeRecord.should.have.callCount(2)
+      service.startTimeRecord.should.have.callCount(2)
     })
   })
 
@@ -70,15 +66,15 @@ describe('TimeRecorderSession', () => {
     beforeEach(async () => {
       await tested.startTimeRecord()
       response = deferred<typeof 終了済み記録>()
-      endTimeRecord.mockReturnValueOnce(response.promise)
+      service.endTimeRecord.mockReturnValueOnce(response.promise)
       operation = tested.endTimeRecord()
     })
 
     it('追加の開始・終了要求を送りません', async () => {
       await tested.startTimeRecord()
       await tested.endTimeRecord()
-      startTimeRecord.should.have.callCount(1)
-      endTimeRecord.should.have.been.calledOnceWith(記録.record)
+      service.startTimeRecord.should.have.callCount(1)
+      service.endTimeRecord.should.have.been.calledOnceWith(記録.record)
 
       response.resolve(終了済み記録)
       await operation
@@ -90,17 +86,17 @@ describe('TimeRecorderSession', () => {
 
       await tested.startTimeRecord()
 
-      startTimeRecord.should.have.callCount(2)
+      service.startTimeRecord.should.have.callCount(2)
     })
 
     it('終了失敗後に記録中の一覧を確認すると、もう一度その記録を終了できます', async () => {
-      getTimeRecords.mockResolvedValue([記録])
+      service.getTimeRecords.mockResolvedValue([記録])
       response.reject(new Error('終了失敗'))
       await operation.should.rejects.toThrow('終了失敗')
 
       await tested.endTimeRecord()
 
-      endTimeRecord.mock.calls.should.deep.equal([[記録.record], [記録.record]])
+      service.endTimeRecord.mock.calls.should.deep.equal([[記録.record], [記録.record]])
     })
   })
 
@@ -111,9 +107,9 @@ describe('TimeRecorderSession', () => {
       再取得する記録: 記録,
       再取得後の終了対象: 記録.record,
       操作: () => tested.startTimeRecord(),
-      要求: () => startTimeRecord,
+      要求: () => service.startTimeRecord,
       次の操作: () => tested.endTimeRecord(),
-      次の要求: () => endTimeRecord,
+      次の要求: () => service.endTimeRecord,
       次の要求の引数: [[記録.record]],
     },
     {
@@ -122,9 +118,9 @@ describe('TimeRecorderSession', () => {
       再取得する記録: 終了済み記録,
       再取得後の終了対象: null,
       操作: () => tested.endTimeRecord(),
-      要求: () => endTimeRecord,
+      要求: () => service.endTimeRecord,
       次の操作: () => tested.startTimeRecord(),
-      次の要求: () => startTimeRecord,
+      次の要求: () => service.startTimeRecord,
       次の要求の引数: [[]],
     },
   ])('$操作名 に失敗したとき', ({ 直前の記録, 再取得する記録, 再取得後の終了対象, 操作, 要求, 次の操作, 次の要求, 次の要求の引数 }) => {
@@ -132,36 +128,36 @@ describe('TimeRecorderSession', () => {
     const 一覧取得失敗 = new Error('一覧取得失敗')
 
     beforeEach(async () => {
-      getTimeRecords.mockResolvedValueOnce([直前の記録])
+      service.getTimeRecords.mockResolvedValueOnce([直前の記録])
       await tested.loadTimeRecords()
       要求().mockRejectedValueOnce(操作失敗)
     })
 
     it('一覧を再取得できたら、呼び出し元に操作時のエラーを返します', async () => {
-      getTimeRecords.mockResolvedValueOnce([再取得する記録])
+      service.getTimeRecords.mockResolvedValueOnce([再取得する記録])
 
       await 操作().should.rejects.toBe(操作失敗)
     })
 
     it('一覧を再取得できたら、その一覧と終了対象を反映します', async () => {
-      getTimeRecords.mockResolvedValueOnce([再取得する記録])
+      service.getTimeRecords.mockResolvedValueOnce([再取得する記録])
 
       await 操作().should.rejects.toBe(操作失敗)
 
-      getTimeRecords.should.have.callCount(2)
+      service.getTimeRecords.should.have.callCount(2)
       tested.getSnapshot().state.records.should.toStrictEqual([再取得する記録])
       tested.getSnapshot().state.should.have.property('endTarget', 再取得後の終了対象)
     })
 
     it('一覧の再取得にも失敗したら、呼び出し元に一覧取得時のエラーを返します', async () => {
-      getTimeRecords.mockRejectedValueOnce(一覧取得失敗)
+      service.getTimeRecords.mockRejectedValueOnce(一覧取得失敗)
 
       await 操作().should.rejects.toBe(一覧取得失敗)
     })
 
     describe('一覧の再取得にも失敗したとき', () => {
       beforeEach(async () => {
-        getTimeRecords.mockRejectedValue(一覧取得失敗)
+        service.getTimeRecords.mockRejectedValue(一覧取得失敗)
         await 操作().should.rejects.toThrow()
       })
 
@@ -177,11 +173,11 @@ describe('TimeRecorderSession', () => {
 
         要求().should.have.callCount(1)
         次の要求().should.have.callCount(0)
-        getTimeRecords.should.have.callCount(2)
+        service.getTimeRecords.should.have.callCount(2)
       })
 
       it('手動再取得で記録の状態を確認すると、一覧と終了対象を復元します', async () => {
-        getTimeRecords.mockResolvedValueOnce([再取得する記録])
+        service.getTimeRecords.mockResolvedValueOnce([再取得する記録])
 
         await tested.reloadTimeRecords()
 
@@ -191,7 +187,7 @@ describe('TimeRecorderSession', () => {
       })
 
       it('手動再取得で状態を確認した後は、記録に応じて次の操作ができます', async () => {
-        getTimeRecords.mockResolvedValueOnce([再取得する記録])
+        service.getTimeRecords.mockResolvedValueOnce([再取得する記録])
         await tested.reloadTimeRecords()
 
         await 次の操作()
@@ -203,20 +199,20 @@ describe('TimeRecorderSession', () => {
 
   describe('開始要求と一覧の再取得に失敗したとき', () => {
     beforeEach(async () => {
-      getTimeRecords.mockResolvedValueOnce([終了済み記録])
+      service.getTimeRecords.mockResolvedValueOnce([終了済み記録])
       await tested.loadTimeRecords()
-      startTimeRecord.mockRejectedValueOnce(new Error('開始失敗'))
-      getTimeRecords.mockRejectedValue(new Error('一覧取得失敗'))
+      service.startTimeRecord.mockRejectedValueOnce(new Error('開始失敗'))
+      service.getTimeRecords.mockRejectedValue(new Error('一覧取得失敗'))
       await tested.startTimeRecord().should.rejects.toThrow('一覧取得失敗')
     })
 
     it('手動で空の一覧を確認した直後に開始を一度要求できます', async () => {
-      getTimeRecords.mockResolvedValueOnce([])
+      service.getTimeRecords.mockResolvedValueOnce([])
 
       await tested.reloadTimeRecords()
       await tested.startTimeRecord()
 
-      startTimeRecord.should.have.callCount(2)
+      service.startTimeRecord.should.have.callCount(2)
     })
 
     it('手動再取得にも失敗すると直前の一覧と未確認状態を保ちます', async () => {
@@ -225,18 +221,18 @@ describe('TimeRecorderSession', () => {
       tested.getSnapshot().state.records.should.toStrictEqual([終了済み記録])
       tested.getSnapshot().should.have.property('isStateUnconfirmed', true)
       tested.getSnapshot().should.have.property('isBusy', false)
-      getTimeRecords.should.have.callCount(3)
+      service.getTimeRecords.should.have.callCount(3)
     })
   })
 
   it('手動再取得の応答を待つ間は重複した再取得の要求を送りません', async () => {
     await tested.loadTimeRecords()
     const response = deferred<(typeof 記録)[]>()
-    getTimeRecords.mockReturnValueOnce(response.promise)
+    service.getTimeRecords.mockReturnValueOnce(response.promise)
 
     const 再取得 = tested.reloadTimeRecords()
     const 重複再取得 = tested.reloadTimeRecords()
-    getTimeRecords.should.have.callCount(2)
+    service.getTimeRecords.should.have.callCount(2)
 
     response.resolve([])
     await Promise.all([再取得, 重複再取得])
@@ -248,13 +244,13 @@ describe('TimeRecorderSession', () => {
 
     beforeEach(() => {
       response = deferred<(typeof 記録)[]>()
-      getTimeRecords.mockReturnValueOnce(response.promise)
+      service.getTimeRecords.mockReturnValueOnce(response.promise)
       初回取得 = tested.loadTimeRecords()
     })
 
     it('開始と再取得に失敗すると、遅れて届いた古い初回一覧で未確認状態を解除しません', async () => {
-      startTimeRecord.mockRejectedValueOnce(new Error('開始失敗'))
-      getTimeRecords.mockRejectedValueOnce(new Error('一覧取得失敗'))
+      service.startTimeRecord.mockRejectedValueOnce(new Error('開始失敗'))
+      service.getTimeRecords.mockRejectedValueOnce(new Error('一覧取得失敗'))
       await tested.startTimeRecord().should.rejects.toThrow('一覧取得失敗')
 
       response.resolve([])
@@ -262,11 +258,11 @@ describe('TimeRecorderSession', () => {
       await tested.startTimeRecord()
 
       tested.getSnapshot().should.have.property('isStateUnconfirmed', true)
-      startTimeRecord.should.have.callCount(1)
+      service.startTimeRecord.should.have.callCount(1)
     })
 
     it('手動再取得だけが失敗した場合、初回一覧に新たに開始した記録を加えます', async () => {
-      getTimeRecords.mockRejectedValueOnce(new Error('一覧取得失敗'))
+      service.getTimeRecords.mockRejectedValueOnce(new Error('一覧取得失敗'))
       await tested.reloadTimeRecords().should.rejects.toThrow('一覧取得失敗')
       await tested.startTimeRecord()
 
@@ -297,7 +293,7 @@ describe('TimeRecorderSession', () => {
       it('古い一覧を受け取った後でも開始した記録を指定して終了できます', async () => {
         await tested.endTimeRecord()
 
-        endTimeRecord.should.have.been.calledOnceWith(記録.record)
+        service.endTimeRecord.should.have.been.calledOnceWith(記録.record)
       })
     })
   })
@@ -308,11 +304,11 @@ describe('TimeRecorderSession', () => {
   ])('$名称 で記録中にもう一度開始しても、最初の記録だけが残ります', async ({ project }) => {
     tested.selectProject(project)
     await tested.startTimeRecord()
-    startTimeRecord.mockResolvedValueOnce(presentedRecord('別の記録', 終了時刻))
+    service.startTimeRecord.mockResolvedValueOnce(presentedRecord('別の記録', 終了時刻))
 
     await tested.startTimeRecord()
 
-    startTimeRecord.should.have.callCount(1)
+    service.startTimeRecord.should.have.callCount(1)
     tested.getSnapshot().state.records.should.toStrictEqual([記録])
   })
 
@@ -320,8 +316,8 @@ describe('TimeRecorderSession', () => {
     const 一覧の応答 = deferred<(typeof 記録)[]>()
     const 開始の応答 = deferred<typeof 記録>()
     const 開始失敗 = new Error('開始失敗')
-    getTimeRecords.mockReturnValueOnce(一覧の応答.promise)
-    startTimeRecord.mockReturnValueOnce(開始の応答.promise)
+    service.getTimeRecords.mockReturnValueOnce(一覧の応答.promise)
+    service.startTimeRecord.mockReturnValueOnce(開始の応答.promise)
     const 一覧取得 = tested.loadTimeRecords()
     const 開始操作 = tested.startTimeRecord()
 
@@ -333,13 +329,13 @@ describe('TimeRecorderSession', () => {
 
     tested.getSnapshot().state.records.should.toStrictEqual([])
     tested.getSnapshot().controls.should.toStrictEqual({ canChangeRecord: true, canReload: true, notice: null })
-    getTimeRecords.should.have.callCount(1)
+    service.getTimeRecords.should.have.callCount(1)
   })
 
   it('記録中でなければ終了を要求しません', async () => {
     await tested.endTimeRecord()
 
-    endTimeRecord.should.have.callCount(0)
+    service.endTimeRecord.should.have.callCount(0)
   })
 
   it('終了の通信に失敗しても、再取得で終了を確認すると一覧と操作欄に同じ終了時刻を反映します', async () => {
@@ -349,13 +345,13 @@ describe('TimeRecorderSession', () => {
     await tested.loadTimeRecords()
     await tested.startTimeRecord()
     tested.getSnapshot().state.should.have.property('displayedRecord', 記録)
-    endTimeRecord.mockRejectedValueOnce(終了失敗)
-    getTimeRecords.mockResolvedValueOnce([終了済み記録])
+    service.endTimeRecord.mockRejectedValueOnce(終了失敗)
+    service.getTimeRecords.mockResolvedValueOnce([終了済み記録])
 
     await tested.endTimeRecord().should.rejects.toBe(終了失敗)
 
-    endTimeRecord.should.have.been.calledOnceWith(記録.record)
-    getTimeRecords.should.have.callCount(2)
+    service.endTimeRecord.should.have.been.calledOnceWith(記録.record)
+    service.getTimeRecords.should.have.callCount(2)
     tested.getSnapshot().state.records.should.toStrictEqual([終了済み記録])
     tested.getSnapshot().state.should.have.property('endTarget', null)
     tested.getSnapshot().state.should.have.property('displayedRecord', 終了済み記録)

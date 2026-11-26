@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { Project } from 'kizamu-domain-typescript'
-import { beforeEach, describe, it, vi } from 'vitest'
-import type { Mock } from 'vitest'
+import { beforeEach, describe, it } from 'vitest'
+import { createTimeRecordServiceMock } from '../../test/createTimeRecordServiceMock'
 import type { TimeRecordService } from '../../../../../src/frontends/react/src/presentation/timeRecords/timeRecordService'
 import { useTimeRecorder } from '../../../../../src/frontends/react/src/presentation/timeRecords/useTimeRecorder'
 import { deferred } from '../../test/deferred'
@@ -15,21 +15,15 @@ const 記録 = presentedRecord(記録ID, 開始時刻)
 const 終了済み記録 = presentedRecord(記録ID, 開始時刻, 終了時刻)
 
 describe('useTimeRecorder', () => {
-  let getTimeRecords: Mock<TimeRecordService['getTimeRecords']>
-  let startTimeRecord: Mock<TimeRecordService['startTimeRecord']>
-  let endTimeRecord: Mock<TimeRecordService['endTimeRecord']>
-  let service: TimeRecordService
+  let service: ReturnType<typeof createTimeRecordServiceMock>
 
   beforeEach(() => {
-    getTimeRecords = vi.fn(async () => [])
-    startTimeRecord = vi.fn(async () => 記録)
-    endTimeRecord = vi.fn(async () => 終了済み記録)
-    service = { getTimeRecords, startTimeRecord, endTimeRecord }
+    service = createTimeRecordServiceMock(記録, 終了済み記録)
   })
 
   it('同じイベント内で記録の開始を二度要求しても、開始要求は一度だけ送ります', async () => {
     const response = deferred<typeof 記録>()
-    startTimeRecord.mockReturnValueOnce(response.promise)
+    service.startTimeRecord.mockReturnValueOnce(response.promise)
     const { result: tested } = renderRecorder()
     let operation = Promise.resolve()
 
@@ -38,7 +32,7 @@ describe('useTimeRecorder', () => {
       void tested.current.startTimeRecord()
     })
 
-    startTimeRecord.should.have.callCount(1)
+    service.startTimeRecord.should.have.callCount(1)
     await act(async () => {
       response.resolve(記録)
       await operation
@@ -49,14 +43,14 @@ describe('useTimeRecorder', () => {
     const 一覧の記録中の記録 = presentedRecord(次の記録ID, 開始時刻)
 
     beforeEach(() => {
-      getTimeRecords.mockResolvedValue([終了済み記録, 一覧の記録中の記録])
+      service.getTimeRecords.mockResolvedValue([終了済み記録, 一覧の記録中の記録])
     })
 
     it('初期化時に作業記録の一覧を一度だけ要求します', async () => {
       const { result: tested } = renderRecorder()
 
       await waitFor(() => tested.current.state.records.should.have.lengthOf(2))
-      getTimeRecords.should.have.callCount(1)
+      service.getTimeRecords.should.have.callCount(1)
     })
 
     it('初回一覧に終了済みと記録中の作業があると、両方を一覧に載せ、記録中の作業を終了対象にします', async () => {
@@ -72,7 +66,7 @@ describe('useTimeRecorder', () => {
 
     await act(() => tested.current.toggleRecording())
 
-    startTimeRecord.should.have.callCount(1)
+    service.startTimeRecord.should.have.callCount(1)
     tested.current.state.should.toStrictEqual({
       records: [記録], endTarget: 記録.record, displayedRecord: 記録,
     })
@@ -81,9 +75,9 @@ describe('useTimeRecorder', () => {
   it('記録の開始応答を待つ間にプロジェクトを切り替えても、応答の記録は開始元のプロジェクトの終了対象になります', async () => {
     const プロジェクトA = new Project('プロジェクトA')
     const 応答 = deferred<typeof 記録>()
-    startTimeRecord.mockReturnValue(応答.promise)
+    service.startTimeRecord.mockReturnValue(応答.promise)
     const { result: tested } = renderRecorder()
-    await waitFor(() => getTimeRecords.should.have.callCount(1))
+    await waitFor(() => service.getTimeRecords.should.have.callCount(1))
 
     act(() => tested.current.selectProject(プロジェクトA))
     let 開始操作 = Promise.resolve()
@@ -109,15 +103,15 @@ describe('useTimeRecorder', () => {
     act(() => tested.current.selectProject(プロジェクトA))
     await act(() => tested.current.startTimeRecord())
     act(() => tested.current.selectProject(プロジェクトB))
-    startTimeRecord.mockReturnValueOnce(Bの開始応答.promise)
+    service.startTimeRecord.mockReturnValueOnce(Bの開始応答.promise)
     let Bの開始操作 = Promise.resolve()
     act(() => { Bの開始操作 = tested.current.startTimeRecord() })
-    startTimeRecord.should.have.callCount(2)
+    service.startTimeRecord.should.have.callCount(2)
 
     act(() => tested.current.selectProject(プロジェクトA))
     tested.current.state.should.have.property('endTarget', 記録.record)
     await act(() => tested.current.endTimeRecord())
-    endTimeRecord.should.have.callCount(0)
+    service.endTimeRecord.should.have.callCount(0)
 
     await act(async () => {
       Bの開始応答.resolve(presentedRecord(次の記録ID, 終了時刻))
@@ -125,14 +119,14 @@ describe('useTimeRecorder', () => {
     })
     await act(() => tested.current.endTimeRecord())
 
-    endTimeRecord.should.have.been.calledOnceWith(記録.record)
+    service.endTimeRecord.should.have.been.calledOnceWith(記録.record)
   })
 
   it('Aで記録を開始して未開始のBを選んだ後に空の初回一覧が届いても、Aに戻ってその記録だけを終了できます', async () => {
     const プロジェクトA = new Project('プロジェクトA')
     const プロジェクトB = new Project('プロジェクトB')
     const 応答 = deferred<(typeof 記録)[]>()
-    getTimeRecords.mockReturnValueOnce(応答.promise)
+    service.getTimeRecords.mockReturnValueOnce(応答.promise)
     const { result: tested } = renderRecorder()
 
     act(() => tested.current.selectProject(プロジェクトA))
@@ -146,18 +140,18 @@ describe('useTimeRecorder', () => {
 
     tested.current.state.should.have.property('endTarget', null)
     await act(() => tested.current.endTimeRecord())
-    endTimeRecord.should.have.callCount(0)
+    service.endTimeRecord.should.have.callCount(0)
 
     act(() => tested.current.selectProject(プロジェクトA))
     await act(() => tested.current.endTimeRecord())
 
-    endTimeRecord.should.have.been.calledOnceWith(記録.record)
+    service.endTimeRecord.should.have.been.calledOnceWith(記録.record)
     tested.current.state.records.should.toStrictEqual([終了済み記録])
   })
 
   it('記録開始後に別の記録サービスから一覧を取得すると、サーバーで終了した記録を更新し、サーバーから消えた記録を一覧から除きます', async () => {
     const 過去の記録 = presentedRecord(次の記録ID, 開始時刻, 終了時刻)
-    getTimeRecords.mockResolvedValue([過去の記録])
+    service.getTimeRecords.mockResolvedValue([過去の記録])
     const { result: tested, rerender } = renderRecorder()
     await waitFor(() => tested.current.state.records.should.toStrictEqual([過去の記録]))
     await act(() => tested.current.startTimeRecord())
@@ -175,7 +169,7 @@ describe('useTimeRecorder', () => {
 
     await act(() => tested.current.toggleRecording())
 
-    endTimeRecord.should.have.been.calledOnceWith(記録.record)
+    service.endTimeRecord.should.have.been.calledOnceWith(記録.record)
     tested.current.state.should.toStrictEqual({
       records: [終了済み記録], endTarget: null, displayedRecord: 終了済み記録,
     })
@@ -188,19 +182,19 @@ describe('useTimeRecorder', () => {
     let tested: ReturnType<typeof renderRecorder>['result']
 
     beforeEach(async () => {
-      startTimeRecord.mockResolvedValueOnce(記録).mockResolvedValueOnce(Bの記録)
+      service.startTimeRecord.mockResolvedValueOnce(記録).mockResolvedValueOnce(Bの記録)
       tested = await 二つのプロジェクトで記録を開始する(プロジェクトA, プロジェクトB)
     })
 
     it('利用者がプロジェクトAの記録の終了応答を待つ間にBを選ぶと、Aだけが終了済みになり、Bの記録は引き続き終了できます', async () => {
       const Aの終了済み記録 = presentedRecord(記録ID, timestamp('2026-08-01T09:01:00Z'), 終了時刻)
       const 応答 = deferred<typeof Aの終了済み記録>()
-      endTimeRecord.mockReturnValueOnce(応答.promise)
+      service.endTimeRecord.mockReturnValueOnce(応答.promise)
 
       act(() => tested.current.selectProject(プロジェクトA))
       let 終了操作 = Promise.resolve()
       act(() => { 終了操作 = tested.current.endTimeRecord() })
-      endTimeRecord.should.have.been.calledOnceWith(記録.record)
+      service.endTimeRecord.should.have.been.calledOnceWith(記録.record)
       act(() => tested.current.selectProject(プロジェクトB))
       await act(async () => {
         応答.resolve(Aの終了済み記録)
@@ -208,26 +202,26 @@ describe('useTimeRecorder', () => {
       })
 
       tested.current.state.records.should.toStrictEqual([Aの終了済み記録, Bの記録])
-      endTimeRecord.mockResolvedValue(presentedRecord(次の記録ID, 終了時刻, timestamp('2026-08-01T10:31:00Z')))
+      service.endTimeRecord.mockResolvedValue(presentedRecord(次の記録ID, 終了時刻, timestamp('2026-08-01T10:31:00Z')))
       await act(() => tested.current.endTimeRecord())
-      endTimeRecord.mock.calls.should.deep.equal([[記録.record], [Bの記録.record]])
+      service.endTimeRecord.mock.calls.should.deep.equal([[記録.record], [Bの記録.record]])
 
       act(() => tested.current.selectProject(プロジェクトA))
-      endTimeRecord.mockResolvedValue(Aの終了済み記録)
+      service.endTimeRecord.mockResolvedValue(Aの終了済み記録)
       await act(() => tested.current.endTimeRecord())
-      endTimeRecord.should.have.callCount(2)
+      service.endTimeRecord.should.have.callCount(2)
     })
 
     it('終了通信の失敗を待つ間に別のプロジェクトを選んでも、再取得で確認した終了済み記録の終了は再要求しません', async () => {
       const Bの終了済み記録 = presentedRecord(次の記録ID, 終了時刻, timestamp('2026-08-01T10:31:00Z'))
       const 応答 = deferred<typeof Bの終了済み記録>()
       const 終了失敗 = new Error('終了通信の失敗')
-      getTimeRecords.mockResolvedValueOnce([記録, Bの終了済み記録])
-      endTimeRecord.mockReturnValueOnce(応答.promise)
+      service.getTimeRecords.mockResolvedValueOnce([記録, Bの終了済み記録])
+      service.endTimeRecord.mockReturnValueOnce(応答.promise)
 
       let Bの終了操作 = Promise.resolve()
       act(() => { Bの終了操作 = tested.current.endTimeRecord() })
-      endTimeRecord.should.have.been.calledOnceWith(Bの記録.record)
+      service.endTimeRecord.should.have.been.calledOnceWith(Bの記録.record)
       act(() => tested.current.selectProject(プロジェクトA))
       await act(async () => {
         応答.reject(終了失敗)
@@ -237,19 +231,22 @@ describe('useTimeRecorder', () => {
       tested.current.state.records.should.toStrictEqual([記録, Bの終了済み記録])
 
       act(() => tested.current.selectProject(プロジェクトB))
-      endTimeRecord.mockResolvedValue(Bの終了済み記録)
+      service.endTimeRecord.mockResolvedValue(Bの終了済み記録)
       await act(() => tested.current.endTimeRecord())
 
       act(() => tested.current.selectProject(プロジェクトA))
-      endTimeRecord.mockResolvedValue(終了済み記録)
+      service.endTimeRecord.mockResolvedValue(終了済み記録)
       await act(() => tested.current.endTimeRecord())
 
-      endTimeRecord.mock.calls.should.deep.equal([[Bの記録.record], [記録.record]])
+      service.endTimeRecord.mock.calls.should.deep.equal([[Bの記録.record], [記録.record]])
     })
   })
 
   function renderRecorder() {
-    return renderHook(({ service }) => useTimeRecorder(service), { initialProps: { service } })
+    return renderHook<ReturnType<typeof useTimeRecorder>, { service: TimeRecordService }>(
+      ({ service }) => useTimeRecorder(service),
+      { initialProps: { service } },
+    )
   }
 
   async function renderStartedRecorder() {
