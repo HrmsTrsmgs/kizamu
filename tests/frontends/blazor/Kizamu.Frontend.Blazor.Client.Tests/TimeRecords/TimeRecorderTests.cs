@@ -3,12 +3,13 @@ using Bunit;
 using Kizamu.Domain;
 using Kizamu.Frontend.Blazor.Client.TimeRecords;
 using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
-using Kizamu.Frontend.Blazor.TestSupport;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using Moq;
 
 namespace Kizamu.Frontend.Blazor.Client.Tests.TimeRecords;
+
+using static TimeRecordServiceMocks;
 
 public sealed class TimeRecorderTests : IDisposable
 {
@@ -52,11 +53,11 @@ public sealed class TimeRecorderTests : IDisposable
     [Fact]
     public void 表示中の記録画面に別のViewModelを渡すと差し替え先の一覧を一度取得します()
     {
-        var 差し替え先の記録サービス = new StubTimeRecordService(開始した記録, 終了した記録);
+        var 差し替え先の記録サービス = 一覧を返す記録サービスを用意する([]);
 
-        Tested.Render(parameters => parameters.Add(it => it.ViewModel, new TimeRecorderViewModel(差し替え先の記録サービス)));
+        Tested.Render(parameters => parameters.Add(it => it.ViewModel, new TimeRecorderViewModel(差し替え先の記録サービス.Object)));
 
-        差し替え先の記録サービス.ListCount.Should().Be(1);
+        差し替え先の一覧取得を確認する(差し替え先の記録サービス, Times.Once());
     }
 
     [Fact]
@@ -89,7 +90,7 @@ public sealed class TimeRecorderTests : IDisposable
     [Fact]
     public async Task 記録の開始ボタンを押して開始に失敗すると画面に失敗を表示します()
     {
-        var tested = 開始に失敗する記録画面を表示する();
+        var tested = 開始に失敗する記録画面を表示する(new InvalidOperationException());
 
         await tested.Find("button").ClickAsync(new());
 
@@ -216,16 +217,18 @@ public sealed class TimeRecorderTests : IDisposable
         記録操作の可否を用意する(false);
     }
 
-    IRenderedComponent<TimeRecorder> 開始に失敗する記録画面を表示する() =>
-        記録画面を表示する(
-            new TimeRecorderViewModel(
-                new StubTimeRecordService(開始した記録, 終了した記録)
-                {
-                    StartResponse = Task.FromException<TimeRecord>(new InvalidOperationException())
-                }));
+    IRenderedComponent<TimeRecorder> 開始に失敗する記録画面を表示する(Exception error)
+    {
+        var service = 一覧を返す記録サービスを用意する([]);
+        service.Setup(it => it.StartTimeRecordAsync()).ThrowsAsync(error);
+        return 記録画面を表示する(new TimeRecorderViewModel(service.Object));
+    }
 
     IRenderedComponent<TimeRecorder> 記録画面を表示する(ITimeRecorderViewModel viewModel) =>
         context.Render<TimeRecorder>(parameters => parameters.Add(it => it.ViewModel, viewModel));
+
+    static void 差し替え先の一覧取得を確認する(Mock<ITimeRecordService> service, Times times) =>
+        service.Verify(it => it.GetTimeRecordsAsync(), times);
 
     void 再取得の案内を用意する() => recorder.SetupGet(it => it.Notice).Returns(TimeRecorderNotice.StateUnconfirmed);
     void 一覧読み込みの呼び出しを確認する(Times times) => recorder.Verify(it => it.LoadAsync(), times);

@@ -8,26 +8,29 @@ using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 using Kizamu.Frontend.Blazor.TestSupport;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
+using Moq;
 
 namespace Kizamu.Frontend.Blazor.Client.Tests;
+
+using static TimeRecords.TimeRecordServiceMocks;
 
 public sealed class AppTests : IDisposable
 {
     static readonly TimeRecord 未終了の記録 = new(Guid.Parse("019cde5b-4c00-7000-8000-000000000001"), DateTimeOffset.Parse("2026-08-01T09:00:00Z"), null);
     readonly BunitContext context = new();
     readonly RecordingSession session = new();
-    readonly StubTimeRecordService 記録サービス = new(未終了の記録, 未終了の記録);
+    readonly Mock<ITimeRecordService> 記録サービス = 一覧を返す記録サービスを用意する([]);
 
     IRenderedComponent<Client.App> 未ログインの画面 => field ??= context.Render<Client.App>();
     IRenderedComponent<Client.App> ログイン操作用の画面 => field ??= ログイン可能な画面を表示する();
     IRenderedComponent<Client.App> ログイン済みの画面 =>
-        field ??= context.Render<Client.App>(parameters => parameters.Add(it => it.InitialTimeRecorder, new TimeRecorderViewModel(記録サービス)));
+        field ??= context.Render<Client.App>(parameters => parameters.Add(it => it.InitialTimeRecorder, new TimeRecorderViewModel(記録サービス.Object)));
 
     public AppTests()
     {
         context.Services.AddSingleton(new HealthStatusViewModel(new StubHealthService()));
         context.Services.AddSingleton(session);
-        context.Services.AddSingleton<Func<string, ITimeRecordService>>(_ => 記録サービス);
+        context.Services.AddSingleton<Func<string, ITimeRecordService>>(_ => 記録サービス.Object);
         context.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(未終了の記録.StartedAt));
     }
 
@@ -66,7 +69,7 @@ public sealed class AppTests : IDisposable
         var tested = ログイン可能な画面を表示する(token =>
         {
             記録通信に渡されたトークン = token;
-            return 記録サービス;
+            return 記録サービス.Object;
         });
 
         ログインする(tested);
@@ -124,10 +127,10 @@ public sealed class AppTests : IDisposable
     public void 再ログイン後の一覧が空なら前の記録行が消えて記録欄に開始ボタンを表示します()
     {
         var ログインごとの記録サービス =
-            new Queue<StubTimeRecordService>(
+            new Queue<ITimeRecordService>(
                 [
-                    new(未終了の記録, 未終了の記録) { Records = [未終了の記録] },
-                    new(未終了の記録, 未終了の記録) { Records = [] },
+                    一覧を返す記録サービスを用意する([未終了の記録]).Object,
+                    一覧を返す記録サービスを用意する([]).Object,
                 ]);
         var tested = ログイン可能な画面を表示する(_ => ログインごとの記録サービス.Dequeue());
         ログインする(tested);
@@ -222,7 +225,7 @@ public sealed class AppTests : IDisposable
     public void 登録済みプロジェクトと未指定を切り替えると選択表示と記録欄が切り替わります()
     {
         プロジェクトを登録する("プロジェクトA");
-        記録サービス.Records = [未終了の記録];
+        一覧の応答を設定する(記録サービス, [未終了の記録]);
         var tested = ログイン済みの画面;
         tested.Find("[role=tablist] [aria-selected=true]").TextContent.Should().Be("未指定");
         tested.Find(".recorder-panel .record-button").TextContent.Should().Be("記録を終了");
@@ -246,7 +249,7 @@ public sealed class AppTests : IDisposable
         context.Render<Client.App>(
             parameters => parameters
                 .Add(it => it.SignInWithGoogle, () => Task.FromResult("google-id-token"))
-                .Add(it => it.CreateTimeRecords, 記録サービスを作る ?? (_ => new StubTimeRecordService(未終了の記録, 未終了の記録))));
+                .Add(it => it.CreateTimeRecords, 記録サービスを作る ?? (_ => 一覧を返す記録サービスを用意する([]).Object)));
 
     static IEnumerable<string> ボタンの表示名(IRenderedComponent<Client.App> tested) =>
         from button in tested.FindAll("button")

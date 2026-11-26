@@ -1,6 +1,5 @@
 using AwesomeAssertions;
 using Bunit;
-using Kizamu.Domain;
 using Kizamu.Frontend.Blazor.Presentation.Health;
 using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 using Kizamu.Frontend.Blazor.TestSupport;
@@ -9,6 +8,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Kizamu.Frontend.Blazor.Client.Tests;
+
+using static TimeRecords.TimeRecordServiceMocks;
 
 public sealed class GoogleSignInTests : IDisposable
 {
@@ -83,8 +84,7 @@ public sealed class GoogleSignInTests : IDisposable
     public void 初期認証済み表示に一時的に切り替えて元に戻してもGoogleボタンを再初期化しません()
     {
         var tested = context.Render<Client.App>();
-        var 記録 = TimeRecord.Start(DateTimeOffset.UnixEpoch);
-        var 初期の記録画面 = new TimeRecorderViewModel(new StubTimeRecordService(記録, 記録));
+        var 初期の記録画面 = new TimeRecorderViewModel(一覧を返す記録サービスを用意する([]).Object);
         google.RenderCount.Should().Be(1);
 
         tested.Render(parameters => parameters.Add(it => it.InitialTimeRecorder, 初期の記録画面));
@@ -95,18 +95,15 @@ public sealed class GoogleSignInTests : IDisposable
         google.RenderCount.Should().Be(1);
     }
 
-    IRenderedComponent<Client.App> 記録サービスの生成を差し替えて画面を表示する(Action<string> トークンを記録する)
-    {
-        var 記録 = new TimeRecord(Guid.Empty, DateTimeOffset.UnixEpoch, null);
-        return context.Render<Client.App>(
+    IRenderedComponent<Client.App> 記録サービスの生成を差し替えて画面を表示する(Action<string> トークンを記録する) =>
+        context.Render<Client.App>(
             parameters => parameters.Add(
                 it => it.CreateTimeRecords,
                 token =>
                 {
                     トークンを記録する(token);
-                    return new StubTimeRecordService(記録, 記録);
+                    return 一覧を返す記録サービスを用意する([]).Object;
                 }));
-    }
 
     public void Dispose()
     {
