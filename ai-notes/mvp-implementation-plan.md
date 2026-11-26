@@ -525,6 +525,13 @@ MVPではモックテストを主な自動検証とし、実Clockify確認は公
 * Blazor公開版のJSアダプターを実際に読み込み、SDKの代役を使った通知先への受け渡しと既存要素消去の有無を確認した。アダプター・共用JSの行、分岐、関数はNode標準計測で100%。React側は環境設定あり・なしの両分岐を直接確認したが、Vitestのcoverage providerがなく、Node生カバレッジにも対象TSモジュールが含まれなかったため数値は未測定。実Googleログイン、IDEのテスト検出操作、実際の部分フォークは未実施。
 * 開発者の了承を受け、このコミットに保存する。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。次は項目8（プロジェクトタブの表示）。
 
+### Blazor の作業記録応答で endedAt を必須にする
+
+* 2026-11-26、このチャットのレビュー修正用ブランチ `codex/readability-review-fixes`、統合先は `codex/readability-second-pass`。既存の27コミットをそこへファストフォワードし、結果の `c5e0d24` がこの修正の基準。一覧・開始の成功応答で `endedAt` 欠落をエラーにする仕様を了承済み。 [判断 D018](../docs/decisions.md#d018作業記録の応答には-endedat-を必須とする)
+* Red：追加した一覧・開始の2ケースは、旧実装が応答を受理したため失敗。Green：一覧・開始のJSON読み取りでキーを必須にし、既存の終了応答の例外契約を維持した。
+* 最終版の Blazor 非増分ビルドはエラー0、既存のBL0016が1件。全357テスト成功、失敗・Skip 0。変更ファイルの書式検査と差分検査は成功。全体の書式検査は既存BL0016で終了1。
+* 開発者の了承を受け、修正を `74f40f8` に保存し、`codex/readability-second-pass` の `84b0810` へマージする。統合版の Blazor 非増分ビルドはエラー0、既存BL0016が1件。全359テスト（失敗・Skip 0）と変更ファイルの書式検査に成功した。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。
+
 ### HTTP テスト名のステータス表記
 
 * 2026-11-26、基準 `5a98937`、作業ブランチ `codex/react-feature-directories`。ASP.NET Core・Node・React・PowerShell のテスト名とラベルで、HTTPの数値を標準ステータス名に変更した。対象は8ファイル32箇所。

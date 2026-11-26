@@ -47,6 +47,16 @@ public sealed class TimeRecordApiTests : IDisposable
     }
 
     [Fact]
+    public async Task 記録一覧APIの成功応答に終了時刻がない記録があるとJsonExceptionが発生します()
+    {
+        handler.RespondWithJson(new[] { new { id = 記録ID, startedAt = 開始時刻 } });
+
+        var 操作 = () => tested.GetTimeRecordsAsync();
+
+        await 操作.Should().ThrowAsync<JsonException>();
+    }
+
+    [Fact]
     public async Task 作業記録の開始には記録開始APIへPOST要求を送ります()
     {
         handler.RespondWithJson(開始した記録);
@@ -80,6 +90,16 @@ public sealed class TimeRecordApiTests : IDisposable
     public async Task 記録開始APIの成功応答に記録IDがないとJsonExceptionが発生します()
     {
         handler.RespondWithJson(new { startedAt = 開始時刻, endedAt = (DateTimeOffset?)null }, HttpStatusCode.Created);
+
+        var 操作 = () => tested.StartTimeRecordAsync();
+
+        await 操作.Should().ThrowAsync<JsonException>();
+    }
+
+    [Fact]
+    public async Task 記録開始APIの成功応答に終了時刻がないとJsonExceptionが発生します()
+    {
+        handler.RespondWithJson(new { id = 記録ID, startedAt = 開始時刻 }, HttpStatusCode.Created);
 
         var 操作 = () => tested.StartTimeRecordAsync();
 
