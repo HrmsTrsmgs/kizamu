@@ -518,6 +518,12 @@ MVPではモックテストを主な自動検証とし、実Clockify確認は公
 
 ## 現在の次作業
 
+### .NETテストの時計
+
+* `d5dc5be` のBlazor Client.Testsの時計と規約の変更を `codex/react-feature-directories` に取り込んだ。画面のテストは既存の依存登録を使い、終了済みの記録では表示後もテスト時計が進んでいないことを確認する。 [C#の作業指示](../docs/ai-instructions/csharp.md#テストの構成) · [ポートフォリオの作業項目](https://github.com/users/HrmsTrsmgs/projects/1/views/3)
+* 合流先の作業ツリーで `Kizamu.slnx` の非増分ビルド、全.NETテスト351件（失敗・Skip 0）、変更C#の書式検査と差分検査に成功。製品側の既存警告BL0016が1件。
+* 次は `Microsoft.Extensions.TimeProvider.Testing` 11.0.0 をASP.NET Core Infrastructure.Testsに参照追加する了承を確認し、Google IDトークンの期限境界テストの固定時計を置き換える。
+
 ### Node の記録一覧取得メソッド名
 
 * 2026-11-25、作業ブランチは `codex/react-feature-directories`、基準は `0a8cc9e`。Node の `TimeRecordOperations.list()` を `getRecords()` に改名し、API と既存テストの呼び出しを更新した。ASP.NET Core の `GetRecords()` への改名は `eccd839` を参照。

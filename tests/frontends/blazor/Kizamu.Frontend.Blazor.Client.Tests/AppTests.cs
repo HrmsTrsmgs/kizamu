@@ -7,6 +7,7 @@ using Kizamu.Frontend.Blazor.Presentation;
 using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 using Kizamu.Frontend.Blazor.TestSupport;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Kizamu.Frontend.Blazor.Client.Tests;
 
@@ -27,7 +28,7 @@ public sealed class AppTests : IDisposable
         context.Services.AddSingleton(new HealthStatusViewModel(new StubHealthService()));
         context.Services.AddSingleton(session);
         context.Services.AddSingleton<Func<string, ITimeRecordService>>(_ => 記録サービス);
-        context.Services.AddSingleton(TimeProvider.System);
+        context.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(未終了の記録.StartedAt));
     }
 
     [Fact]

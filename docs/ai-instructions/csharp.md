@@ -13,6 +13,7 @@
 * ASP.NET Core統合テストでは、必要に応じて `WebApplicationFactory` を使い、HTTPパイプラインを通す。
 * .NETテストでは、Apache-2.0のOSSフォークであるAwesomeAssertionsを使う。既存のFluentAssertionsからの移行は、機能追加やAI指示の取り込みとは別の変更単位にする。
 * テスト名はKizamuの[テスト名の方針](../testing-style.md#テスト名)に従う。
+* 現在時刻やタイマーを制御するテストでは、[FakeTimeProviderの規約](#テストの構成)に従う。
 * テスト準備・Moq等の固有方針は [テスト記述の補足](../testing-style.md) の該当節を使う。C#の共通記法を参照版と重ねて読まない。
 * 検証対象は変更した実装の実在するソリューション・プロジェクトとする。非増分ビルド・SARIF・formatの条件は共通Skillの `references/verification.md`（未導入時は後述の「コード変更の検証」）に従う。
 
@@ -63,6 +64,7 @@ Kizamu、両AsData、Kotowariで育てた規約を統合したもの。既存の
 - 新しいテスト名は原則として日本語文で振る舞いと期待結果を表す。HTTP APIや画面等は利用者に読める敬語にし、内部処理には敬語を機械的に強制しない。既存の別規約や言語を変更する場合は範囲を確認する。
 - 静的型で保証される型を実行時Assertしない。型自体を示すAPI例が必要なら明示型で受ける。
 - 委譲する処理は代表経路で接続と同等性を確かめ、委譲先の全仕様を二重にテストしない。委譲元独自の対応付け等は個別に確認し、既存テストを一括削除する根拠にはしない。
+- 現在時刻・経過時間・タイマーをテストから制御するときは、Microsoft公式の `FakeTimeProvider`（`Microsoft.Extensions.TimeProvider.Testing`）を `TimeProvider` として渡す。テストの前提に合う初期時刻を設定し、経過時間は `Advance` で進める。
 - 実行順序、共有出力、個人のパス、カルチャー、時刻へ不必要に依存しない。一時ファイルはテストごとに分け、可能なら終了時に削除する。無関係な網羅のためだけにケースを増やさない。
 - AwesomeAssertionsかFluentAssertionsかはプロジェクトの採用状態に従う。このSkillの適用だけで移行・追加しない。
 

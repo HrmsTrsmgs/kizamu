@@ -8,6 +8,7 @@ using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 using Kizamu.Frontend.Blazor.TestSupport;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Kizamu.Frontend.Blazor.Client.Tests;
 
@@ -27,7 +28,7 @@ public sealed class GoogleSignInTests : IDisposable
         context.Services.AddSingleton<Client.IGoogleSignIn>(google);
         context.Services.AddSingleton(new HealthStatusViewModel(new StubHealthService()));
         context.Services.AddRecordingSession();
-        context.Services.AddSingleton(TimeProvider.System);
+        context.Services.AddSingleton<TimeProvider>(new FakeTimeProvider());
     }
 
     [Fact]

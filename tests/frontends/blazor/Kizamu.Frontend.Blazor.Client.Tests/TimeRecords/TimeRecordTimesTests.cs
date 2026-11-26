@@ -84,14 +84,12 @@ public sealed class TimeRecordTimesTests : IDisposable
     [Fact]
     public void 終了済みの記録は現在時刻を取得せずに作業時間を表示します()
     {
-        context.Services.AddSingleton<TimeProvider>(new 読み取り禁止の時計());
+        clock.AutoAdvanceAmount = TimeSpan.FromSeconds(1);
 
         終了済みの表示.Find(".time-record-duration-value").TextContent.Should().Be("1時間30分");
-    }
 
-    sealed class 読み取り禁止の時計 : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => throw new InvalidOperationException("終了済みの記録には現在時刻を使いません。");
+        clock.AutoAdvanceAmount = TimeSpan.Zero;
+        clock.GetUtcNow().Should().Be(clock.Start);
     }
 
     [Fact]
