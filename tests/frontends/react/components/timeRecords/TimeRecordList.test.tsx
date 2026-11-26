@@ -3,6 +3,7 @@ import { TimeRecord } from 'kizamu-domain-typescript'
 import { describe, it } from 'vitest'
 import TimeRecordList from '../../../../../src/frontends/react/src/components/timeRecords/TimeRecordList'
 import { timestamp } from '../../test/timeRecords'
+import { readHeadingReferences } from '../../test/headingReferences'
 
 const 記録 = TimeRecord.start('record', timestamp('2026-08-01T09:00:00Z').instant)
 const 終了済み記録 = 記録.end(timestamp('2026-08-01T10:30:00Z').instant)
@@ -17,11 +18,14 @@ describe('TimeRecordList', () => {
     )
 
     const lists = screen.getAllByRole('region', { name: '作業記録' })
-    const headingIds = lists.map(list => within(list).getByRole('heading', { name: '作業記録' }).id)
+    const headings = lists.map(list => within(list).getByRole('heading', { name: '作業記録' }))
 
-    lists.should.have.length(2)
+    const { headingIds, references } = readHeadingReferences(lists, headings)
+
+    headingIds.should.have.length(2)
+    headingIds.should.not.include('')
     new Set(headingIds).size.should.equal(2)
-    lists.map(list => list.getAttribute('aria-labelledby')).should.deep.equal(headingIds)
+    references.should.deep.equal(headingIds)
   })
 
   it('終了済みの記録が一件あると、画面に「1件」と表示されます', () => {

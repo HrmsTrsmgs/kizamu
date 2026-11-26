@@ -6,6 +6,7 @@ import { should } from '../../../../should.mjs'
 import TimeRecorderPanel from '../../../../../src/frontends/react/src/components/timeRecords/TimeRecorderPanel'
 import type { TimeRecorderControls } from '../../../../../src/frontends/react/src/presentation/timeRecords/timeRecorderOperationState'
 import { timestamp } from '../../test/timeRecords'
+import { readHeadingReferences } from '../../test/headingReferences'
 
 const 開始時刻 = timestamp('2026-08-01T09:00:00Z').instant
 const 終了時刻 = timestamp('2026-08-01T10:30:00Z').instant
@@ -36,8 +37,12 @@ describe('TimeRecorderPanel', () => {
     const headings = regions.map(region => within(region).getByRole('heading'))
 
     headings.map(heading => heading.textContent).should.deep.equal(['プロジェクトA', 'プロジェクトB'])
-    new Set(headings.map(heading => heading.id)).size.should.equal(2)
-    regions.map(region => region.getAttribute('aria-labelledby')).should.deep.equal(headings.map(heading => heading.id))
+    const { headingIds, references } = readHeadingReferences(regions, headings)
+
+    headingIds.should.have.length(2)
+    headingIds.should.not.include('')
+    new Set(headingIds).size.should.equal(2)
+    references.should.deep.equal(headingIds)
   })
 
   it('記録操作が許可されていない間は開始ボタンが無効になり、許可されると有効になります', () => {

@@ -13,20 +13,14 @@ public sealed class TimeRecorderPanelTests
         using var context = new BunitContext();
         var tested = 二つの操作欄を表示する(context, "プロジェクトA", "プロジェクトB");
 
-        var 見出し = tested.FindAll("h2");
-        var 見出しのID =
-            from heading in 見出し
-            select heading.Id;
-        var 見出しへの参照 =
-            from panel in tested.FindAll(".recorder-panel")
-            select panel.GetAttribute("aria-labelledby");
-
         var 見出しの表示 =
-            from heading in 見出し
+            from heading in tested.FindAll("h2")
             select heading.TextContent;
 
         見出しの表示.Should().Equal("プロジェクトA", "プロジェクトB");
-        見出しのID.Should().OnlyHaveUniqueItems();
+        var (見出しのID, 見出しへの参照) = HeadingReferences.Read(tested, ".recorder-panel");
+
+        見出しのID.Should().HaveCount(2).And.OnlyHaveUniqueItems().And.OnlyContain(it => !string.IsNullOrEmpty(it));
         見出しへの参照.Should().Equal(見出しのID);
     }
 

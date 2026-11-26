@@ -27,14 +27,10 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
     [Fact]
     public void 二つの登録ダイアログはそれぞれの見出しを参照します()
     {
-        var 見出しのID =
-            from heading in tested.FindAll("h2")
-            select heading.Id;
-        var 見出しへの参照 =
-            from dialog in tested.FindAll("[role=dialog]")
-            select dialog.GetAttribute("aria-labelledby");
+        var (見出しのID, 見出しへの参照) = HeadingReferences.Read(tested, "[role=dialog]");
 
-        見出しのID.Should().HaveCount(2).And.OnlyHaveUniqueItems();
+        tested.FindAll("h2").Should().HaveCount(2);
+        見出しのID.Should().HaveCount(2).And.OnlyHaveUniqueItems().And.OnlyContain(it => !string.IsNullOrEmpty(it));
         見出しへの参照.Should().Equal(見出しのID);
     }
 
