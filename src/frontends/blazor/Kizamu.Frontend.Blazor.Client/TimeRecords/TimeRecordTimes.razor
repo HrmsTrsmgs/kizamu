@@ -4,17 +4,13 @@
 <div class="time-record-times">
     <div class="record-time">
         <span>開始</span>
-        <time aria-label="@(Labelled ? "開始時刻" : null)" datetime="@Record.StartedAt.ToHtmlDateTimeAttribute()">
-            @TimeRecordTimesFormatter.FormatDateTime(Record.StartedAt)
-        </time>
+        @RenderTime(Record.StartedAt, "開始時刻")
     </div>
     <div class="record-time">
         <span>終了</span>
         @if (Record.EndedAt is { } endedAt)
         {
-            <time aria-label="@(Labelled ? "終了時刻" : null)" datetime="@endedAt.ToHtmlDateTimeAttribute()">
-                @TimeRecordTimesFormatter.FormatDateTime(endedAt)
-            </time>
+            @RenderTime(endedAt, "終了時刻")
         }
         else
         {
@@ -37,6 +33,12 @@
     public bool Labelled { get; set; }
 
     TimeRecordRefreshTimer? refreshTimer;
+
+    /// <summary>同じ日時点を表示用の時刻とHTMLの日時属性に対応付け、操作欄にだけ名前を付けます。</summary>
+    RenderFragment RenderTime(DateTimeOffset instant, string accessibleName) =>
+        @<time aria-label="@(Labelled ? accessibleName : null)" datetime="@instant.ToHtmlDateTimeAttribute()">
+            @TimeRecordTimesFormatter.FormatDateTime(instant)
+        </time>;
 
     protected override void OnParametersSet()
     {
