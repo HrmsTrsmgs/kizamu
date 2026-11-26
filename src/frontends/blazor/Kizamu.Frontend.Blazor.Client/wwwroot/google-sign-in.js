@@ -1,7 +1,4 @@
-window.kizamuGoogleSignIn = (container, clientId, receiver) => {
-  google.accounts.id.initialize({
-    client_id: clientId,
-    callback: response => receiver.invokeMethodAsync('ReceiveCredential', response.credential),
-  })
-  google.accounts.id.renderButton(container, { type: 'standard' })
+window.kizamuGoogleSignIn = async (container, clientId, receiver) => {
+  const { renderGoogleButton } = await import('./render-google-button.js')
+  renderGoogleButton(container, clientId, token => receiver.invokeMethodAsync('ReceiveCredential', token))
 }

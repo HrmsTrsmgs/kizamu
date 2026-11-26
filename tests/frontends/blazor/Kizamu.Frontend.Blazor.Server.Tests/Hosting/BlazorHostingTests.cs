@@ -23,6 +23,8 @@ public sealed class BlazorHostingTests(WebApplicationFactory<global::Program> fa
 
     [Theory]
     [InlineData("/app.css", "text/css")]
+    [InlineData("/render-google-button.js", "text/javascript")]
+    [InlineData("/google-sign-in.js", "text/javascript")]
     [InlineData("/_framework/blazor.webassembly.js", "text/javascript")]
     public async Task Blazor画面のCSSと起動スクリプトをそれぞれのメディアタイプで配信します(string path, string mediaType)
     {

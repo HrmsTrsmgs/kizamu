@@ -41,7 +41,6 @@ kizamu/
 │  │     ├─ infrastructure/         Google認証・メモリ保持・時刻とIDの生成
 │  │     └─ app.ts                  アプリの組み立て
 │  ├─ frontends/
-│  │  ├─ shared/app.css             BlazorとReactの共用スタイル
 │  │  ├─ blazor/
 │  │  │  ├─ Kizamu.Frontend.Blazor.Client/   第一実装・WebAssembly UI
 │  │  │  ├─ Kizamu.Frontend.Blazor.Presentation/   記録画面の状態・操作とサービス契約
@@ -51,10 +50,12 @@ kizamu/
 │  │     ├─ kizamu-frontend-react.esproj
 │  │     ├─ package.json
 │  │     └─ src/
-│  └─ domains/
-│     ├─ dotnet/
-│     │  └─ Kizamu.Domain/
-│     └─ typescript/                kizamu-domain-typescript・Node/React共用
+│  ├─ domains/
+│  │  ├─ dotnet/
+│  │  │  └─ Kizamu.Domain/
+│  │  └─ typescript/                kizamu-domain-typescript・Node/React共用
+│  └─ libraries/
+│     └─ web-ui/                    kizamu-web-ui・ブラウザー向けCSSとGoogleログインボタン描画
 ├─ tests/
 │  ├─ TestSupport/                  Kizamu.TestSupport・全.NETテスト共通の補助ライブラリ
 │  ├─ backends/
@@ -76,10 +77,12 @@ kizamu/
 │  │     ├─ package.json
 │  │     ├─ vitest.config.ts
 │  │     └─ …                       既存テストと補助コード
-│  └─ domains/
-│     ├─ dotnet/
-│     │  └─ Kizamu.Domain.Tests/
-│     └─ typescript/                kizamu-domain-typescript-tests
+│  ├─ domains/
+│  │  ├─ dotnet/
+│  │  │  └─ Kizamu.Domain.Tests/
+│  │  └─ typescript/                kizamu-domain-typescript-tests
+│  └─ libraries/
+│     └─ web-ui/                    kizamu-web-ui-tests
 ├─ docs/                            製品仕様・設計判断・開発文書・作業指示
 ├─ ai-notes/                        AIの作業計画・検討候補・引継ぎ
 ├─ Kizamu.slnx                      全実装の作業用
@@ -90,7 +93,7 @@ kizamu/
 └─ package-lock.json                npm依存関係の共通lockfile
 ```
 
-Visual Studioのソリューション表示は、物理配置や公開時の組み合わせとは別に扱います。同じ実装のプロジェクトとテストを、`Backends/ASP.NET Core`、`Backends/Node`、`Frontends/Blazor`、`Frontends/React`、`Domains/.NET` の論理フォルダーへまとめています。実装をまたぐ `Kizamu.TestSupport` は最上位の `TestSupport` に、ASP.NET CoreとBlazorそれぞれの補助プロジェクトは対応する実装の論理フォルダーに置きます。BlazorとASP.NET Coreの開発には `Kizamu.Blazor.slnx`、ASP.NET CoreとDomainのテストだけの実行には `Kizamu.AspNetCore.slnx` を使います。業務APIはBlazorを参照せず、バックエンドだけでビルド・起動できます。
+Visual Studioのソリューション表示は、物理配置や公開時の組み合わせとは別に扱います。同じ実装のプロジェクトとテストを、`Backends/ASP.NET Core`、`Backends/Node`、`Frontends/Blazor`、`Frontends/React`、`Domains/.NET`、`Domains/TypeScript` の論理フォルダーへまとめています。Web UIライブラリとそのテストは `Libraries/Web UI` にまとめています。実装をまたぐ `Kizamu.TestSupport` は最上位の `TestSupport` に、ASP.NET CoreとBlazorそれぞれの補助プロジェクトは対応する実装の論理フォルダーに置きます。BlazorとASP.NET Coreの開発には `Kizamu.Blazor.slnx`、ASP.NET CoreとDomainのテストだけの実行には `Kizamu.AspNetCore.slnx` を使います。業務APIはBlazorを参照せず、バックエンドだけでビルド・起動できます。
 
 .NETの実装固有プロジェクトは `Kizamu.<所属>.<技術>.<役割>` と命名します。業務バックエンドのHTTP APIは `Backend.AspNetCore.Api`、Blazorのブラウザー側UIは `Frontend.Blazor.Client`、画面配信・API中継サーバーは `Frontend.Blazor.Server` とし、ClientとServerは同じUI実装内の対になる名前です。Domainと通信契約は実装技術に所属させず、それぞれ `Kizamu.Domain` と将来の `Kizamu.Api.Contracts` として区別します。
 
@@ -106,7 +109,9 @@ Node版は同じ製品パッケージ内の `api/`（HTTPルート・応答DTO�
 
 作業記録を持つ利用者を共有Domainの `User` で表します。両業務APIはGoogleのIDトークンで本人を確認し、その利用者の記録を開始・終了・一覧取得します。最初の開始時にその利用者のメモリ保存先ができます。記録のない利用者の一覧は空で、他の利用者の記録を指定した終了要求には404が返ります。
 
-画面の共用スタイルは `src/frontends/shared/app.css` にあります。Blazorは静的ファイル `/app.css` として配信し、Reactは `main.tsx` から同じ原本をViteのビルドに取り込みます。
+[Web UIライブラリ](src/libraries/web-ui/)（`kizamu-web-ui`）は、画面のスタイルとGoogle Identity Servicesのログインボタン描画を提供します。共用JavaScriptはブラウザー上で動作し、クライアントIDと資格情報の通知先を受け取ります。BlazorはCSSとJavaScriptを静的ファイル `/app.css`・`/render-google-button.js` として自身の成果物に含めます。Reactはnpm workspaceのライブラリの公開エントリーから読み込み、Viteで自身の成果物に取り込みます。各クライアントの設定取得とフレームワークとの接続はそれぞれが担当します。
+
+各実装を個別に切り出して開発する際は、その実装が参照するDomainやWeb UIライブラリ、必要なビルド設定を一緒に扱います。Web UIの単独配布は必要になった時点で検討します。BlazorのみのビルドにはnpmによるWeb UIライブラリのビルドは不要です。
 
 React版では、`src/components/` に表示とイベント接続を担う画面部品、`src/presentation/` に画面状態・操作のフック、Reducer、サービス契約を置きます。両方を `health/`、`projects/`、`timeRecords/` に分け、Googleログインボタンは `src/components/authentication/` に置きます。`src/infrastructure/` は正常性確認と記録のHTTP通信、記録のDTO変換、`authentication/` のGoogleログインSDK連携を担います。`main.tsx` でこれらを `App` に渡します。通信の時刻文字列は境界で共有Domainの日時点へ変換します。受信した元のISO表記はReactのPresentation側に保持します。HTMLの `datetime` 属性には、Domainの日時点から生成したUTC・ミリ秒3桁の文字列を使います。
 
@@ -155,7 +160,7 @@ Visual Studio用の共有一括起動設定は `Kizamu.slnLaunch` と `Kizamu.Bl
 2. .NETの業務APIと画面配信を分離し、Node版に現在の正常性確認・記録の開始・終了・一覧APIを追加しました。Reactの追加機能開発は引き続き保留し、NodeやReactが将来のMVPと同じ機能を持つとは扱いません。
 3. 業務APIとフロントサーバーを独立した起動・配備単位にします。ブラウザーはフロントサーバーだけに接続し、API通信はそこから業務APIへ中継します。
 
-当初は製品として一つのリリースバージョンを使い、含まれる実装の機能範囲と検証済みの組み合わせを明示する方針です。全組み合わせを毎回配布する前提にはしません。HTTP APIの互換性と保存データの互換性は別に設計し、別サーバーに同じデータベース構造を強制しません。
+各業務APIおよび各フロントエンドを独立したリリース単位とし、それぞれの機能範囲と検証済みの組み合わせを明示する方針です。全組み合わせを毎回配布する前提にはしません。HTTP APIの互換性と保存データの互換性は別に設計し、別サーバーに同じデータベース構造を強制しません。
 
 対応OS、ランタイム同梱、ZIPやインストーラーなどの配布形態と、その組み立て処理は未実装・未確定です。
 
@@ -375,11 +380,11 @@ npm test
 npm run build
 ```
 
-ルートのnpmコマンドは、登録されたworkspacesのうち対応するscriptを持つパッケージへ処理を委譲します。`npm run build` では共有DomainのJavaScript・型宣言、Reactの公開用ビルド、NodeのJavaScript出力、各テストコードの型検査を行います。個別実行には `npm test --workspace=kizamu-domain-typescript-tests`、`npm test --workspace=kizamu-frontend-react-tests`、`npm test --workspace=kizamu-backend-node-tests` を使えます。
+ルートのnpmコマンドは、登録されたworkspacesのうち対応するscriptを持つパッケージへ処理を委譲します。`npm run build` では共有DomainのJavaScript・型宣言、Reactの公開用ビルド、NodeのJavaScript出力、各テストコードの型検査を行います。個別実行には `npm test --workspace=kizamu-domain-typescript-tests`、`npm test --workspace=kizamu-web-ui-tests`、`npm test --workspace=kizamu-frontend-react-tests`、`npm test --workspace=kizamu-backend-node-tests` を使えます。
 
-共有モデルの開始・終了と期間計算、Domainの依存境界は `tests/domains/typescript/` で確認します。Reactの状態遷移と開始・終了操作、正常性確認、時刻・作業時間の表示用値とタイマー寿命は `tests/frontends/react/presentation/` でHTMLやHTTPを準備せずに確認します。HTTP経路・メソッドとDTO変換は `infrastructure/`、Reactの依存方向のLint設定は `architecture/` で確認します。画面テストには日本語表示・HTML属性と、一覧取得・開始・終了の代表的な接続確認を残しています。
+共有モデルの開始・終了と期間計算、Domainの依存境界は `tests/domains/typescript/` で確認します。Web UIライブラリのGoogleログインボタン描画は `tests/libraries/web-ui/` で独立に確認し、各画面の接続は対応するクライアントのテストで確認します。Reactの状態遷移と開始・終了操作、正常性確認、時刻・作業時間の表示用値とタイマー寿命は `tests/frontends/react/presentation/` でHTMLやHTTPを準備せずに確認します。HTTP経路・メソッドとDTO変換は `infrastructure/`、Reactの依存方向のLint設定は `architecture/` で確認します。画面テストには日本語表示・HTML属性と、一覧取得・開始・終了の代表的な接続確認を残しています。
 
-Visual Studioでは `kizamu-domain-typescript-tests.esproj`、`kizamu-frontend-react-tests.esproj`、`kizamu-backend-node-tests.esproj` をテスト用プロジェクトとして追加しています。テストエクスプローラーでの検出・実行はIDE上で確認してください。`dotnet test` のCLI検証は.NETテストだけであり、TypeScriptの共有Domain・React・Nodeを確認するには `npm test` も実行します。
+Visual Studioでは `kizamu-domain-typescript-tests.esproj`、`kizamu-web-ui-tests.esproj`、`kizamu-frontend-react-tests.esproj`、`kizamu-backend-node-tests.esproj` をテスト用プロジェクトとして追加しています。テストエクスプローラーでの検出・実行はIDE上で確認してください。`dotnet test` のCLI検証は.NETテストだけであり、TypeScriptの共有Domain・Web UIライブラリ・React・Nodeを確認するには `npm test` も実行します。
 
 Visual Studio向けの現行ソリューションをCLIで確認する場合は、次のコマンドを使います。Reactの検証は上記npmコマンドと併せて行います。
 

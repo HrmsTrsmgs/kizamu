@@ -518,6 +518,13 @@ MVPではモックテストを主な自動検証とし、実Clockify確認は公
 
 ## 現在の次作業
 
+### Web UIライブラリの共用化（DRY検証の項目7）
+
+* 2026-11-26、基準は `c5e0d24`。開発者との独立リリース・片方のみの保守やフォークを想定した合意（[D001](../docs/decisions.md#d001単一リポジトリで実装技術ごとに配置する)）に沿い、CSSとGoogleログインボタンの共通処理を `src/libraries/web-ui/` に置いた。Reactはローカルnpm依存 `kizamu-web-ui`、Blazorは静的資産リンクで各成果物に取り込む。共通処理のテストは `tests/libraries/web-ui/` に独立させ、各クライアントには接続のテストを置く。配置とリリース単位の正本はREADME。
+* npm全282テスト（Web UI 4、React 185、Domain 22、Node 71）、.NET全357テスト、React単独ビルド、全ソリューションビルド、Blazor単独Release publish、変更C#のformat、npm lint・型検査、JS構文・差分検査を確認した。従来CSSは同じGit内容、ReactのCSS成果物名も同一で、Blazorの公開CSS・共用JSはライブラリの原本とバイト単位で一致した。既存BL0016警告1件。
+* Blazor公開版のJSアダプターを実際に読み込み、SDKの代役を使った通知先への受け渡しと既存要素消去の有無を確認した。アダプター・共用JSの行、分岐、関数はNode標準計測で100%。React側は環境設定あり・なしの両分岐を直接確認したが、Vitestのcoverage providerがなく、Node生カバレッジにも対象TSモジュールが含まれなかったため数値は未測定。実Googleログイン、IDEのテスト検出操作、実際の部分フォークは未実施。
+* 開発者の了承を受け、このコミットに保存する。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。次は項目8（プロジェクトタブの表示）。
+
 ### HTTP テスト名のステータス表記
 
 * 2026-11-26、基準 `5a98937`、作業ブランチ `codex/react-feature-directories`。ASP.NET Core・Node・React・PowerShell のテスト名とラベルで、HTTPの数値を標準ステータス名に変更した。対象は8ファイル32箇所。
@@ -528,21 +535,21 @@ MVPではモックテストを主な自動検証とし、実Clockify確認は公
 
 * 2026-11-26、基準は `5a98937`。IDごとの最後の更新を初出順で一度求め、応答内の置換と応答にない記録の追記に共用した。応答の順序、初出順と最新値を保持する。
 * 既存テストに加え、初回一覧取得中にAを開始、Bを開始、Aを終了するケース1件を追加した。.NET全355テスト、非増分ビルド、変更C#のformat、差分検査成功。既存BL0016警告1件。TypeScriptには変更なし。
-* 未コミット・レビュー待ち。コミット案は「Blazorの一覧取得中の最新更新を一度求める」。[GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) で進行中。次は項目7（Googleログインボタンの描画）。
+* `ea2503f` にコミット済み。[GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) で完了。
 
 
 ### Blazorのタブ別終了対象の共通管理（DRY検証の項目5）
 
 * 2026-11-26、基準は `abdac83`。プロジェクト未指定も内部の値型キーで表し、終了対象の取得・割当・解除・一覧取得後の選択を一つの辞書で行う。未割当のキーを削除し、プロジェクトの同一性と一覧の順序を維持した。
 * 既存のタブ切替・終了・一覧の再取得のテストと、同名の別プロジェクトを区別するテスト1件で確認した。.NET全354テスト、非増分ビルド、変更C#のformat成功。既存BL0016警告1件。TypeScriptには変更なし。
-* `5a98937` にコミット済み。[GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) で進行中。
+* `5a98937` にコミット済み。[GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) で完了。
 
 
 ### Reactの記録操作可否の共通化（DRY検証の項目4）
 
 * 2026-11-26、基準は `3b87dcd`。セッションの開始・終了・手動再取得の入口が画面と同じcontrolsを参照するよう整理した。初回取得は独立の経路として維持し、操作中と未確認の扱いは既存のまま。
 * React全183テスト、製品・テストのビルドとLint、差分検査に成功。既存のReducer・セッション・フックのテストで許可・禁止・再取得・初回一覧との並行の各経路を確認した。
-* `abdac83` にコミット済み。[GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) で進行中。
+* `abdac83` にコミット済み。[GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) で完了。
 
 
 ### 記録中の判定の共通化（DRY検証の項目3）

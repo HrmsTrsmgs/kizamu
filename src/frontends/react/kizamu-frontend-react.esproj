@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../domains/typescript/kizamu-domain-typescript.esproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../../libraries/web-ui/kizamu-web-ui.esproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
 </Project>

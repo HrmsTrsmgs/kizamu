@@ -1,7 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
-import '../../shared/app.css'
+import 'kizamu-web-ui/app.css'
 import { healthService } from './infrastructure/health/healthService'
 import { createTimeRecordService } from './infrastructure/timeRecords/timeRecordService'
 import { renderGoogleButton } from './infrastructure/authentication/googleSignIn'

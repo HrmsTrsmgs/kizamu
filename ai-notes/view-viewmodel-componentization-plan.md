@@ -88,7 +88,7 @@ BlazorとReactの `TimeRecorderPanel` はプロジェクト名、表示する記
 
 ### 12　記録欄・タブ・登録ダイアログのCSS
 
-2026-11-24、基準は `de48ca1`。Blazorの `wwwroot/app.css` を共用し、ReactはViteで同じCSSを読み込む。Blazorは既存の静的ファイル配信で `/app.css` を提供する。ダイアログのflexの子に指定していた `justify-self` を削除した。React側の狭幅用の一覧行にあった重複した列指定は、個別CSSの削除でなくなった。 [共用CSS](../src/frontends/shared/app.css) · [全コードレビューの項目29](code-review-actions.md#L271)
+2026-11-24、基準は `de48ca1`。Blazorの `wwwroot/app.css` を共用し、ReactはViteで同じCSSを読み込む。Blazorは既存の静的ファイル配信で `/app.css` を提供する。ダイアログのflexの子に指定していた `justify-self` を削除した。React側の狭幅用の一覧行にあった重複した列指定は、個別CSSの削除でなくなった。 [共用CSS](../src/libraries/web-ui/app.css) · [全コードレビューの項目29](code-review-actions.md#L271)
 
 Chromeの比較用ページで記録欄・タブ・一覧・登録ダイアログを表示し、1024・560・320pxで配置と見た目の計算値、7つの操作要素のフォーカス表示が変更前と等しいことを確認した。.NET 328件とTypeScript 251件のテスト、両ビルド、Lint、差分検査が成功。NodeとnpmをPATHから外した状態でBlazorを公開・起動し、`/app.css` の配信内容を原本と照合した。ReactはViteの開発サーバーとビルド後のプレビューでCSSの配信を確認した。既存のBL0016警告は1件。
 

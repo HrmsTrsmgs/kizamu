@@ -5,8 +5,9 @@
         <ImplicitUsings>enable</ImplicitUsings>
     </PropertyGroup>
     <ItemGroup>
-        <Content Include="../../shared/app.css" Link="wwwroot/app.css"
-                 ContentRoot="$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)/../../shared'))" />
+        <Content Include="../../../libraries/web-ui/app.css;../../../libraries/web-ui/render-google-button.js"
+                 Link="wwwroot/%(Filename)%(Extension)"
+                 ContentRoot="$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)/../../../libraries/web-ui'))" />
     </ItemGroup>
     <ItemGroup>
         <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.0" />

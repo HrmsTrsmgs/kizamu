@@ -51,6 +51,16 @@
       <Deploy />
     </Project>
   </Folder>
+  <Folder Name="/Libraries/Web UI/">
+    <Project Path="src/libraries/web-ui/kizamu-web-ui.esproj">
+      <Build />
+      <Deploy />
+    </Project>
+    <Project Path="tests/libraries/web-ui/kizamu-web-ui-tests.esproj">
+      <Build />
+      <Deploy />
+    </Project>
+  </Folder>
   <Folder Name="/TestSupport/">
     <Project Path="tests/TestSupport/Kizamu.TestSupport.csproj" />
   </Folder>
