@@ -6,17 +6,12 @@ namespace Kizamu.Frontend.Blazor.Presentation.Tests.Health;
 
 public sealed class HealthStatusViewModelTests
 {
-    readonly StubHealthService service = new();
-    readonly HealthStatusViewModel tested;
-
-    public HealthStatusViewModelTests() => tested = new(service);
-
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public async Task サーバーの接続確認が終わると接続状態に正常か失敗かが反映されます(bool 正常)
     {
-        service.Response = Task.FromResult(正常);
+        var tested = 接続確認の応答を設定したViewModelを作る(Task.FromResult(正常));
 
         await tested.CheckHealthAsync();
 
@@ -27,7 +22,7 @@ public sealed class HealthStatusViewModelTests
     public async Task サーバー接続を初めて確認すると応答が届くまで接続状態は未確定です()
     {
         var 応答 = new TaskCompletionSource<bool>();
-        service.Response = 応答.Task;
+        var tested = 接続確認の応答を設定したViewModelを作る(応答.Task);
 
         var 確認 = tested.CheckHealthAsync();
 
@@ -39,10 +34,13 @@ public sealed class HealthStatusViewModelTests
     [Fact]
     public async Task サーバーの接続確認で例外が発生すると接続状態は失敗になります()
     {
-        service.Response = Task.FromException<bool>(new InvalidOperationException());
+        var tested = 接続確認の応答を設定したViewModelを作る(Task.FromException<bool>(new InvalidOperationException()));
 
         await tested.CheckHealthAsync();
 
         tested.IsHealthy.Should().BeFalse();
     }
+
+    static HealthStatusViewModel 接続確認の応答を設定したViewModelを作る(Task<bool> response) =>
+        new(HealthServiceMocks.CreateWithResponse(response));
 }

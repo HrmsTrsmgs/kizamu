@@ -28,7 +28,8 @@ public sealed class GoogleSignInTests : IDisposable
         context.Services.AddSingleton(client);
         Googleの認証コールバックを受け取るよう設定する();
         context.Services.AddSingleton(google.Object);
-        context.Services.AddSingleton(new HealthStatusViewModel(new StubHealthService()));
+        context.Services.AddSingleton(
+            new HealthStatusViewModel(HealthServiceMocks.CreateWithResponse(Task.FromResult(true))));
         context.Services.AddRecordingSession();
         context.Services.AddSingleton<TimeProvider>(new FakeTimeProvider());
     }

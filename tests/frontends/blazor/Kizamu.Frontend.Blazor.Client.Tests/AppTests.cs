@@ -28,7 +28,8 @@ public sealed class AppTests : IDisposable
 
     public AppTests()
     {
-        context.Services.AddSingleton(new HealthStatusViewModel(new StubHealthService()));
+        context.Services.AddSingleton(
+            new HealthStatusViewModel(HealthServiceMocks.CreateWithResponse(Task.FromResult(true))));
         context.Services.AddSingleton(session);
         context.Services.AddSingleton<Func<string, ITimeRecordService>>(_ => 記録サービス.Object);
         context.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(未終了の記録.StartedAt));
