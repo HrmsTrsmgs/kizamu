@@ -518,12 +518,13 @@ MVPではモックテストを主な自動検証とし、実Clockify確認は公
 
 ## 現在の次作業
 
-### Web UIライブラリの共用化（DRY検証の項目7）
+### プロジェクトタブの描画（DRY検証の項目8）
 
-* 2026-11-26、基準は `c5e0d24`。開発者との独立リリース・片方のみの保守やフォークを想定した合意（[D001](../docs/decisions.md#d001単一リポジトリで実装技術ごとに配置する)）に沿い、CSSとGoogleログインボタンの共通処理を `src/libraries/web-ui/` に置いた。Reactはローカルnpm依存 `kizamu-web-ui`、Blazorは静的資産リンクで各成果物に取り込む。共通処理のテストは `tests/libraries/web-ui/` に独立させ、各クライアントには接続のテストを置く。配置とリリース単位の正本はREADME。
-* npm全282テスト（Web UI 4、React 185、Domain 22、Node 71）、.NET全357テスト、React単独ビルド、全ソリューションビルド、Blazor単独Release publish、変更C#のformat、npm lint・型検査、JS構文・差分検査を確認した。従来CSSは同じGit内容、ReactのCSS成果物名も同一で、Blazorの公開CSS・共用JSはライブラリの原本とバイト単位で一致した。既存BL0016警告1件。
-* Blazor公開版のJSアダプターを実際に読み込み、SDKの代役を使った通知先への受け渡しと既存要素消去の有無を確認した。アダプター・共用JSの行、分岐、関数はNode標準計測で100%。React側は環境設定あり・なしの両分岐を直接確認したが、Vitestのcoverage providerがなく、Node生カバレッジにも対象TSモジュールが含まれなかったため数値は未測定。実Googleログイン、IDEのテスト検出操作、実際の部分フォークは未実施。
-* 開発者の了承を受け、このコミットに保存する。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。次は項目8（プロジェクトタブの表示）。
+* 2026-11-26、作業ブランチ codex/readability-second-pass、基準 b351af3（別作業のendedAt応答検証の取り込み後）。各画面のProjectTabsで未指定（null／undefined）を一覧の先頭に加え、一つのボタン描画で扱う。公開パラメーター・通知値・参照による同名プロジェクトの区別・CSS・順序を変更しない。既存の状態管理・画面接続のテストは維持した。
+* 既存の部品の契約を固定する直接テストを各画面4件追加し、製品コード変更前から成功することを確認した。変更後は.NET全363テスト、Blazor非増分ビルドと静的検査・対象ファイルのformat、React全189テスト、製品・テストのビルドとlintに成功。既存BL0016警告1件。
+* BlazorのProjectTabs全体はCoverletで行・分岐100%（9行、8分岐）。ReactはVitestのcoverage providerがないため実測値は未取得。未指定と登録済みの表示・選択・クリック・CSSと、一覧が空のときの未指定の表示を部品・既存の画面接続テストで照合した。ブラウザーでの実操作は未実施。既存のDRY・共通準備・画面テストの規約で判断でき、新規規約は不要。
+* 開発者の了承を受け、このコミットに保存する。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。次は項目9（開始・終了の時刻表示）。
+* Web UIライブラリ（項目7）は84b0810にコミット済みでProject上も完了。配置・独立リリースはREADMEと[D001](../docs/decisions.md#d001単一リポジトリで実装技術ごとに配置する)を参照。検証詳細と実Googleログイン・IDE操作・部分フォークの未確認事項は同コミットの作業記録に残した。
 
 ### Blazor の作業記録応答で endedAt を必須にする
 
