@@ -6,8 +6,8 @@ namespace Kizamu.Frontend.Blazor.TestSupport;
 /// <summary>HTTP要求を記録し、実際の通信をせず設定された応答を返します。</summary>
 public sealed class TestHttpMessageHandler : HttpMessageHandler
 {
-    /// <summary>受け取った要求のHTTPメソッドとパスを要求順に保持します。</summary>
-    public List<(HttpMethod Method, string Path)> Requests { get; } = [];
+    /// <summary>受け取った要求のHTTPメソッド、パス、送信時点の認証ヘッダーを要求順に保持します。</summary>
+    public List<(HttpMethod Method, string Path, string? Authorization)> Requests { get; } = [];
     /// <summary>各要求への応答を生成します。既定では空配列のJSONを200で返します。</summary>
     public Func<HttpRequestMessage, Task<HttpResponseMessage>> Respond { get; set; } =
         _ => JsonResponse(Array.Empty<object>(), HttpStatusCode.OK);
@@ -23,7 +23,7 @@ public sealed class TestHttpMessageHandler : HttpMessageHandler
 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
-        Requests.Add((request.Method, request.RequestUri?.AbsolutePath ?? ""));
+        Requests.Add((request.Method, request.RequestUri?.AbsolutePath ?? "", request.Headers.Authorization?.ToString()));
         return Respond(request);
     }
 }

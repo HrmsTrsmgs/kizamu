@@ -24,7 +24,7 @@ public sealed class HealthApiTests : IDisposable
     {
         await tested.CheckHealthAsync();
 
-        handler.Requests.Should().Equal((HttpMethod.Get, "/api/health"));
+        handler.Requests.Should().Equal((HttpMethod.Get, "/api/health", null));
     }
 
     [Fact]

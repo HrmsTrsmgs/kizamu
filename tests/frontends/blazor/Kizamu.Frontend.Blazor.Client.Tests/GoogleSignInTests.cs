@@ -1,5 +1,3 @@
-using System.Net;
-using System.Net.Http.Json;
 using AwesomeAssertions;
 using Bunit;
 using Kizamu.Domain;
@@ -16,13 +14,11 @@ public sealed class GoogleSignInTests : IDisposable
 {
     readonly BunitContext context = new();
     readonly StubGoogleSignIn google = new();
-    readonly TestHttpMessageHandler handler;
+    readonly TestHttpMessageHandler handler = new();
     readonly HttpClient client;
-    string? 一覧要求の認証情報;
 
     public GoogleSignInTests()
     {
-        handler = new() { Respond = 一覧要求の認証情報を記録して空の一覧を返す };
         client = new(handler) { BaseAddress = new("http://localhost/") };
         context.Services.AddSingleton(client);
         context.Services.AddSingleton<Client.IGoogleSignIn>(google);
@@ -67,8 +63,7 @@ public sealed class GoogleSignInTests : IDisposable
 
         tested.WaitForAssertion(() =>
         {
-            handler.Requests.Should().Equal((HttpMethod.Get, "/api/time-records"));
-            一覧要求の認証情報.Should().Be("Bearer google-id-token");
+            handler.Requests.Should().Equal((HttpMethod.Get, "/api/time-records", "Bearer google-id-token"));
         });
     }
 
@@ -111,12 +106,6 @@ public sealed class GoogleSignInTests : IDisposable
                     トークンを記録する(token);
                     return new StubTimeRecordService(記録, 記録);
                 }));
-    }
-
-    Task<HttpResponseMessage> 一覧要求の認証情報を記録して空の一覧を返す(HttpRequestMessage request)
-    {
-        一覧要求の認証情報 = request.Headers.Authorization?.ToString();
-        return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(Array.Empty<object>()) });
     }
 
     public void Dispose()

@@ -524,13 +524,12 @@ MVPではモックテストを主な自動検証とし、実Clockify確認は公
 * 分割の前後で ASP.NET Core の対象24件、Node の対象28件に成功。最終版では ASP.NET Core 非増分ビルド（警告・エラー0）、全108テスト、format、静的解析と npm build・lint・全282テストが成功。差分検査も成功。
 * 開発者の了承を受け、分割を `5879de7` に保存した。取り込み先は `codex/readability-second-pass`。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。
 
-### Reactの記録APIテストのメソッドとパス（DRY検証の項目16）
+### BlazorのHTTPテストの送信記録（DRY検証の項目17）
 
-* 2026-11-26、作業ブランチ codex/readability-second-pass、基準 95c44d0。項目15は開発者の了承を受け、同コミットに保存済み。Project上も完了。
-* timeRecordAuthorization.test.tsの3ケースをtimeRecordService.test.tsへ移し、一覧取得・開始・終了の操作、期待するfetchの引数、応答をテスト側の一つの表に定義した。製品のルート定義は期待値に使わない。トークンなしのGETでは第2引数を省略すること、POSTでは指定したURLとメソッドを使うこと、トークンありでは同じURL・HTTPメソッドとBearerヘッダーを確認する。正常応答のモックはbeforeEachで共用する。
-* HTTP Internal Server Errorの3ケースも同じ表から実行する。一覧の成功応答は空配列、エラー時の本文は記録を含む配列のままにし、開始・終了は正常な応答本文を再利用する。元の14件と認証3件、応答復元・型不正・異なるID・終了時刻の欠落／nullの期待値を維持した。製品コードは変更しない。
-* React全192件（25スイート、統合先17件）、型検査・ビルド・lint、差分検査に成功。3操作、認証有無、GETの省略引数とPOSTの指定、ヘッダー、500応答、エラー本文の既定値と一覧の個別指定、復元と不正応答の各経路をケースと照合した。Vitestのcoverage providerは未導入で数値は未測定。C#・Nodeは変更なしのため再実行しない。既存のDRY・テストの設計と準備の規約で扱えるため新規規約は不要。
-* 開発者の了承を受け、このコミットに保存する。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。次は項目17（BlazorのHTTPテストの送信記録）。
+* 2026-11-27、作業ブランチ codex/readability-second-pass、基準 0a0e313。項目16を了承後にコミット済み。
+* TestHttpMessageHandlerの要求記録に送信時点のAuthorizationを追加し、Googleログインと記録APIの認証テストで共用した。既定の空一覧とRespondWithJsonを利用し、独自の応答・認証値保存を廃止した。HTTPメソッドとパスを確認する既存テストは認証なしも確認する。製品コード変更なし。
+* Blazorソリューションの非増分ビルド成功（既存BL0016警告1件、エラー0）、全367件成功（失敗・Skip 0）、変更箇所のformatおよび差分検査成功。認証情報あり・なし、既定応答とJSON応答の経路を実行した。カバレッジ数値は未測定。既存のDRY規約で扱えるため新規規約は不要。
+* 開発者の了承を受け、このコミットに保存する。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。次は項目18（見出しとアクセシビリティー参照のテスト）。
 
 ### Blazor の作業記録応答で endedAt を必須にする
 

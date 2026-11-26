@@ -32,7 +32,7 @@ public sealed class TimeRecordApiTests : IDisposable
     {
         await tested.GetTimeRecordsAsync();
 
-        handler.Requests.Should().Equal((HttpMethod.Get, "/api/time-records"));
+        handler.Requests.Should().Equal((HttpMethod.Get, "/api/time-records", null));
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public sealed class TimeRecordApiTests : IDisposable
 
         await tested.StartTimeRecordAsync();
 
-        handler.Requests.Should().Equal((HttpMethod.Post, "/api/time-records/start"));
+        handler.Requests.Should().Equal((HttpMethod.Post, "/api/time-records/start", null));
     }
 
     [Fact]
@@ -121,7 +121,7 @@ public sealed class TimeRecordApiTests : IDisposable
 
         await tested.EndTimeRecordAsync(終了対象の記録);
 
-        handler.Requests.Should().Equal((HttpMethod.Post, $"/api/time-records/{記録ID}/end"));
+        handler.Requests.Should().Equal((HttpMethod.Post, $"/api/time-records/{記録ID}/end", null));
     }
 
     [Fact]
