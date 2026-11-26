@@ -530,13 +530,12 @@ MVPではモックテストを主な自動検証とし、実Clockify確認は公
 * 分割の前後で ASP.NET Core の対象24件、Node の対象28件に成功。最終版では ASP.NET Core 非増分ビルド（警告・エラー0）、全108テスト、format、静的解析と npm build・lint・全282テストが成功。差分検査も成功。
 * 開発者の了承を受け、分割を `5879de7` に保存した。取り込み先は `codex/readability-second-pass`。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。
 
-### TypeScriptの検査とVisual StudioのJavaScriptテスト設定（DRY検証の項目23）
+### TypeScript Domainで許す依存先（DRY検証の項目24）
 
-* 2026-11-27、作業ブランチ codex/readability-second-pass、基準 d603ae2。項目22は追加取り込みの対象テスト5件を確認後にコミット済み。
-* tsconfig.base.json（既定target ES2022・strict）、tsconfig.node-next.json（NodeNextと対応する検査）、React内のtsconfig.base.json（Bundler・noEmit等）を継承元にし、各プロジェクトのtarget差、lib、types、出力・対象ファイル・パス基準を維持した。ルートDirectory.Build.propsにesprojのnpm install抑止、tests側にVitestの起動設定とビルド抑止を置く。global.jsonのmsbuild-sdksにJavaScript SDK 1.0.6165494を集約し、.NET SDK版は固定しない。README・技術指示を同期した。
-* 変更前後で既存9つのtsconfigのtsc --showConfig（全有効コンパイラーオプションとファイル、参照）が一致。Visual Studio MSBuildの全8 esprojの対象プロパティ・参照が一致し、展開済みプロジェクトからSDK 1.0.6165494の実際のImportも確認。19 .NETプロジェクトの評価・パッケージグラフは項目22最終版と一致。.NET SDK 11.0.100、Node 24.18.0、npm 11.16.0、依存・lockfileの変更なし。
-* npm build・lint・全292テスト（Domain22、Web UI4、React192、Node74）成功、代表のNode製品esprojとReactテストesprojのVisual Studio MSBuild Build成功。構文と差分検査成功。すべての設定適用と個別差を実際の評価で照合した。製品ソース未変更かつ.NET評価不変のため.NET全テストは再実行しない。IDE GUIでのテスト検出・実行とコードカバレッジ数値は未確認。新規規約は不要。
-* 開発者の了承を受け、このコミットに保存する。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。次は項目24（TypeScript Domainで許す依存先）。
+* 2026-11-27、作業ブランチ codex/readability-second-pass、基準 8836fa1。項目23は了承後にコミット済み。
+* DomainのESLint設定で、内部モジュールの相対パス接頭辞・日時ライブラリ名・診断文を一箇所に置き、静的importの正規表現と型importのセレクターへ展開する。型importの完全一致条件と動的importの一律禁止、グローバル依存制限は維持した。
+* 許可先と拒否先（サブパス・似た名前・親ディレクトリ）、型import、許可先への動的import、診断内容の検証を補い、依存制約18ケースが変更前後とも成功した。12入力の診断（ruleId・message）も完全一致。最終版のTypeScript Domain全31件・ビルド・型検査・製品/テストのlint・差分検査成功。新しい定義は静的importと型importの許可・拒否の各ケースで使用されることを照合した。数値カバレッジは未測定。製品コードや他プロジェクトの設定は変更なしのため再検証しない。既存規約で扱えるため新規規約は不要。
+* 開発者の了承を受け、このコミットに保存する。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。次は項目25（ASP.NET Coreのログレベル）。
 
 ### Blazor の作業記録応答で endedAt を必須にする
 
