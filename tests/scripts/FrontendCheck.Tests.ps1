@@ -29,3 +29,37 @@ try {
     $workingDirectory.Delete()
     $logs.Delete()
 }
+
+$busyListener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
+$otherListener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
+try {
+    $busyListener.Start()
+    $otherListener.Start()
+    $busyPort = $busyListener.LocalEndpoint.Port
+    $otherPort = $otherListener.LocalEndpoint.Port
+    $otherListener.Stop()
+
+    foreach ($ports in @(
+        @{ ApiPort = $busyPort; FrontendPort = $otherPort },
+        @{ ApiPort = $otherPort; FrontendPort = $busyPort }
+    )) {
+        $failure = $null
+        try {
+            Assert-CheckPortsAvailable @ports
+        } catch {
+            $failure = $_.Exception.Message
+        }
+
+        if ($failure -notlike "*ポート$($ports.ApiPort)または$($ports.FrontendPort)が使用中です。*") {
+            throw '指定したAPIまたはフロントエンドのポートが使用中でも中断しません。'
+        }
+    }
+    Write-Output 'APIとフロントエンドのどちらの指定ポートが使用中でも起動を拒否します。'
+
+    $busyListener.Stop()
+    Assert-CheckPortsAvailable -ApiPort $busyPort -FrontendPort $otherPort
+    Write-Output '両方の指定ポートが空いていれば起動を許可します。'
+} finally {
+    $busyListener.Stop()
+    $otherListener.Stop()
+}
