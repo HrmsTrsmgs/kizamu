@@ -47,7 +47,7 @@ export class TimeRecorderSession {
 
   reloadTimeRecords = () => {
     const connection = this.connection
-    if (!connection) return Promise.resolve()
+    if (!connection || !this.snapshot.controls.canReload) return Promise.resolve()
     return this.runOperation(connection, () => this.load(connection, connection.service))
   }
 
@@ -55,7 +55,7 @@ export class TimeRecorderSession {
 
   startTimeRecord = () => {
     const connection = this.connection
-    if (!connection || this.snapshot.isRecording || this.operation.isStateUnconfirmed) return Promise.resolve()
+    if (!connection || this.snapshot.isRecording || !this.snapshot.controls.canChangeRecord) return Promise.resolve()
     const { selectedProject } = this.records
     return this.changeTimeRecord(
       connection,
@@ -67,7 +67,7 @@ export class TimeRecorderSession {
   endTimeRecord = () => {
     const connection = this.connection
     const { selectedProject, endTarget } = this.snapshot.state
-    if (!connection || !endTarget || this.operation.isStateUnconfirmed) return Promise.resolve()
+    if (!connection || !endTarget || !this.snapshot.controls.canChangeRecord) return Promise.resolve()
     return this.changeTimeRecord(
       connection,
       service => service.endTimeRecord(endTarget),
@@ -117,7 +117,6 @@ export class TimeRecorderSession {
   }
 
   private runOperation(connection: Connection, operation: () => Promise<void>) {
-    if (this.operation.isBusy) return Promise.resolve()
     this.update('operationStarted')
     const completion = operation()
     // The view observes the outcome while callers receive the original rejection.

@@ -36,9 +36,10 @@ export function timeRecorderOperationReducer(state: TimeRecorderOperationState, 
 }
 
 export function getTimeRecorderControls(state: TimeRecorderOperationState): TimeRecorderControls {
+  const canReload = !state.isBusy
   return {
-    canChangeRecord: !state.isBusy && !state.isStateUnconfirmed,
-    canReload: !state.isBusy,
+    canChangeRecord: canReload && !state.isStateUnconfirmed,
+    canReload,
     notice: state.isStateUnconfirmed ? 'stateUnconfirmed' : state.hasFailed ? 'operationFailed' : null,
   }
 }

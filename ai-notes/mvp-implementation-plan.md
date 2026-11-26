@@ -518,11 +518,18 @@ MVPではモックテストを主な自動検証とし、実Clockify確認は公
 
 ## 現在の次作業
 
+### Reactの記録操作可否の共通化（DRY検証の項目4）
+
+* 2026-11-26、基準は `3b87dcd`。セッションの開始・終了・手動再取得の入口が画面と同じcontrolsを参照するよう整理した。初回取得は独立の経路として維持し、操作中と未確認の扱いは既存のまま。
+* React全183テスト、製品・テストのビルドとLint、差分検査に成功。既存のReducer・セッション・フックのテストで許可・禁止・再取得・初回一覧との並行の各経路を確認した。
+* 未コミット・レビュー待ち。コミット案は「Reactの記録操作可否の判定を共通化する」。[GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) で進行中。次は項目5（Blazorのタブごとの終了対象）。
+
+
 ### 記録中の判定の共通化（DRY検証の項目3）
 
 * 2026-11-26、基準は `4e9a37d`。両言語のDomainのTimeRecordへ記録中判定を集約し、一覧、状態管理、タイマー、Reactの終了応答確認に使用した。HTTP DTOへのマッピング対象は従来の3項目のままにした。
 * Domainに開始済み・終了済みの直接テストを各2件追加した。.NET全353テストとTypeScript全276テスト、ビルド、変更C#のformat、npm lintは成功。既存のGoogleSignIn.csのBL0016警告1件があり、全範囲のformatでは同警告が検出される。
-* 未コミット・レビュー待ち。コミット案は「作業記録が記録中かの判定をDomainに集約する」。[GitHub Project の作業項目](https://github.com/users/HrmsTrsmgs/projects/1)。次はDRY検証の項目4（Reactの操作可否）。
+* `3b87dcd` にコミット済み。[GitHub Project の作業項目](https://github.com/users/HrmsTrsmgs/projects/1)。
 
 
 ### 作業記録 API の認証とテストの重複整理
