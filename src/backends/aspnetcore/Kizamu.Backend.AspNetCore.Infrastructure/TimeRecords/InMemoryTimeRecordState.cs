@@ -25,7 +25,10 @@ public sealed class InMemoryTimeRecordState : ITimeRecordState
     public TimeRecord? Find(Guid id)
     {
         lock (sync)
-            return timeRecords.FirstOrDefault(it => it.Id == id);
+        {
+            var index = FindIndex(id);
+            return index < 0 ? null : timeRecords[index];
+        }
     }
 
     /// <inheritdoc />
@@ -33,13 +36,16 @@ public sealed class InMemoryTimeRecordState : ITimeRecordState
     {
         lock (sync)
         {
-            var index = timeRecords.FindIndex(it => it.Id == timeRecord.Id);
+            var index = FindIndex(timeRecord.Id);
             if (index < 0)
                 throw new TimeRecordNotFoundException();
 
             timeRecords[index] = timeRecord;
         }
     }
+
+    /// <summary>呼び出し元がロックを保持している間に、指定IDの記録の位置を取得します。</summary>
+    int FindIndex(Guid id) => timeRecords.FindIndex(it => it.Id == id);
 
     /// <inheritdoc />
     public TimeRecord[] CopyAll()
