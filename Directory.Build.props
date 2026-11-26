@@ -4,4 +4,7 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
     </PropertyGroup>
+    <PropertyGroup Condition="'$(MSBuildProjectExtension)' == '.esproj'">
+        <ShouldRunNpmInstall>false</ShouldRunNpmInstall>
+    </PropertyGroup>
 </Project>

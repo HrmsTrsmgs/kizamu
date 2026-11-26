@@ -11,6 +11,7 @@ Nodeの業務APIはFastifyを使い、HTTP契約はVitestとFastifyの `inject` 
 * Reactの状態遷移とフックの検証範囲、`act` の使い方は技術別方針に従う。 [Reactのテスト境界](#reactのテスト境界)
 * アサーションは「対象 → should → 期待すること」の順に記述する。具体的な初期化・nullable・クラスの比較は [テスト記述](../testing-style.md#検証対象を直接アサーションへ渡す)、共通準備は同文書の「テストの準備と補助メソッド」に従う。DOM・モック専用の検証やクラス復元の厳密比較を記法統一のために弱めない。
 * npm workspacesとlockfileをルートで管理する。通常は `npm ci`、変更後は対象テストと `npm run lint`、`npm test`、`npm run build` を実行する。
+* TypeScriptの共通コンパイラー設定はルートの [tsconfig.base.json](../../tsconfig.base.json) と [tsconfig.node-next.json](../../tsconfig.node-next.json)、React固有の共通設定は [Reactのtsconfig.base.json](../../src/frontends/react/tsconfig.base.json) を継承する。型環境・モジュール方式・出力先・対象ファイルなどの差は各設定に残す。Visual StudioのJavaScript SDK版は [global.json](../../global.json)、npm install抑止とVitestの起動設定はルートとtestsのDirectory.Build.propsで管理する。
 * Vite proxy、Visual Studioの起動統合、画面配信と業務APIの責務は [固有指示](kizamu.md#開発環境と文書) に従う。CLIの成功とIDEの実機確認を区別する。
 
 ## 未導入環境の参照版

@@ -533,13 +533,12 @@ MVPではモックテストを主な自動検証とし、実Clockify確認は公
 * 分割の前後で ASP.NET Core の対象24件、Node の対象28件に成功。最終版では ASP.NET Core 非増分ビルド（警告・エラー0）、全108テスト、format、静的解析と npm build・lint・全282テストが成功。差分検査も成功。
 * 開発者の了承を受け、分割を `5879de7` に保存した。取り込み先は `codex/readability-second-pass`。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。
 
-### .NETのビルド共通設定と依存バージョン（DRY検証の項目22）
+### TypeScript Domainで許す依存先（DRY検証の項目24）
 
-* 2026-11-27、作業ブランチ codex/readability-second-pass、開始基準 ce7637c。作業中に別チャットのBlazor Clientテスト修正が 3a7da62 に取り込まれた。ビルド設定とは非競合で、統合後のClientテスト71件を非増分ビルドから再検証し成功。項目21は了承後にコミット済み。コミット直前の 5c1e0ac のGoogleログインテスト修正も非競合で、対象5件を追加検証し成功。
-* 19個のcsprojのTargetFramework・Nullable・ImplicitUsingsをルートDirectory.Build.props、テスト側のIsPackable=falseをtests/Directory.Build.props（親設定をImport）、57個のバージョン指定を15種類のPackageVersionとしてDirectory.Packages.propsに共通化した。.csprojだけに適用し、実行形態・SDK・PackageReference / ProjectReference・固有メタデータは各プロジェクトに残す。公開単位は変更しない。READMEの設定先と既存のRuntime 10誤記を更新し、C#指示のパッケージバージョン参照を正本へ向けた。
-* 変更前後の19プロジェクトでMSBuild評価（TFM・言語設定・パック可否・出力型・テスト属性、パッケージ名/版/主要メタデータ、参照/Using/InternalsVisibleTo、復元済みのターゲット別ライブラリ名と版）がすべて一致。新規依存、バージョン変更、参照増減なし。VSのMSBuildで全8 esprojへの.NET設定・CPMの適用がないことも確認した。22 XMLファイルの構文・差分検査成功。
-* 両ソリューション復元、非増分ビルド、ASP.NET Core全108件・Blazorソリューション全367件、代表のDomain23件・Blazor.Client71件の個別実行成功、失敗・Skip 0。Blazorビルドに既存BL0016警告1件。API/Blazor.Server個別のRelease publish成功、net11.0と他製品アセンブリの不在、BlazorのClient静的出力を確認し一時出力を削除した。公開版の起動・IDE GUI操作は未実施。製品ソース未変更のためformatとTypeScript全テストは再実行しない。全変更設定の適用と非適用を評価で照合し、コードカバレッジ数値は未測定。新規規約は不要。
-* 開発者の了承を受け、このコミットに保存する。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。次は項目23（TypeScriptの検査とVisual StudioのJavaScriptテスト設定）。
+* 2026-11-27、作業ブランチ codex/readability-second-pass、基準 8836fa1。項目23は了承後にコミット済み。
+* DomainのESLint設定で、内部モジュールの相対パス接頭辞・日時ライブラリ名・診断文を一箇所に置き、静的importの正規表現と型importのセレクターへ展開する。型importの完全一致条件と動的importの一律禁止、グローバル依存制限は維持した。
+* 許可先と拒否先（サブパス・似た名前・親ディレクトリ）、型import、許可先への動的import、診断内容の検証を補い、依存制約18ケースが変更前後とも成功した。12入力の診断（ruleId・message）も完全一致。最終版のTypeScript Domain全31件・ビルド・型検査・製品/テストのlint・差分検査成功。新しい定義は静的importと型importの許可・拒否の各ケースで使用されることを照合した。数値カバレッジは未測定。製品コードや他プロジェクトの設定は変更なしのため再検証しない。既存規約で扱えるため新規規約は不要。
+* 開発者の了承を受け、このコミットに保存する。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。次は項目25（ASP.NET Coreのログレベル）。
 
 ### Blazor の作業記録応答で endedAt を必須にする
 
