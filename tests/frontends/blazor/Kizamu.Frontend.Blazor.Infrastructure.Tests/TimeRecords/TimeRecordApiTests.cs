@@ -30,6 +30,8 @@ public sealed class TimeRecordApiTests : IDisposable
     [Fact]
     public async Task 作業記録一覧の取得には一覧APIへGET要求を送ります()
     {
+        handler.RespondWithJson<TimeRecordResponse[]>([]);
+
         await tested.GetTimeRecordsAsync();
 
         handler.Requests.Should().Equal((HttpMethod.Get, "/api/time-records", null));

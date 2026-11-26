@@ -8,9 +8,9 @@ public sealed class TestHttpMessageHandler : HttpMessageHandler
 {
     /// <summary>受け取った要求のHTTPメソッド、パス、送信時点の認証ヘッダーを要求順に保持します。</summary>
     public List<(HttpMethod Method, string Path, string? Authorization)> Requests { get; } = [];
-    /// <summary>各要求への応答を生成します。既定では空配列のJSONを200で返します。</summary>
+    /// <summary>各要求への応答を生成します。要求を送る前に設定が必要です。</summary>
     public Func<HttpRequestMessage, Task<HttpResponseMessage>> Respond { get; set; } =
-        _ => JsonResponse(Array.Empty<object>(), HttpStatusCode.OK);
+        _ => throw new InvalidOperationException("Configure a response before sending a test HTTP request.");
 
     /// <summary>各要求に対して指定した内容のJSON応答を新しく返します。</summary>
     /// <param name="body">応答のJSONに含める内容。</param>

@@ -21,6 +21,8 @@ public sealed class TimeRecordAuthorizationTests : IDisposable
     [Fact]
     public async Task 記録の一覧取得では指定したIDトークンをBearer認証で送ります()
     {
+        handler.RespondWithJson<TimeRecordResponse[]>([]);
+
         await tested.GetTimeRecordsAsync();
 
         handler.Requests.Should().ContainSingle().Which.Authorization.Should().Be("Bearer id-token");

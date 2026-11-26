@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Bunit;
+using Kizamu.Frontend.Blazor.Infrastructure.TimeRecords;
 using Kizamu.Frontend.Blazor.Presentation.Health;
 using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 using Kizamu.Frontend.Blazor.TestSupport;
@@ -22,6 +23,7 @@ public sealed class GoogleSignInTests : IDisposable
 
     public GoogleSignInTests()
     {
+        handler.RespondWithJson<TimeRecordResponse[]>([]);
         client = new(handler) { BaseAddress = new("http://localhost/") };
         context.Services.AddSingleton(client);
         Googleの認証コールバックを受け取るよう設定する();
