@@ -524,12 +524,13 @@ MVPではモックテストを主な自動検証とし、実Clockify確認は公
 * 分割の前後で ASP.NET Core の対象24件、Node の対象28件に成功。最終版では ASP.NET Core 非増分ビルド（警告・エラー0）、全108テスト、format、静的解析と npm build・lint・全282テストが成功。差分検査も成功。
 * 開発者の了承を受け、分割を `5879de7` に保存した。取り込み先は `codex/readability-second-pass`。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。
 
-### BlazorのHTTPテストの送信記録（DRY検証の項目17）
+### 見出しとアクセシビリティー参照のテスト（DRY検証の項目18）
 
-* 2026-11-27、作業ブランチ codex/readability-second-pass、基準 0a0e313。項目16を了承後にコミット済み。
-* TestHttpMessageHandlerの要求記録に送信時点のAuthorizationを追加し、Googleログインと記録APIの認証テストで共用した。既定の空一覧とRespondWithJsonを利用し、独自の応答・認証値保存を廃止した。HTTPメソッドとパスを確認する既存テストは認証なしも確認する。製品コード変更なし。
-* Blazorソリューションの非増分ビルド成功（既存BL0016警告1件、エラー0）、全367件成功（失敗・Skip 0）、変更箇所のformatおよび差分検査成功。認証情報あり・なし、既定応答とJSON応答の経路を実行した。カバレッジ数値は未測定。既存のDRY規約で扱えるため新規規約は不要。
-* 開発者の了承を受け、このコミットに保存する。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。次は項目18（見出しとアクセシビリティー参照のテスト）。
+* 2026-11-27、作業ブランチ codex/readability-second-pass、基準 3db851d。項目17を了承後にコミット済み。
+* 開発者の指摘に従い、補助処理HeadingReferences/readHeadingReferencesは各部品の見出しIDと参照先を返すだけに変更し、件数・非空・一意性・参照先の期待値は各テスト本文へ戻した。見出しの文言・入力ラベルも維持。製品コード変更なし。
+* 項目1〜17のDRY関連履歴（作業記録および追加されたアサーション）を確認した。NodeのreadTimeRecordsが一覧取得のHTTP 200検証を内部に持っていたため、getTimeRecordsResponseに変更し、呼び出し元でHTTPステータスと本文を直接検証する。準備の成立確認（開始・終了のHTTP成功など）と既存規約で許容されるMoqの検証補助は対象外。今回確認したDRY履歴のうち他の主題のアサーション外出しは見つからなかった。既存のテスト記述規約に従い新規規約は不要。
+* 最終版のReact全192件、Node全74件、各型検査・ビルド・lint成功。Blazorソリューション非増分ビルド成功（既存BL0016警告1件、エラー0）、全367件成功（失敗・Skip 0）、変更箇所のformat・差分検査成功。追加した値取得処理の通常経路を6ケース、Nodeの一覧取得を呼ぶ全ケースで確認。数値カバレッジ未測定（Blazorの見出し欠落時のnull経路は各検証の失敗条件であり未実行）。
+* 開発者の了承を受け、見出しテストを c8e14f1 に保存し、Nodeのステータス検証をこのコミットに保存する。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。次は項目19（Blazorの遅れた初回一覧の準備）。
 
 ### Blazor の作業記録応答で endedAt を必須にする
 

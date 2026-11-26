@@ -1,7 +1,7 @@
 import { constants as HttpStatus } from 'node:http2'
 import { beforeEach, describe, test } from 'vitest'
 import {
-  authorization, createTestApp, postFromSameOrigin, prepareStartedRecord, prepareStartedRecordAndAdvanceClock, readTimeRecords,
+  authorization, createTestApp, postFromSameOrigin, prepareStartedRecord, prepareStartedRecordAndAdvanceClock, getTimeRecordsResponse,
   setupTimeRecordEndpointTests, 終了時刻, type TimeRecordResponse,
 } from './timeRecordEndpointTestSupport.js'
 
@@ -46,7 +46,9 @@ describe('記録を開始して終了時刻まで進めたとき', () => {
   test('二件の記録を開始すると異なる識別子が発行され、一覧には開始順で両方が返されます', async () => {
     const secondRecord = await prepareStartedRecord(api.app)
 
-    const records = await readTimeRecords(api.app)
+    const listResponse = await getTimeRecordsResponse(api.app)
+    listResponse.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
+    const records = listResponse.json<TimeRecordResponse[]>()
 
     secondRecord.id.should.not.equal(startedRecord.id)
     records.should.deep.equal([startedRecord, secondRecord])
@@ -55,7 +57,9 @@ describe('記録を開始して終了時刻まで進めたとき', () => {
   test('記録を終了した後に一覧を取得するとその記録の終了時刻が反映されます', async () => {
     await prepareEndedRecord(api.app, startedRecord.id)
 
-    const records = await readTimeRecords(api.app)
+    const listResponse = await getTimeRecordsResponse(api.app)
+    listResponse.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
+    const records = listResponse.json<TimeRecordResponse[]>()
 
     records.should.deep.equal([{ ...startedRecord, endedAt: 終了時刻.toISOString() }])
   })
@@ -64,14 +68,20 @@ describe('記録を開始して終了時刻まで進めたとき', () => {
 test('二人がそれぞれ記録を開始すると、各利用者の一覧には本人の記録だけが含まれます', async () => {
   const firstRecord = await prepareStartedRecord(api.app, 'first-user')
   const secondRecord = await prepareStartedRecord(api.app, 'second-user')
-  const firstRecords = await readTimeRecords(api.app, 'first-user')
-  const secondRecords = await readTimeRecords(api.app, 'second-user')
+  const firstListResponse = await getTimeRecordsResponse(api.app, 'first-user')
+  firstListResponse.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
+  const firstRecords = firstListResponse.json<TimeRecordResponse[]>()
+  const secondListResponse = await getTimeRecordsResponse(api.app, 'second-user')
+  secondListResponse.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
+  const secondRecords = secondListResponse.json<TimeRecordResponse[]>()
   firstRecords.should.deep.equal([firstRecord])
   secondRecords.should.deep.equal([secondRecord])
 })
 
 test('まだ記録を開始していない利用者が一覧を取得すると空の配列が返されます', async () => {
-  const records = await readTimeRecords(api.app)
+  const listResponse = await getTimeRecordsResponse(api.app)
+  listResponse.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
+  const records = listResponse.json<TimeRecordResponse[]>()
 
   records.should.deep.equal([])
 })
@@ -80,7 +90,9 @@ test('同じ利用者でも、別に起動したアプリの一覧には元の�
   await prepareStartedRecord(api.app)
   const independentApp = createTestApp()
   try {
-    const records = await readTimeRecords(independentApp)
+    const listResponse = await getTimeRecordsResponse(independentApp)
+    listResponse.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
+    const records = listResponse.json<TimeRecordResponse[]>()
 
     records.should.deep.equal([])
   } finally {

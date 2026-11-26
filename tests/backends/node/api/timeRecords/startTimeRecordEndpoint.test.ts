@@ -1,7 +1,7 @@
 import { constants as HttpStatus } from 'node:http2'
 import { test } from 'vitest'
 import {
-  postFromSameOrigin, postWithFetchSite, postWithoutAuthorization, readTimeRecords,
+  postFromSameOrigin, postWithFetchSite, postWithoutAuthorization, getTimeRecordsResponse,
   setupTimeRecordEndpointTests, 同一オリジンを示さないヘッダー値, 開始時刻, type TimeRecordResponse,
 } from './timeRecordEndpointTestSupport.js'
 
@@ -17,7 +17,9 @@ test('未認証の利用者が記録の開始を要求すると HTTP Unauthorize
   const response = await postWithoutAuthorization(api.app, '/api/time-records/start')
 
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
-  const records = await readTimeRecords(api.app)
+  const listResponse = await getTimeRecordsResponse(api.app)
+  listResponse.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
+  const records = listResponse.json<TimeRecordResponse[]>()
   records.should.deep.equal([])
 })
 
@@ -38,7 +40,9 @@ test.each(同一オリジンを示さないヘッダー値)(
     const response = await postWithFetchSite(api.app, '/api/time-records/start', secFetchSite)
 
     response.statusCode.should.equal(HttpStatus.HTTP_STATUS_FORBIDDEN)
-    const records = await readTimeRecords(api.app)
+    const listResponse = await getTimeRecordsResponse(api.app)
+    listResponse.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
+    const records = listResponse.json<TimeRecordResponse[]>()
     records.should.deep.equal([])
   },
 )

@@ -63,10 +63,8 @@ export function authorization(user = defaultUser, expiresInSeconds: number = goo
   }))
 }
 
-export async function readTimeRecords(app: FastifyInstance, user = defaultUser): Promise<TimeRecordResponse[]> {
-  const response = await app.inject({ method: 'GET', url: '/api/time-records', headers: { authorization: authorization(user) } })
-  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
-  return response.json<TimeRecordResponse[]>()
+export function getTimeRecordsResponse(app: FastifyInstance, user = defaultUser) {
+  return app.inject({ method: 'GET', url: '/api/time-records', headers: { authorization: authorization(user) } })
 }
 
 export function postWithoutAuthorization(app: FastifyInstance, url: string) {

@@ -7,7 +7,7 @@ import { timeRecordSources } from '../../../../../src/backends/node/infrastructu
 import { InMemoryTimeRecordState } from '../../../../../src/backends/node/infrastructure/timeRecords/timeRecordState.js'
 import {
   authorization, createTestVerifier, postFromSameOrigin, postWithFetchSite,
-  prepareStartedRecord, prepareStartedRecordAndAdvanceClock, readTimeRecords, setupTimeRecordEndpointTests,
+  prepareStartedRecord, prepareStartedRecordAndAdvanceClock, getTimeRecordsResponse, setupTimeRecordEndpointTests,
   同一オリジンを示さないヘッダー値, 終了時刻, type TimeRecordResponse,
 } from './timeRecordEndpointTestSupport.js'
 
@@ -36,7 +36,9 @@ describe('記録を開始して終了時刻まで進めたとき', () => {
       })
 
       response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
-      const records = await readTimeRecords(api.app)
+      const listResponse = await getTimeRecordsResponse(api.app)
+      listResponse.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
+      const records = listResponse.json<TimeRecordResponse[]>()
       records.should.deep.equal([startedRecord])
       records[0].should.have.property('endedAt', null)
     },
@@ -58,7 +60,9 @@ describe('記録を開始して終了時刻まで進めたとき', () => {
       const response = await postWithFetchSite(api.app, `/api/time-records/${startedRecord.id}/end`, secFetchSite)
 
       response.statusCode.should.equal(HttpStatus.HTTP_STATUS_FORBIDDEN)
-      const records = await readTimeRecords(api.app)
+      const listResponse = await getTimeRecordsResponse(api.app)
+      listResponse.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
+      const records = listResponse.json<TimeRecordResponse[]>()
       records.should.deep.equal([startedRecord])
     },
   )
@@ -75,7 +79,9 @@ describe('別の利用者が開始した記録があるとき', () => {
     const response = await postFromSameOrigin(api.app, `/api/time-records/${startedRecord.id}/end`, 'second-user')
 
     response.statusCode.should.equal(HttpStatus.HTTP_STATUS_NOT_FOUND)
-    const records = await readTimeRecords(api.app, 'first-user')
+    const listResponse = await getTimeRecordsResponse(api.app, 'first-user')
+    listResponse.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
+    const records = listResponse.json<TimeRecordResponse[]>()
     records.should.deep.equal([startedRecord])
   })
 })
