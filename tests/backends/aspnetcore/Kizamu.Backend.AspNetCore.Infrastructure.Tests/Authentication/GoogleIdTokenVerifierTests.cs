@@ -18,7 +18,7 @@ public sealed class GoogleIdTokenVerifierTests : IClassFixture<GoogleIdTokenVeri
     {
         googleTokens = signingKey;
         publicKeyClient = signingKey.CreatePublicKeyClient();
-        tested = new("kizamu-client", publicKeyClient);
+        tested = new(GoogleIdTokenFixture.ClientId, publicKeyClient);
     }
 
     [Theory]
@@ -122,23 +122,17 @@ public sealed class GoogleIdTokenVerifierTests : IClassFixture<GoogleIdTokenVeri
 
     string CreateToken(
         object? subject,
-        string issuer = "https://accounts.google.com",
-        string audience = "kizamu-client",
+        string issuer = GoogleIdTokenFixture.DefaultIssuer,
+        string audience = GoogleIdTokenFixture.ClientId,
         string email = "user@example.test",
         bool expired = false,
         RSA? signingKey = null)
     {
         var now = DateTimeOffset.UtcNow;
-        var payload = new Dictionary<string, object>
-        {
-            ["iss"] = issuer,
-            ["aud"] = audience,
-            ["email"] = email,
-            ["iat"] = now.AddHours(-2).ToUnixTimeSeconds(),
-            ["exp"] = now.AddHours(expired ? -1 : 1).ToUnixTimeSeconds()
-        };
-        if (subject is not null)
-            payload["sub"] = subject;
+        var payload = GoogleIdTokenFixture.CreateDefaultClaims(now, subject, expired ? now.AddHours(-1) : null);
+        payload["iss"] = issuer;
+        payload["aud"] = audience;
+        payload["email"] = email;
         return googleTokens.CreateToken(payload, type: "JWT", signingKey: signingKey);
     }
 

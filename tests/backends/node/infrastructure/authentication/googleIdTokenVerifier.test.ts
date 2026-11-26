@@ -2,7 +2,7 @@ import { generateKeyPairSync, type KeyObject } from 'node:crypto'
 import { afterEach, beforeEach, describe, test, vi } from 'vitest'
 import { User } from 'kizamu-domain-typescript'
 import { GoogleIdTokenVerifier } from '../../../../../src/backends/node/infrastructure/authentication/googleIdTokenVerifier.js'
-import { createGoogleIdTokenFixture } from '../../test/googleIdTokenFixture.js'
+import { createDefaultClaims, createGoogleIdTokenFixture, googleIdTokenDefaults } from '../../test/googleIdTokenFixture.js'
 
 const googleTokens = createGoogleIdTokenFixture('test-key')
 const attackerKey = generateKeyPairSync('rsa', { modulusLength: 2048 })
@@ -12,7 +12,7 @@ const publicKeyFetch: typeof fetch = async () => googleTokens.publicKeyResponse(
 let tested: GoogleIdTokenVerifier
 
 beforeEach(() => {
-  tested = new GoogleIdTokenVerifier('kizamu-client', publicKeyFetch)
+  tested = new GoogleIdTokenVerifier(googleIdTokenDefaults.clientId, publicKeyFetch)
 })
 
 test.each(['https://accounts.google.com', 'accounts.google.com'])(
@@ -48,7 +48,7 @@ describe('検証時刻を指定するとき', () => {
     const fetchPublicKey = vi.fn<typeof fetch>(async () =>
       googleTokens.publicKeyResponse({ headers: { 'Cache-Control': 'public, max-age=60' } }),
     )
-    const tested = new GoogleIdTokenVerifier('kizamu-client', fetchPublicKey)
+    const tested = new GoogleIdTokenVerifier(googleIdTokenDefaults.clientId, fetchPublicKey)
     const token = createToken()
 
     await tested.verify(token).should.resolves.toStrictEqual(new User('google-user'))
@@ -82,11 +82,11 @@ test.each([
 })
 
 function createToken({
-  subject = 'google-user',
-  issuer = 'https://accounts.google.com',
-  audience = 'kizamu-client',
+  subject = googleIdTokenDefaults.subject,
+  issuer = googleIdTokenDefaults.issuer,
+  audience = googleIdTokenDefaults.clientId,
   email = 'user@example.test',
-  expiresAt = new Date(Date.now() + 3_600_000),
+  expiresAt,
   signingKey,
 }: {
   subject?: string | number | null
@@ -96,9 +96,13 @@ function createToken({
   expiresAt?: Date
   signingKey?: KeyObject
 } = {}): string {
-  const now = Math.floor(Date.now() / 1000)
+  const nowSeconds = Math.floor(Date.now() / 1000)
   return googleTokens.createToken({
-    iss: issuer, aud: audience, email, iat: now - 7200, exp: Math.floor(expiresAt.getTime() / 1000),
-    ...(subject === null ? {} : { sub: subject }),
+    ...createDefaultClaims({
+      subject,
+      nowSeconds,
+      expiresAtSeconds: expiresAt ? Math.floor(expiresAt.getTime() / 1000) : undefined,
+    }),
+    iss: issuer, aud: audience, email,
   }, { type: 'JWT', signingKey })
 }

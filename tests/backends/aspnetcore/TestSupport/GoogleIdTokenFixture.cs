@@ -10,7 +10,35 @@ namespace Kizamu.Backend.AspNetCore.TestSupport;
 /// <param name="keyId">テスト用署名鍵の識別子。</param>
 public abstract class GoogleIdTokenFixture(string keyId) : IDisposable
 {
+    /// <summary>テスト用の対象アプリの識別子です。</summary>
+    public const string ClientId = "kizamu-client";
+
+    /// <summary>テスト用の既定の発行元です。</summary>
+    public const string DefaultIssuer = "https://accounts.google.com";
+
+    /// <summary>テスト用の既定の利用者識別子です。</summary>
+    public const string DefaultSubject = "google-user";
+
     readonly RSA key = RSA.Create(2048);
+
+    /// <summary>テストで共用する発行情報と有効期間のクレームを用意します。</summary>
+    /// <param name="now">発行時刻と既定の有効期限を算出する基準時刻。</param>
+    /// <param name="subject">テスト用の利用者識別子。nullの場合はsubを含めません。</param>
+    /// <param name="expiresAt">指定された有効期限。未指定の場合は基準時刻の1時間後です。</param>
+    public static Dictionary<string, object> CreateDefaultClaims(
+        DateTimeOffset now, object? subject, DateTimeOffset? expiresAt = null)
+    {
+        var claims = new Dictionary<string, object>
+        {
+            ["iss"] = DefaultIssuer,
+            ["aud"] = ClientId,
+            ["iat"] = now.AddHours(-2).ToUnixTimeSeconds(),
+            ["exp"] = (expiresAt ?? now.AddHours(1)).ToUnixTimeSeconds()
+        };
+        if (subject is not null)
+            claims["sub"] = subject;
+        return claims;
+    }
 
     /// <summary>テスト用の公開鍵を返す HTTP クライアントを作ります。</summary>
     public HttpClient CreatePublicKeyClient() => new(new PublicKeyHandler(key, keyId));

@@ -3,7 +3,7 @@ import type { FastifyInstance } from 'fastify'
 import { afterEach, beforeEach, vi, type Mock } from 'vitest'
 import { createApp } from '../../../../../src/backends/node/app.js'
 import { GoogleIdTokenVerifier } from '../../../../../src/backends/node/infrastructure/authentication/googleIdTokenVerifier.js'
-import { createGoogleIdTokenFixture } from '../../test/googleIdTokenFixture.js'
+import { createDefaultClaims, createGoogleIdTokenFixture, googleIdTokenDefaults } from '../../test/googleIdTokenFixture.js'
 
 export interface TimeRecordResponse {
   id: string
@@ -15,13 +15,12 @@ export const 開始時刻 = new Date('2026-08-01T09:00:00.000Z')
 export const 終了時刻 = new Date('2026-08-01T10:30:00.000Z')
 export const 同一オリジンを示さないヘッダー値 = ['same-site', 'cross-site', 'none', 'unknown', undefined]
 
-const defaultUser = 'google-user'
-const clientId = 'kizamu-client'
+const defaultUser: string = googleIdTokenDefaults.subject
 const googleTokens = createGoogleIdTokenFixture('endpoint-test-key')
 const publicKeyFetch: typeof fetch = async () => googleTokens.publicKeyResponse()
 
 export function createTestVerifier(fetchPublicKeys: typeof fetch = publicKeyFetch) {
-  return new GoogleIdTokenVerifier(clientId, fetchPublicKeys)
+  return new GoogleIdTokenVerifier(googleIdTokenDefaults.clientId, fetchPublicKeys)
 }
 
 export function createTestApp(fetchPublicKeys: typeof fetch = publicKeyFetch) {
@@ -57,11 +56,11 @@ export function setupTimeRecordEndpointTests() {
   }
 }
 
-export function authorization(user = defaultUser, expiresInSeconds = 3600) {
-  const now = Math.floor(Date.now() / 1000)
-  return 'Bearer ' + googleTokens.createToken({
-    iss: 'https://accounts.google.com', aud: clientId, sub: user, iat: now - 7200, exp: now + expiresInSeconds,
-  })
+export function authorization(user = defaultUser, expiresInSeconds: number = googleIdTokenDefaults.validitySeconds) {
+  const nowSeconds = Math.floor(Date.now() / 1000)
+  return 'Bearer ' + googleTokens.createToken(createDefaultClaims({
+    subject: user, nowSeconds, expiresAtSeconds: nowSeconds + expiresInSeconds,
+  }))
 }
 
 export async function readTimeRecords(app: FastifyInstance, user = defaultUser): Promise<TimeRecordResponse[]> {

@@ -524,13 +524,13 @@ MVPではモックテストを主な自動検証とし、実Clockify確認は公
 * 分割の前後で ASP.NET Core の対象24件、Node の対象28件に成功。最終版では ASP.NET Core 非増分ビルド（警告・エラー0）、全108テスト、format、静的解析と npm build・lint・全282テストが成功。差分検査も成功。
 * 開発者の了承を受け、分割を `5879de7` に保存した。取り込み先は `codex/readability-second-pass`。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。
 
-### Applicationテストのメモリ保存先（DRY検証の項目11）
+### Google IDトークンのテスト用クレームの既定値（DRY検証の項目12）
 
-* 2026-11-26、基準 a754123、ブランチ codex/readability-second-pass。C#のFakeTimeRecordStateを検索結果の設定と追加・更新要求の記録だけを行うStubに置き換え、一覧の列挙・利用者ごとの保存結果を検証するテストはInfrastructureに移して製品のメモリ保存先を使用した。Nodeも単体ではvi.fnで依存を差し替え、複数操作の保存結果はInfrastructureで実装を使用する。製品コード・依存関係は変更していない。
-* .NET全367件、Node全74件、非増分ビルド、変更C#のformat、Nodeの型検査・lint、差分検査に成功。既存BL0016警告1件。既存の利用者分離・スナップショット・並行操作・不在時の検証を維持し、単体では更新要求の内容と対象不在時の不実行を検証する。
-* テストコードの実行経路を照合した。Stubの未使用の読み取り操作は意図的にNotSupportedExceptionとしており、数値を増やすためだけのテストは追加しない。今回のカバレッジ数値は未測定。既存のDRYとテスト境界の規則で判断できるため新規規約なし。
-* 開発者の了承を受け、このコミットに保存する。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。次は項目12（Google IDトークンの既定値）。
-* 項目10はa754123にコミット済み。検証詳細は当該コミットの作業記録を参照。
+* 2026-11-26、作業ブランチ codex/readability-second-pass、基準 0ee5a2a。既存の各言語のGoogle IDトークン用fixtureへ、発行元・対象アプリ・利用者識別子の既定値、基準時刻からの発行時刻と有効期限の準備を集約した。APIテストと検証器テストの両方で使用する。各テストが指定する個別の前提・公開鍵fixture・ヘッダー・署名処理は維持し、製品コードと依存関係は変更しない。
+* .NET全367件、Node全74件に成功（失敗・Skip 0）。.NET非増分ビルド・静的検査・対象C#のformat、Nodeのビルド・型検査・lint、差分検査に成功。既存BL0016警告1件。
+* C#のCreateDefaultClaimsはCoverletで12行・4分岐すべて網羅。TypeScriptはVitestのcoverage providerが未導入で全テストの数値は未取得。Node標準のV8計測で共通関数の既定値と個別指定を直接照合し、3/3実行範囲を確認した。既存テストで個々の前提と期待結果が実行されたことも照合した。実Googleログイン・外部認証通信は行っていない。既存のDRYと共通準備の規則で判断できるため新規規約なし。
+* 開発者の了承を受け、このコミットに保存する。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。次は項目13（Nodeの終了要求での認証失敗）。
+* 項目11は0ee5a2aにコミット済みでProject上も完了。検証詳細は当該コミットの作業記録を参照。
 
 ### Blazor の作業記録応答で endedAt を必須にする
 

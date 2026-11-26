@@ -15,7 +15,7 @@ using static Kizamu.TestSupport.TestCancellation;
 public abstract class TimeRecordEndpointTestBase : IDisposable
 {
     protected const string 同一オリジン = "same-origin";
-    const string 既定の利用者 = "google-user";
+    const string 既定の利用者 = GoogleIdTokenFixture.DefaultSubject;
 
     protected static readonly DateTimeOffset 早い時刻 = new(2026, 8, 1, 9, 0, 0, TimeSpan.Zero);
     protected static readonly DateTimeOffset 遅い時刻 = new(2026, 8, 1, 11, 0, 0, TimeSpan.Zero);
@@ -34,7 +34,7 @@ public abstract class TimeRecordEndpointTestBase : IDisposable
         TimeProvider = new FakeTimeProvider();
         ConfiguredFactory =
             factory.WithWebHostBuilder(
-                builder => builder.UseSetting("GOOGLE_CLIENT_ID", "kizamu-client")
+                builder => builder.UseSetting("GOOGLE_CLIENT_ID", GoogleIdTokenFixture.ClientId)
                     .ConfigureServices(
                         services =>
                         {
@@ -56,21 +56,10 @@ public abstract class TimeRecordEndpointTestBase : IDisposable
     protected Task<HttpResponseMessage> 認証済みの一覧要求を送る(string user = 既定の利用者) =>
         HTTP要求を送る(HttpMethod.Get, "/api/time-records", 認証情報を用意する(user));
 
-    protected AuthenticationHeaderValue 認証情報を用意する(string user = 既定の利用者, DateTimeOffset? expiresAt = null)
-    {
-        var now = DateTimeOffset.UtcNow;
-        return new AuthenticationHeaderValue(
+    protected AuthenticationHeaderValue 認証情報を用意する(string user = 既定の利用者, DateTimeOffset? expiresAt = null) =>
+        new(
             "Bearer",
-            signingKey.CreateToken(
-                new
-                {
-                    iss = "https://accounts.google.com",
-                    aud = "kizamu-client",
-                    sub = user,
-                    iat = now.AddHours(-2).ToUnixTimeSeconds(),
-                    exp = (expiresAt ?? now.AddHours(1)).ToUnixTimeSeconds()
-                }));
-    }
+            signingKey.CreateToken(GoogleIdTokenFixture.CreateDefaultClaims(DateTimeOffset.UtcNow, user, expiresAt)));
 
     protected Task<HttpResponseMessage> 同一オリジンの認証済みPOST要求を送る(
         string requestUri, string user = 既定の利用者, HttpClient? apiClient = null) =>
