@@ -11,7 +11,7 @@ public sealed class TimeRecordEndOperationTests
     static readonly DateTimeOffset 中間の時刻 = new(2026, 8, 1, 10, 30, 0, TimeSpan.Zero);
     static readonly DateTimeOffset 遅い時刻 = new(2026, 8, 1, 11, 0, 0, TimeSpan.Zero);
     readonly FakeTimeProvider timeProvider = new();
-    readonly FakeTimeRecordState state = new();
+    readonly StubTimeRecordState state = new();
     readonly TimeRecordEndOperation tested;
 
     public TimeRecordEndOperationTests() => tested = new(timeProvider, state);
@@ -28,7 +28,7 @@ public sealed class TimeRecordEndOperationTests
     public void 先に保存した記録を終了するとその識別子と開始時刻と今回の終了時刻が返ります(
         DateTimeOffset startedAt, DateTimeOffset? previousEndedAt, DateTimeOffset requestedAt)
     {
-        var (最初の記録, _) = 二件の記録を保存する(startedAt, previousEndedAt);
+        var 最初の記録 = 検索対象を設定する(startedAt, previousEndedAt);
         timeProvider.SetUtcNow(requestedAt);
 
         tested.Execute(最初の記録.Id).Should().Be(new EndTimeRecordResult(最初の記録.Id, startedAt, requestedAt));
@@ -36,16 +36,15 @@ public sealed class TimeRecordEndOperationTests
 
     [Theory]
     [MemberData(nameof(終了前の記録と要求時刻))]
-    public void 先に保存した記録を終了するとその記録だけに今回の終了時刻が保存されます(
+    public void 指定した記録を終了するとその記録だけの更新を保存先に要求します(
         DateTimeOffset startedAt, DateTimeOffset? previousEndedAt, DateTimeOffset requestedAt)
     {
-        var (最初の記録, 次の記録) = 二件の記録を保存する(startedAt, previousEndedAt);
+        var 最初の記録 = 検索対象を設定する(startedAt, previousEndedAt);
         timeProvider.SetUtcNow(requestedAt);
 
         tested.Execute(最初の記録.Id);
 
-        state.Find(最初の記録.Id).Should().Be(new TimeRecord(最初の記録.Id, startedAt, requestedAt));
-        state.Find(次の記録.Id).Should().Be(次の記録);
+        state.Updated.Should().Equal(new TimeRecord(最初の記録.Id, startedAt, requestedAt));
     }
 
     [Fact]
@@ -57,24 +56,22 @@ public sealed class TimeRecordEndOperationTests
     }
 
     [Fact]
-    public void 存在しない識別子で終了を要求しても保存済みの記録は変わりません()
+    public void 存在しない識別子で終了を要求しても保存先へ更新を要求しません()
     {
         var timeRecord = TimeRecord.Start(早い時刻);
-        state.Add(timeRecord);
+        state.FindRecord = id => id == timeRecord.Id ? timeRecord : null;
         timeProvider.SetUtcNow(遅い時刻);
 
         // 終了要求の結果と独立して、保存済みの記録への影響を確認する。
         Record.Exception(() => tested.Execute(Guid.NewGuid()));
 
-        state.Find(timeRecord.Id).Should().Be(timeRecord);
+        state.Updated.Should().BeEmpty();
     }
 
-    (TimeRecord 最初の記録, TimeRecord 次の記録) 二件の記録を保存する(DateTimeOffset startedAt, DateTimeOffset? endedAt)
+    TimeRecord 検索対象を設定する(DateTimeOffset startedAt, DateTimeOffset? endedAt)
     {
-        var 最初の記録 = new TimeRecord(Guid.NewGuid(), startedAt, endedAt);
-        var 次の記録 = TimeRecord.Start(startedAt.AddMinutes(15));
-        state.Add(最初の記録);
-        state.Add(次の記録);
-        return (最初の記録, 次の記録);
+        var record = new TimeRecord(Guid.NewGuid(), startedAt, endedAt);
+        state.FindRecord = id => id == record.Id ? record : null;
+        return record;
     }
 }

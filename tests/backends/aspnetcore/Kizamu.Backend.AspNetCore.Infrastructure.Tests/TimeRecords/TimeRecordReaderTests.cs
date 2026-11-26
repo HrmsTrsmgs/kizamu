@@ -1,14 +1,15 @@
 using AwesomeAssertions;
 using Kizamu.Backend.AspNetCore.Application.TimeRecords;
 using Kizamu.Domain;
+using Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords;
 
-namespace Kizamu.Backend.AspNetCore.Application.Tests.TimeRecords;
+namespace Kizamu.Backend.AspNetCore.Infrastructure.Tests.TimeRecords;
 
 public sealed class TimeRecordReaderTests
 {
     static readonly DateTimeOffset 開始時刻 = new(2026, 8, 1, 9, 0, 0, TimeSpan.Zero);
     static readonly DateTimeOffset 次の開始時刻 = new(2026, 8, 1, 10, 30, 0, TimeSpan.Zero);
-    readonly FakeTimeRecordState state;
+    readonly InMemoryTimeRecordState state;
     readonly TimeRecordReader tested;
     readonly TimeRecord 最初の記録;
     readonly TimeRecord 次の記録;

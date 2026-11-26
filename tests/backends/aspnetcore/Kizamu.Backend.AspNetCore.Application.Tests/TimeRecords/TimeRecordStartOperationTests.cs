@@ -10,7 +10,7 @@ public sealed class TimeRecordStartOperationTests
     static readonly DateTimeOffset 最初の開始時刻 = new(2026, 8, 1, 9, 0, 0, TimeSpan.Zero);
     static readonly DateTimeOffset 次の開始時刻 = new(2026, 8, 1, 10, 30, 0, TimeSpan.Zero);
     readonly FakeTimeProvider timeProvider = new();
-    readonly FakeTimeRecordState state = new();
+    readonly StubTimeRecordState state = new();
     readonly TimeRecordStartOperation tested;
 
     public TimeRecordStartOperationTests() => tested = new(timeProvider, state);
@@ -32,6 +32,6 @@ public sealed class TimeRecordStartOperationTests
 
         var result = tested.Execute();
 
-        state.Current.Should().Be(new TimeRecord(result.Id, result.StartedAt, null));
+        state.Added.Should().ContainSingle().Which.Should().Be(new TimeRecord(result.Id, result.StartedAt, null));
     }
 }

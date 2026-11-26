@@ -524,14 +524,13 @@ MVPではモックテストを主な自動検証とし、実Clockify確認は公
 * 分割の前後で ASP.NET Core の対象24件、Node の対象28件に成功。最終版では ASP.NET Core 非増分ビルド（警告・エラー0）、全108テスト、format、静的解析と npm build・lint・全282テストが成功。差分検査も成功。
 * 開発者の了承を受け、分割を `5879de7` に保存した。取り込み先は `codex/readability-second-pass`。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。
 
-### BlazorのHTTP応答を読むJSON設定（DRY検証の項目10）
+### Applicationテストのメモリ保存先（DRY検証の項目11）
 
-* 2026-11-26、作業ブランチ codex/readability-second-pass。着手時の基準1a40aa7、並行した作業記録APIのテスト分割を取り込んだf7f75a3で最終検証した（今回のInfrastructureの差分とは独立）。正常性確認と記録のJSONソース生成設定をInfrastructureのApiResponseJsonContextに集約し、HealthResponseはHealthの内部型として分離した。命名規則・大文字小文字・生成モードを維持し、一覧・開始でendedAtを必須にする追加設定と終了固有の例外契約はTimeRecordApiに残した。
-* JSONプロパティ名が大文字の場合（正常性・一覧・終了）と正常性確認でstatusが文字列でない場合のテスト4件を追加。変更前にInfrastructure全30件、変更後に.NET全367件が成功（失敗・Skip 0）。非増分ビルド・静的検査・変更C#のformat・差分検査、BlazorのRelease公開ビルドに成功。既存BL0016警告1件。TypeScriptは変更なし。
-* CoverletでHealthApi・TimeRecordApi（非同期処理を含む）・HealthResponseの行と分岐100%。ApiResponseJsonContextの登録した3型はすべて読み取り経路から確認。Infrastructure.Testsで自動生成9ファイルの216/263行、33/60分岐を計測し、生成されたカスタムコンバーター対応、独立した型情報getter等の未使用経路を確認した。生成コードの内部を網羅するためだけのテストは加えない。
-* Release公開時のリンク済みInfrastructure・Presentation・DomainアセンブリをJSONリフレクション無効の一時実行プログラムで使用し、正常性・一覧・開始・終了・endedAt欠落時の例外の11確認すべてが成功した。実通信・実ブラウザー操作は未実施。共通化と既存のJSON契約の規則で判断でき、新規規約は不要。
-* 開発者の了承を受け、このコミットに保存する。次は項目11（Applicationテストのメモリ保存先）。
-* 項目9は1a40aa7、項目8はd3179e3、項目7は84b0810にコミットし、Project上も完了。各コミットの作業記録に検証詳細・未確認事項を残した。
+* 2026-11-26、基準 a754123、ブランチ codex/readability-second-pass。C#のFakeTimeRecordStateを検索結果の設定と追加・更新要求の記録だけを行うStubに置き換え、一覧の列挙・利用者ごとの保存結果を検証するテストはInfrastructureに移して製品のメモリ保存先を使用した。Nodeも単体ではvi.fnで依存を差し替え、複数操作の保存結果はInfrastructureで実装を使用する。製品コード・依存関係は変更していない。
+* .NET全367件、Node全74件、非増分ビルド、変更C#のformat、Nodeの型検査・lint、差分検査に成功。既存BL0016警告1件。既存の利用者分離・スナップショット・並行操作・不在時の検証を維持し、単体では更新要求の内容と対象不在時の不実行を検証する。
+* テストコードの実行経路を照合した。Stubの未使用の読み取り操作は意図的にNotSupportedExceptionとしており、数値を増やすためだけのテストは追加しない。今回のカバレッジ数値は未測定。既存のDRYとテスト境界の規則で判断できるため新規規約なし。
+* 開発者の了承を受け、このコミットに保存する。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。次は項目12（Google IDトークンの既定値）。
+* 項目10はa754123にコミット済み。検証詳細は当該コミットの作業記録を参照。
 
 ### Blazor の作業記録応答で endedAt を必須にする
 

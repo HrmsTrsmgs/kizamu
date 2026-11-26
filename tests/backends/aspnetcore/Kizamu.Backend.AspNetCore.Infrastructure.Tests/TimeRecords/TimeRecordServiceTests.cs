@@ -1,13 +1,14 @@
 using AwesomeAssertions;
 using Kizamu.Backend.AspNetCore.Application.TimeRecords;
 using Kizamu.Domain;
+using Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords;
 using Microsoft.Extensions.Time.Testing;
 
-namespace Kizamu.Backend.AspNetCore.Application.Tests.TimeRecords;
+namespace Kizamu.Backend.AspNetCore.Infrastructure.Tests.TimeRecords;
 
 public sealed class TimeRecordServiceTests
 {
-    readonly FakeUserTimeRecordStore states = new();
+    readonly InMemoryUserTimeRecordStore states = new();
     readonly TimeRecordService tested;
     readonly TimeRecordOperations 本人の記録;
     readonly TimeRecordOperations 別の利用者の記録;
@@ -60,19 +61,5 @@ public sealed class TimeRecordServiceTests
 
         終了する.Should().ThrowExactly<TimeRecordNotFoundException>();
         states.Find(new("first-user")).Should().BeNull();
-    }
-
-    sealed class FakeUserTimeRecordStore : IUserTimeRecordStore
-    {
-        readonly Dictionary<User, ITimeRecordState> states = [];
-
-        public ITimeRecordState GetOrCreate(User user)
-        {
-            if (!states.TryGetValue(user, out var state))
-                states[user] = state = new FakeTimeRecordState();
-            return state;
-        }
-
-        public ITimeRecordState? Find(User user) => states.GetValueOrDefault(user);
     }
 }
