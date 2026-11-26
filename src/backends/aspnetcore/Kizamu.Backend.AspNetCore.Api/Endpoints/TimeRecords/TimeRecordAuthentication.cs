@@ -5,11 +5,15 @@ namespace Kizamu.Backend.AspNetCore.Api.Endpoints.TimeRecords;
 
 static class TimeRecordAuthentication
 {
-    internal static Task<TimeRecordOperations?> GetUserTimeRecordsAsync(HttpRequest request, AuthenticatedTimeRecords authentication)
+    /// <summary>認証に成功した利用者の記録を操作し、有効な認証情報がなければ401を返します。</summary>
+    internal static async Task<IResult> WithAuthenticatedRecordsAsync(
+        HttpRequest request, AuthenticatedTimeRecords authentication, Func<TimeRecordOperations, IResult> operation)
     {
+        const string bearerPrefix = "Bearer ";
         var authorization = request.Headers.Authorization.ToString();
-        return authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
-            ? authentication.ForTokenAsync(authorization[7..])
-            : Task.FromResult<TimeRecordOperations?>(null);
+        var operations = authorization.StartsWith(bearerPrefix, StringComparison.OrdinalIgnoreCase)
+            ? await authentication.ForTokenAsync(authorization[bearerPrefix.Length..])
+            : null;
+        return operations is null ? Results.Unauthorized() : operation(operations);
     }
 }

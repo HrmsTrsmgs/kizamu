@@ -16,14 +16,11 @@ static class StartTimeRecordEndpoint
         {
             self.MapPost(
                 "/api/time-records/start",
-                async (HttpRequest request, AuthenticatedTimeRecords authentication) =>
-                {
-                    var userTimeRecords = await TimeRecordAuthentication.GetUserTimeRecordsAsync(request, authentication);
-                    if (userTimeRecords is null) return Results.Unauthorized();
-
-                    var record = userTimeRecords.Start();
-                    return Results.Json(TimeRecordResponseMapper.ToResponse(record), statusCode: StatusCodes.Status201Created);
-                });
+                (HttpRequest request, AuthenticatedTimeRecords authentication) =>
+                    TimeRecordAuthentication.WithAuthenticatedRecordsAsync(
+                        request, authentication,
+                        operations => Results.Json(
+                            TimeRecordResponseMapper.ToResponse(operations.Start()), statusCode: StatusCodes.Status201Created)));
         }
     }
 }

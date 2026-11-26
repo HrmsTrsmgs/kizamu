@@ -16,16 +16,16 @@ static class GetTimeRecordsEndpoint
         {
             self.MapGet(
                 "/api/time-records",
-                async (HttpRequest request, AuthenticatedTimeRecords authentication) =>
-                {
-                    var userTimeRecords = await TimeRecordAuthentication.GetUserTimeRecordsAsync(request, authentication);
-                    if (userTimeRecords is null) return Results.Unauthorized();
-
-                    var records =
-                        from record in userTimeRecords.GetRecords()
-                        select TimeRecordResponseMapper.ToResponse(record);
-                    return Results.Ok(records);
-                });
+                (HttpRequest request, AuthenticatedTimeRecords authentication) =>
+                    TimeRecordAuthentication.WithAuthenticatedRecordsAsync(
+                        request, authentication,
+                        operations =>
+                        {
+                            var records =
+                                from record in operations.GetRecords()
+                                select TimeRecordResponseMapper.ToResponse(record);
+                            return Results.Ok(records);
+                        }));
         }
     }
 }

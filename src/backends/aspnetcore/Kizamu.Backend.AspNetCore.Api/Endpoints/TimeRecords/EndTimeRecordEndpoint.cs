@@ -17,20 +17,20 @@ static class EndTimeRecordEndpoint
         {
             self.MapPost(
                 "/api/time-records/{id:guid}/end",
-                async (Guid id, HttpRequest request, AuthenticatedTimeRecords authentication) =>
-                {
-                    var userTimeRecords = await TimeRecordAuthentication.GetUserTimeRecordsAsync(request, authentication);
-                    if (userTimeRecords is null) return Results.Unauthorized();
-
-                    try
-                    {
-                        return Results.Ok(TimeRecordResponseMapper.ToResponse(userTimeRecords.End(id)));
-                    }
-                    catch (TimeRecordNotFoundException)
-                    {
-                        return Results.NotFound();
-                    }
-                });
+                (Guid id, HttpRequest request, AuthenticatedTimeRecords authentication) =>
+                    TimeRecordAuthentication.WithAuthenticatedRecordsAsync(
+                        request, authentication,
+                        operations =>
+                        {
+                            try
+                            {
+                                return Results.Ok(TimeRecordResponseMapper.ToResponse(operations.End(id)));
+                            }
+                            catch (TimeRecordNotFoundException)
+                            {
+                                return Results.NotFound();
+                            }
+                        }));
         }
     }
 }
