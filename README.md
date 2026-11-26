@@ -193,6 +193,8 @@ BlazorとASP.NET Coreだけを開発・起動する場合はNode.jsとnpmは不�
 
 .NETの共通ビルド設定は [Directory.Build.props](Directory.Build.props)、NuGetパッケージのバージョンは [Directory.Packages.props](Directory.Packages.props) で管理します。各プロジェクトが利用するパッケージとプロジェクトの参照は、個別のcsprojに明示します。
 
+TypeScriptの共通コンパイラー設定は [tsconfig.base.json](tsconfig.base.json) と [tsconfig.node-next.json](tsconfig.node-next.json) に置き、React固有の共通設定は [src/frontends/react/tsconfig.base.json](src/frontends/react/tsconfig.base.json) で管理します。Visual StudioのJavaScript SDKのバージョンは [global.json](global.json)、npmとテストの共通設定は Directory.Build.props（ルートとtests）で管理します。
+
 標準のIDEはVisual Studio 2026 18.12以降（ASP.NETとWeb開発ワークロード）です。VS Codeでは `Kizamu.code-workspace` を開くとリポジトリ全体を扱えます。C#拡張向けに既定のソリューションを `Kizamu.slnx` に指定しています。IDE上の起動・テスト操作は今回のCLI検証とは別に確認が必要です。VS Code専用の起動・デバッグ設定はまだ用意していません。
 
 ## Googleログインのローカル設定

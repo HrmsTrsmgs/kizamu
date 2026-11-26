@@ -3,4 +3,10 @@
     <PropertyGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
         <IsPackable>false</IsPackable>
     </PropertyGroup>
+    <PropertyGroup Condition="'$(MSBuildProjectExtension)' == '.esproj'">
+        <JavaScriptTestRoot>.\</JavaScriptTestRoot>
+        <JavaScriptTestFramework>Vitest</JavaScriptTestFramework>
+        <TestCommand>npm run test</TestCommand>
+        <ShouldRunBuildScript>false</ShouldRunBuildScript>
+    </PropertyGroup>
 </Project>

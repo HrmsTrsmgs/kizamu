@@ -530,13 +530,13 @@ MVPではモックテストを主な自動検証とし、実Clockify確認は公
 * 分割の前後で ASP.NET Core の対象24件、Node の対象28件に成功。最終版では ASP.NET Core 非増分ビルド（警告・エラー0）、全108テスト、format、静的解析と npm build・lint・全282テストが成功。差分検査も成功。
 * 開発者の了承を受け、分割を `5879de7` に保存した。取り込み先は `codex/readability-second-pass`。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。
 
-### .NETのビルド共通設定と依存バージョン（DRY検証の項目22）
+### TypeScriptの検査とVisual StudioのJavaScriptテスト設定（DRY検証の項目23）
 
-* 2026-11-27、作業ブランチ codex/readability-second-pass、開始基準 ce7637c。作業中に別チャットのBlazor Clientテスト修正が 3a7da62 に取り込まれた。ビルド設定とは非競合で、統合後のClientテスト71件を非増分ビルドから再検証し成功。項目21は了承後にコミット済み。コミット直前の 5c1e0ac のGoogleログインテスト修正も非競合で、対象5件を追加検証し成功。
-* 19個のcsprojのTargetFramework・Nullable・ImplicitUsingsをルートDirectory.Build.props、テスト側のIsPackable=falseをtests/Directory.Build.props（親設定をImport）、57個のバージョン指定を15種類のPackageVersionとしてDirectory.Packages.propsに共通化した。.csprojだけに適用し、実行形態・SDK・PackageReference / ProjectReference・固有メタデータは各プロジェクトに残す。公開単位は変更しない。READMEの設定先と既存のRuntime 10誤記を更新し、C#指示のパッケージバージョン参照を正本へ向けた。
-* 変更前後の19プロジェクトでMSBuild評価（TFM・言語設定・パック可否・出力型・テスト属性、パッケージ名/版/主要メタデータ、参照/Using/InternalsVisibleTo、復元済みのターゲット別ライブラリ名と版）がすべて一致。新規依存、バージョン変更、参照増減なし。VSのMSBuildで全8 esprojへの.NET設定・CPMの適用がないことも確認した。22 XMLファイルの構文・差分検査成功。
-* 両ソリューション復元、非増分ビルド、ASP.NET Core全108件・Blazorソリューション全367件、代表のDomain23件・Blazor.Client71件の個別実行成功、失敗・Skip 0。Blazorビルドに既存BL0016警告1件。API/Blazor.Server個別のRelease publish成功、net11.0と他製品アセンブリの不在、BlazorのClient静的出力を確認し一時出力を削除した。公開版の起動・IDE GUI操作は未実施。製品ソース未変更のためformatとTypeScript全テストは再実行しない。全変更設定の適用と非適用を評価で照合し、コードカバレッジ数値は未測定。新規規約は不要。
-* 開発者の了承を受け、このコミットに保存する。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。次は項目23（TypeScriptの検査とVisual StudioのJavaScriptテスト設定）。
+* 2026-11-27、作業ブランチ codex/readability-second-pass、基準 d603ae2。項目22は追加取り込みの対象テスト5件を確認後にコミット済み。
+* tsconfig.base.json（既定target ES2022・strict）、tsconfig.node-next.json（NodeNextと対応する検査）、React内のtsconfig.base.json（Bundler・noEmit等）を継承元にし、各プロジェクトのtarget差、lib、types、出力・対象ファイル・パス基準を維持した。ルートDirectory.Build.propsにesprojのnpm install抑止、tests側にVitestの起動設定とビルド抑止を置く。global.jsonのmsbuild-sdksにJavaScript SDK 1.0.6165494を集約し、.NET SDK版は固定しない。README・技術指示を同期した。
+* 変更前後で既存9つのtsconfigのtsc --showConfig（全有効コンパイラーオプションとファイル、参照）が一致。Visual Studio MSBuildの全8 esprojの対象プロパティ・参照が一致し、展開済みプロジェクトからSDK 1.0.6165494の実際のImportも確認。19 .NETプロジェクトの評価・パッケージグラフは項目22最終版と一致。.NET SDK 11.0.100、Node 24.18.0、npm 11.16.0、依存・lockfileの変更なし。
+* npm build・lint・全292テスト（Domain22、Web UI4、React192、Node74）成功、代表のNode製品esprojとReactテストesprojのVisual Studio MSBuild Build成功。構文と差分検査成功。すべての設定適用と個別差を実際の評価で照合した。製品ソース未変更かつ.NET評価不変のため.NET全テストは再実行しない。IDE GUIでのテスト検出・実行とコードカバレッジ数値は未確認。新規規約は不要。
+* 開発者の了承を受け、このコミットに保存する。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。次は項目24（TypeScript Domainで許す依存先）。
 
 ### Blazor の作業記録応答で endedAt を必須にする
 
