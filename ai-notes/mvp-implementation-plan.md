@@ -518,6 +518,11 @@ MVPではモックテストを主な自動検証とし、実Clockify確認は公
 
 ## 現在の次作業
 
+### JSONオブジェクト判定の条件テスト
+
+* 2026-11-27、codex/readability-second-pass、基準41507b4。TypeScript・JavaScriptの製品コード全体で外部JSONのオブジェクト型判定を探し、hasHealthyStatus、isTimeRecordResponse、一覧の配列・要素判定の条件と対応テストを照合した。ヘルスの4条件、一覧の配列と要素の拒否、記録のプロパティの存在・型・終了時刻の文字列/nullは既存で検証されていた。記録応答の非オブジェクト・nullだけが不足していたため、timeRecordResponse.test.ts に文字列とnullの2ケースを追加した。外部の識別子の文字列型判定も既存テストで確認した。実装・契約変更なし。
+* 対象3ファイル33件、npm全ワークスペース305件（React196、Node74、Domain31、Web UI4）、build、lint、差分検査成功。判定条件の到達はコード・テストの照合で確認し、Vitest用カバレッジプラグインが未導入のため数値は未計測。既存規約を適用し新規規約は不要。開発者の了承を受け、このコミットに保存する。[GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) に登録。
+
 ### C#の複数行の代入式・メソッド呼び出しの改行
 
 * 2026-11-27、Kizamu の codex/readability-second-pass（基準 9728c75）と共通規約の正本 codex-workflows の master（基準 f27c526）。開発者の指示により、代入の右辺が複数行になるときはメソッド呼び出し等も含めて = の直後で改行し、引数列を複数行にする呼び出しは ( の直後で改行する規則を明記した。一行で読める場合の例外と既存の入れ子・初期化子の規則は維持した。

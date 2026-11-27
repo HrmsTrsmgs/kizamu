@@ -8,6 +8,15 @@ const 記録中の応答 = { id: '記録', startedAt: 開始時刻, endedAt: nul
 
 describe('readTimeRecordResponse', () => {
   it.each([
+    ['文字列', '記録'],
+    ['null', null],
+  ])('記録のJSONが%sの場合はエラーになります', (_, body) => {
+    const read = () => readTimeRecordResponse(body)
+
+    read.should.throw()
+  })
+
+  it.each([
     ['欠落している', {}],
     ['nullである', { id: null }],
     ['数値である', { id: 1 }],
