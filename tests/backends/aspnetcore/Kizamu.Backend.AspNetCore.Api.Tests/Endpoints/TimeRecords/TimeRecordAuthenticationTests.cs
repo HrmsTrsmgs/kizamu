@@ -15,8 +15,9 @@ public sealed class TimeRecordAuthenticationTests(
     [InlineData("POST", "/api/time-records/start")]
     public async Task Basic認証で記録の一覧取得や開始を要求するとHTTPUnauthorizedが返ります(string method, string path)
     {
-        using var response = await HTTP要求を送る(
-            new HttpMethod(method), path, authorization: new("Basic", "token"), secFetchSite: 同一オリジン);
+        using var response =
+            await HTTP要求を送る(
+                new HttpMethod(method), path, authorization: new("Basic", "token"), secFetchSite: 同一オリジン);
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 }

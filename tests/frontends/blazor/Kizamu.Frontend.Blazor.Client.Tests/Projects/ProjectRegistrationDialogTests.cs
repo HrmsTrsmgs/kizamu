@@ -12,16 +12,17 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
 
     public ProjectRegistrationDialogTests()
     {
-        tested = context.Render(builder =>
-        {
-            builder.OpenComponent<ProjectRegistrationDialog>(0);
-            builder.AddComponentParameter(1, nameof(ProjectRegistrationDialog.ProjectName), "");
-            builder.CloseComponent();
+        tested =
+            context.Render(builder =>
+            {
+                builder.OpenComponent<ProjectRegistrationDialog>(0);
+                builder.AddComponentParameter(1, nameof(ProjectRegistrationDialog.ProjectName), "");
+                builder.CloseComponent();
 
-            builder.OpenComponent<ProjectRegistrationDialog>(2);
-            builder.AddComponentParameter(3, nameof(ProjectRegistrationDialog.ProjectName), "");
-            builder.CloseComponent();
-        });
+                builder.OpenComponent<ProjectRegistrationDialog>(2);
+                builder.AddComponentParameter(3, nameof(ProjectRegistrationDialog.ProjectName), "");
+                builder.CloseComponent();
+            });
     }
 
     [Fact]

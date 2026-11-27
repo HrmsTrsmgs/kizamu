@@ -20,12 +20,9 @@ static class GetTimeRecordsEndpoint
                     TimeRecordAuthentication.WithAuthenticatedRecordsAsync(
                         request, authentication,
                         operations =>
-                        {
-                            var records =
+                            Results.Ok(
                                 from record in operations.GetRecords()
-                                select TimeRecordResponseMapper.ToResponse(record);
-                            return Results.Ok(records);
-                        }));
+                                select TimeRecordResponseMapper.ToResponse(record))));
         }
     }
 }

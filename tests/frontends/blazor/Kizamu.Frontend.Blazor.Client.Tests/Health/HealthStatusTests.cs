@@ -23,8 +23,8 @@ public sealed class HealthStatusTests : IDisposable
 
         tested.Find("p[aria-live='polite']").TextContent.Should().Be("サーバー接続: 確認中");
         応答.SetResult(正常);
-        await tested.WaitForAssertionAsync(() =>
-            tested.Find("p[aria-live='polite']").TextContent.Should().Be($"サーバー接続: {表示}"));
+        await tested.WaitForAssertionAsync(
+            () => tested.Find("p[aria-live='polite']").TextContent.Should().Be($"サーバー接続: {表示}"));
     }
 
     public void Dispose() => context.Dispose();

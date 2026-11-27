@@ -17,9 +17,10 @@ describe('ProjectRegistrationDialogを二つ表示したとき', () => {
 
   it('二つの登録ダイアログはそれぞれの見出しを参照します', () => {
     const dialogs = screen.getAllByRole('dialog', { name: 'プロジェクトを追加' })
-    const headings = dialogs.map(dialog => within(dialog).getByRole('heading', { name: 'プロジェクトを追加' }))
-
-    const { headingIds, references } = readHeadingReferences(dialogs, headings)
+    const { headingIds, references } = readHeadingReferences(
+      dialogs,
+      dialogs.map(dialog => within(dialog).getByRole('heading', { name: 'プロジェクトを追加' })),
+    )
 
     headingIds.should.have.length(2)
     headingIds.should.not.include('')

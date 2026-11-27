@@ -18,9 +18,10 @@ describe('TimeRecordList', () => {
     )
 
     const lists = screen.getAllByRole('region', { name: '作業記録' })
-    const headings = lists.map(list => within(list).getByRole('heading', { name: '作業記録' }))
-
-    const { headingIds, references } = readHeadingReferences(lists, headings)
+    const { headingIds, references } = readHeadingReferences(
+      lists,
+      lists.map(list => within(list).getByRole('heading', { name: '作業記録' })),
+    )
 
     headingIds.should.have.length(2)
     headingIds.should.not.include('')

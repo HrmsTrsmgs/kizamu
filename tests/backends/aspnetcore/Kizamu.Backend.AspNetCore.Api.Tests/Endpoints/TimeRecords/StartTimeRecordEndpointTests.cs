@@ -17,8 +17,9 @@ public sealed class StartTimeRecordEndpointTests(
     [Fact]
     public async Task 未認証の利用者が記録の開始を要求するとHTTPUnauthorizedが返り認証済み利用者の一覧は空のままです()
     {
-        using var response = await HTTP要求を送る(
-            HttpMethod.Post, "/api/time-records/start", authorization: null, secFetchSite: 同一オリジン);
+        using var response =
+            await HTTP要求を送る(
+                HttpMethod.Post, "/api/time-records/start", authorization: null, secFetchSite: 同一オリジン);
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await 記録一覧を取得する()).Should().BeEmpty();
@@ -55,8 +56,9 @@ public sealed class StartTimeRecordEndpointTests(
     [MemberData(nameof(同一オリジンを示さないヘッダー値))]
     public async Task 認証済みでもSecFetchSiteが同一オリジンを示さない開始要求ではHTTPForbiddenが返り一覧は空のままです(string? secFetchSite)
     {
-        using var response = await HTTP要求を送る(
-            HttpMethod.Post, "/api/time-records/start", 認証情報を用意する(), secFetchSite);
+        using var response =
+            await HTTP要求を送る(
+                HttpMethod.Post, "/api/time-records/start", 認証情報を用意する(), secFetchSite);
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await 記録一覧を取得する()).Should().BeEmpty();

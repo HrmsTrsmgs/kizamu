@@ -1173,9 +1173,10 @@ public sealed class TimeRecorderViewModelTests
     }
 
     void 読み込む記録一覧を用意する(bool 記録中の項目を含む) =>
-        service.Records = 記録中の項目を含む
-            ? [過去の記録, new(記録ID, 開始時刻, null)]
-            : [new(記録ID, 開始時刻, 終了時刻)];
+        service.Records =
+            記録中の項目を含む
+                ? [過去の記録, new(記録ID, 開始時刻, null)]
+                : [new(記録ID, 開始時刻, 終了時刻)];
 
     async Task 記録開始後に古い初回一覧を受け取る()
     {

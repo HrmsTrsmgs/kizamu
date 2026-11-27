@@ -20,20 +20,24 @@ public sealed class TimeRecordApi(HttpClient client, string? token = null) : ITi
     /// <exception cref="JsonException">成功応答の記録に終了時刻のプロパティがない場合。</exception>
     public async Task<ImmutableArray<TimeRecord>> GetTimeRecordsAsync()
     {
-        var responseRecords = await RequestJsonAsync(
-            HttpMethod.Get, "api/time-records", requiredEndedAtJsonOptions.GetTypeInfo<ImmutableArray<TimeRecordResponse>>());
-        var records =
-            from record in responseRecords
-            select TimeRecordResponseMapper.ToDomain(record);
-        return [.. records];
+        var responseRecords =
+            await RequestJsonAsync(
+                HttpMethod.Get, "api/time-records",
+                requiredEndedAtJsonOptions.GetTypeInfo<ImmutableArray<TimeRecordResponse>>());
+
+        return
+            [.. from record in responseRecords
+                select TimeRecordResponseMapper.ToDomain(record)];
     }
 
     /// <summary>プロジェクト未指定の記録を開始します。</summary>
     /// <returns>サーバーが確定した記録と開始時刻。</returns>
     /// <exception cref="JsonException">成功応答に終了時刻のプロパティがない場合。</exception>
     public async Task<TimeRecord> StartTimeRecordAsync() =>
-        TimeRecordResponseMapper.ToDomain(await RequestJsonAsync(
-            HttpMethod.Post, "api/time-records/start", requiredEndedAtJsonOptions.GetTypeInfo<TimeRecordResponse>()));
+        TimeRecordResponseMapper.ToDomain(
+            await RequestJsonAsync(
+                HttpMethod.Post, "api/time-records/start",
+                requiredEndedAtJsonOptions.GetTypeInfo<TimeRecordResponse>()));
 
     /// <summary>指定した記録を終了します。</summary>
     /// <param name="record">終了する作業記録。</param>
@@ -41,8 +45,10 @@ public sealed class TimeRecordApi(HttpClient client, string? token = null) : ITi
     /// <exception cref="InvalidDataException">成功応答が指定した記録と一致しないか、終了時刻を含まない場合。</exception>
     public async Task<TimeRecord> EndTimeRecordAsync(TimeRecord record)
     {
-        var response = await RequestJsonAsync(
-            HttpMethod.Post, $"api/time-records/{record.Id}/end", ApiResponseJsonContext.Default.TimeRecordResponse);
+        var response =
+            await RequestJsonAsync(
+                HttpMethod.Post, $"api/time-records/{record.Id}/end",
+                ApiResponseJsonContext.Default.TimeRecordResponse);
         if (response.Id != record.Id || response.EndedAt is null)
             throw new InvalidDataException("終了応答に指定した記録の終了時刻が含まれていません。");
         return TimeRecordResponseMapper.ToDomain(response);
@@ -51,14 +57,16 @@ public sealed class TimeRecordApi(HttpClient client, string? token = null) : ITi
     static JsonSerializerOptions CreateRequiredEndedAtJsonOptions()
     {
         var context = ApiResponseJsonContext.Default;
-        var options = new JsonSerializerOptions(context.Options)
-        {
-            TypeInfoResolver = context.WithAddedModifier(static typeInfo =>
+        var options =
+            new JsonSerializerOptions(context.Options)
             {
-                if (typeInfo.Type == typeof(TimeRecordResponse))
-                    typeInfo.Properties.Single(it => it.Name == "endedAt").IsRequired = true;
-            })
-        };
+                TypeInfoResolver =
+                    context.WithAddedModifier(static typeInfo =>
+                    {
+                        if (typeInfo.Type == typeof(TimeRecordResponse))
+                            typeInfo.Properties.Single(it => it.Name == "endedAt").IsRequired = true;
+                    })
+            };
         options.MakeReadOnly();
         return options;
     }

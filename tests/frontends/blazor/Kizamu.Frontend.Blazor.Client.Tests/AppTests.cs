@@ -67,11 +67,12 @@ public sealed class AppTests : IDisposable
     public void ログインボタンで取得したIDトークンを記録サービスの生成処理に渡します()
     {
         string? 記録通信に渡されたトークン = null;
-        var tested = ログイン可能な画面を表示する(token =>
-        {
-            記録通信に渡されたトークン = token;
-            return 記録サービス.Object;
-        });
+        var tested =
+            ログイン可能な画面を表示する(token =>
+            {
+                記録通信に渡されたトークン = token;
+                return 記録サービス.Object;
+            });
 
         ログインする(tested);
 
@@ -263,8 +264,8 @@ public sealed class AppTests : IDisposable
         tested.FindAll("button").Single(it => it.TextContent == "ログアウト").Click();
 
     static int 認証ボタンの位置(IRenderedComponent<Client.App> tested, string ボタン名) =>
-        tested.Find("main").Children.ToList().FindIndex(it =>
-            it.Children.Any(child => child.LocalName == "button" && child.TextContent == ボタン名));
+        tested.Find("main").Children.ToList().FindIndex(
+            it => it.Children.Any(child => child.LocalName == "button" && child.TextContent == ボタン名));
 
     void 追加ダイアログを開いておく(string プロジェクト名 = "")
     {

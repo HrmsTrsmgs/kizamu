@@ -11,9 +11,10 @@ static class TimeRecordAuthentication
     {
         const string bearerPrefix = "Bearer ";
         var authorization = request.Headers.Authorization.ToString();
-        var operations = authorization.StartsWith(bearerPrefix, StringComparison.OrdinalIgnoreCase)
-            ? await authentication.ForTokenAsync(authorization[bearerPrefix.Length..])
-            : null;
+        var operations =
+            authorization.StartsWith(bearerPrefix, StringComparison.OrdinalIgnoreCase)
+                ? await authentication.ForTokenAsync(authorization[bearerPrefix.Length..])
+                : null;
         return operations is null ? Results.Unauthorized() : operation(operations);
     }
 }

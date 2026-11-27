@@ -20,12 +20,13 @@ public sealed class GoogleIdTokenVerifier
     /// <param name="publicKeyClient">公開鍵取得用のHTTPクライアント。所有権は呼び出し側にあります。</param>
     public GoogleIdTokenVerifier(string clientId, HttpClient publicKeyClient)
     {
-        var options = new SignedTokenVerificationOptions()
-        {
-            TrustedAudiences = { clientId },
-            TrustedIssuers = { "https://accounts.google.com", "accounts.google.com" },
-            HttpClientFactory = new PublicKeyClientFactory(publicKeyClient)
-        };
+        var options =
+            new SignedTokenVerificationOptions()
+            {
+                TrustedAudiences = { clientId },
+                TrustedIssuers = { "https://accounts.google.com", "accounts.google.com" },
+                HttpClientFactory = new PublicKeyClientFactory(publicKeyClient)
+            };
         verifySignedToken = async idToken => await JsonWebSignature.VerifySignedTokenAsync<GoogleIdentityPayload>(idToken, options);
         timeProvider = TimeProvider.System;
     }

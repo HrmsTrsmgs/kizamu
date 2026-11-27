@@ -81,9 +81,8 @@ function mergeLoadedRecords(
 ): TimeRecordPresentation[] {
   const latestUpdates = new Map<string, TimeRecordPresentation>()
   for (const update of updates) {
-    const id = update.record.id
     // Records absent from the snapshot follow the order of their first update.
-    latestUpdates.set(id, update)
+    latestUpdates.set(update.record.id, update)
   }
 
   const records = loadedRecords.map(loaded => latestUpdates.get(loaded.record.id) ?? loaded)

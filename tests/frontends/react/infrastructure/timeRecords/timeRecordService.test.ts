@@ -74,13 +74,11 @@ describe('timeRecordService', () => {
         fetchMock.should.have.callCount(1)
         const [url, init] = fetchMock.mock.calls[0]
         const [expectedUrl, expectedInit] = request
-        const sentRequest = {
+        ;({
           url,
           method: init?.method ?? 'GET',
           authorization: new Headers(init?.headers).get('Authorization'),
-        }
-
-        sentRequest.should.deep.equal({
+        }).should.deep.equal({
           url: expectedUrl,
           method: expectedInit?.method ?? 'GET',
           authorization: 'Bearer id-token',

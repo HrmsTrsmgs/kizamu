@@ -22,10 +22,8 @@ public sealed class TimeRecordTimesTests : IDisposable
     [Fact]
     public void 開始時刻と終了時刻を日本時間で表示します()
     {
-        var 時刻要素 = 終了済みの表示.FindAll("time");
-
         var 表示時刻 =
-            from time in 時刻要素
+            from time in 終了済みの表示.FindAll("time")
             select time.TextContent;
         表示時刻.Should().Equal("2026/08/01 18:00", "2026/08/01 19:30");
     }
@@ -39,8 +37,8 @@ public sealed class TimeRecordTimesTests : IDisposable
         var 日時属性 =
             from time in 時刻要素
             select time.GetAttribute("datetime");
-        日時属性.Should().AllSatisfy(it =>
-            it.Should().MatchRegex(@"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$"));
+        日時属性.Should().AllSatisfy(
+            it => it.Should().MatchRegex(@"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$"));
     }
 
     [Fact]

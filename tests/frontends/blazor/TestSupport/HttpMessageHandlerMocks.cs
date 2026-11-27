@@ -31,8 +31,11 @@ public static class HttpMessageHandlerMocks
 
     /// <summary>指定したメソッド、パス、認証ヘッダーを持つ要求の回数と、要求全体の回数を確認します。</summary>
     public static void VerifyRequest(this Mock<HttpMessageHandler> handler, HttpMethod method, string path, string? authorization, Times times) =>
-        VerifyRequests(handler, it => it.Method == method && it.RequestUri != null && it.RequestUri.AbsolutePath == path
-            && AuthorizationOf(it) == authorization, times);
+        VerifyRequests(
+            handler,
+            it => it.Method == method && it.RequestUri != null && it.RequestUri.AbsolutePath == path
+                && AuthorizationOf(it) == authorization,
+            times);
 
     /// <summary>指定した認証ヘッダーを持つ要求の回数と、要求全体の回数を確認します。</summary>
     public static void VerifyAuthorization(this Mock<HttpMessageHandler> handler, string authorization, Times times) =>

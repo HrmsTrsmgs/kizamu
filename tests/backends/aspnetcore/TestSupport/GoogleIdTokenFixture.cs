@@ -28,13 +28,14 @@ public abstract class GoogleIdTokenFixture(string keyId) : IDisposable
     public static Dictionary<string, object> CreateDefaultClaims(
         DateTimeOffset now, object? subject, DateTimeOffset? expiresAt = null)
     {
-        var claims = new Dictionary<string, object>
-        {
-            ["iss"] = DefaultIssuer,
-            ["aud"] = ClientId,
-            ["iat"] = now.AddHours(-2).ToUnixTimeSeconds(),
-            ["exp"] = (expiresAt ?? now.AddHours(1)).ToUnixTimeSeconds()
-        };
+        var claims =
+            new Dictionary<string, object>
+            {
+                ["iss"] = DefaultIssuer,
+                ["aud"] = ClientId,
+                ["iat"] = now.AddHours(-2).ToUnixTimeSeconds(),
+                ["exp"] = (expiresAt ?? now.AddHours(1)).ToUnixTimeSeconds()
+            };
         if (subject is not null)
             claims["sub"] = subject;
         return claims;
@@ -46,9 +47,10 @@ public abstract class GoogleIdTokenFixture(string keyId) : IDisposable
     /// <summary>テスト用の鍵 ID と指定されたクレームで ID トークンを作ります。</summary>
     public string CreateToken<TClaims>(TClaims claims, string? type = null, RSA? signingKey = null)
     {
-        var header = type is null
-            ? JsonSerializer.SerializeToUtf8Bytes(new { alg = "RS256", kid = keyId })
-            : JsonSerializer.SerializeToUtf8Bytes(new { alg = "RS256", kid = keyId, typ = type });
+        var header =
+            type is null
+                ? JsonSerializer.SerializeToUtf8Bytes(new { alg = "RS256", kid = keyId })
+                : JsonSerializer.SerializeToUtf8Bytes(new { alg = "RS256", kid = keyId, typ = type });
         var content = $"{Base64Url.EncodeToString(header)}.{Base64Url.EncodeToString(JsonSerializer.SerializeToUtf8Bytes(claims))}";
         var signature = (signingKey ?? key).SignData(Encoding.ASCII.GetBytes(content), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         return $"{content}.{Base64Url.EncodeToString(signature)}";

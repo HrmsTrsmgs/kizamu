@@ -20,12 +20,14 @@ public sealed class EndTimeRecordEndpointTests(
         bool 期限切れの認証情報を送る)
     {
         var startedRecord = await 記録を開始して終了要求の時刻まで進める(早い時刻, 遅い時刻);
-        var authorization = 期限切れの認証情報を送る
-            ? 認証情報を用意する(expiresAt: DateTimeOffset.UtcNow.AddHours(-1))
-            : null;
+        var authorization =
+            期限切れの認証情報を送る
+                ? 認証情報を用意する(expiresAt: DateTimeOffset.UtcNow.AddHours(-1))
+                : null;
 
-        using var response = await HTTP要求を送る(
-            HttpMethod.Post, $"/api/time-records/{startedRecord.Id}/end", authorization, secFetchSite: 同一オリジン);
+        using var response =
+            await HTTP要求を送る(
+                HttpMethod.Post, $"/api/time-records/{startedRecord.Id}/end", authorization, secFetchSite: 同一オリジン);
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         startedRecord.EndedAt.Should().BeNull();
@@ -37,8 +39,9 @@ public sealed class EndTimeRecordEndpointTests(
     {
         var startedRecord = await 記録を開始して終了要求の時刻まで進める(早い時刻, 遅い時刻, "first-user");
 
-        using var response = await 同一オリジンの認証済みPOST要求を送る(
-            $"/api/time-records/{startedRecord.Id}/end", user: "second-user");
+        using var response =
+            await 同一オリジンの認証済みPOST要求を送る(
+                $"/api/time-records/{startedRecord.Id}/end", user: "second-user");
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await 記録一覧を取得する("first-user")).Should().Equal(startedRecord);
@@ -76,8 +79,9 @@ public sealed class EndTimeRecordEndpointTests(
     {
         var startedRecord = await 記録を開始して終了要求の時刻まで進める(早い時刻, 遅い時刻);
 
-        using var response = await HTTP要求を送る(
-            HttpMethod.Post, $"/api/time-records/{startedRecord.Id}/end", 認証情報を用意する(), secFetchSite);
+        using var response =
+            await HTTP要求を送る(
+                HttpMethod.Post, $"/api/time-records/{startedRecord.Id}/end", 認証情報を用意する(), secFetchSite);
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await 記録一覧を取得する()).Should().Equal(startedRecord);

@@ -19,8 +19,7 @@ test('未認証の利用者が記録の開始を要求すると HTTP Unauthorize
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
   const listResponse = await getTimeRecordsResponse(api.app)
   listResponse.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
-  const records = listResponse.json<TimeRecordResponse[]>()
-  records.should.deep.equal([])
+  listResponse.json<TimeRecordResponse[]>().should.deep.equal([])
 })
 
 test('記録を開始すると、空でないGUIDとサーバーの現在時刻を持ち、終了時刻はnullの記録が HTTP Created で返されます', async () => {
@@ -42,7 +41,6 @@ test.each(同一オリジンを示さないヘッダー値)(
     response.statusCode.should.equal(HttpStatus.HTTP_STATUS_FORBIDDEN)
     const listResponse = await getTimeRecordsResponse(api.app)
     listResponse.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
-    const records = listResponse.json<TimeRecordResponse[]>()
-    records.should.deep.equal([])
+    listResponse.json<TimeRecordResponse[]>().should.deep.equal([])
   },
 )

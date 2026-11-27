@@ -62,8 +62,7 @@ describe('記録を開始して終了時刻まで進めたとき', () => {
       response.statusCode.should.equal(HttpStatus.HTTP_STATUS_FORBIDDEN)
       const listResponse = await getTimeRecordsResponse(api.app)
       listResponse.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
-      const records = listResponse.json<TimeRecordResponse[]>()
-      records.should.deep.equal([startedRecord])
+      listResponse.json<TimeRecordResponse[]>().should.deep.equal([startedRecord])
     },
   )
 })
@@ -81,8 +80,7 @@ describe('別の利用者が開始した記録があるとき', () => {
     response.statusCode.should.equal(HttpStatus.HTTP_STATUS_NOT_FOUND)
     const listResponse = await getTimeRecordsResponse(api.app, 'first-user')
     listResponse.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
-    const records = listResponse.json<TimeRecordResponse[]>()
-    records.should.deep.equal([startedRecord])
+    listResponse.json<TimeRecordResponse[]>().should.deep.equal([startedRecord])
   })
 })
 

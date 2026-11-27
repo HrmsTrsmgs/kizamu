@@ -14,12 +14,13 @@ public sealed class ProjectTabsTests : IDisposable
     readonly IRenderedComponent<ProjectTabs> tested;
 
     public ProjectTabsTests() =>
-        tested = context.Render<ProjectTabs>(
-            parameters => parameters
-                .Add(it => it.Projects, [先のプロジェクトA, new("プロジェクトB"), 後のプロジェクトA])
-                .Add(it => it.SelectedProject, 後のプロジェクトA)
-                .Add(it => it.OnAddProject, () => { })
-                .Add(it => it.OnSelectProject, 通知されたプロジェクト.Add));
+        tested =
+            context.Render<ProjectTabs>(
+                parameters => parameters
+                    .Add(it => it.Projects, [先のプロジェクトA, new("プロジェクトB"), 後のプロジェクトA])
+                    .Add(it => it.SelectedProject, 後のプロジェクトA)
+                    .Add(it => it.OnAddProject, () => { })
+                    .Add(it => it.OnSelectProject, 通知されたプロジェクト.Add));
 
     [Fact]
     public void プロジェクトタブは未指定を先頭にして登録順に表示します()

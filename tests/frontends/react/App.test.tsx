@@ -45,10 +45,8 @@ describe('未ログインのApp', () => {
     })
 
     it('Googleログインに成功すると、ログインボタンがあった場所にログアウトボタンが表示されます', async () => {
-      const positionInMain = (button: HTMLElement) => {
-        const children = screen.getByRole('main').children
-        return Array.from(children).findIndex(child => child.contains(button))
-      }
+      const positionInMain = (button: HTMLElement) =>
+        Array.from(screen.getByRole('main').children).findIndex(child => child.contains(button))
       const login = screen.getByRole('button', { name: 'Googleでログイン' })
       const loginPosition = positionInMain(login)
       loginPosition.should.be.at.least(0)
@@ -135,8 +133,13 @@ it('認証済みサービスが一時的に外れても、再接続すると選�
   should.not.exist(screen.queryByRole('list', { name: '作業記録一覧' }))
 
   const 記録 = presentedRecord('再接続時の記録', timestamp('2026-08-01T09:00:00Z'))
-  const service = createTimeRecordServiceStub({ getTimeRecords: async () => [記録] })
-  rerender(<App health={health} {...authentication} authenticatedTimeRecords={service} />)
+  rerender(
+    <App
+      health={health}
+      {...authentication}
+      authenticatedTimeRecords={createTimeRecordServiceStub({ getTimeRecords: async () => [記録] })}
+    />,
+  )
 
   ;(await screen.findByRole('button', { name: '記録を終了' })).should.toBeInTheDocument()
   screen.getByRole('tab', { name: 'プロジェクトA' }).should.toHaveAttribute('aria-selected', 'true')

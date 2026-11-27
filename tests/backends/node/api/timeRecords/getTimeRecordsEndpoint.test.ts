@@ -59,9 +59,7 @@ describe('記録を開始して終了時刻まで進めたとき', () => {
 
     const listResponse = await getTimeRecordsResponse(api.app)
     listResponse.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
-    const records = listResponse.json<TimeRecordResponse[]>()
-
-    records.should.deep.equal([{ ...startedRecord, endedAt: 終了時刻.toISOString() }])
+    listResponse.json<TimeRecordResponse[]>().should.deep.equal([{ ...startedRecord, endedAt: 終了時刻.toISOString() }])
   })
 })
 
@@ -81,9 +79,7 @@ test('二人がそれぞれ記録を開始すると、各利用者の一覧に�
 test('まだ記録を開始していない利用者が一覧を取得すると空の配列が返されます', async () => {
   const listResponse = await getTimeRecordsResponse(api.app)
   listResponse.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
-  const records = listResponse.json<TimeRecordResponse[]>()
-
-  records.should.deep.equal([])
+  listResponse.json<TimeRecordResponse[]>().should.deep.equal([])
 })
 
 test('同じ利用者でも、別に起動したアプリの一覧には元のアプリで開始した記録は含まれません', async () => {
@@ -92,9 +88,7 @@ test('同じ利用者でも、別に起動したアプリの一覧には元の�
   try {
     const listResponse = await getTimeRecordsResponse(independentApp)
     listResponse.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
-    const records = listResponse.json<TimeRecordResponse[]>()
-
-    records.should.deep.equal([])
+    listResponse.json<TimeRecordResponse[]>().should.deep.equal([])
   } finally {
     await independentApp.close()
   }
