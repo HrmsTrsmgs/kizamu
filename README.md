@@ -176,7 +176,7 @@ BlazorとASP.NET Coreだけを開発・起動する場合はNode.jsとnpmは不�
 
 ## Blazor版のセットアップと起動
 
-リポジトリルートから動作確認用スクリプトをPowerShell 7以降で実行すると、ASP.NET CoreとBlazorをビルドして起動し、ブラウザーを開きます。ポート5213または5214が使用中の場合は中断します。
+リポジトリルートから動作確認用スクリプトをPowerShell 7以降で実行すると、ASP.NET CoreとBlazorをビルドして起動し、ブラウザーを開きます。Blazorは `dotnet watch` で起動し、対応する画面変更を保存時に反映します。ホットリロードで適用できない変更ではBlazor側が再起動します。ポート5213または5214が使用中の場合は中断します。
 
 ```powershell
 ./scripts/Check-Blazor.ps1
@@ -193,7 +193,7 @@ dotnet restore Kizamu.Blazor.slnx
 dotnet run --project src/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api --launch-profile http
 
 # 別のターミナル
-dotnet run --project src/frontends/blazor/Kizamu.Frontend.Blazor.Server --launch-profile http
+dotnet watch --project src/frontends/blazor/Kizamu.Frontend.Blazor.Server --launch-profile http
 ```
 
 `http://localhost:5214` を開きます。Blazorサーバーが画面を配信し、`/api/...` を業務APIの `http://localhost:5213` へ中継します。UIはブラウザー内で実行されます。二つのプロセスはそれぞれ停止・再起動できます。記録を保持しているのは業務APIなので、その再起動では記録が失われます。
@@ -256,6 +256,8 @@ dotnet run --project src/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api --lau
 # 別のターミナル
 npm run dev
 ```
+
+Reactの画面変更は、Viteを起動したまま保存するとブラウザーに反映されます。
 
 ## ビルドと検証
 
