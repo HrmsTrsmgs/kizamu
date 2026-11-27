@@ -34,7 +34,7 @@ describe('healthService', () => {
     isHealthy.should.equal(false)
   })
 
-  it.each([{}, { status: 1 }])('接続確認APIの応答本文が %j なら、接続確認の結果はfalseです', async body => {
+  it.each(['ok', null, {}, { status: 1 }])('接続確認APIの応答本文が %j なら、接続確認の結果はfalseです', async body => {
     fetchMock.mockImplementation(async () => Response.json(body))
 
     const isHealthy = await tested.checkHealth()
