@@ -4,7 +4,10 @@ using Microsoft.JSInterop;
 namespace Kizamu.Frontend.Blazor.Client;
 
 /// <summary>Google Identity Servicesのログインボタンを表示します。</summary>
-public sealed class GoogleSignIn(IJSRuntime js, IConfiguration configuration) : IGoogleSignIn, IDisposable
+public sealed class GoogleSignIn(
+    IJSRuntime js,
+    IConfiguration configuration)
+    : IGoogleSignIn, IDisposable
 {
     DotNetObjectReference<GoogleSignIn>? reference;
     Action<string>? onCredential;

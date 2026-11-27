@@ -9,7 +9,9 @@ namespace Kizamu.Backend.AspNetCore.Api.Tests.Endpoints.TimeRecords;
 using static Kizamu.TestSupport.TestCancellation;
 
 [Collection<TimeRecordEndpointTestCollection>]
-public sealed class GetTimeRecordsEndpointTests(WebApplicationFactory<Program> factory, TimeRecordEndpointTestBase.SigningKey signingKey)
+public sealed class GetTimeRecordsEndpointTests(
+    WebApplicationFactory<Program> factory,
+    TimeRecordEndpointTestBase.SigningKey signingKey)
     : TimeRecordEndpointTestBase(factory, signingKey)
 {
     [Fact]

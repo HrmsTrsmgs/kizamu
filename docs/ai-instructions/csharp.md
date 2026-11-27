@@ -5,7 +5,7 @@
 共通Skill `csharp-conventions` を使う場合は、この節だけを追加で確認する。未導入時は後述の参照版も使う。
 
 * プロダクトコードの識別子は、ポートフォリオとして第三者が読みやすい標準的な英語にする。
-* 不変のrecordの更新、入れ子の生成式のインデント、LINQクエリ構文の改行、参照同一性の比較はそれぞれ [記述と命名](#記述と命名)、[LINQ・型の規約](#linq型null) に従う。導入済みSkillに規則が欠けている場合は参照版の該当箇所で補う。
+* 不変のrecordの更新、型宣言のパラメーター列、入れ子の生成式のインデント、LINQクエリ構文の改行、参照同一性の比較はそれぞれ [記述と命名](#記述と命名)、[LINQ・型の規約](#linq型null) に従う。導入済みSkillに規則が欠けている場合は参照版の該当箇所で補う。
 * コレクションから `null` を除くときは `where value is not null` または `Where(value => value is not null)` を使う。`OfType<T>()` は要素を型で絞り込む場合に限る。
 * .NETテストはxUnit.net v3を使う。採用パッケージは `xunit.v3.mtp-off` と `xunit.runner.visualstudio`。バージョンは [Directory.Packages.props](../../Directory.Packages.props) で管理する。VSTestによる既存の `dotnet test` とVisual Studio Test Explorerの経路を維持し、Microsoft Testing Platformへの移行は含めない。
 * 取消可能な非同期APIには `Xunit.TestContext.Current.CancellationToken` を渡す。テスト本体では [TestCancellation](../../tests/TestSupport/TestCancellation.cs) の読み取り専用プロパティを `using static` で読み込み、`CancellationToken` と記述する。このstatic usingは、暗黙に読み込まれる型名との衝突を避けるため名前空間内（file-scoped namespace宣言の後）に置く。共通のテスト補助プロジェクト `Kizamu.TestSupport` を利用するテストプロジェクトから参照し、クラスごとのgetterを重複させない。アクセス時のテストコンテキストを参照し、コンストラクターやstaticフィールドへキャッシュしない。テストのためだけに製品APIへ引数を追加せず、既存の対応APIに適用する。
@@ -30,6 +30,7 @@ Kizamu、両AsData、Kotowariで育てた規約を統合したもの。既存の
 - privateフィールドの既定方針は接頭辞なしのcamelCase。引数等と衝突する箇所はフィールド側に `this.` を付ける。既存の一貫した別規約を機械的に置換しない。
 - 生成型が代入先・戻り型・引数型から明白なら、可読性やオーバーロード解決を損なわない範囲でtarget-typed `new` を使う。
 - 不変のrecordから一部の値を変えた同じ型を生成するときは、不変条件や既存の契約を保てる場合に `with` を使い、維持する値のコンストラクター引数への転記を重ねない。
+- `record`、`record struct` やクラス・構造体のプライマリコンストラクターで、属性付きのパラメーターがある場合や、型名・パラメーター型が長く一行では読みづらい場合は、`(` の直後で改行し、一段下げて一行に一つのパラメーターを書く。属性は対応するパラメーターと同じ行に置く。継承・実装リストが続く場合は、パラメーター列の次の行に置く。短く読みやすい宣言は一行でもよい。
 - 固有の意味がないラムダ引数は `it`、未使用引数とdiscardは `_`、拡張レシーバーは `self` とする。
 - 対象バージョンで利用可能なら `extension(T self)` を使う。構文の一括移行は別の変更単位にする。
 - 値を返すだけの短いメソッド・プロパティ・インデクサーは、読みやすければ式形式を使う。

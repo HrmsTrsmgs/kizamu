@@ -7,7 +7,10 @@ namespace Kizamu.Frontend.Blazor.Presentation.Tests.TimeRecords;
 /// <summary>作業記録ViewModelのテストで応答を切り替え、操作の回数と終了要求の順序を記録します。</summary>
 /// <param name="startedRecord">開始操作で返す記録。</param>
 /// <param name="endedRecord">終了操作で返す記録。</param>
-sealed class StubTimeRecordService(TimeRecord startedRecord, TimeRecord endedRecord) : ITimeRecordService
+sealed class StubTimeRecordService(
+    TimeRecord startedRecord,
+    TimeRecord endedRecord)
+    : ITimeRecordService
 {
     /// <summary>一覧取得で返す応答です。未設定の場合は <see cref="Records"/> を返します。</summary>
     public Task<ImmutableArray<TimeRecord>>? ListResponse { get; set; }

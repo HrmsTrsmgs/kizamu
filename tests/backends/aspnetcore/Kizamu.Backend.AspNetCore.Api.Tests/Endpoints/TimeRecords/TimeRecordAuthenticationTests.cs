@@ -5,7 +5,9 @@ using Microsoft.AspNetCore.Mvc.Testing;
 namespace Kizamu.Backend.AspNetCore.Api.Tests.Endpoints.TimeRecords;
 
 [Collection<TimeRecordEndpointTestCollection>]
-public sealed class TimeRecordAuthenticationTests(WebApplicationFactory<Program> factory, TimeRecordEndpointTestBase.SigningKey signingKey)
+public sealed class TimeRecordAuthenticationTests(
+    WebApplicationFactory<Program> factory,
+    TimeRecordEndpointTestBase.SigningKey signingKey)
     : TimeRecordEndpointTestBase(factory, signingKey)
 {
     [Theory]
