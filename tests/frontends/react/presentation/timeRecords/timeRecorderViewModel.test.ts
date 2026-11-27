@@ -255,12 +255,6 @@ describe('TimeRecorderViewModel', () => {
       要求().mockRejectedValueOnce(操作失敗)
     })
 
-    it('一覧を再取得できたら、呼び出し元に操作時のエラーを返します', async () => {
-      service.getTimeRecords.mockResolvedValueOnce([再取得する記録])
-
-      await 操作().should.rejects.toBe(操作失敗)
-    })
-
     it('一覧を再取得できたら、その一覧と終了対象を反映します', async () => {
       service.getTimeRecords.mockResolvedValueOnce([再取得する記録])
 

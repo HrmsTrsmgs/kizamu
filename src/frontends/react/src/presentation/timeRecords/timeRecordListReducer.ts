@@ -3,7 +3,7 @@ import type { TimeRecordViewData } from './timeRecordViewData'
 export type TimeRecordsLoadedViewAction = {
   type: 'recordsLoaded'
   records: readonly TimeRecordViewData[]
-  updatedRecords?: readonly TimeRecordViewData[]
+  updatedRecords: readonly TimeRecordViewData[]
 }
 
 export type TimeRecordChangedViewAction =
@@ -19,7 +19,7 @@ export function timeRecordListReducer(
 ): readonly TimeRecordViewData[] {
   switch (action.type) {
     case 'recordsLoaded':
-      return mergeLoadedRecords(action.records, action.updatedRecords ?? [])
+      return mergeLoadedRecords(action.records, action.updatedRecords)
     case 'recordStarted':
       return [...records, action.record]
     case 'recordEnded':

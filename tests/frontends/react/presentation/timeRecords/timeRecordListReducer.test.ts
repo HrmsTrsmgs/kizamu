@@ -31,11 +31,6 @@ describe('timeRecordListReducer', () => {
       tested[0].should.equal(最後の更新)
       tested[1].should.equal(変更しない記録)
       tested[2].should.equal(最後の更新)
-    })
-
-    it('置き換えた記録の開始時刻は最後の更新のISO表記を保持します', () => {
-      const tested = timeRecordListReducer([], 一覧取得)
-
       tested[0].isoText.startedAt.should.equal(別表記の開始時刻.isoText)
     })
   })
@@ -58,7 +53,7 @@ describe('timeRecordListReducer', () => {
   it('新しく取得した一覧を応答順で保持します', () => {
     const 別の記録 = presentedRecord('別の記録', 開始時刻)
 
-    const tested = timeRecordListReducer([終了済み記録], { type: 'recordsLoaded', records: [別の記録, 記録] })
+    const tested = timeRecordListReducer([終了済み記録], { type: 'recordsLoaded', records: [別の記録, 記録], updatedRecords: [] })
 
     tested.should.toStrictEqual([別の記録, 記録])
   })

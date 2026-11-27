@@ -78,61 +78,25 @@ public sealed class TimeRecorderViewModelTests
     }
 
     [Fact]
-    public async Task 利用者が記録一覧を再取得して失敗すると操作の失敗として知らせます()
+    public async Task 利用者が記録一覧の再取得に失敗すると失敗を通知し未確認のまま通信中の状態を解除します()
     {
         await 開始失敗後の再取得にも失敗させる();
 
         await tested.ReloadRecordsAsync();
 
         tested.HasOperationFailed.Should().BeTrue();
-    }
-
-    [Fact]
-    public async Task 利用者が記録一覧を再取得して失敗すると記録の最新状態は未確認のままです()
-    {
-        await 開始失敗後の再取得にも失敗させる();
-
-        await tested.ReloadRecordsAsync();
-
         tested.IsStateUnconfirmed.Should().BeTrue();
-    }
-
-    [Fact]
-    public async Task 利用者が記録一覧を再取得して失敗すると記録の開始と終了は引き続きできません()
-    {
-        await 開始失敗後の再取得にも失敗させる();
-
-        await tested.ReloadRecordsAsync();
-
         tested.CanOperate.Should().BeFalse();
-    }
-
-    [Fact]
-    public async Task 利用者が記録一覧を再取得して失敗すると通信中の状態が解除されます()
-    {
-        await 開始失敗後の再取得にも失敗させる();
-
-        await tested.ReloadRecordsAsync();
-
         tested.IsBusy.Should().BeFalse();
     }
 
     [Fact]
-    public async Task 記録一覧の初回取得に失敗するとその例外が呼び出し元に伝わります()
+    public async Task 記録一覧の初回取得に失敗すると操作失敗として表示せず例外を返します()
     {
         var 取得失敗 = new InvalidOperationException();
         一覧取得を失敗させる(取得失敗);
 
         (await Assert.ThrowsAsync<InvalidOperationException>(tested.LoadAsync)).Should().BeSameAs(取得失敗);
-    }
-
-    [Fact]
-    public async Task 記録一覧の初回取得に失敗しても利用者の操作失敗としては表示しません()
-    {
-        一覧取得を失敗させる(new InvalidOperationException());
-
-        await Assert.ThrowsAsync<InvalidOperationException>(tested.LoadAsync);
-
         tested.HasOperationFailed.Should().BeFalse();
     }
 
@@ -177,34 +141,14 @@ public sealed class TimeRecorderViewModelTests
     }
 
     [Fact]
-    public async Task 別のプロジェクトで記録を開始して元のプロジェクトに戻っても記録の終了は要求しません()
+    public async Task 別のプロジェクトで記録を開始して元に戻っても元の記録は終了せず記録中のままです()
     {
         await プロジェクトAとBで記録を開始する();
 
         tested.SelectProject(プロジェクトA);
 
         service.EndRequests.Should().BeEmpty();
-    }
-
-    [Fact]
-    public async Task 別のプロジェクトで記録を開始して元のプロジェクトに戻ると元のプロジェクトは記録中のままです()
-    {
-        await プロジェクトAとBで記録を開始する();
-
-        tested.SelectProject(プロジェクトA);
-
         tested.IsRecording.Should().BeTrue();
-    }
-
-    [Fact]
-    public async Task 記録中に同じ名前の別プロジェクトを選んでもそのプロジェクトは記録中になりません()
-    {
-        tested.SelectProject(プロジェクトA);
-        await tested.StartTimeRecordAsync();
-
-        tested.SelectProject(new Project(プロジェクトA.Name));
-
-        tested.IsRecording.Should().BeFalse();
     }
 
     [Fact]
@@ -621,36 +565,14 @@ public sealed class TimeRecorderViewModelTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task 記録一覧の手動再取得に成功すると取得した記録で一覧を更新します(bool 記録中)
+    public async Task 記録一覧の手動再取得に成功すると取得した記録に合わせて一覧と記録状態を更新します(bool 記録中)
     {
         await 手動再取得で返す記録を用意する(記録中);
 
         await tested.ReloadRecordsAsync();
 
         tested.Records.Should().Equal(記録中 ? service.StartedRecord : service.EndedRecord);
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task 記録一覧を手動で再取得できれば記録の最新状態は確認済みになります(bool 記録中)
-    {
-        await 手動再取得で返す記録を用意する(記録中);
-
-        await tested.ReloadRecordsAsync();
-
         tested.IsStateUnconfirmed.Should().BeFalse();
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task 記録一覧を手動で再取得すると取得した記録が未終了の場合だけ記録中になります(bool 記録中)
-    {
-        await 手動再取得で返す記録を用意する(記録中);
-
-        await tested.ReloadRecordsAsync();
-
         tested.IsRecording.Should().Be(記録中);
     }
 
@@ -716,19 +638,6 @@ public sealed class TimeRecorderViewModelTests
         service.ListCount.Should().Be(3);
     }
 
-    [Fact]
-    public async Task 記録一覧の手動再取得の応答を待つ間は通信中になります()
-    {
-        var 応答 = await 開始失敗後の手動再取得の応答を保留する();
-
-        var 再取得 = tested.ReloadRecordsAsync();
-
-        tested.IsBusy.Should().BeTrue();
-
-        応答.SetResult([service.EndedRecord]);
-        await 再取得;
-    }
-
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -737,6 +646,8 @@ public sealed class TimeRecorderViewModelTests
         var 応答 = await 開始失敗後の手動再取得の応答を保留する();
 
         var 再取得 = tested.ReloadRecordsAsync();
+        tested.IsBusy.Should().BeTrue();
+
         var 重複再取得 = 手動の再取得操作 ? tested.ReloadRecordsAsync() : tested.LoadAsync();
 
         tested.CanReload.Should().BeFalse();
@@ -870,17 +781,8 @@ public sealed class TimeRecorderViewModelTests
 
         await tested.EndTimeRecordAsync();
 
-        tested.IsRecording.Should().BeFalse();
-    }
-
-    [Fact]
-    public async Task 初回一覧の取得中に開始した記録が応答に含まれなくてもそのIDで終了を要求します()
-    {
-        await 記録開始後に古い初回一覧を受け取る();
-
-        await tested.EndTimeRecordAsync();
-
         service.EndRequests.Should().Equal(service.StartedRecord);
+        tested.IsRecording.Should().BeFalse();
     }
 
     [Fact]

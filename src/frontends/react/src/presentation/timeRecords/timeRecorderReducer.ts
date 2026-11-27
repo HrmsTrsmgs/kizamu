@@ -67,12 +67,11 @@ export function timeRecorderReducer(
 }
 
 function applyLoadedRecords(state: TimeRecorderViewState, action: TimeRecordsLoadedViewAction): TimeRecorderViewState {
-  const updates = action.updatedRecords ?? []
-  const records = timeRecordListReducer(state.records, { ...action, updatedRecords: updates })
+  const records = timeRecordListReducer(state.records, action)
   return {
     ...state,
     records,
     displayedRecord: records.find(({ record }) => record.id === state.displayedRecord?.record.id) ?? state.displayedRecord,
-    projectEndTargets: reconcileEndTargets(state.projectEndTargets, state.selectedProject, records, updates),
+    projectEndTargets: reconcileEndTargets(state.projectEndTargets, state.selectedProject, records, action.updatedRecords),
   }
 }
