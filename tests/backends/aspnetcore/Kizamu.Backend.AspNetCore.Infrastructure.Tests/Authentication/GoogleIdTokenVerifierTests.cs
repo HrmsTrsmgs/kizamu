@@ -85,6 +85,17 @@ public sealed class GoogleIdTokenVerifierTests : IClassFixture<GoogleIdTokenVeri
     }
 
     [Fact]
+    public async Task 検証結果に有効期限がない場合は本人識別子を取得できません()
+    {
+        var tested =
+            new GoogleIdTokenVerifier(
+                verifySignedToken: _ => Task.FromResult(new JsonWebToken.Payload { Subject = "google-user" }),
+                timeProvider: new FakeTimeProvider());
+
+        (await tested.VerifyAsync("verified-token-placeholder")).Should().BeNull();
+    }
+
+    [Fact]
     public async Task GoogleのIDトークンにsubがなければ本人識別子を取得できません()
     {
         (await tested.VerifyAsync(CreateToken(subject: null))).Should().BeNull();

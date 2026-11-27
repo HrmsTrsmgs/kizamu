@@ -12,6 +12,11 @@ function Assert-HealthCheck {
         $events.Add('request')
         $status = $responsesInOrder.Dequeue()
         if ($status -eq 'error') { throw 'Connection unavailable' }
+        if ($status -eq 'exit') {
+            $Process.Kill()
+            $Process.WaitForExit()
+            $status = [int][System.Net.HttpStatusCode]::NoContent
+        }
         @{ StatusCode = $status }
     }
 
@@ -34,6 +39,14 @@ try {
     Assert-HealthCheck 'HTTP No Content を受け取ると待ってから再試行します' $running @([int][System.Net.HttpStatusCode]::NoContent, [int][System.Net.HttpStatusCode]::OK) $true @('request', 'wait:500', 'request')
     Assert-HealthCheck '接続に失敗すると待ってから再試行します' $running @('error', [int][System.Net.HttpStatusCode]::OK) $true @('request', 'wait:500', 'request')
     Assert-HealthCheck 'プロセスが終了済みなら直ちに失敗します' $exited @() $false @()
+    $exitsDuringRequest =
+        Start-Process -FilePath (Get-Process -Id $PID).Path -ArgumentList '-NoProfile -NonInteractive -Command "Start-Sleep -Seconds 60"' -WindowStyle Hidden -PassThru
+    try {
+        Assert-HealthCheck '確認の応答を待つ間にプロセスが終了した場合は待機しません' $exitsDuringRequest @('exit') $false @('request')
+    } finally {
+        if (-not $exitsDuringRequest.HasExited) { $exitsDuringRequest.Kill(); $exitsDuringRequest.WaitForExit() }
+        $exitsDuringRequest.Dispose()
+    }
     $attempts = @('request', 'wait:500') * 59 + 'request'
     Assert-HealthCheck '60回目まで HTTP OK が来なければ最後の待機なしで失敗します' $running (@([int][System.Net.HttpStatusCode]::NoContent) * 60) $false $attempts
 } finally {

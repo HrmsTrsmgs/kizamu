@@ -1,7 +1,6 @@
 @using Kizamu.Frontend.Blazor.Client.Authentication
 @using Kizamu.Frontend.Blazor.Client.Projects
 @using Kizamu.Frontend.Blazor.Presentation
-@inject RecordingViewSession Session
 @inject Func<string, ITimeRecordGateway> CreateAuthenticatedTimeRecords
 
 <main>
@@ -9,18 +8,17 @@
         <h1>Kizamu</h1>
         <p class="app-description">作業時間を記録します。</p>
     </header>
-    <AuthenticationControls IsSignedIn="@(Session.Recorder is not null)"
+    <AuthenticationControls IsSignedIn="@(session is not null)"
                             OnCredential="SignIn"
-                            SignInWithGoogle="@(CreateTimeRecords is null ? null : SignInWithGoogle)"
-                            OnSignOut="Session.SignOut" />
-    @if (Session.Recorder is { } recorder)
+                            OnSignOut="SignOut" />
+    @if (session is { } currentSession)
     {
-        var tabs = Session.ProjectTabs;
+        var tabs = currentSession.ProjectTabs;
         <ProjectTabs Projects="tabs.Projects"
                      SelectedProject="tabs.SelectedProject"
                      OnAddProject="tabs.Registration.Open"
                      OnSelectProject="tabs.SelectProject" />
-        <TimeRecorderView ViewModel="recorder" SelectedProject="tabs.SelectedProject" />
+        <TimeRecorderView ViewModel="currentSession.Recorder" SelectedProject="tabs.SelectedProject" />
         @if (tabs.Registration.IsOpen)
         {
             <ProjectRegistrationDialog @bind-ProjectName="tabs.Registration.ProjectName"
@@ -34,24 +32,14 @@
 </main>
 
 @code {
-    /// <summary>SDKを使わないログインボタンでIDトークンを取得する操作です。記録サービスの生成操作と併せて指定します。</summary>
-    [Parameter]
-    public Func<Task<string>>? SignInWithGoogle { get; set; }
-
-    /// <summary>認証トークンを使う記録サービスの生成操作を取得または設定します。</summary>
-    [Parameter]
-    public Func<string, ITimeRecordGateway>? CreateTimeRecords { get; set; }
-
-    /// <summary>初期表示が認証済みの場合に使用する記録ViewModelを取得または設定します。</summary>
-    [Parameter]
-    public ITimeRecorderViewModel? InitialTimeRecorder { get; set; }
-
-    /// <inheritdoc />
-    protected override void OnParametersSet() => Session.SetInitialRecorder(InitialTimeRecorder);
+    RecordingViewSession? session;
 
     void SignIn(string token)
     {
-        Session.SignIn((CreateTimeRecords ?? CreateAuthenticatedTimeRecords)(token));
+        if (session is not null) return;
+        session = new(CreateAuthenticatedTimeRecords(token));
         _ = InvokeAsync(StateHasChanged);
     }
+
+    void SignOut() => session = null;
 }

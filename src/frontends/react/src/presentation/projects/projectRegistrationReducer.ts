@@ -22,10 +22,9 @@ export function projectRegistrationReducer(
   switch (action.type) {
     case 'dialogOpened':
       return { ...state, isOpen: true }
-    case 'dialogCancelled':
-      return { ...state, isOpen: false }
     case 'projectNameChanged':
       return { ...state, projectName: action.name }
+    case 'dialogCancelled':
     case 'projectRegistered':
       return initialProjectRegistrationViewState
   }

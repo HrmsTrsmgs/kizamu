@@ -6,11 +6,10 @@ import { GoogleIdTokenVerifier } from './infrastructure/authentication/googleIdT
 import { timeRecordIdProvider } from './infrastructure/timeRecords/timeRecordIdProvider.js'
 import { timeProvider } from './infrastructure/timeRecords/timeProvider.js'
 import { InMemoryUserTimeRecordRepositoryProvider } from './infrastructure/timeRecords/inMemoryUserTimeRecordRepositoryProvider.js'
-import { InMemoryTimeRecordRepository } from './infrastructure/timeRecords/inMemoryTimeRecordRepository.js'
 
 export function createApp(verifier = new GoogleIdTokenVerifier(process.env.GOOGLE_CLIENT_ID ?? '')): FastifyInstance {
   const app = Fastify()
-  const repositories = new InMemoryUserTimeRecordRepositoryProvider(() => new InMemoryTimeRecordRepository())
+  const repositories = new InMemoryUserTimeRecordRepositoryProvider()
   const timeRecords = new TimeRecordOperationsFactory(repositories, timeRecordIdProvider, timeProvider)
 
   registerHealthEndpoint(app)

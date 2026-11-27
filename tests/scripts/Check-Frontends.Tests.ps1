@@ -22,7 +22,12 @@ function Show-FrontendForManualCheck {
     if ($Frontend.File -eq 'node') {
         $vite = $Root.CreateSubdirectory('node_modules/vite/bin')
         $typescript = $Root.CreateSubdirectory('node_modules/typescript/bin')
-        New-Item -ItemType File -Path (Join-Path $vite.FullName 'vite.js'), (Join-Path $typescript.FullName 'tsc') | Out-Null
+        if ($kind -ne 'missing-vite') {
+            New-Item -ItemType File -Path (Join-Path $vite.FullName 'vite.js') | Out-Null
+        }
+        if ($kind -ne 'missing-tsc') {
+            New-Item -ItemType File -Path (Join-Path $typescript.FullName 'tsc') | Out-Null
+        }
     }
 
     Join-Path $scripts.FullName $Frontend.Script
@@ -30,12 +35,14 @@ function Show-FrontendForManualCheck {
 
 function dotnet {
     $fixtureState.Builds.Add(('dotnet ' + ($args -join ' ')))
-    & cmd.exe /d /c exit 0
+    $fail = ($kind -eq 'api-build' -and $fixtureState.Builds.Count -eq 1) -or
+        ($kind -eq 'frontend-build' -and $fixtureState.Builds.Count -eq 2)
+    & cmd.exe /d /c exit ([int]$fail)
 }
 
 function node {
     $fixtureState.Builds.Add(('node ' + ($args -join ' ')))
-    & cmd.exe /d /c exit 0
+    & cmd.exe /d /c exit ([int]($kind -eq 'frontend-build'))
 }
 
 function Invoke-WebRequest {
@@ -166,11 +173,18 @@ $scenarios = @(
     @{ Name = '画面側が起動直後に終了'; Kind = 'exit'; Target = 'frontend'; Starts = 2; ApiChecks = 1; FrontendChecks = 0; Children = 1 },
     @{ Name = 'APIが起動直後に終了'; Kind = 'exit'; Target = 'api'; Starts = 1; ApiChecks = 0; FrontendChecks = 0; Children = 0 },
     @{ Name = '画面側のヘルス確認が失敗'; Kind = 'health'; Target = 'frontend'; Starts = 2; ApiChecks = 1; FrontendChecks = 60; Children = 2 },
-    @{ Name = '画面側の起動時に例外'; Kind = 'start'; Target = 'frontend'; Starts = 2; ApiChecks = 1; FrontendChecks = 0; Children = 1 }
+    @{ Name = '画面側の起動時に例外'; Kind = 'start'; Target = 'frontend'; Starts = 2; ApiChecks = 1; FrontendChecks = 0; Children = 1 },
+    @{ Name = 'APIのビルドに失敗'; Kind = 'api-build'; Target = 'api'; Starts = 0; ApiChecks = 0; FrontendChecks = 0; Children = 0; Builds = 1 },
+    @{ Name = '画面または共有Domainのビルドに失敗'; Kind = 'frontend-build'; Target = 'frontend'; Starts = 0; ApiChecks = 0; FrontendChecks = 0; Children = 0; Builds = 2 }
+)
+$reactPreflightScenarios = @(
+    @{ Name = 'Viteが未導入'; Kind = 'missing-vite'; Target = ''; Starts = 0; ApiChecks = 0; FrontendChecks = 0; Children = 0; Builds = 0 },
+    @{ Name = 'TypeScriptが未導入'; Kind = 'missing-tsc'; Target = ''; Starts = 0; ApiChecks = 0; FrontendChecks = 0; Children = 0; Builds = 0 }
 )
 
 foreach ($frontend in $frontends) {
-    foreach ($scenario in $scenarios) {
+    $cases = if ($frontend.File -eq 'node') { $scenarios + $reactPreflightScenarios } else { $scenarios }
+    foreach ($scenario in $cases) {
         $tested = Invoke-CheckFixture -Frontend $frontend -Scenario $scenario
         $caseName = "$($frontend.Script): $($scenario.Name)"
         $frontendUri = "http://localhost:$($frontend.Port)"
@@ -182,7 +196,12 @@ foreach ($frontend in $frontends) {
         if ($tested.ChildIds.Count -ne $scenario.Children -or $tested.Running) { throw "$caseName - 起動した子プロセスの終了状態が異なります。" }
         $expectedTreeStops = if ($frontend.Tree) { $tested.ChildIds } else { @() }
         if (($tested.TreeStops -join ',') -ne ($expectedTreeStops -join ',')) { throw "$caseName - 子プロセスツリーの停止対象が異なります。" }
-        if (-not $tested.LogDirectory -or $tested.LogsRemain) { throw "$caseName - 一時ログが片付けられていません。" }
+        if ($scenario.Starts -gt 0) {
+            if (-not $tested.LogDirectory -or $tested.LogsRemain) { throw "$caseName - 一時ログが片付けられていません。" }
+        } elseif ($tested.LogDirectory -or $tested.LogsRemain) { throw "$caseName - 起動前に一時ログが作成されました。" }
+        if ($scenario.ContainsKey('Builds') -and $tested.Builds.Count -ne $scenario.Builds) {
+            throw "$caseName - ビルド失敗後に処理を継続しました。"
+        }
 
         if ($scenario.Kind -eq 'success') {
             if ($tested.Failure -or $tested.ShownUri -ne $frontendUri) { throw "$caseName - 画面を確認できません。$($tested.Failure)" }
@@ -209,7 +228,14 @@ foreach ($frontend in $frontends) {
         } else {
             if (-not $tested.Failure -or $tested.ShownUri) { throw "$caseName - 起動失敗が伝わらないか画面を開こうとしました。" }
             $failedServer = if ($scenario.Target -eq 'api') { $frontend.ApiName } else { $frontend.Name }
-            $expectedFailure = if ($scenario.Kind -eq 'start') { $startupError } else { "$failedServer を起動できませんでした。" }
+            $expectedFailure = switch ($scenario.Kind) {
+                'start' { $startupError }
+                'missing-vite' { 'npm依存関係が見つかりません。' }
+                'missing-tsc' { 'npm依存関係が見つかりません。' }
+                'api-build' { if ($frontend.Tree) { '業務APIのビルドに失敗しました。' } else { 'ビルドに失敗しました:' } }
+                'frontend-build' { if ($frontend.Tree) { '共有Domainのビルドに失敗しました。' } else { 'ビルドに失敗しました:' } }
+                default { "$failedServer を起動できませんでした。" }
+            }
             if ($tested.Failure -notlike "*$expectedFailure*") { throw "$caseName - 失敗の内容が異なります。" }
             if ($scenario.Kind -eq 'exit') {
                 if ($tested.ExitCode -ne $exitCode -or $tested.ExitError -cne $startupError) { throw "$caseName - 代役の診断が異なります。" }

@@ -1,6 +1,6 @@
 import { constants as HttpStatus } from 'node:http2'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
-import type { TimeRecordOperations } from '../../application/timeRecordOperations.js'
+import { TimeRecordAlreadyEndedError, type TimeRecordOperations } from '../../application/timeRecordOperations.js'
 import { TimeRecordNotFoundError } from '../../application/timeRecordRepository.js'
 import type { TimeRecordOperationsFactory } from '../../application/timeRecordOperationsFactory.js'
 import { getAuthenticatedUser, type IdTokenVerifier } from '../authentication/bearerAuthentication.js'
@@ -30,6 +30,7 @@ export function registerTimeRecordEndpoints(app: FastifyInstance, timeRecords: T
           return toTimeRecordResponse(operations.end(request.params.id))
         } catch (error) {
           if (error instanceof TimeRecordNotFoundError) return reply.code(HttpStatus.HTTP_STATUS_NOT_FOUND).send()
+          if (error instanceof TimeRecordAlreadyEndedError) return reply.code(HttpStatus.HTTP_STATUS_CONFLICT).send()
           throw error
         }
       }),

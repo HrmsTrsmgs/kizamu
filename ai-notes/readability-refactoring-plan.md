@@ -306,8 +306,8 @@
 | 対象 | 変更と確認 |
 | --- | --- |
 | ASP.NET Core・Node | 認証で得た `User` に対応する作業記録を選び、本人の記録を開始・終了・一覧取得する。従来の単一保存先の操作を再利用した。他人の記録を終了できないこと、空一覧、保存順を直接テストし、HTTPの認証・応答契約も確認した。 [ASP.NET Core](../src/backends/aspnetcore/Kizamu.Backend.AspNetCore.Application/TimeRecords/TimeRecordOperations.cs) · [Node](../src/backends/node/application/timeRecordOperationsFactory.ts) |
-| React | 選択中の終了対象を、未指定タブを含むプロジェクト別の割当から求める。タブ切替時の退避・復元を解消し、遅れた応答は要求元の割当に反映する。直接テストとフックのテストに加え、新旧Reducerに同じ30,000件の遷移を適用し、一覧・表示・選択・終了対象を照合した。 [Reducer](../src/frontends/react/src/presentation/timeRecords/timeRecordEndTargetTracker.ts) |
-| Blazor | 認証ボタンの描画と明示的なログアウト後の再描画は [AuthenticationControls](../src/frontends/blazor/Kizamu.Frontend.Blazor.Client/Authentication/AuthenticationControls.razor) に、一覧の応答待ちに確定した記録の追跡と古い取得の無効化は [PendingTimeRecordLoads](../src/frontends/blazor/Kizamu.Frontend.Blazor.Presentation/TimeRecords/TimeRecordLoadTracker.cs) にまとめた。 |
+| React | 選択中の終了対象を、未指定タブを含むプロジェクト別の割当から求める。タブ切替時の退避・復元を解消し、遅れた応答は要求元の割当に反映する。直接テストとフックのテストに加え、新旧Reducerに同じ30,000件の遷移を適用し、一覧・表示・選択・終了対象を照合した。 基準版 `ea6bf98` の `timeRecordEndTargetTracker.ts`（D019で廃止） |
+| Blazor | 認証ボタンの描画と明示的なログアウト後の再描画は [AuthenticationControls](../src/frontends/blazor/Kizamu.Frontend.Blazor.Client/Authentication/AuthenticationControls.razor) に、一覧の応答待ちに確定した記録の追跡と古い取得の無効化は 基準版 `ea6bf98` の `TimeRecordLoadTracker.cs`（D019で廃止） にまとめた。 |
 | 共用表示 | [CSSの原本](../src/libraries/web-ui/app.css) を両フロントエンドから使う。Blazorの開発用マニフェストにも実パスを指定し、開発時・公開時とも `/app.css` を配信する。公開CSSは移動前と同じバイト列で、Viteが生成したCSSも移動前と同じだった。Chromeの比較用画面で1024・560・320pxの配置と、Tabキーで記録ボタンに当てたフォーカスを照合した。 |
 
 全体ソリューションの22プロジェクト、用途別ソリューションの16件・8件、6つのnpmワークスペース、製品・テストの参照と起動設定を実ファイルに照合した。両Domainは記録・プロジェクトのモデルを言語別に共用している。起動スクリプトはサーバー起動と待機を共用し、ログ出力と停止手順は各起動方式に合わせている。この3領域は現在の構成を維持した。

@@ -1,9 +1,9 @@
+using System.Collections.Immutable;
 using AwesomeAssertions;
 using Bunit;
 using Kizamu.Domain;
 using Kizamu.Frontend.Blazor.Client.Health;
 using Kizamu.Frontend.Blazor.Presentation.Health;
-using Kizamu.Frontend.Blazor.Presentation;
 using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 using Kizamu.Frontend.Blazor.TestSupport;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,150 +18,136 @@ public sealed class AppTests : IDisposable
 {
     static readonly TimeRecord 未終了の記録 = new(Guid.Parse("019cde5b-4c00-7000-8000-000000000001"), DateTimeOffset.Parse("2026-08-01T09:00:00Z"), null);
     readonly BunitContext context = new();
-    readonly RecordingViewSession session = new();
+    readonly GoogleSignInButtonMock google = new();
     readonly Mock<ITimeRecordGateway> 記録サービス = 一覧を返す記録サービスを用意する([]);
 
-    IRenderedComponent<Client.App> 未ログインの画面 => field ??= context.Render<Client.App>();
-    IRenderedComponent<Client.App> ログイン操作用の画面 => field ??= ログイン可能な画面を表示する();
-    IRenderedComponent<Client.App> ログイン済みの画面 =>
-        field ??= context.Render<Client.App>(parameters => parameters.Add(it => it.InitialTimeRecorder, new TimeRecorderViewModel(記録サービス.Object)));
+    IRenderedComponent<Client.App> Tested => field ??= context.Render<Client.App>();
 
     public AppTests()
     {
-        context.Services.AddSingleton(
-            new HealthStatusViewModel(HealthGatewayMocks.CreateWithResponse(Task.FromResult(true))));
-        context.Services.AddSingleton(session);
-        context.Services.AddSingleton<Func<string, ITimeRecordGateway>>(_ => 記録サービス.Object);
+        context.Services.AddSingleton(google.Object);
+        context.Services.AddSingleton(new HealthStatusViewModel(HealthGatewayMocks.CreateWithResponse(Task.FromResult(true))));
+        context.Services.AddTimeRecordGatewayFactory();
+        記録サービスの生成を設定する(_ => 記録サービス.Object);
         context.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(未終了の記録.StartedAt));
-    }
-
-    [Fact]
-    public void 未ログイン時はGoogleのログインボタンを表示します()
-    {
-        ボタンの表示名(未ログインの画面).Should().Contain("Googleでログイン");
     }
 
     [Fact]
     public void 未ログイン時は記録画面を表示しません()
     {
-        未ログインの画面.FindAll(".recorder-panel").Should().BeEmpty();
+        Tested.FindAll(".recorder-panel").Should().BeEmpty();
+        Tested.FindAll("ul[aria-label='作業記録一覧']").Should().BeEmpty();
+        google.VerifyRendered(Times.Once());
     }
 
     [Fact]
-    public void Googleログインに成功すると記録画面を表示します()
+    public async Task Googleログインの結果で記録画面を表示してログイン欄がログアウトボタンに変わります()
     {
-        ログインする(ログイン操作用の画面);
+        var 認証欄の位置 = Tested.Find("main").Children.ToList().FindIndex(it => it.LocalName == "div");
+        認証欄の位置.Should().BeGreaterThanOrEqualTo(0);
 
-        ログイン操作用の画面.FindAll(".recorder-panel").Should().ContainSingle();
+        await ログインする();
+
+        Tested.FindAll(".recorder-panel").Should().ContainSingle();
+        var ログアウトボタン = Tested.Find("main").Children[認証欄の位置].QuerySelector("button");
+        ログアウトボタン.Should().NotBeNull();
+        ログアウトボタン.TextContent.Should().Be("ログアウト");
     }
 
     [Fact]
-    public void Googleログインに成功するとログインボタンが消えます()
+    public async Task ログアウトすると記録画面を閉じてGoogleのログインボタンを再描画します()
     {
-        ログインする(ログイン操作用の画面);
+        await ログインする();
 
-        ボタンの表示名(ログイン操作用の画面).Should().NotContain("Googleでログイン");
+        ログアウトする();
+
+        Tested.FindAll(".recorder-panel").Should().BeEmpty();
+        Tested.FindAll("ul[aria-label='作業記録一覧']").Should().BeEmpty();
+        google.VerifyRendered(Times.Exactly(2));
     }
 
     [Fact]
-    public void ログインボタンで取得したIDトークンを記録サービスの生成処理に渡します()
+    public async Task ログアウトして再ログインするとプロジェクト追加の下書きが空になります()
     {
-        string? 記録通信に渡されたトークン = null;
-        var tested =
-            ログイン可能な画面を表示する(token =>
-            {
-                記録通信に渡されたトークン = token;
-                return 記録サービス.Object;
-            });
+        await ログインする();
+        追加ダイアログを開く("プロジェクトA");
 
-        ログインする(tested);
+        ログアウトする();
+        await ログインする();
+        Tested.Find(".project-add-button").Click();
 
-        記録通信に渡されたトークン.Should().Be("google-id-token");
+        Tested.Find("[role=dialog] input").GetAttribute("value").Should().BeEmpty();
     }
 
     [Fact]
-    public void ログアウトボタンはログインボタンと同じ場所に表示します()
+    public async Task 再ログイン後は前の利用者のプロジェクトが残りません()
     {
-        var ログインの場所 = 認証ボタンの位置(ログイン操作用の画面, "Googleでログイン");
-        ログインの場所.Should().BeGreaterThanOrEqualTo(0);
+        await ログインする();
+        プロジェクトを登録する("プロジェクトA");
+        プロジェクトを選ぶ("プロジェクトA");
 
-        ログインする(ログイン操作用の画面);
+        ログアウトする();
+        await ログインする();
 
-        認証ボタンの位置(ログイン操作用の画面, "ログアウト").Should().Be(ログインの場所);
+        Tested.FindAll("[role=tab]").Should().ContainSingle().Which.TextContent.Should().Be("未指定");
     }
 
     [Fact]
-    public void ログアウトするとGoogleのログインボタンを表示します()
+    public async Task 再ログイン後の一覧が空なら前の記録行が消えて記録欄に開始ボタンを表示します()
     {
-        ログインする(ログイン操作用の画面);
+        再ログインすると空の一覧を返す();
+        await ログインする();
+        Tested.FindAll("ul[aria-label='作業記録一覧'] li").Should().ContainSingle();
+        Tested.Find(".recorder-panel .record-button").TextContent.Should().Be("記録を終了");
 
-        ログアウトする(ログイン操作用の画面);
+        ログアウトする();
+        await ログインする();
 
-        ボタンの表示名(ログイン操作用の画面).Should().Contain("Googleでログイン");
+        Tested.FindAll("ul[aria-label='作業記録一覧'] li").Should().BeEmpty();
+        Tested.Find(".recorder-panel .record-button").TextContent.Should().Be("記録を開始");
     }
 
     [Fact]
-    public void ログアウトすると記録画面を閉じます()
+    public async Task ログアウト前の初回一覧が再ログイン後に届いても新しい一覧を変更しません()
     {
-        ログインする(ログイン操作用の画面);
+        var 応答 = new TaskCompletionSource<ImmutableArray<TimeRecord>>();
+        一覧取得の応答を保留する(応答.Task);
+        再ログインすると空の一覧を返す(記録サービス.Object);
+        await ログインする();
+        一覧取得の回数を確認する(記録サービス, Times.Once());
 
-        ログアウトする(ログイン操作用の画面);
+        ログアウトする();
+        await ログインする();
+        応答.SetResult([未終了の記録]);
+        await Tested.InvokeAsync(() => 応答.Task);
 
-        ログイン操作用の画面.FindAll(".recorder-panel").Should().BeEmpty();
+        Tested.FindAll("ul[aria-label='作業記録一覧'] li").Should().BeEmpty();
+        Tested.Find(".recorder-panel .record-button").TextContent.Should().Be("記録を開始");
     }
 
     [Fact]
-    public void ログアウトして再ログインするとプロジェクト追加の下書きが空になります()
+    public async Task ログアウト前の開始応答が再ログイン後に届いても新しい一覧を変更しません()
     {
-        var tested = ログイン操作用の画面;
-        ログインする(tested);
-        tested.Find(".project-add-button").Click();
-        tested.Find("[role=dialog] input").Change("プロジェクトA");
+        var 応答 = new TaskCompletionSource<TimeRecord>();
+        開始の応答を保留する(応答.Task);
+        再ログインすると空の一覧を返す(記録サービス.Object);
+        await ログインする();
+        var 開始 = Tested.Find(".recorder-panel .record-button").ClickAsync(new());
+        開始の要求回数を確認する(Times.Once());
 
-        ログアウトする(tested);
-        ログインする(tested);
-        tested.Find(".project-add-button").Click();
+        ログアウトする();
+        await ログインする();
+        応答.SetResult(未終了の記録);
+        await 開始;
 
-        tested.Find("[role=dialog] input").GetAttribute("value").Should().BeEmpty();
-    }
-
-    [Fact]
-    public void 再ログイン後の一覧が空なら前の記録行が消えて記録欄に開始ボタンを表示します()
-    {
-        var ログインごとの記録サービス =
-            new Queue<ITimeRecordGateway>(
-                [
-                    一覧を返す記録サービスを用意する([未終了の記録]).Object,
-                    一覧を返す記録サービスを用意する([]).Object,
-                ]);
-        var tested = ログイン可能な画面を表示する(_ => ログインごとの記録サービス.Dequeue());
-        ログインする(tested);
-        tested.FindAll("ul[aria-label='作業記録一覧'] li").Should().ContainSingle();
-        tested.FindAll(".recorder-panel .record-button").Should().ContainSingle().Which.TextContent.Should().Be("記録を終了");
-        ログアウトする(tested);
-
-        ログインする(tested);
-
-        tested.FindAll("ul[aria-label='作業記録一覧'] li").Should().BeEmpty();
-        tested.FindAll(".recorder-panel .record-button").Should().ContainSingle().Which.TextContent.Should().Be("記録を開始");
-    }
-
-    [Fact]
-    public void 初期認証済みの画面でログアウトすると作業記録一覧が消えてGoogleのログインボタンが表示されます()
-    {
-        var tested = ログイン済みの画面;
-        tested.FindAll("ul[aria-label='作業記録一覧']").Should().ContainSingle();
-
-        ログアウトする(tested);
-
-        tested.FindAll("ul[aria-label='作業記録一覧']").Should().BeEmpty();
-        ボタンの表示名(tested).Should().Contain("Googleでログイン");
+        Tested.FindAll("ul[aria-label='作業記録一覧'] li").Should().BeEmpty();
+        Tested.Find(".recorder-panel .record-button").TextContent.Should().Be("記録を開始");
     }
 
     [Fact]
     public void 画面の見出しにアプリ名を表示します()
     {
-        ログイン済みの画面.Find("h1").TextContent.Should().Be("Kizamu");
+        Tested.Find("h1").TextContent.Should().Be("Kizamu");
     }
 
     [Fact]
@@ -169,118 +155,105 @@ public sealed class AppTests : IDisposable
     {
         context.ComponentFactories.AddStub<HealthStatusView>("<p data-testid='health-status'></p>");
 
-        ログイン済みの画面.FindAll("footer [data-testid='health-status']").Should().ContainSingle();
+        Tested.FindAll("footer [data-testid='health-status']").Should().ContainSingle();
     }
 
     [Fact]
-    public void 追加ボタンを押すとプロジェクト追加ポップアップを表示します()
+    public async Task 追加ボタンを押すとプロジェクト追加ポップアップを表示します()
     {
-        ログイン済みの画面.FindAll("button").Single(it => it.TextContent == "追加").Click();
+        await ログインする();
 
-        ログイン済みの画面.FindAll("[role=dialog]").Should().ContainSingle();
+        Tested.Find(".project-add-button").Click();
+
+        Tested.FindAll("[role=dialog]").Should().ContainSingle();
     }
 
     [Fact]
-    public void プロジェクト追加ポップアップに入力した名前を表示します()
+    public async Task プロジェクトの追加をキャンセルするとポップアップを閉じます()
     {
-        追加ダイアログを開いておく();
+        await ログインする();
+        追加ダイアログを開く("プロジェクトA");
 
-        ログイン済みの画面.Find("[role=dialog] input").Change("プロジェクトA");
+        Tested.FindAll("[role=dialog] button").Single(it => it.TextContent == "キャンセル").Click();
 
-        ログイン済みの画面.Find("[role=dialog] input").GetAttribute("value").Should().Be("プロジェクトA");
+        Tested.FindAll("[role=dialog]").Should().BeEmpty();
     }
 
     [Fact]
-    public void プロジェクト追加ポップアップの入力を登録する名前に反映します()
+    public async Task 入力したプロジェクト名で登録するとその名前のタブが表示されます()
     {
-        追加ダイアログを開いておく();
+        await ログインする();
+        追加ダイアログを開く("プロジェクトA");
 
-        ログイン済みの画面.Find("[role=dialog] input").Change("プロジェクトA");
-
-        session.ProjectTabs.Registration.ProjectName.Should().Be("プロジェクトA");
-    }
-
-    [Fact]
-    public void プロジェクトの追加をキャンセルするとポップアップを閉じます()
-    {
-        追加ダイアログを開いておく("プロジェクトA");
-
-        ログイン済みの画面.FindAll("[role=dialog] button").Single(it => it.TextContent == "キャンセル").Click();
-
-        ログイン済みの画面.FindAll("[role=dialog]").Should().BeEmpty();
-    }
-
-    [Fact]
-    public void 入力したプロジェクト名で登録するとその名前のタブが表示されます()
-    {
-        追加ダイアログを開いておく("プロジェクトA");
-
-        ログイン済みの画面.FindAll("[role=dialog] button").Single(it => it.TextContent == "登録").Click();
+        Tested.FindAll("[role=dialog] button").Single(it => it.TextContent == "登録").Click();
 
         var タブの表示名 =
-            from tab in ログイン済みの画面.FindAll("[role=tab]")
+            from tab in Tested.FindAll("[role=tab]")
             select tab.TextContent;
         タブの表示名.Should().Contain("プロジェクトA");
     }
 
     [Fact]
-    public void 登録済みプロジェクトと未指定を切り替えると選択表示と記録欄が切り替わります()
+    public async Task 名前付きプロジェクトでは未指定の記録を表示せず未指定に戻ると再取得せず同じ記録を表示します()
     {
-        プロジェクトを登録する("プロジェクトA");
         一覧の応答を設定する(記録サービス, [未終了の記録]);
-        var tested = ログイン済みの画面;
-        tested.Find("[role=tablist] [aria-selected=true]").TextContent.Should().Be("未指定");
-        tested.Find(".recorder-panel .record-button").TextContent.Should().Be("記録を終了");
+        await ログインする();
+        プロジェクトを登録する("プロジェクトA");
 
-        プロジェクトを選ぶ(tested, "プロジェクトA");
+        プロジェクトを選ぶ("プロジェクトA");
 
-        tested.FindAll("[role=tablist] [aria-selected=true]").Should().ContainSingle().Which.TextContent.Should().Be("プロジェクトA");
-        tested.Find(".project-default").GetAttribute("aria-selected").Should().Be("false");
-        tested.Find(".recorder-panel h2").TextContent.Should().Be("プロジェクトA");
-        tested.Find(".recorder-panel .record-button").TextContent.Should().Be("記録を開始");
+        Tested.FindAll("[role=tablist] [aria-selected=true]").Should().ContainSingle().Which.TextContent.Should().Be("プロジェクトA");
+        Tested.FindAll(".recorder-panel").Should().BeEmpty();
+        Tested.FindAll("ul[aria-label='作業記録一覧']").Should().BeEmpty();
 
-        プロジェクトを選ぶ(tested, "未指定");
+        プロジェクトを選ぶ("未指定");
 
-        tested.FindAll("[role=tablist] [aria-selected=true]").Should().ContainSingle().Which.TextContent.Should().Be("未指定");
-        tested.FindAll("[role=tab]").Single(it => it.TextContent == "プロジェクトA").GetAttribute("aria-selected").Should().Be("false");
-        tested.Find(".recorder-panel h2").TextContent.Should().Be("プロジェクト未指定");
-        tested.Find(".recorder-panel .record-button").TextContent.Should().Be("記録を終了");
+        Tested.FindAll("[role=tablist] [aria-selected=true]").Should().ContainSingle().Which.TextContent.Should().Be("未指定");
+        Tested.FindAll("ul[aria-label='作業記録一覧'] li").Should().ContainSingle();
+        Tested.Find(".recorder-panel .record-button").TextContent.Should().Be("記録を終了");
+        一覧取得の回数を確認する(記録サービス, Times.Once());
     }
 
-    IRenderedComponent<Client.App> ログイン可能な画面を表示する(Func<string, ITimeRecordGateway>? 記録サービスを作る = null) =>
-        context.Render<Client.App>(
-            parameters => parameters
-                .Add(it => it.SignInWithGoogle, () => Task.FromResult("google-id-token"))
-                .Add(it => it.CreateTimeRecords, 記録サービスを作る ?? (_ => 一覧を返す記録サービスを用意する([]).Object)));
+    Task ログインする() => Tested.InvokeAsync(() => google.NotifyCredential("google-id-token"));
 
-    static IEnumerable<string> ボタンの表示名(IRenderedComponent<Client.App> tested) =>
-        from button in tested.FindAll("button")
-        select button.TextContent;
-
-    static void ログインする(IRenderedComponent<Client.App> tested) =>
-        tested.FindAll("button").Single(it => it.TextContent == "Googleでログイン").Click();
-
-    static void ログアウトする(IRenderedComponent<Client.App> tested) =>
-        tested.FindAll("button").Single(it => it.TextContent == "ログアウト").Click();
-
-    static int 認証ボタンの位置(IRenderedComponent<Client.App> tested, string ボタン名) =>
-        tested.Find("main").Children.ToList().FindIndex(
-            it => it.Children.Any(child => child.LocalName == "button" && child.TextContent == ボタン名));
-
-    void 追加ダイアログを開いておく(string プロジェクト名 = "")
-    {
-        session.ProjectTabs.Registration.Open();
-        session.ProjectTabs.Registration.ProjectName = プロジェクト名;
-    }
+    void ログアウトする() => Tested.FindAll("button").Single(it => it.TextContent == "ログアウト").Click();
 
     void プロジェクトを登録する(string name)
     {
-        session.ProjectTabs.Registration.ProjectName = name;
-        session.ProjectTabs.Registration.Register();
+        追加ダイアログを開く(name);
+        Tested.FindAll("[role=dialog] button").Single(it => it.TextContent == "登録").Click();
     }
 
-    static void プロジェクトを選ぶ(IRenderedComponent<Client.App> tested, string name) =>
-        tested.FindAll("[role=tab]").Single(it => it.TextContent == name).Click();
+    void 追加ダイアログを開く(string name)
+    {
+        Tested.Find(".project-add-button").Click();
+        Tested.Find("[role=dialog] input").Change(name);
+    }
+
+    void プロジェクトを選ぶ(string name) => Tested.FindAll("[role=tab]").Single(it => it.TextContent == name).Click();
+
+    void 記録サービスの生成を設定する(Func<string, ITimeRecordGateway> create) =>
+        context.Services.AddSingleton(create);
+
+    void 再ログインすると空の一覧を返す(ITimeRecordGateway? initial = null)
+    {
+        var ログインごとの記録サービス =
+            new Queue<ITimeRecordGateway>(
+                [
+                    initial ?? 一覧を返す記録サービスを用意する([未終了の記録]).Object,
+                    一覧を返す記録サービスを用意する([]).Object,
+                ]);
+        記録サービスの生成を設定する(_ => ログインごとの記録サービス.Dequeue());
+    }
+
+    void 一覧取得の応答を保留する(Task<ImmutableArray<TimeRecord>> response) =>
+        記録サービス.Setup(it => it.GetTimeRecordsAsync()).Returns(response);
+
+    void 開始の応答を保留する(Task<TimeRecord> response) =>
+        記録サービス.Setup(it => it.StartTimeRecordAsync()).Returns(response);
+
+    void 開始の要求回数を確認する(Times times) =>
+        記録サービス.Verify(it => it.StartTimeRecordAsync(), times);
 
     public void Dispose() => context.Dispose();
 }

@@ -7,16 +7,14 @@ import type { TimeRecordGateway } from './presentation/timeRecords/timeRecordGat
 
 type AppProps = {
   health: HealthGateway
-  authenticatedTimeRecords?: TimeRecordGateway
   createTimeRecords: (token: string) => TimeRecordGateway
   renderGoogleButton: RenderGoogleButton
 }
 
-export default function App({ health, authenticatedTimeRecords, createTimeRecords, renderGoogleButton }: AppProps) {
-  const [session, setSession] = useState<TimeRecordGateway | 'signedOut'>()
-  const timeRecords = session === 'signedOut' ? undefined : session ?? authenticatedTimeRecords
+export default function App({ health, createTimeRecords, renderGoogleButton }: AppProps) {
+  const [timeRecords, setTimeRecords] = useState<TimeRecordGateway>()
   const receiveGoogleCredential = useCallback((token: string) => {
-    setSession(createTimeRecords(token))
+    setTimeRecords(createTimeRecords(token))
   }, [createTimeRecords])
 
   return (
@@ -25,10 +23,9 @@ export default function App({ health, authenticatedTimeRecords, createTimeRecord
         <h1>Kizamu</h1>
         <p className="app-description">作業時間を記録します。</p>
       </header>
-      {!timeRecords && (
-        <GoogleSignInButton renderGoogleButton={renderGoogleButton} onCredential={receiveGoogleCredential} />
-      )}
-      <AuthenticatedTimeRecordsView timeRecords={timeRecords} onSignOut={() => setSession('signedOut')} />
+      {timeRecords
+        ? <AuthenticatedTimeRecordsView timeRecords={timeRecords} onSignOut={() => setTimeRecords(undefined)} />
+        : <GoogleSignInButton renderGoogleButton={renderGoogleButton} onCredential={receiveGoogleCredential} />}
       <footer className="app-footer">
         <HealthStatusView health={health} />
       </footer>

@@ -6,7 +6,9 @@
 
 Googleログインの準備は、[Googleログインのローカル設定](#googleログインのローカル設定)を参照してください。クライアントIDの入手、クローン後に作るファイル、APIへ渡す環境変数を説明しています。
 
-開始・終了に失敗すると、失敗を表示して一覧を再取得します。その再取得にも失敗した場合は、最後に確認できた一覧を残して「最新状態を確認できません」と表示します。「再取得」で状態を確認できるまで開始・終了は停止し、再取得に成功すると操作を再開できます。
+ログイン後の初回一覧取得が完了するまで、記録の開始・終了はできません。初回取得や記録操作に失敗した場合は、最後に確認できた一覧を残し、記録操作を停止してページの再読み込みを案内します。専用の再取得や自動復旧は行いません。
+
+プロジェクトの登録とタブ選択は画面内で行えますが、プロジェクトと記録の関連付けは未実装です。現在の記録操作・一覧は「未指定」タブに限り、名前付きプロジェクトへ記録を仮に割り当てません。
 
 MVPの第一実装はASP.NET CoreとBlazor WebAssemblyです。既存の時間記録機能をBlazorへ移し、Reactは現状を保持して追加開発を保留します。
 
@@ -103,19 +105,19 @@ Domainはバックエンド専用の位置から分離し、ASP.NET CoreとBlazo
 
 ReactとNodeの製品・テストパッケージは独立させ、ルートのnpm workspacesで管理します。依存関係のインストールとlockfileの更新はリポジトリルートで行います。各 `.esproj` による個別の自動 `npm install` は無効にしており、最初にルートで `npm ci` を実行する必要があります。
 
-TypeScriptの作業記録モデルと期間計算は `src/domains/typescript/` の `kizamu-domain-typescript` に置き、NodeとReactから共用します。`TimeRecord` は公開プロパティが `readonly` の不変クラスで、`TimeRecord.start` で開始し、`end` は元を変更せず新しい記録を返します。既存記録はコンストラクターで復元します。`durationAt` は開始から終了までの経過時間を返し、記録中は引数に指定した時刻までを計ります。日時点には既存の `temporal-polyfill 1.0.2`（MIT）を使用します。共有DomainはReact、Fastify、Node固有API、HTTP、HTMLに依存せず、識別子の発行と現在時刻の取得はNode側に残します。Nodeは共有モデルをメモリに保持し、HTTP境界で従来のミリ秒3桁のISO文字列へ変換します。
+TypeScriptの作業記録モデルと期間計算は `src/domains/typescript/` の `kizamu-domain-typescript` に置き、NodeとReactから共用します。`TimeRecord` は公開プロパティが `readonly` の不変クラスで、`TimeRecord.start` で開始し、`end` は記録中の記録を元の内容を変更せずに終了し、終了済みの記録の再終了はエラーとします。既存記録はコンストラクターで復元します。`durationAt` は開始から終了までの経過時間を返し、記録中は引数に指定した時刻までを計ります。日時点には既存の `temporal-polyfill 1.0.2`（MIT）を使用します。共有DomainはReact、Fastify、Node固有API、HTTP、HTMLに依存せず、識別子の発行と現在時刻の取得はNode側に残します。Nodeは共有モデルをメモリに保持し、HTTP境界で従来のミリ秒3桁のISO文字列へ変換します。
 
 Node版は同じ製品パッケージ内の `api/`（HTTPルート・応答DTO変換）、`application/`（開始・指定IDでの終了・一覧と依存契約）、`infrastructure/`（メモリ上の記録保持・時刻とIDの取得）に分けています。`app.ts` で依存を組み立て、記録操作は共有Domainを利用します。依存方向は `api → application / domain`、`infrastructure → application / domain`、`application → domain` です。ApplicationとInfrastructureの単体テストに加え、既存のHTTP経路の接続確認を維持しています。レイヤーは同じnpmパッケージ内のモジュールとして分けており、Node側にレイヤー間の依存を禁止する自動検査はまだありません。
 
-作業記録を持つ利用者を共有Domainの `User` で表します。両業務APIはGoogleのIDトークンで本人を確認し、その利用者の記録を開始・終了・一覧取得します。最初の開始時にその利用者のメモリ保存先ができます。記録のない利用者の一覧は空で、他の利用者の記録を指定した終了要求には404が返ります。
+作業記録を持つ利用者を共有Domainの `User` で表します。両業務APIはGoogleのIDトークンで本人を確認し、その利用者の記録を開始・終了・一覧取得します。利用者の記録を操作するRepositoryは常に取得できます。記録のない利用者の一覧は空で、存在しない記録や他の利用者の記録の終了要求には404、本人の終了済み記録への再終了要求には409が返ります。
 
 [Web UIライブラリ](src/libraries/web-ui/)（`kizamu-web-ui`）は、画面のスタイルとGoogle Identity Servicesのログインボタン描画を提供します。共用JavaScriptはブラウザー上で動作し、クライアントIDと資格情報の通知先を受け取ります。BlazorはCSSとJavaScriptを静的ファイル `/app.css`・`/render-google-button.js` として自身の成果物に含めます。Reactはnpm workspaceのライブラリの公開エントリーから読み込み、Viteで自身の成果物に取り込みます。各クライアントの設定取得とフレームワークとの接続はそれぞれが担当します。
 
 各実装を個別に切り出して開発する際は、その実装が参照するDomainやWeb UIライブラリ、必要なビルド設定を一緒に扱います。Web UIの単独配布は必要になった時点で検討します。BlazorのみのビルドにはnpmによるWeb UIライブラリのビルドは不要です。
 
-React版では、`src/components/` に表示とイベント接続を担う画面部品、`src/presentation/` に画面状態・操作のフック、Reducer、サービス契約を置きます。両方を `health/`、`projects/`、`timeRecords/` に分け、Googleログインボタンは `src/components/authentication/` に置きます。`src/infrastructure/` は正常性確認と記録のHTTP通信、記録のDTO変換、`authentication/` のGoogleログインSDK連携を担います。`main.tsx` でこれらを `App` に渡します。通信の時刻文字列は境界で共有Domainの日時点へ変換します。受信した元のISO表記はReactのPresentation側に保持します。HTMLの `datetime` 属性には、Domainの日時点から生成したUTC・ミリ秒3桁の文字列を使います。
+React版では、`src/components/` に表示とイベント接続を担う画面部品、`src/presentation/` に画面状態・操作のフック、Reducer、サービス契約を置きます。両方を `health/`、`projects/`、`timeRecords/` に分け、Googleログインボタンは `src/components/authentication/` に置きます。`src/infrastructure/` は正常性確認と記録のHTTP通信、記録のDTO変換、`authentication/` のGoogleログインSDK連携を担います。`main.tsx` でこれらを `App` に渡します。通信の時刻文字列は境界で共有Domainの日時点へ変換します。元のISO表記は画面に保持しません。HTMLの `datetime` 属性には、Domainの日時点から生成したUTC・ミリ秒3桁の文字列を使います。
 
-依存方向は `表示 → presentation / domain`、`infrastructure → presentation / domain`、`presentation → domain` です。記録画面では `TimeRecorderViewModel` が一覧取得・開始・終了の要求を管理し、Reducerで一覧、終了対象、操作可否を更新します。`useTimeRecorder` はViewModelの購読と操作をReactに接続します。ESLintで型専用・未使用を含む静的importと再exportの逆依存、内側からの動的import、直接の通信・DOMグローバル参照を検出します。この検査は記載したパスと構文を対象とし、パス別名や別モジュール経由の間接呼出しを完全に追跡するものではありません。
+依存方向は `表示 → presentation / domain`、`infrastructure → presentation / domain`、`presentation → domain` です。記録画面では `TimeRecorderViewModel` が初回一覧取得・開始・終了の要求と記録一覧・操作可否を管理します。操作欄と終了対象には一覧から得られる進行中の記録を共用します。`useTimeRecorder` はViewModelの購読と操作をReactに接続します。ESLintで型専用・未使用を含む静的importと再exportの逆依存、内側からの動的import、直接の通信・DOMグローバル参照を検出します。この検査は記載したパスと構文を対象とし、パス別名や別モジュール経由の間接呼出しを完全に追跡するものではありません。
 
 共有DomainはESMのJavaScriptと型宣言を `dist/` へビルドし、利用側はパッケージ名でimportします。ルートのworkspacesはDomainを先に処理します。個別のReact開発・ビルド、Nodeビルド、各テストの前処理でもDomainをビルドするため、生成物がない状態から単独コマンドを実行できます。Visual Studioの `.esproj` にもDomainへのプロジェクト参照を置き、`Domains/TypeScript` に製品とテストを表示します。Nodeの起動用出力は従来どおり `npm run build --workspace=kizamu-backend-node` で作成し、`npm run start --workspace=kizamu-backend-node` で起動します。
 
@@ -136,7 +138,7 @@ React版では、`src/components/` に表示とイベント接続を担う画面
 
 通信用DTOは共通のOpenAPI契約から各言語向けに生成する方針です。API呼び出しコードの生成も検討対象とし、対象言語・ランタイムの進化への追随、必要な機能への対応速度、拡張性、実際の更新履歴と生成結果を確認して採否を決めます。生成ツールは未選定です。生成物は手書き部分と区別し、手修正せず、ツールのバージョンと設定を固定して再生成できるようにします。生成DTOと呼び出し処理のプロジェクト分割は、採用ツールの出力と依存関係を確認して決めます。
 
-ASP.NET Coreの開始・終了・一覧取得は `Kizamu.Backend.AspNetCore.Application` に置き、HTTPを使わずに時刻の取得、記録状態の更新、一覧の読取結果への変換を確認します。終了時は指定IDで保存された記録を取得し、その記録オブジェクトを終了します。終了済み記録への再要求では終了時刻を更新し、対象外の記録は変更しません。Apiはルート・状態コード・JSON応答への変換と起動時の構成、Infrastructureはメモリ上の記録保持とID検索を担当します。依存方向は `Api → Application / Infrastructure`、`Infrastructure → Application / Domain`、`Application → Domain` です。アセンブリ参照のテストでこの方向とApplication・DomainのHTTP/JSONからの独立を確認します。対象はコンパイル結果に残る参照であり、未使用の参照設定や動的ロードまでは検出しません。
+ASP.NET Coreの開始・終了・一覧取得は `Kizamu.Backend.AspNetCore.Application` に置き、HTTPを使わずに時刻の取得、記録状態の更新、一覧の読取結果への変換を確認します。終了時は指定IDで保存された記録を取得してDomainの終了操作を適用し、その結果を一つの更新操作で保存します。終了済み記録への再要求はエラーとし、確定済み時刻と対象外の記録は変更しません。Apiはルート・状態コード・JSON応答への変換と起動時の構成、Infrastructureはメモリ上の記録保持とID検索を担当します。依存方向は `Api → Application / Infrastructure`、`Infrastructure → Application / Domain`、`Application → Domain` です。アセンブリ参照のテストでこの方向とApplication・DomainのHTTP/JSONからの独立を確認します。対象はコンパイル結果に残る参照であり、未使用の参照設定や動的ロードまでは検出しません。
 
 Blazorの記録画面の状態と操作は `Kizamu.Frontend.Blazor.Presentation` に置き、Domainだけを参照する通常の.NETライブラリにしています。`ITimeRecordGateway` を通じて確定した作業記録を受け取り、HTMLやHTTPを準備せずにテストできます。ClientのRazorは表示と操作の接続を担当します。
 

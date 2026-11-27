@@ -30,6 +30,10 @@ static class EndTimeRecordEndpoint
                             {
                                 return Results.NotFound();
                             }
+                            catch (TimeRecordAlreadyEndedException)
+                            {
+                                return Results.Conflict();
+                            }
                         }));
         }
     }

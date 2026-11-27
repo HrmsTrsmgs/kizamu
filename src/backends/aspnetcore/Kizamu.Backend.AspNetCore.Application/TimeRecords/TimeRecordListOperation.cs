@@ -9,13 +9,11 @@ public sealed class TimeRecordListOperation(ITimeRecordRepository timeRecordRepo
     /// <summary>
     /// 保存順を保ち、作業記録の識別子と開始・終了時刻を取得します。
     /// </summary>
-    /// <remarks>列挙を始めるたびに一覧を取得します。列挙中に追加された記録は、次の列挙に反映されます。</remarks>
+    /// <remarks>呼び出し時点の一覧を保存順に返します。</remarks>
     /// <returns>保存されている作業記録の読取結果。記録中の終了時刻はnullです。</returns>
-    public IEnumerable<GetTimeRecordResult> Execute()
-    {
-        foreach (var record in timeRecordRepository.CopyAll())
-            yield return TimeRecordResultMapper.ToGetResult(record);
-    }
+    public GetTimeRecordResult[] Execute() =>
+        [.. from record in timeRecordRepository.CopyAll()
+            select TimeRecordResultMapper.ToGetResult(record)];
 }
 
 /// <summary>

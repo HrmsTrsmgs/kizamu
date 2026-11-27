@@ -8,22 +8,14 @@ export class InMemoryTimeRecordRepository implements TimeRecordRepository {
     this.records.push(record)
   }
 
-  find(id: string): TimeRecord | undefined {
-    const index = this.findIndex(id)
-    return index === -1 ? undefined : this.records[index]
-  }
-
-  replace(record: TimeRecord): void {
-    const index = this.findIndex(record.id)
+  update(id: string, update: (record: TimeRecord) => TimeRecord): TimeRecord {
+    const index = this.records.findIndex(record => record.id === id)
     if (index === -1) throw new TimeRecordNotFoundError()
-    this.records[index] = record
-  }
-
-  private findIndex(id: string): number {
-    return this.records.findIndex((record) => record.id === id)
+    this.records[index] = update(this.records[index])
+    return this.records[index]
   }
 
   all(): readonly TimeRecord[] {
-    return this.records
+    return [...this.records]
   }
 }

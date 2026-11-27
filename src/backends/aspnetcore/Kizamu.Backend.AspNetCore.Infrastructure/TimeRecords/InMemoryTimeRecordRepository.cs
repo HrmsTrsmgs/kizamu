@@ -12,40 +12,18 @@ public sealed class InMemoryTimeRecordRepository : ITimeRecordRepository
     readonly Lock sync = new();
 
     /// <inheritdoc />
-    public TimeRecord? Current
-    {
-        get
-        {
-            lock (sync)
-                return timeRecords.LastOrDefault();
-        }
-    }
-
-    /// <inheritdoc />
-    public TimeRecord? Find(Guid id)
+    public TimeRecord Update(Guid id, Func<TimeRecord, TimeRecord> update)
     {
         lock (sync)
         {
-            var index = FindIndex(id);
-            return index < 0 ? null : timeRecords[index];
-        }
-    }
-
-    /// <inheritdoc />
-    public void Update(TimeRecord timeRecord)
-    {
-        lock (sync)
-        {
-            var index = FindIndex(timeRecord.Id);
+            var index = timeRecords.FindIndex(it => it.Id == id);
             if (index < 0)
                 throw new TimeRecordNotFoundException();
 
-            timeRecords[index] = timeRecord;
+            timeRecords[index] = update(timeRecords[index]);
+            return timeRecords[index];
         }
     }
-
-    /// <summary>呼び出し元がロックを保持している間に、指定IDの記録の位置を取得します。</summary>
-    int FindIndex(Guid id) => timeRecords.FindIndex(it => it.Id == id);
 
     /// <inheritdoc />
     public TimeRecord[] CopyAll()
@@ -63,7 +41,4 @@ public sealed class InMemoryTimeRecordRepository : ITimeRecordRepository
         lock (sync)
             timeRecords.Add(timeRecord);
     }
-
-    /// <inheritdoc />
-    public IReadOnlyList<TimeRecord> All => timeRecords;
 }

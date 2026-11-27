@@ -1,7 +1,8 @@
 // @vitest-environment node
+import { TimeRecord } from 'kizamu-domain-typescript'
 import { describe, it } from 'vitest'
 import { readTimeRecordListResponse, readTimeRecordResponse } from '../../../../../src/frontends/react/src/infrastructure/timeRecords/timeRecordResponse'
-import { timestamp } from '../../test/timeRecords'
+import { Temporal } from 'temporal-polyfill'
 
 const 開始時刻 = '2026-08-01T09:00:00Z'
 const 記録中の応答 = { id: '記録', startedAt: 開始時刻, endedAt: null }
@@ -26,23 +27,31 @@ describe('readTimeRecordResponse', () => {
     read.should.throw()
   })
 
-  it('記録のJSONで終了時刻が文字列を含む配列の場合はエラーになります', () => {
-    const read = () => readTimeRecordResponse({ ...記録中の応答, endedAt: [開始時刻] })
+  it.each([
+    ['欠落している', {}],
+    ['nullである', { startedAt: null }],
+    ['日時を表さない文字列である', { startedAt: 'invalid' }],
+  ])('記録のJSONで開始時刻が%s場合はエラーになります', (_, 開始時刻の項目) => {
+    const read = () => readTimeRecordResponse({ id: '記録', endedAt: null, ...開始時刻の項目 })
 
     read.should.throw()
   })
 
-  describe('時差と小数秒を含む開始時刻', () => {
-    const 開始時刻の別表記 = '2026-08-01T18:00:00.0000000+09:00'
-    const tested = readTimeRecordResponse({ ...記録中の応答, startedAt: 開始時刻の別表記 })
+  it.each([
+    ['欠落している', {}],
+    ['文字列を含む配列である', { endedAt: [開始時刻] }],
+    ['日時を表さない文字列である', { endedAt: 'invalid' }],
+  ])('記録のJSONで終了時刻が%s場合はエラーになります', (_, 終了時刻の項目) => {
+    const read = () => readTimeRecordResponse({ id: '記録', startedAt: 開始時刻, ...終了時刻の項目 })
 
-    it('開始時刻の元のISO表記を保持します', () => {
-      tested.isoText.startedAt.should.equal(開始時刻の別表記)
-    })
+    read.should.throw()
+  })
 
-    it('時差付きの開始時刻をUTC表記と同じ日時点として復元します', () => {
-      tested.record.startedAt.epochNanoseconds.should.equal(timestamp(開始時刻).instant.epochNanoseconds)
-    })
+  it('時差と小数秒を含む開始時刻をUTC表記と同じ日時点のTimeRecordに変換します', () => {
+    readTimeRecordResponse({
+      ...記録中の応答,
+      startedAt: '2026-08-01T18:00:00.0000000+09:00',
+    }).should.toStrictEqual(TimeRecord.start('記録', Temporal.Instant.from(開始時刻)))
   })
 })
 

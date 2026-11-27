@@ -21,6 +21,10 @@ export class TimeRecord {
   }
 
   end(endedAt: Temporal.Instant): TimeRecord {
+    if (!this.isRecording) throw new TimeRecordAlreadyEndedError()
     return new TimeRecord(this.id, this.startedAt, endedAt)
   }
 }
+
+/** 終了済みの作業記録を再度終了しようとしたことを示します。 */
+export class TimeRecordAlreadyEndedError extends Error {}

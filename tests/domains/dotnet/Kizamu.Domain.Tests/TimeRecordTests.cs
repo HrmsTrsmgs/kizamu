@@ -119,12 +119,14 @@ public sealed class TimeRecordTests
         tested.EndedAt.Should().BeNull();
     }
 
-    [Fact]
-    public void 終了済みの記録を再び終了すると指定時刻で終了した記録が返り元の終了時刻は保たれます()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(30)]
+    public void 終了済みの記録を再び終了すると例外が投げられ元の終了時刻は保たれます(int 終了後の分数)
     {
-        var 再終了時刻 = 終了時刻.AddMinutes(30);
+        var 終了する = () => 終了済みの記録.End(終了時刻.AddMinutes(終了後の分数));
 
-        終了済みの記録.End(再終了時刻).Should().Be(new TimeRecord(記録ID, 開始時刻, 再終了時刻));
+        終了する.Should().ThrowExactly<TimeRecordAlreadyEndedException>();
         終了済みの記録.EndedAt.Should().Be(終了時刻);
     }
 }

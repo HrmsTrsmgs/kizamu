@@ -35,12 +35,12 @@ describe('projectRegistrationReducer', () => {
       tested.isOpen.should.equal(false)
     })
 
-    it('プロジェクトの追加をキャンセルして開き直すと、入力中の名前が残ります', () => {
+    it('プロジェクトの追加をキャンセルして開き直すと、名前の入力欄は空です', () => {
       const cancelled = projectRegistrationReducer(opened, { type: 'dialogCancelled' })
 
       const tested = projectRegistrationReducer(cancelled, { type: 'dialogOpened' })
 
-      tested.projectName.should.equal('プロジェクトA')
+      tested.projectName.should.equal('')
     })
 
     it('入力したプロジェクトを登録すると、追加ダイアログが閉じます', () => {

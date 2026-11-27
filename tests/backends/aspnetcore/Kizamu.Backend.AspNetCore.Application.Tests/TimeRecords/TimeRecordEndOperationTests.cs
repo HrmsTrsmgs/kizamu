@@ -15,78 +15,57 @@ public sealed class TimeRecordEndOperationTests
     readonly Mock<ITimeRecordRepository> state = new(MockBehavior.Strict);
     readonly TimeRecordEndOperation tested;
 
-    public TimeRecordEndOperationTests()
-    {
-        state.Setup(it => it.Update(It.IsAny<TimeRecord>()));
-        tested = new(timeProvider, state.Object);
-    }
+    public TimeRecordEndOperationTests() => tested = new(timeProvider, state.Object);
 
-    public static TheoryData<DateTimeOffset, DateTimeOffset?, DateTimeOffset> 終了前の記録と要求時刻 =>
+    public static TheoryData<DateTimeOffset, DateTimeOffset> 記録中の開始時刻と要求時刻 =>
     [
-        (早い時刻, null, 中間の時刻),
-        (中間の時刻, null, 遅い時刻),
-        (早い時刻, 中間の時刻, 遅い時刻),
+        (早い時刻, 中間の時刻),
+        (中間の時刻, 遅い時刻),
     ];
 
     [Theory]
-    [MemberData(nameof(終了前の記録と要求時刻))]
+    [MemberData(nameof(記録中の開始時刻と要求時刻))]
     public void 先に保存した記録を終了するとその識別子と開始時刻と今回の終了時刻が返ります(
-        DateTimeOffset startedAt, DateTimeOffset? previousEndedAt, DateTimeOffset requestedAt)
+        DateTimeOffset startedAt, DateTimeOffset requestedAt)
     {
-        var id = Guid.NewGuid();
-        検索結果を設定する(id, new TimeRecord(id, startedAt, previousEndedAt));
+        var 記録 = new TimeRecord(Guid.NewGuid(), startedAt, null);
+        保存済みの記録を用意する(記録);
         timeProvider.SetUtcNow(requestedAt);
 
-        tested.Execute(id).Should().Be(new EndTimeRecordResult(id, startedAt, requestedAt));
+        tested.Execute(記録.Id).Should().Be(new EndTimeRecordResult(記録.Id, startedAt, requestedAt));
+        更新要求を確認する(記録.Id, Times.Once());
     }
 
-    [Theory]
-    [MemberData(nameof(終了前の記録と要求時刻))]
-    public void 指定した記録を終了するとその記録だけの更新を保存先に要求します(
-        DateTimeOffset startedAt, DateTimeOffset? previousEndedAt, DateTimeOffset requestedAt)
+    [Fact]
+    public void 終了済みの記録の終了を要求すると終了済みの例外が投げられます()
     {
-        var id = Guid.NewGuid();
-        検索結果を設定する(id, new TimeRecord(id, startedAt, previousEndedAt));
-        timeProvider.SetUtcNow(requestedAt);
+        var 記録 = new TimeRecord(Guid.NewGuid(), 早い時刻, 中間の時刻);
+        保存済みの記録を用意する(記録);
+        timeProvider.SetUtcNow(遅い時刻);
 
-        tested.Execute(id);
+        var 終了する = () => tested.Execute(記録.Id);
 
-        更新要求を確認する(new TimeRecord(id, startedAt, requestedAt), Times.Once());
+        終了する.Should().ThrowExactly<Kizamu.Backend.AspNetCore.Application.TimeRecords.TimeRecordAlreadyEndedException>();
     }
 
     [Fact]
     public void 保存先にない記録の終了を要求するとTimeRecordNotFoundExceptionが投げられます()
     {
         var id = Guid.NewGuid();
-        検索結果を設定する(id, null);
+        不在の記録を用意する(id);
 
-        var end = () => tested.Execute(id);
+        var 終了する = () => tested.Execute(id);
 
-        end.Should().ThrowExactly<TimeRecordNotFoundException>();
+        終了する.Should().ThrowExactly<TimeRecordNotFoundException>();
     }
 
-    [Fact]
-    public void 存在しない識別子で終了を要求しても保存先へ更新を要求しません()
-    {
-        var timeRecord = TimeRecord.Start(早い時刻);
-        var 存在しないID = Guid.NewGuid();
-        検索結果を設定する(timeRecord.Id, timeRecord);
-        検索結果を設定する(存在しないID, null);
-        timeProvider.SetUtcNow(遅い時刻);
+    void 保存済みの記録を用意する(TimeRecord record) =>
+        state.Setup(it => it.Update(record.Id, It.IsAny<Func<TimeRecord, TimeRecord>>()))
+            .Returns((Guid _, Func<TimeRecord, TimeRecord> update) => update(record));
 
-        // 終了要求の結果と独立して、保存済みの記録への影響を確認する。
-        Record.Exception(() => tested.Execute(存在しないID));
+    void 不在の記録を用意する(Guid id) =>
+        state.Setup(it => it.Update(id, It.IsAny<Func<TimeRecord, TimeRecord>>())).Throws<TimeRecordNotFoundException>();
 
-        更新要求の総数を確認する(Times.Never());
-    }
-
-    void 検索結果を設定する(Guid id, TimeRecord? record) => state.Setup(it => it.Find(id)).Returns(record);
-
-    void 更新要求を確認する(TimeRecord record, Times times)
-    {
-        state.Verify(it => it.Update(record), times);
-        更新要求の総数を確認する(times);
-    }
-
-    void 更新要求の総数を確認する(Times times) => state.Verify(it => it.Update(It.IsAny<TimeRecord>()), times);
+    void 更新要求を確認する(Guid id, Times times) =>
+        state.Verify(it => it.Update(id, It.IsAny<Func<TimeRecord, TimeRecord>>()), times);
 }

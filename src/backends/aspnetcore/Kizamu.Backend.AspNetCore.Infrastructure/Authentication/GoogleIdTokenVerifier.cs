@@ -1,6 +1,7 @@
 using Google.Apis.Auth;
 using Google.Apis.Http;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Converters;
 using Kizamu.Domain;
 
 namespace Kizamu.Backend.AspNetCore.Infrastructure.Authentication;
@@ -82,28 +83,23 @@ internal sealed class GoogleIdentityPayload : JsonWebSignature.Payload
     }
 }
 
-sealed class GoogleIdentityPayloadConverter : JsonConverter<GoogleIdentityPayload>
+sealed class GoogleIdentityPayloadConverter : CustomCreationConverter<GoogleIdentityPayload>
 {
-    public override bool CanWrite => false;
+    public override GoogleIdentityPayload Create(Type objectType) => new();
 
-    public override GoogleIdentityPayload ReadJson(
-        JsonReader reader, Type objectType, GoogleIdentityPayload? existingValue, bool hasExistingValue, JsonSerializer serializer)
+    public override object? ReadJson(
+        JsonReader reader, Type objectType, object? existingValue, JsonSerializer serializer)
     {
         var dateParseHandling = reader.DateParseHandling;
         try
         {
             // 日付形式の文字列も、本人識別子として元の表記を保ちます。
             reader.DateParseHandling = DateParseHandling.None;
-            var payload = new GoogleIdentityPayload();
-            serializer.Populate(reader, payload);
-            return payload;
+            return base.ReadJson(reader, objectType, existingValue, serializer);
         }
         finally
         {
             reader.DateParseHandling = dateParseHandling;
         }
     }
-
-    public override void WriteJson(JsonWriter writer, GoogleIdentityPayload? value, JsonSerializer serializer) =>
-        throw new NotSupportedException();
 }

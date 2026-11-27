@@ -8,7 +8,6 @@ namespace Kizamu.Frontend.Blazor.Infrastructure;
 /// <summary>公開時のコード縮小後もHTTP応答の読み取りに必要な型情報を保持します。</summary>
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
-    PropertyNameCaseInsensitive = true,
     GenerationMode = JsonSourceGenerationMode.Metadata)]
 [JsonSerializable(typeof(HealthResponse))]
 [JsonSerializable(typeof(ImmutableArray<TimeRecordResponse>))]

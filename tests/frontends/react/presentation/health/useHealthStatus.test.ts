@@ -37,17 +37,28 @@ describe('useHealthStatus', () => {
     await waitFor(() => tested.should.have.property('current', false))
   })
 
-  it('接続先の切替後に届いた旧接続先の結果を無視します', async () => {
-    const oldHealth = deferred<boolean>()
-    checkHealth.mockReturnValue(oldHealth.promise)
-    const { result: tested, rerender } = renderHook(({ health }) => useHealthStatus(health), {
-      initialProps: { health },
-    })
-    rerender({ health: { checkHealth: async () => false } })
-    await waitFor(() => tested.should.have.property('current', false))
+  it('StrictModeで接続確認をやり直した後に破棄された確認の応答が届いても現在の表示を変更しません', async () => {
+    const 古い応答 = deferred<boolean>()
+    const 新しい応答 = deferred<boolean>()
+    checkHealth.mockReturnValueOnce(古い応答.promise).mockReturnValueOnce(新しい応答.promise)
+    const { result: tested } = renderHook(() => useHealthStatus(health), { reactStrictMode: true })
 
-    await act(async () => oldHealth.resolve(true))
+    await act(async () => 新しい応答.resolve(false))
+    tested.should.have.property('current', false)
+
+    await act(async () => 古い応答.resolve(true))
 
     tested.should.have.property('current', false)
+  })
+
+  it('StrictModeで破棄された接続確認が失敗しても現在の正常状態を変更しません', async () => {
+    const 古い応答 = deferred<boolean>()
+    checkHealth.mockReturnValueOnce(古い応答.promise).mockResolvedValueOnce(true)
+    const { result: tested } = renderHook(() => useHealthStatus(health), { reactStrictMode: true })
+    await waitFor(() => tested.should.have.property('current', true))
+
+    await act(async () => 古い応答.reject(new Error('offline')))
+
+    tested.should.have.property('current', true)
   })
 })

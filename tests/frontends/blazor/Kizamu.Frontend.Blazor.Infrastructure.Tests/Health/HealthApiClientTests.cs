@@ -35,14 +35,6 @@ public sealed class HealthApiClientTests : IDisposable
     }
 
     [Fact]
-    public async Task 正常性確認APIの成功応答のJSONでstatusのプロパティ名が大文字でも値がokなら接続確認はtrueを返します()
-    {
-        handler.RespondWithJson(new Dictionary<string, string> { ["STATUS"] = "ok" });
-
-        (await tested.CheckHealthAsync()).Should().BeTrue();
-    }
-
-    [Fact]
     public async Task 正常性確認APIの成功応答のJSONでstatusが文字列でないとJsonExceptionが発生します()
     {
         handler.RespondWithJson(new { status = 42 });

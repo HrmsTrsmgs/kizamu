@@ -3,17 +3,16 @@ import { afterEach, beforeEach, describe, it, vi } from 'vitest'
 import { useTimeRecordTimes } from '../../../../../src/frontends/react/src/presentation/timeRecords/useTimeRecordTimes'
 import { TimeRecord } from 'kizamu-domain-typescript'
 import { Temporal } from 'temporal-polyfill'
-import { timestamp } from '../../test/timeRecords'
 
-const 開始時刻 = timestamp('2026-08-01T09:00:00Z')
-const 終了時刻 = timestamp('2026-08-01T10:30:00Z')
-const 記録 = TimeRecord.start('記録', 開始時刻.instant)
+const 開始時刻 = Temporal.Instant.from('2026-08-01T09:00:00Z')
+const 終了時刻 = Temporal.Instant.from('2026-08-01T10:30:00Z')
+const 記録 = TimeRecord.start('記録', 開始時刻)
 const 開始から1時間31分後の1秒前 = '2026-08-01T10:30:59Z'
 
 describe('useTimeRecordTimes', () => {
   beforeEach(() => {
     vi.useFakeTimers()
-    vi.setSystemTime(終了時刻.isoText)
+    vi.setSystemTime(new Date(終了時刻.epochMilliseconds))
   })
   afterEach(() => {
     vi.restoreAllMocks()
@@ -23,7 +22,7 @@ describe('useTimeRecordTimes', () => {
   it('終了済みの記録を表示するときは現在時刻を取得しません', () => {
     const clock = vi.spyOn(Temporal.Now, 'instant')
 
-    renderHook(() => useTimeRecordTimes(記録.end(終了時刻.instant)))
+    renderHook(() => useTimeRecordTimes(記録.end(終了時刻)))
 
     clock.should.have.callCount(0)
   })
@@ -36,7 +35,7 @@ describe('useTimeRecordTimes', () => {
     })
 
     it('終了済みの記録の作業時間は時計が進んでも変わりません', async () => {
-      tested.rerender(記録.end(終了時刻.instant))
+      tested.rerender(記録.end(終了時刻))
 
       await act(() => vi.advanceTimersByTimeAsync(60_000))
 
@@ -44,7 +43,7 @@ describe('useTimeRecordTimes', () => {
     })
 
     it('記録が終了したら時刻の更新タイマーを解除します', async () => {
-      tested.rerender(記録.end(終了時刻.instant))
+      tested.rerender(記録.end(終了時刻))
       await act(() => vi.advanceTimersByTimeAsync(60_000))
 
       vi.getTimerCount().should.equal(0)

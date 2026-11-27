@@ -11,17 +11,13 @@ type ProjectTabsViewState = Readonly<{
   registration: ProjectRegistrationViewState
 }>
 
-type ProjectTabsViewAction = ProjectRegistrationViewAction | { type: 'signedOut' }
-
 export const initialProjectTabsViewState: ProjectTabsViewState = {
   projects: [],
   registration: initialProjectRegistrationViewState,
 }
 
-/** プロジェクトの登録結果をタブの一覧へ反映し、ログアウト時に一覧と下書きを破棄します。 */
-export function projectTabsReducer(state: ProjectTabsViewState, action: ProjectTabsViewAction): ProjectTabsViewState {
-  if (action.type === 'signedOut') return initialProjectTabsViewState
-
+/** プロジェクトの登録結果をタブの一覧へ反映します。 */
+export function projectTabsReducer(state: ProjectTabsViewState, action: ProjectRegistrationViewAction): ProjectTabsViewState {
   return {
     projects: action.type === 'projectRegistered'
       ? [...state.projects, new Project(state.registration.projectName)]

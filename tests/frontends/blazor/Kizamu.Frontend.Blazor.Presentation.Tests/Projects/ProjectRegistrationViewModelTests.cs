@@ -26,14 +26,14 @@ public sealed class ProjectRegistrationViewModelTests
     }
 
     [Fact]
-    public void プロジェクトの追加をキャンセルして開き直すと入力中の名前が残ります()
+    public void プロジェクトの追加をキャンセルして開き直すと名前の入力欄は空です()
     {
         名前を入力した追加ダイアログを開く("プロジェクトA");
 
         tested.Cancel();
         tested.Open();
 
-        tested.ProjectName.Should().Be("プロジェクトA");
+        tested.ProjectName.Should().BeEmpty();
     }
 
     [Fact]

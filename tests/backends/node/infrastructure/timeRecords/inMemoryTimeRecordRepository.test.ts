@@ -35,44 +35,34 @@ describe('メモリ上の記録', () => {
     tested.all().should.toStrictEqual([次の記録, 最初の記録])
   })
 
+  test('一覧の取得後に記録を追加・更新しても取得済みの一覧は取得時点の内容を保ちます', () => {
+    tested.add(最初の記録)
+    const 一覧 = tested.all()
+
+    tested.add(次の記録)
+    const 終了した記録 = 最初の記録.end(終了時刻)
+    tested.update(最初の記録.id, (record) => record.end(終了時刻))
+
+    一覧.should.toStrictEqual([最初の記録])
+    tested.all().should.toStrictEqual([終了した記録, 次の記録])
+  })
+
   describe('二件の記録が保存済みのとき', () => {
     beforeEach(() => {
       tested.add(最初の記録)
       tested.add(次の記録)
     })
 
-    test('複数の作業記録から識別子で検索すると該当する記録を取得できます', () => {
-      ;({ record: tested.find(次の記録.id) }).should.toStrictEqual({ record: 次の記録 })
-    })
+    test('指定した記録を更新すると更新後の記録が返り一覧の元の位置に保存されます', () => {
+      const 終了した記録 = 最初の記録.end(終了時刻)
 
-    test('保存されていない識別子で作業記録を検索するとundefinedが返ります', () => {
-      ;({ record: tested.find('unsaved') }).should.have.property('record', undefined)
-    })
+      tested.update(最初の記録.id, record => record.end(終了時刻)).should.toStrictEqual(終了した記録)
 
-    describe('最初の記録を終了済みの記録に置き換えるとき', () => {
-      let 終了した記録: TimeRecord
-
-      beforeEach(() => {
-        終了した記録 = 最初の記録.end(終了時刻)
-      })
-
-      test('保存した記録を終了済みの記録に置き換えると、同じ識別子で終了済みの記録を取得できます', () => {
-        tested.replace(終了した記録)
-
-        ;({ record: tested.find(最初の記録.id) }).should.toStrictEqual({ record: 終了した記録 })
-      })
-
-      test('保存した記録を終了済みの記録に置き換えても、一覧には追加した順に並びます', () => {
-        tested.replace(終了した記録)
-
-        tested.all().should.toStrictEqual([終了した記録, 次の記録])
-      })
+      tested.all().should.toStrictEqual([終了した記録, 次の記録])
     })
 
     test('未保存の記録を更新するとTimeRecordNotFoundErrorが投げられ、保存済みの記録は変わりません', () => {
-      const 未保存の記録 = TimeRecord.start('unsaved', 開始時刻)
-
-      const 更新する = () => tested.replace(未保存の記録)
+      const 更新する = () => tested.update('unsaved', (record) => record.end(終了時刻))
       更新する.should.throw(TimeRecordNotFoundError)
       tested.all().should.toStrictEqual([最初の記録, 次の記録])
     })

@@ -20,6 +20,16 @@ public sealed class TimeRecordTimesViewTests : IDisposable
     public TimeRecordTimesViewTests() => context.Services.AddSingleton<TimeProvider>(clock);
 
     [Fact]
+    public void 記録時刻の表示を初期化する前に破棄できます()
+    {
+        var tested = ActivatorUtilities.CreateInstance<TimeRecordTimesView>(context.Services);
+
+        var 破棄 = tested.Dispose;
+
+        破棄.Should().NotThrow();
+    }
+
+    [Fact]
     public void 開始時刻と終了時刻を日本時間で表示します()
     {
         var 表示時刻 =

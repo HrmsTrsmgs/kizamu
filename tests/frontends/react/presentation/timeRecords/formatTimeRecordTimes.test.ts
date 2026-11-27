@@ -2,12 +2,12 @@
 import { TimeRecord } from 'kizamu-domain-typescript'
 import { describe, it } from 'vitest'
 import { formatTimeRecordTimes } from '../../../../../src/frontends/react/src/presentation/timeRecords/formatTimeRecordTimes'
-import { timestamp } from '../../test/timeRecords'
+import { Temporal } from 'temporal-polyfill'
 
-const 開始時刻 = timestamp('2026-08-01T09:00:00Z').instant
+const 開始時刻 = Temporal.Instant.from('2026-08-01T09:00:00Z')
 const 記録 = TimeRecord.start('記録', 開始時刻)
-const 終了時刻 = timestamp('2026-08-01T10:30:00Z').instant
-const 開始から2時間15分後 = timestamp('2026-08-01T11:15:00Z').instant
+const 終了時刻 = Temporal.Instant.from('2026-08-01T10:30:00Z')
+const 開始から2時間15分後 = Temporal.Instant.from('2026-08-01T11:15:00Z')
 
 describe('formatTimeRecordTimes', () => {
   it('開始と終了の日時点を日本時間の分単位に整形します', () => {

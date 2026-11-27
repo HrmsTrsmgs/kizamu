@@ -63,3 +63,22 @@ try {
     $busyListener.Stop()
     $otherListener.Stop()
 }
+
+
+$openedUri = $null
+$waitedForInput = $false
+function Start-Process {
+    param([string]$FilePath, [string]$ArgumentList, [string]$WindowStyle)
+    if ($FilePath -ne 'explorer.exe') { throw '画面の起動先が異なります。' }
+    $script:openedUri = $ArgumentList
+}
+function Read-Host {
+    param([string]$Prompt)
+    $script:waitedForInput = $true
+}
+
+Show-FrontendForManualCheck -Uri 'http://localhost:5214'
+if ($openedUri -ne 'http://localhost:5214' -or -not $waitedForInput) {
+    throw '指定したURLを開き、画面確認の完了入力を待ちません。'
+}
+Write-Output '指定したURLを開き手動確認の完了入力を待ちます。'

@@ -54,6 +54,12 @@ public sealed record TimeRecord
     /// </summary>
     /// <param name="endedAt">作業記録を終了した時刻。</param>
     /// <returns>同じ識別子と開始時刻を持つ終了済みの作業記録。</returns>
+    /// <exception cref="TimeRecordAlreadyEndedException">すでに終了済みの場合。</exception>
     public TimeRecord End(DateTimeOffset endedAt) =>
-        this with { EndedAt = endedAt };
+        IsRecording
+            ? this with { EndedAt = endedAt }
+            : throw new TimeRecordAlreadyEndedException();
 }
+
+/// <summary>終了済みの作業記録を再度終了しようとしたことを示します。</summary>
+public sealed class TimeRecordAlreadyEndedException : Exception;

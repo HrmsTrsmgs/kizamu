@@ -41,31 +41,16 @@ public sealed class TimeRecordListOperationTests
     }
 
     [Fact]
-    public void 同じ記録一覧を列挙するたびにその時点までに追加した記録を取得できます()
+    public void 一覧の取得後に記録を追加しても取得済みの一覧は取得時点までの記録を含みます()
     {
-        var 一覧 = tested.Execute();
         state.Add(最初の記録);
+        var 一覧 = tested.Execute();
+
+        state.Add(次の記録);
 
         一覧.Should().Equal(new GetTimeRecordResult(最初の記録.Id, 開始時刻, null));
-
-        state.Add(次の記録);
-
-        一覧.Should().Equal(
+        tested.Execute().Should().Equal(
             new GetTimeRecordResult(最初の記録.Id, 開始時刻, null),
             new GetTimeRecordResult(次の記録.Id, 次の開始時刻, null));
-    }
-
-    [Fact]
-    public void 記録一覧の列挙中に追加した記録はその回の列挙に含まれません()
-    {
-        state.Add(最初の記録);
-        var 一覧 = tested.Execute();
-        using var 列挙子 = 一覧.GetEnumerator();
-
-        列挙子.MoveNext().Should().BeTrue();
-        列挙子.Current.Should().Be(new GetTimeRecordResult(最初の記録.Id, 開始時刻, null));
-        state.Add(次の記録);
-
-        列挙子.MoveNext().Should().BeFalse();
     }
 }

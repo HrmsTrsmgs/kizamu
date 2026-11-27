@@ -1,18 +1,17 @@
 import { beforeEach, describe, test, vi } from 'vitest'
 import { Temporal } from 'temporal-polyfill'
-import { TimeRecord, User } from 'kizamu-domain-typescript'
-import { TimeRecordOperations } from '../../../../src/backends/node/application/timeRecordOperations.js'
-import { TimeRecordNotFoundError } from '../../../../src/backends/node/application/timeRecordRepository.js'
+import { TimeRecord } from 'kizamu-domain-typescript'
+import { TimeRecordAlreadyEndedError, TimeRecordOperations } from '../../../../src/backends/node/application/timeRecordOperations.js'
+import { TimeRecordNotFoundError, type TimeRecordRepository } from '../../../../src/backends/node/application/timeRecordRepository.js'
 
 const 開始時刻 = Temporal.Instant.from('2026-08-01T09:00:00Z')
 const 次の開始時刻 = Temporal.Instant.from('2026-08-01T09:30:00Z')
 const 終了時刻 = Temporal.Instant.from('2026-08-01T10:30:00Z')
 const 再終了時刻 = Temporal.Instant.from('2026-08-01T11:00:00Z')
 const state = {
-  add: vi.fn<(record: TimeRecord) => void>(),
-  find: vi.fn<(id: string) => TimeRecord | undefined>(),
-  replace: vi.fn<(record: TimeRecord) => void>(),
-  all: vi.fn<() => readonly TimeRecord[]>(),
+  add: vi.fn<TimeRecordRepository['add']>(),
+  update: vi.fn<TimeRecordRepository['update']>(),
+  all: vi.fn<TimeRecordRepository['all']>(),
 }
 let now: Temporal.Instant
 let tested: TimeRecordOperations
@@ -21,12 +20,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   let nextId = 1
   now = 開始時刻
-  tested = new TimeRecordOperations(
-    new User('first-user'),
-    { find: () => state, getOrCreate: () => state },
-    () => 'issued-' + nextId++,
-    () => now,
-  )
+  tested = new TimeRecordOperations(state, () => 'issued-' + nextId++, () => now)
 })
 
 test('開始を要求するたびに発行元の識別子とその時点の現在時刻が返されます', () => {
@@ -46,33 +40,38 @@ test('開始した記録を保存先へ追加するよう要求します', () =>
   state.add.mock.calls.should.toStrictEqual([[record]])
 })
 
-describe.each([
-  { status: '記録中', previousEndedAt: null, requestedAt: 終了時刻 },
-  { status: '終了済み', previousEndedAt: 終了時刻, requestedAt: 再終了時刻 },
-])('$statusの記録の終了', ({ previousEndedAt, requestedAt }) => {
-  let record: TimeRecord
+describe('記録中の記録の終了', () => {
+  const record = TimeRecord.start('record', 開始時刻)
 
   beforeEach(() => {
-    record = new TimeRecord('record', 開始時刻, previousEndedAt)
-    state.find.mockReturnValue(record)
-    now = requestedAt
+    保存済みの記録を用意する(record)
+    now = 終了時刻
   })
 
   test('指定した記録を終了すると、その識別子と開始時刻と今回の終了時刻が返されます', () => {
-    tested.end(record.id).should.toStrictEqual(new TimeRecord(record.id, 開始時刻, requestedAt))
-  })
-
-  test('指定した記録を終了するとその記録の更新を保存先に要求します', () => {
-    tested.end(record.id)
-
-    state.find.mock.calls.should.deep.equal([[record.id]])
-    state.replace.mock.calls.should.toStrictEqual([[new TimeRecord(record.id, 開始時刻, requestedAt)]])
+    tested.end(record.id).should.toStrictEqual(new TimeRecord(record.id, 開始時刻, 終了時刻))
+    state.update.mock.calls.map(([id]) => id).should.deep.equal([record.id])
   })
 })
 
-test('保存先にない記録の終了を要求しても更新を要求しません', () => {
-  const end = () => tested.end('missing-id')
+test('終了済みの記録の終了を要求すると終了済みのエラーが投げられます', () => {
+  const record = new TimeRecord('record', 開始時刻, 終了時刻)
+  保存済みの記録を用意する(record)
+  now = 再終了時刻
 
-  end.should.throw(TimeRecordNotFoundError)
-  state.replace.mock.calls.should.have.length(0)
+  const 終了する = () => tested.end(record.id)
+
+  終了する.should.throw(TimeRecordAlreadyEndedError)
 })
+
+test('保存先にない記録の終了を要求すると不在のエラーが投げられます', () => {
+  state.update.mockImplementation(() => { throw new TimeRecordNotFoundError() })
+
+  const 終了する = () => tested.end('missing-id')
+
+  終了する.should.throw(TimeRecordNotFoundError)
+})
+
+function 保存済みの記録を用意する(record: TimeRecord) {
+  state.update.mockImplementation((_, update) => update(record))
+}

@@ -6,41 +6,26 @@ import { useTimeRecorder } from '../../presentation/timeRecords/useTimeRecorder'
 import { TimeRecorderView } from './TimeRecorderView'
 
 type AuthenticatedTimeRecordsViewProps = {
-  timeRecords: TimeRecordGateway | undefined
+  timeRecords: TimeRecordGateway
   onSignOut: () => void
 }
 
 export default function AuthenticatedTimeRecordsView({ timeRecords, onSignOut }: AuthenticatedTimeRecordsViewProps) {
-  const { projects, registration, reset: resetProjectTabs } = useProjectTabs()
-  const { selectProject, ...recorder } = useTimeRecorder(timeRecords)
-
-  // Preserve the project tabs while the recording service is temporarily unavailable.
-  if (!timeRecords) return null
-
-  function signOut() {
-    onSignOut()
-    resetProjectTabs()
-    selectProject(undefined)
-  }
+  const { projects, selectedProject, selectProject, registration } = useProjectTabs()
+  const recorder = useTimeRecorder(timeRecords)
 
   return (
     <>
-      <button type="button" onClick={signOut}>ログアウト</button>
+      <button type="button" onClick={onSignOut}>ログアウト</button>
       <ProjectTabs
         projects={projects}
-        selectedProject={recorder.state.selectedProject}
+        selectedProject={selectedProject}
         onAddProject={registration.open}
         onSelectProject={selectProject}
       />
-      <TimeRecorderView
-        projectName={recorder.state.selectedProject?.name}
-        displayedRecord={recorder.state.displayedRecord?.record}
-        records={recorder.state.records.map(({ record }) => record)}
-        controls={recorder.controls}
-        isRecording={recorder.isRecording}
-        toggleRecording={recorder.toggleRecording}
-        reloadTimeRecords={recorder.reloadTimeRecords}
-      />
+      {selectedProject
+        ? <p>プロジェクトへの記録の関連付けは未実装です。</p>
+        : <TimeRecorderView {...recorder} />}
       {registration.isOpen && (
         <ProjectRegistrationDialog
           projectName={registration.projectName}

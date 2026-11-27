@@ -1,11 +1,11 @@
 import { vi } from 'vitest'
-import type { TimeRecordViewData } from '../../../../src/frontends/react/src/presentation/timeRecords/timeRecordViewData'
+import type { TimeRecord } from 'kizamu-domain-typescript'
 import { createTimeRecordGatewayStub } from './createTimeRecordGatewayStub'
 
 /** 指定された応答を返すStubから、呼び出しの検証と応答の差し替えができる独立したモックを作ります。 */
 export function createTimeRecordGatewayMock(
-  startResponse: TimeRecordViewData,
-  endResponse: TimeRecordViewData,
+  startResponse: TimeRecord,
+  endResponse: TimeRecord,
 ) {
   const stub = createTimeRecordGatewayStub({
     startTimeRecord: async () => startResponse,

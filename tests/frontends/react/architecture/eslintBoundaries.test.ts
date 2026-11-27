@@ -12,13 +12,13 @@ describe('Reactに適用するESLintの依存制約', () => {
   }, 30_000)
 
   it.each([
-    { from: 'Presentation', to: 'Infrastructure', file: 'src/presentation/timeRecords/example.ts', code: "import { timeRecordApiClient } from '../../infrastructure/timeRecords/timeRecordApiClient'" },
+    { from: 'Presentation', to: 'Infrastructure', file: 'src/presentation/timeRecords/example.ts', code: "import { createTimeRecordApiClient } from '../../infrastructure/timeRecords/timeRecordApiClient'" },
     { from: 'Presentation', to: '画面', file: 'src/presentation/timeRecords/example.ts', code: "import { TimeRecorderView } from '../../components/timeRecords/TimeRecorderView'" },
     { from: 'Presentation', to: '画面', file: 'src/presentation/timeRecords/example.ts', code: "export { default } from '../../App.js'" },
     { from: 'Presentation', to: 'プロジェクト画面', file: 'src/presentation/timeRecords/example.ts', code: "export { default } from '../../components/projects/ProjectTabs'" },
-    { from: 'プロジェクト画面', to: 'Infrastructure', file: 'src/components/projects/Example.tsx', code: "import { timeRecordApiClient } from '../../infrastructure/timeRecords/timeRecordApiClient'" },
+    { from: 'プロジェクト画面', to: 'Infrastructure', file: 'src/components/projects/Example.tsx', code: "import { createTimeRecordApiClient } from '../../infrastructure/timeRecords/timeRecordApiClient'" },
     { from: 'Infrastructure', to: '画面', file: 'src/infrastructure/timeRecords/example.ts', code: "import HealthStatusView from '../../components/health/HealthStatusView'" },
-    { from: '画面', to: 'Infrastructure', file: 'src/components/timeRecords/Example.tsx', code: "import { timeRecordApiClient } from '../../infrastructure/timeRecords/timeRecordApiClient'" },
+    { from: '画面', to: 'Infrastructure', file: 'src/components/timeRecords/Example.tsx', code: "import { createTimeRecordApiClient } from '../../infrastructure/timeRecords/timeRecordApiClient'" },
   ])('$from から $to への静的参照（$code）を依存違反として検出します', async ({ file, code }) => {
     const [report] = await lint.lintText(code, { filePath: file })
 
@@ -44,7 +44,7 @@ describe('Reactに適用するESLintの依存制約', () => {
     { from: 'Presentation', to: 'Domain', file: 'src/presentation/timeRecords/example.ts', code: "import type { TimeRecord } from 'kizamu-domain-typescript'; export type Record = TimeRecord" },
     { from: 'Infrastructure', to: 'Presentation', file: 'src/infrastructure/timeRecords/example.ts', code: "import type { TimeRecordGateway } from '../../presentation/timeRecords/timeRecordGateway'; export type Service = TimeRecordGateway" },
     { from: '画面', to: 'Presentation', file: 'src/components/timeRecords/Example.tsx', code: "export { useTimeRecorder } from '../../presentation/timeRecords/useTimeRecorder'" },
-    { from: '起動処理', to: 'Infrastructure', file: 'src/main.tsx', code: "export { timeRecordApiClient } from './infrastructure/timeRecords/timeRecordApiClient'" },
+    { from: '起動処理', to: 'Infrastructure', file: 'src/main.tsx', code: "export { createTimeRecordApiClient } from './infrastructure/timeRecords/timeRecordApiClient'" },
   ])('$from から $to への静的参照（$code）を許可します', async ({ file, code }) => {
     const [report] = await lint.lintText(code, { filePath: file })
 

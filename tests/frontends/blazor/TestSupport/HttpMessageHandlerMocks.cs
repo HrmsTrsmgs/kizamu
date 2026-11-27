@@ -37,10 +37,6 @@ public static class HttpMessageHandlerMocks
                 && AuthorizationOf(it) == authorization,
             times);
 
-    /// <summary>指定した認証ヘッダーを持つ要求の回数と、要求全体の回数を確認します。</summary>
-    public static void VerifyAuthorization(this Mock<HttpMessageHandler> handler, string authorization, Times times) =>
-        VerifyRequests(handler, it => AuthorizationOf(it) == authorization, times);
-
     static string? AuthorizationOf(HttpRequestMessage request) => request.Headers.Authorization?.ToString();
 
     static void VerifyRequests(Mock<HttpMessageHandler> handler, Expression<Func<HttpRequestMessage, bool>> matches, Times times)

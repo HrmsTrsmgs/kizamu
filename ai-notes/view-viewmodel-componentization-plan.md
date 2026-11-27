@@ -1,6 +1,6 @@
 # ViewとViewModelの部品化 作業一覧
 
-2026-11-24に `bb4b679` のBlazorとReactを精査した結果に基づく。01〜10はコミット済み。11は検討結果を `de48ca1` に記録済み。12を含む前回の整理はPR #28でmainに統合済み。精査時点では01・02をReactのReducerで再現し、Blazorはソースと既存テストで経路を確認した。
+2026-11-24に `bb4b679` のBlazorとReactを精査した結果に基づく。以下は当時の作業記録である。2026-11-28の[D019](../docs/decisions.md#d019mvpの記録操作と保存契約を必要な範囲に絞る) で、一覧の合成・仮の割り当て・独自復旧・接続先の差し替え等を廃止した。01〜10はコミット済み。11は検討結果を `de48ca1` に記録済み。12を含む前回の整理はPR #28でmainに統合済み。精査時点では01・02をReactのReducerで再現し、Blazorはソースと既存テストで経路を確認した。
 
 既存の[全コードレビューの項目27](code-review-actions.md#L253)では、Reactの認証済み画面を `App` から抽出し、Blazorの認証後のViewModel生成の重複を減らした。両実装の `TimeRecordTimes` も操作欄と一覧で共用済み。ここでは、各部品が必要とする入力、引き受ける処理、単独で確認できる振る舞いを作業単位にする。
 
@@ -40,7 +40,7 @@ BlazorのViewModelとReactの記録セッションが、選択中のプロジェ
 
 ### 05　一覧の合成と終了対象の更新を通信処理から分ける
 
-Blazorでは `TimeRecordListViewModel` が一覧応答と取得中の操作結果を合成し、`TimeRecordEndTargetTracker` が各タブの終了対象を管理する。`TimeRecorderViewModel` は通信、応答を採用する条件、失敗後の再取得と各部品への結果の反映を担当する。Reactの記録画面Reducerも一覧の更新と終了対象の追跡を個別のモジュールへ委譲する。 [Blazorの一覧](../src/frontends/blazor/Kizamu.Frontend.Blazor.Presentation/TimeRecords/TimeRecordListViewModel.cs) · [Blazorの終了対象](../src/frontends/blazor/Kizamu.Frontend.Blazor.Presentation/TimeRecords/TimeRecordEndTargetTracker.cs) · [Reactの画面状態更新](../src/frontends/react/src/presentation/timeRecords/timeRecorderReducer.ts)
+Blazorでは `TimeRecordListViewModel` が一覧応答と取得中の操作結果を合成し、`TimeRecordEndTargetTracker` が各タブの終了対象を管理する。`TimeRecorderViewModel` は通信、応答を採用する条件、失敗後の再取得と各部品への結果の反映を担当する。Reactの記録画面Reducerも一覧の更新と終了対象の追跡を個別のモジュールへ委譲する。 調査後の基準版 `ea6bf98` の `TimeRecordListViewModel`・`TimeRecordEndTargetTracker`・`timeRecorderReducer` を参照する（D019で廃止）。
 
 2026-11-24、基準は `2368e39`。Blazorの合成順と取得中に開始した記録の優先を確認する2件を状態の直接テストに移した。Reactと同じく、別タブを表示中に一覧から消えた未指定の記録が終了対象から外れることも直接確認した。ViewModelには遅延応答の接続テストを残した。Blazorソリューションの.NETテスト319件と対象Reactテスト60件、.NETビルド、書式・差分検査が成功。.NETの既存BL0016警告は1件。`b1fb9b7` にコミット済み。
 

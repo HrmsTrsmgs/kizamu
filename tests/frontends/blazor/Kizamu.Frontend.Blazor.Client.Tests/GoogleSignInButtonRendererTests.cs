@@ -14,6 +14,19 @@ public sealed class GoogleSignInButtonRendererTests
         js.SetupVoid(ログインボタンを表示するJS関数, _ => true).SetVoidResult();
 
     [Fact]
+    public async Task Googleログインボタンの描画時に設定されたクライアントIDをJSに渡します()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection([new("Google:ClientId", "google-client")])
+            .Build();
+        using var tested = new Client.GoogleSignInButtonRenderer(js.JSRuntime, configuration);
+
+        await tested.RenderButtonAsync(default, _ => { });
+
+        js.Invocations[ログインボタンを表示するJS関数][0].Arguments[1].Should().Be("google-client");
+    }
+
+    [Fact]
     public async Task ログインボタンを二度表示しても同じコールバック参照をJSに渡します()
     {
         using var tested = Googleログインを作る();
@@ -37,6 +50,16 @@ public sealed class GoogleSignInButtonRendererTests
 
         最初の通知.Should().BeEmpty();
         最新の通知.Should().Equal("google-id-token");
+    }
+
+    [Fact]
+    public void Googleログインを描画する前に破棄できます()
+    {
+        var tested = Googleログインを作る();
+
+        var 破棄 = tested.Dispose;
+
+        破棄.Should().NotThrow();
     }
 
     [Fact]

@@ -15,14 +15,19 @@ public sealed class TimeRecordEndOperation(
     /// <param name="id">作業記録の識別子。</param>
     /// <returns>終了した作業記録。</returns>
     /// <exception cref="TimeRecordNotFoundException">指定した作業記録が保存先に存在しない場合。</exception>
+    /// <exception cref="TimeRecordAlreadyEndedException">指定した記録が終了済みの場合。</exception>
     public EndTimeRecordResult Execute(Guid id)
     {
         var endedAt = timeProvider.GetUtcNow();
-        var timeRecord = timeRecordRepository.Find(id) ?? throw new TimeRecordNotFoundException();
-
-        var endedTimeRecord = timeRecord.End(endedAt);
-        timeRecordRepository.Update(endedTimeRecord);
-        return TimeRecordResultMapper.ToEndResult(endedTimeRecord, endedAt);
+        try
+        {
+            var endedRecord = timeRecordRepository.Update(id, record => record.End(endedAt));
+            return TimeRecordResultMapper.ToEndResult(endedRecord, endedAt);
+        }
+        catch (Kizamu.Domain.TimeRecordAlreadyEndedException)
+        {
+            throw new TimeRecordAlreadyEndedException();
+        }
     }
 }
 

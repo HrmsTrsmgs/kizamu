@@ -6,8 +6,9 @@ import type { TimeRecord } from 'kizamu-domain-typescript'
  */
 export interface TimeRecordRepository {
   add(record: TimeRecord): void
-  find(id: string): TimeRecord | undefined
-  replace(record: TimeRecord): void
+  /** 指定した記録に変更を適用し、更新後の記録を返します。変更が失敗した場合は保存状態を変えません。 */
+  update(id: string, update: (record: TimeRecord) => TimeRecord): TimeRecord
+  /** 保存順の取得時点の一覧を返します。 */
   all(): readonly TimeRecord[]
 }
 

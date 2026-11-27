@@ -1,14 +1,14 @@
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, it } from 'vitest'
 import TimeRecordTimesView from '../../../../../src/frontends/react/src/components/timeRecords/TimeRecordTimesView'
-import { timestamp } from '../../test/timeRecords'
+import { Temporal } from 'temporal-polyfill'
 import { TimeRecord } from 'kizamu-domain-typescript'
 
 describe('TimeRecordTimesView', () => {
   const 開始時刻 = '2026-08-01T18:00:00.0000000+09:00'
   const 終了時刻 = '2026-08-01T19:30:00.0000000+09:00'
-  const 記録中の記録 = TimeRecord.start('記録', timestamp(開始時刻).instant)
-  const 終了済み記録 = 記録中の記録.end(timestamp(終了時刻).instant)
+  const 記録中の記録 = TimeRecord.start('記録', Temporal.Instant.from(開始時刻))
+  const 終了済み記録 = 記録中の記録.end(Temporal.Instant.from(終了時刻))
 
   describe('時差付きの開始・終了時刻がある記録', () => {
     beforeEach(() => {
@@ -21,8 +21,8 @@ describe('TimeRecordTimesView', () => {
     ])('$label のdatetime属性に元の日時点をHTMLの日時形式で設定します', ({ label, originalIsoText, expectedHtmlDateTime }) => {
       const timeElement = screen.getByLabelText<HTMLTimeElement>(label)
       timeElement.should.toHaveAttribute('datetime', expectedHtmlDateTime)
-      timestamp(timeElement.dateTime).instant.epochNanoseconds.should.equal(
-        timestamp(originalIsoText).instant.epochNanoseconds,
+      Temporal.Instant.from(timeElement.dateTime).epochNanoseconds.should.equal(
+        Temporal.Instant.from(originalIsoText).epochNanoseconds,
       )
     })
 

@@ -11,6 +11,6 @@ export class TimeRecordOperationsFactory {
   ) {}
 
   for(user: User): TimeRecordOperations {
-    return new TimeRecordOperations(user, this.repositoryProvider, this.idProvider, this.timeProvider)
+    return new TimeRecordOperations(this.repositoryProvider.for(user), this.idProvider, this.timeProvider)
   }
 }

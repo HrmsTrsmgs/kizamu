@@ -9,8 +9,8 @@ public sealed class TimeRecordOperationsFactory(
     TimeProvider timeProvider,
     IUserTimeRecordRepositoryProvider repositoryProvider)
 {
-    /// <summary>本人の記録を操作します。保存先は初めて記録を開始した時点で作成します。</summary>
+    /// <summary>本人の作業記録を操作します。</summary>
     /// <param name="user">認証済みの利用者。</param>
     /// <returns>指定した利用者の作業記録の操作。</returns>
-    public TimeRecordOperations For(User user) => new(user, timeProvider, repositoryProvider);
+    public TimeRecordOperations For(User user) => new(timeProvider, repositoryProvider.For(user));
 }

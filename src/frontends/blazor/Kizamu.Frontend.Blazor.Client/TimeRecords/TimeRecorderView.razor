@@ -1,39 +1,27 @@
 <div class="time-recorder">
-    <TimeRecorderPanel ProjectName="@(SelectedProject?.Name)"
-                       IsRecording="ViewModel.IsRecording"
-                       CanOperate="ViewModel.CanOperate"
-                       CanReload="ViewModel.CanReload"
-                       Notice="ViewModel.Notice"
-                       DisplayedRecord="ViewModel.DisplayedRecord"
-                       OnToggleRecording="ViewModel.ToggleRecordingAsync"
-                       OnReload="ViewModel.ReloadRecordsAsync" />
-    <TimeRecordListView Records="ViewModel.Records" />
+    @if (SelectedProject is null)
+    {
+        <TimeRecorderPanel CanOperate="ViewModel.CanOperate"
+                           IsStateUnconfirmed="ViewModel.IsStateUnconfirmed"
+                           ActiveRecord="ViewModel.ActiveRecord"
+                           OnToggleRecording="ViewModel.ToggleRecordingAsync" />
+        <TimeRecordListView Records="ViewModel.Records" />
+    }
+    else
+    {
+        <p>プロジェクトへの記録の関連付けは未実装です。</p>
+    }
 </div>
 
 @code {
-    // 初回取得が完了する前の再描画でも、同じViewModelの読み込みを重ねない。
-    ITimeRecorderViewModel? initialLoadRequestedFor;
-
     /// <summary>記録画面が表示と操作に使うViewModelを取得または設定します。</summary>
     [Parameter, EditorRequired]
-    public required ITimeRecorderViewModel ViewModel { get; set; }
+    public required TimeRecorderViewModel ViewModel { get; set; }
 
-    /// <summary>記録操作の対象を取得または設定します。<see langword="null"/> はプロジェクト未指定です。</summary>
+    /// <summary>選択したプロジェクトを取得または設定します。<see langword="null"/> はプロジェクト未指定です。</summary>
     [Parameter]
     public Project? SelectedProject { get; set; }
 
-    protected override void OnParametersSet() => ViewModel.SelectProject(SelectedProject);
-
     /// <inheritdoc />
-    protected override Task OnParametersSetAsync()
-    {
-        var viewModel = ViewModel;
-        if (initialLoadRequestedFor == viewModel)
-        {
-            return Task.CompletedTask;
-        }
-
-        initialLoadRequestedFor = viewModel;
-        return viewModel.LoadAsync();
-    }
+    protected override Task OnInitializedAsync() => ViewModel.LoadAsync();
 }

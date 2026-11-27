@@ -38,14 +38,6 @@ describe('projectTabsReducer', () => {
 
       tested.projects.should.toStrictEqual([new Project('プロジェクトA'), new Project('プロジェクトB')])
     })
-
-    it('次のプロジェクトの名前を入力中にログアウトすると、登録済みの一覧と下書きを破棄します', () => {
-      const next = プロジェクトの名前を入力する(registered, 'プロジェクトB')
-
-      const tested = projectTabsReducer(next, { type: 'signedOut' })
-
-      tested.should.toStrictEqual(initialProjectTabsViewState)
-    })
   })
 })
 

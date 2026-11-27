@@ -25,7 +25,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     public TimeRecordApiClientTests()
     {
         client = new(handler.Object) { BaseAddress = new("http://localhost/") };
-        tested = new(client);
+        tested = new(client, "id-token");
     }
 
     [Fact]
@@ -35,7 +35,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
 
         await tested.GetTimeRecordsAsync();
 
-        handler.VerifyRequest(HttpMethod.Get, "/api/time-records", authorization: null, Times.Once());
+        handler.VerifyRequest(HttpMethod.Get, "/api/time-records", "Bearer id-token", Times.Once());
     }
 
     [Fact]
@@ -47,14 +47,6 @@ public sealed class TimeRecordApiClientTests : IDisposable
         ImmutableArray<TimeRecord> 受信した記録 = await tested.GetTimeRecordsAsync();
 
         受信した記録.Should().BeEquivalentTo(記録, it => it.WithStrictOrdering());
-    }
-
-    [Fact]
-    public async Task 記録一覧APIの成功応答のJSONでプロパティ名が大文字でも作業記録を取得できます()
-    {
-        handler.RespondWithJson<Dictionary<string, object?>[]>([大文字のJSONプロパティを持つ記録(開始した記録)]);
-
-        (await tested.GetTimeRecordsAsync()).Should().ContainSingle().Which.Should().BeEquivalentTo(開始した記録);
     }
 
     [Fact]
@@ -74,7 +66,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
 
         await tested.StartTimeRecordAsync();
 
-        handler.VerifyRequest(HttpMethod.Post, "/api/time-records/start", authorization: null, Times.Once());
+        handler.VerifyRequest(HttpMethod.Post, "/api/time-records/start", "Bearer id-token", Times.Once());
     }
 
     [Fact]
@@ -124,7 +116,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
 
         await tested.EndTimeRecordAsync(終了対象の記録);
 
-        handler.VerifyRequest(HttpMethod.Post, $"/api/time-records/{記録ID}/end", authorization: null, Times.Once());
+        handler.VerifyRequest(HttpMethod.Post, $"/api/time-records/{記録ID}/end", "Bearer id-token", Times.Once());
     }
 
     [Fact]
@@ -135,14 +127,6 @@ public sealed class TimeRecordApiClientTests : IDisposable
         TimeRecord 受信した記録 = await tested.EndTimeRecordAsync(終了対象の記録);
 
         受信した記録.Should().BeEquivalentTo(終了した記録);
-    }
-
-    [Fact]
-    public async Task 記録終了APIの成功応答のJSONでプロパティ名が大文字でも終了した作業記録を取得できます()
-    {
-        handler.RespondWithJson(大文字のJSONプロパティを持つ記録(終了した記録));
-
-        (await tested.EndTimeRecordAsync(終了対象の記録)).Should().BeEquivalentTo(終了した記録);
     }
 
     [Fact]
@@ -166,13 +150,13 @@ public sealed class TimeRecordApiClientTests : IDisposable
     }
 
     [Fact]
-    public async Task 記録終了APIの応答に終了時刻がないとInvalidDataExceptionが発生します()
+    public async Task 記録終了APIの応答に終了時刻がないとJsonExceptionが発生します()
     {
         handler.RespondWithJson(new { id = 記録ID, startedAt = 開始時刻 });
 
         var 操作 = () => tested.EndTimeRecordAsync(終了対象の記録);
 
-        await 操作.Should().ThrowAsync<InvalidDataException>();
+        await 操作.Should().ThrowAsync<JsonException>();
     }
 
     [Fact]
@@ -207,14 +191,6 @@ public sealed class TimeRecordApiClientTests : IDisposable
         (await 操作.Should().ThrowAsync<HttpRequestException>())
             .Which.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
     }
-
-    static Dictionary<string, object?> 大文字のJSONプロパティを持つ記録(TimeRecordResponse record) =>
-        new()
-        {
-            ["ID"] = record.Id,
-            ["STARTEDAT"] = record.StartedAt,
-            ["ENDEDAT"] = record.EndedAt
-        };
 
     public void Dispose() => client.Dispose();
 }

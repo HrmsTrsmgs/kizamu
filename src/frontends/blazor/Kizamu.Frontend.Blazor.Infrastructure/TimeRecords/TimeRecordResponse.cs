@@ -9,4 +9,4 @@ namespace Kizamu.Frontend.Blazor.Infrastructure.TimeRecords;
 public readonly record struct TimeRecordResponse(
     [property: JsonRequired] Guid Id,
     [property: JsonRequired] DateTimeOffset StartedAt,
-    DateTimeOffset? EndedAt);
+    [property: JsonRequired] DateTimeOffset? EndedAt);

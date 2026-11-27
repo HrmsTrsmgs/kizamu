@@ -7,7 +7,8 @@ import type { HealthGateway } from '../../../src/frontends/react/src/presentatio
 import type { TimeRecordGateway } from '../../../src/frontends/react/src/presentation/timeRecords/timeRecordGateway'
 import { createTimeRecordGatewayStub } from './test/createTimeRecordGatewayStub'
 import { deferred } from './test/deferred'
-import { presentedRecord, timestamp } from './test/timeRecords'
+import { TimeRecord } from 'kizamu-domain-typescript'
+import { Temporal } from 'temporal-polyfill'
 
 const renderGoogleButton: RenderGoogleButton = (container, onCredential) => {
   const button = document.createElement('button')
@@ -16,220 +17,180 @@ const renderGoogleButton: RenderGoogleButton = (container, onCredential) => {
   container.replaceChildren(button)
 }
 
-let health: HealthGateway
+const 記録 = TimeRecord.start('record', Temporal.Instant.from('2026-08-01T09:00:00Z'))
 
-beforeEach(() => {
-  health = { checkHealth: async () => true }
-})
+describe('App', () => {
+  let createTimeRecords: Mock<(token: string) => TimeRecordGateway>
 
-describe('未ログインのApp', () => {
-  describe('Googleログインを利用できるとき', () => {
-    let createTimeRecords: Mock<() => TimeRecordGateway>
-
-    beforeEach(() => {
-      createTimeRecords = vi.fn(() => createTimeRecordGatewayStub())
-      render(<App health={health} renderGoogleButton={renderGoogleButton} createTimeRecords={createTimeRecords} />)
-    })
-
-    it('Googleログインに成功するとログインボタンに代わって記録画面を表示します', async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Googleでログイン' }))
-
-      ;(await screen.findByRole('button', { name: '記録を開始' })).should.toBeInTheDocument()
-      should.not.exist(screen.queryByRole('button', { name: 'Googleでログイン' }))
-    })
-
-    it('Googleログインで取得したIDトークンを記録サービスの生成処理に渡します', async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Googleでログイン' }))
-
-      await waitFor(() => createTimeRecords.should.have.been.calledWith('google-id-token'))
-    })
-
-    it('Googleログインに成功すると、ログインボタンがあった場所にログアウトボタンが表示されます', async () => {
-      const positionInMain = (button: HTMLElement) =>
-        Array.from(screen.getByRole('main').children).findIndex(child => child.contains(button))
-      const login = screen.getByRole('button', { name: 'Googleでログイン' })
-      const loginPosition = positionInMain(login)
-      loginPosition.should.be.at.least(0)
-
-      fireEvent.click(login)
-
-      const logout = await screen.findByRole('button', { name: 'ログアウト' })
-      positionInMain(logout).should.equal(loginPosition)
-    })
-
-    it('ログイン後にログアウトすると作業記録一覧を隠してログインボタンを表示します', async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Googleでログイン' }))
-      await screen.findByRole('list', { name: '作業記録一覧' })
-
-      fireEvent.click(screen.getByRole('button', { name: 'ログアウト' }))
-
-      screen.getByRole('button', { name: 'Googleでログイン' }).should.toBeInTheDocument()
-      should.not.exist(screen.queryByRole('list', { name: '作業記録一覧' }))
-    })
-
-    it('ログアウトして再ログインすると、プロジェクト追加の下書きが空になります', async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Googleでログイン' }))
-      fireEvent.click(await screen.findByRole('button', { name: '追加' }))
-      fireEvent.change(screen.getByRole('textbox', { name: 'プロジェクト名' }), { target: { value: 'プロジェクトA' } })
-
-      fireEvent.click(screen.getByRole('button', { name: 'ログアウト' }))
-      fireEvent.click(screen.getByRole('button', { name: 'Googleでログイン' }))
-      fireEvent.click(await screen.findByRole('button', { name: '追加' }))
-
-      screen.getByRole('textbox', { name: 'プロジェクト名' }).should.toHaveValue('')
-    })
-
-    it('ログアウト前の開始応答が再ログイン後に届いても、作業記録一覧に追加しません', async () => {
-      const 記録 = presentedRecord('record', timestamp('2026-08-01T09:00:00Z'))
-      const ログアウト前の応答 = deferred<typeof 記録>()
-      const startTimeRecord = vi.fn(() => ログアウト前の応答.promise)
-      createTimeRecords.mockReturnValueOnce(createTimeRecordGatewayStub({ startTimeRecord }))
-      fireEvent.click(screen.getByRole('button', { name: 'Googleでログイン' }))
-      fireEvent.click(await screen.findByRole('button', { name: '記録を開始' }))
-      startTimeRecord.should.have.callCount(1)
-
-      fireEvent.click(screen.getByRole('button', { name: 'ログアウト' }))
-      fireEvent.click(screen.getByRole('button', { name: 'Googleでログイン' }))
-      const list = await screen.findByRole('list', { name: '作業記録一覧' })
-      await act(async () => {
-        ログアウト前の応答.resolve(記録)
-        await ログアウト前の応答.promise
-      })
-
-      within(list).queryAllByRole('listitem').should.have.length(0)
-    })
-
-    it('再ログイン後の一覧が空なら操作欄は待機中になり開始ボタンを表示します', async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Googleでログイン' }))
-      fireEvent.click(await screen.findByRole('button', { name: '記録を開始' }))
-      await screen.findByRole('button', { name: '記録を終了' })
-
-      fireEvent.click(screen.getByRole('button', { name: 'ログアウト' }))
-      fireEvent.click(screen.getByRole('button', { name: 'Googleでログイン' }))
-
-      const startButton = await screen.findByRole('button', { name: '記録を開始' })
-      startButton.should.toBeInTheDocument()
-      screen.getByText('待機中', { selector: '.status-badge' }).should.toBeInTheDocument()
-      should.not.exist(screen.queryByText('記録中', { selector: '.status-badge' }))
-    })
+  beforeEach(() => {
+    const health: HealthGateway = { checkHealth: async () => true }
+    createTimeRecords = vi.fn(() => createTimeRecordGatewayStub())
+    render(<App health={health} renderGoogleButton={renderGoogleButton} createTimeRecords={createTimeRecords} />)
   })
 
-  it('ログイン前の画面にはGoogleのログインボタンが表示され、記録の開始ボタンは表示されません', () => {
-    render(<App health={health} createTimeRecords={() => createTimeRecordGatewayStub()} renderGoogleButton={renderGoogleButton} />)
-
+  it('ログイン前はGoogleのログインボタンを表示し記録画面を表示しません', () => {
     screen.getByRole('button', { name: 'Googleでログイン' }).should.toBeInTheDocument()
     should.not.exist(screen.queryByRole('button', { name: '記録を開始' }))
-  })
-})
-
-it('認証済みサービスが一時的に外れても、再接続すると選択中のプロジェクトで新しい一覧を開きます', async () => {
-  const authentication = { createTimeRecords: () => createTimeRecordGatewayStub(), renderGoogleButton }
-  const { rerender } = render(<App health={health} {...authentication} authenticatedTimeRecords={createTimeRecordGatewayStub()} />)
-  プロジェクトを登録する('プロジェクトA')
-  fireEvent.click(screen.getByRole('tab', { name: 'プロジェクトA' }))
-
-  rerender(<App health={health} {...authentication} />)
-  screen.getByRole('button', { name: 'Googleでログイン' }).should.toBeInTheDocument()
-  should.not.exist(screen.queryByRole('list', { name: '作業記録一覧' }))
-
-  const 記録 = presentedRecord('再接続時の記録', timestamp('2026-08-01T09:00:00Z'))
-  rerender(
-    <App
-      health={health}
-      {...authentication}
-      authenticatedTimeRecords={createTimeRecordGatewayStub({ getTimeRecords: async () => [記録] })}
-    />,
-  )
-
-  ;(await screen.findByRole('button', { name: '記録を終了' })).should.toBeInTheDocument()
-  screen.getByRole('tab', { name: 'プロジェクトA' }).should.toHaveAttribute('aria-selected', 'true')
-})
-
-describe('ログイン済みのApp', () => {
-  beforeEach(() => {
-    render(<App health={health} authenticatedTimeRecords={createTimeRecordGatewayStub()} createTimeRecords={() => createTimeRecordGatewayStub()} renderGoogleButton={renderGoogleButton} />)
-  })
-
-  it('初期認証済みの画面でログアウトすると作業記録一覧が消えてGoogleのログインボタンが表示されます', () => {
-    screen.getByRole('list', { name: '作業記録一覧' }).should.toBeInTheDocument()
-
-    fireEvent.click(screen.getByRole('button', { name: 'ログアウト' }))
-
     should.not.exist(screen.queryByRole('list', { name: '作業記録一覧' }))
+  })
+
+  it('Googleログインに成功すると記録画面を表示します', async () => {
+    ログインする()
+
+    await 記録操作が可能になるまで待つ('記録を開始')
+    should.not.exist(screen.queryByRole('button', { name: 'Googleでログイン' }))
+  })
+
+  it('Googleログインで取得したIDトークンを記録サービスの生成処理に渡します', () => {
+    ログインする()
+
+    createTimeRecords.should.have.been.calledOnceWith('google-id-token')
+  })
+
+  it('Googleログインに成功するとログインボタンがあった場所にログアウトボタンを表示します', () => {
+    const login = screen.getByRole('button', { name: 'Googleでログイン' })
+    const loginPosition = 認証ボタンの位置(login)
+    loginPosition.should.be.at.least(0)
+
+    ログインする()
+
+    認証ボタンの位置(screen.getByRole('button', { name: 'ログアウト' })).should.equal(loginPosition)
+  })
+
+  it('ログアウトすると記録画面を閉じてGoogleのログインボタンを表示します', async () => {
+    ログインする()
+    await 記録操作が可能になるまで待つ('記録を開始')
+
+    ログアウトする()
+
     screen.getByRole('button', { name: 'Googleでログイン' }).should.toBeInTheDocument()
+    should.not.exist(screen.queryByRole('list', { name: '作業記録一覧' }))
   })
 
-  it('追加ボタンを押すとプロジェクト追加ダイアログを表示します', () => {
-    fireEvent.click(screen.getByRole('button', { name: '追加' }))
+  it('ログアウトして再ログインするとプロジェクト追加の下書きが空になります', async () => {
+    ログインする()
+    await 記録操作が可能になるまで待つ('記録を開始')
+    追加ダイアログを開く('プロジェクトA')
 
-    screen.getByRole('dialog', { name: 'プロジェクトを追加' }).should.toBeInTheDocument()
+    ログアウトする()
+    ログインする()
+    fireEvent.click(await screen.findByRole('button', { name: '追加' }))
+
+    screen.getByRole('textbox', { name: 'プロジェクト名' }).should.toHaveValue('')
   })
 
-  describe('プロジェクト追加ダイアログを開いたとき', () => {
-    beforeEach(() => {
-      fireEvent.click(screen.getByRole('button', { name: '追加' }))
+  it('再ログイン後は前の利用者のプロジェクトが残りません', async () => {
+    ログインする()
+    await 記録操作が可能になるまで待つ('記録を開始')
+    プロジェクトを登録する('プロジェクトA')
+    fireEvent.click(screen.getByRole('tab', { name: 'プロジェクトA' }))
+
+    ログアウトする()
+    ログインする()
+
+    screen.getAllByRole('tab').map(it => it.textContent).should.deep.equal(['未指定'])
+  })
+
+  it('再ログイン後の一覧が空なら前の記録行が消えて操作欄が待機中になり開始できます', async () => {
+    createTimeRecords.mockReturnValueOnce(createTimeRecordGatewayStub({ getTimeRecords: async () => [記録] }))
+    ログインする()
+    await 記録操作が可能になるまで待つ('記録を終了')
+    within(screen.getByRole('list', { name: '作業記録一覧' })).getAllByRole('listitem').should.have.length(1)
+
+    ログアウトする()
+    ログインする()
+    await 記録操作が可能になるまで待つ('記録を開始')
+
+    within(screen.getByRole('list', { name: '作業記録一覧' })).queryAllByRole('listitem').should.have.length(0)
+    screen.getByText('待機中', { selector: '.status-badge' }).should.toBeInTheDocument()
+  })
+
+  it('ログアウト前の初回一覧が再ログイン後に届いても新しい一覧を変更しません', async () => {
+    const ログアウト前の応答 = deferred<(typeof 記録)[]>()
+    const getTimeRecords = vi.fn(() => ログアウト前の応答.promise)
+    createTimeRecords.mockReturnValueOnce(createTimeRecordGatewayStub({ getTimeRecords }))
+    ログインする()
+    getTimeRecords.should.have.callCount(1)
+
+    ログアウトする()
+    ログインする()
+    await 記録操作が可能になるまで待つ('記録を開始')
+    await act(async () => ログアウト前の応答.resolve([記録]))
+
+    within(screen.getByRole('list', { name: '作業記録一覧' })).queryAllByRole('listitem').should.have.length(0)
+    screen.getByRole('button', { name: '記録を開始' }).should.toBeEnabled()
+  })
+
+  it('ログアウト前の開始応答が再ログイン後に届いても新しい一覧を変更しません', async () => {
+    const ログアウト前の応答 = deferred<typeof 記録>()
+    const startTimeRecord = vi.fn(() => ログアウト前の応答.promise)
+    createTimeRecords.mockReturnValueOnce(createTimeRecordGatewayStub({ startTimeRecord }))
+    ログインする()
+    await 記録操作が可能になるまで待つ('記録を開始')
+    fireEvent.click(screen.getByRole('button', { name: '記録を開始' }))
+    startTimeRecord.should.have.callCount(1)
+
+    ログアウトする()
+    ログインする()
+    await 記録操作が可能になるまで待つ('記録を開始')
+    await act(async () => ログアウト前の応答.resolve(記録))
+
+    within(screen.getByRole('list', { name: '作業記録一覧' })).queryAllByRole('listitem').should.have.length(0)
+    screen.getByRole('button', { name: '記録を開始' }).should.toBeEnabled()
+  })
+
+  it('名前付きプロジェクトでは未指定の記録を表示せず未指定に戻ると再取得せず同じ記録を表示します', async () => {
+    const getTimeRecords = vi.fn(async () => [記録])
+    createTimeRecords.mockReturnValueOnce(createTimeRecordGatewayStub({ getTimeRecords }))
+    ログインする()
+    await 記録操作が可能になるまで待つ('記録を終了')
+    プロジェクトを登録する('プロジェクトA')
+
+    fireEvent.click(screen.getByRole('tab', { name: 'プロジェクトA' }))
+
+    screen.getByRole('tab', { name: 'プロジェクトA' }).should.toHaveAttribute('aria-selected', 'true')
+    should.not.exist(screen.queryByRole('button', { name: '記録を開始' }))
+    should.not.exist(screen.queryByRole('button', { name: '記録を終了' }))
+    should.not.exist(screen.queryByRole('list', { name: '作業記録一覧' }))
+
+    fireEvent.click(screen.getByRole('tab', { name: '未指定' }))
+
+    screen.getByRole('tab', { name: '未指定' }).should.toHaveAttribute('aria-selected', 'true')
+    screen.getByRole('button', { name: '記録を終了' }).should.toBeEnabled()
+    within(screen.getByRole('list', { name: '作業記録一覧' })).getAllByRole('listitem').should.have.length(1)
+    getTimeRecords.should.have.callCount(1)
+  })
+
+  describe('ログイン済みの画面', () => {
+    beforeEach(async () => {
+      ログインする()
+      await 記録操作が可能になるまで待つ('記録を開始')
     })
 
-    it('登録直前に入力したプロジェクト名がタブに表示されます', () => {
-      const dialog = screen.getByRole('dialog', { name: 'プロジェクトを追加' })
-      const projectName = within(dialog).getByRole('textbox', { name: 'プロジェクト名' })
-      fireEvent.change(projectName, { target: { value: '入力途中' } })
+    it('追加ボタンを押すとプロジェクト追加ダイアログを表示します', () => {
+      fireEvent.click(screen.getByRole('button', { name: '追加' }))
 
-      act(() => {
-        fireEvent.change(projectName, { target: { value: 'プロジェクトA' } })
-        projectName.should.toHaveValue('プロジェクトA')
-        fireEvent.click(within(dialog).getByRole('button', { name: '登録' }))
-      })
-
-      screen.getByRole('tab', { name: 'プロジェクトA' }).should.toBeInTheDocument()
+      screen.getByRole('dialog', { name: 'プロジェクトを追加' }).should.toBeInTheDocument()
     })
 
     it('キャンセルボタンを押すとプロジェクト追加ダイアログを閉じます', () => {
+      追加ダイアログを開く('プロジェクトA')
+
       fireEvent.click(screen.getByRole('button', { name: 'キャンセル' }))
 
       should.not.exist(screen.queryByRole('dialog', { name: 'プロジェクトを追加' }))
     })
-  })
 
-  it('プロジェクトを登録すると追加ダイアログを閉じます', () => {
-    プロジェクトを登録する('プロジェクトA')
+    it('登録直前に入力したプロジェクト名がタブに表示されます', () => {
+      追加ダイアログを開く('入力途中')
+      const projectName = screen.getByRole('textbox', { name: 'プロジェクト名' })
+      fireEvent.change(projectName, { target: { value: 'プロジェクトA' } })
 
-    should.not.exist(screen.queryByRole('dialog', { name: 'プロジェクトを追加' }))
-  })
+      fireEvent.click(screen.getByRole('button', { name: '登録' }))
 
-  it('「未指定」と登録済みプロジェクトを切り替えると、タブの選択表示と記録欄の見出しが切り替わります', () => {
-    const tabs = within(screen.getByRole('tablist', { name: 'プロジェクト' }))
-    const unspecified = tabs.getByRole('tab', { name: '未指定' })
-    unspecified.should.toHaveAttribute('aria-selected', 'true')
-
-    プロジェクトを登録する('プロジェクトA')
-    const project = tabs.getByRole('tab', { name: 'プロジェクトA' })
-    unspecified.should.toHaveAttribute('aria-selected', 'true')
-
-    fireEvent.click(project)
-
-    project.should.toHaveAttribute('aria-selected', 'true')
-    unspecified.should.toHaveAttribute('aria-selected', 'false')
-    screen.getByRole('heading', { name: 'プロジェクトA', level: 2 }).should.toBeInTheDocument()
-
-    fireEvent.click(unspecified)
-
-    unspecified.should.toHaveAttribute('aria-selected', 'true')
-    project.should.toHaveAttribute('aria-selected', 'false')
-    screen.getByRole('heading', { name: 'プロジェクト未指定', level: 2 }).should.toBeInTheDocument()
-  })
-
-  it('別のプロジェクトから記録中のタブに戻ると、記録の終了ボタンが表示されます', async () => {
-    const 記録中のプロジェクト = 'プロジェクトA'
-    const 未開始のプロジェクト = 'プロジェクトB'
-    await 記録中と未開始のタブを準備する(記録中のプロジェクト, 未開始のプロジェクト)
-
-    fireEvent.click(screen.getByRole('tab', { name: 未開始のプロジェクト }))
-
-    screen.getByRole('button', { name: '記録を開始' }).should.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('tab', { name: 記録中のプロジェクト }))
-    screen.getByRole('button', { name: '記録を終了' }).should.toBeInTheDocument()
-    should.not.exist(screen.queryByRole('button', { name: '記録を開始' }))
+      screen.getByRole('tab', { name: 'プロジェクトA' }).should.toBeInTheDocument()
+      should.not.exist(screen.queryByRole('dialog', { name: 'プロジェクトを追加' }))
+    })
   })
 
   it('画面にアプリ名と用途を表示します', () => {
@@ -242,16 +203,28 @@ describe('ログイン済みのApp', () => {
   })
 })
 
-async function 記録中と未開始のタブを準備する(記録中のプロジェクト: string, 未開始のプロジェクト: string) {
-  プロジェクトを登録する(記録中のプロジェクト)
-  プロジェクトを登録する(未開始のプロジェクト)
-  fireEvent.click(screen.getByRole('tab', { name: 記録中のプロジェクト }))
-  fireEvent.click(screen.getByRole('button', { name: '記録を開始' }))
-  await screen.findByRole('button', { name: '記録を終了' })
+function ログインする() {
+  fireEvent.click(screen.getByRole('button', { name: 'Googleでログイン' }))
+}
+
+function ログアウトする() {
+  fireEvent.click(screen.getByRole('button', { name: 'ログアウト' }))
+}
+
+async function 記録操作が可能になるまで待つ(name: string) {
+  await waitFor(() => screen.getByRole('button', { name }).should.toBeEnabled())
+}
+
+function 認証ボタンの位置(button: HTMLElement) {
+  return Array.from(screen.getByRole('main').children).findIndex(child => child.contains(button))
+}
+
+function 追加ダイアログを開く(name: string) {
+  fireEvent.click(screen.getByRole('button', { name: '追加' }))
+  fireEvent.change(screen.getByRole('textbox', { name: 'プロジェクト名' }), { target: { value: name } })
 }
 
 function プロジェクトを登録する(name: string) {
-  fireEvent.click(screen.getByRole('button', { name: '追加' }))
-  fireEvent.change(screen.getByRole('textbox', { name: 'プロジェクト名' }), { target: { value: name } })
+  追加ダイアログを開く(name)
   fireEvent.click(screen.getByRole('button', { name: '登録' }))
 }

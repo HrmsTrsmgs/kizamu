@@ -1,6 +1,6 @@
 import { Temporal } from 'temporal-polyfill'
 import { beforeEach, describe, it } from 'vitest'
-import { TimeRecord } from 'kizamu-domain-typescript'
+import { TimeRecord, TimeRecordAlreadyEndedError } from 'kizamu-domain-typescript'
 
 const 記録ID = '019cde5b-4c00-7000-8000-000000000001'
 const 開始時刻 = Temporal.Instant.from('2026-08-01T09:00:00Z')
@@ -66,16 +66,10 @@ describe('TimeRecord', () => {
       tested.durationAt(次の終了時刻).should.deep.equal(Temporal.Duration.from({ hours: 1, minutes: 30 }))
     })
 
-    it('終了済みの記録を再び終了すると終了時刻を更新した新しい記録が返されます', () => {
-      const endedRecord = tested.end(次の終了時刻)
+    it.each([終了時刻, 次の終了時刻])('終了済みの記録を再び終了すると例外が投げられ元の終了時刻は保たれます（%s）', (再終了時刻) => {
+      const 終了する = () => tested.end(再終了時刻)
 
-      endedRecord.should.not.equal(tested)
-      endedRecord.should.toStrictEqual(new TimeRecord(記録ID, 開始時刻, 次の終了時刻))
-    })
-
-    it('終了済みの記録を再び終了しても元の記録には以前の終了時刻が残ります', () => {
-      tested.end(次の終了時刻)
-
+      終了する.should.throw(TimeRecordAlreadyEndedError)
       tested.should.have.property('endedAt').that.deep.equal(終了時刻)
     })
   })

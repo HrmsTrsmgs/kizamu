@@ -1,14 +1,8 @@
 import { constants as HttpStatus } from 'node:http2'
-import Fastify from 'fastify'
 import { beforeEach, describe, test, vi } from 'vitest'
-import { registerTimeRecordEndpoints } from '../../../../../src/backends/node/api/timeRecords/timeRecordEndpoints.js'
-import { TimeRecordOperationsFactory } from '../../../../../src/backends/node/application/timeRecordOperationsFactory.js'
-import { timeRecordIdProvider } from '../../../../../src/backends/node/infrastructure/timeRecords/timeRecordIdProvider.js'
-import { timeProvider } from '../../../../../src/backends/node/infrastructure/timeRecords/timeProvider.js'
-import { InMemoryUserTimeRecordRepositoryProvider } from '../../../../../src/backends/node/infrastructure/timeRecords/inMemoryUserTimeRecordRepositoryProvider.js'
 import { InMemoryTimeRecordRepository } from '../../../../../src/backends/node/infrastructure/timeRecords/inMemoryTimeRecordRepository.js'
 import {
-  authorization, createTestVerifier, postFromSameOrigin, postWithFetchSite,
+  authorization, postFromSameOrigin, postWithFetchSite,
   prepareStartedRecord, prepareStartedRecordAndAdvanceClock, getTimeRecordsResponse, setupTimeRecordEndpointTests,
   同一オリジンを示さないヘッダー値, 終了時刻, type TimeRecordResponse,
 } from './timeRecordEndpointTestSupport.js'
@@ -56,6 +50,23 @@ describe('記録を開始して終了時刻まで進めたとき', () => {
     endedRecord.should.have.property('endedAt', 終了時刻.toISOString())
   })
 
+  test('終了済みの記録の終了を再び要求すると HTTP Conflict が返り保存済みの記録は変わりません', async () => {
+    const 別の記録 = await prepareStartedRecord(api.app)
+    const endResponse = await postFromSameOrigin(api.app, `/api/time-records/${startedRecord.id}/end`)
+    endResponse.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
+
+    const 再終了時刻 = new Date('2026-08-01T11:00:00.000Z')
+    vi.setSystemTime(再終了時刻)
+    const response = await postFromSameOrigin(api.app, `/api/time-records/${startedRecord.id}/end`)
+
+    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_CONFLICT)
+    const listResponse = await getTimeRecordsResponse(api.app)
+    listResponse.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
+    listResponse.json<TimeRecordResponse[]>().should.deep.equal([
+      { ...startedRecord, endedAt: 終了時刻.toISOString() }, 別の記録,
+    ])
+  })
+
   test.each(同一オリジンを示さないヘッダー値)(
     'Sec-Fetch-Siteが同一オリジンを示さない終了要求（%s）には HTTP Forbidden が返り、一覧の記録は開始時のままです',
     async (secFetchSite) => {
@@ -86,24 +97,26 @@ describe('別の利用者が開始した記録があるとき', () => {
   })
 })
 
-test('所有者が保存先にない記録の終了を要求すると HTTP Not Found が返ります', async () => {
-  const state = new InMemoryTimeRecordRepository()
-  const endpointApp = Fastify()
-  registerTimeRecordEndpoints(
-    endpointApp,
-    new TimeRecordOperationsFactory(new InMemoryUserTimeRecordRepositoryProvider(() => state), timeRecordIdProvider, timeProvider),
-    createTestVerifier(),
-  )
+test('所有者が保存先にない記録の終了を要求すると HTTP Not Found が返り元の記録は変わりません', async () => {
+  const startedRecord = await prepareStartedRecord(api.app)
+  const 不在の記録ID = '00000000-0000-0000-0000-000000000000'
+
+  const response = await postFromSameOrigin(api.app, `/api/time-records/${不在の記録ID}/end`)
+
+  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_NOT_FOUND)
+  const listResponse = await getTimeRecordsResponse(api.app)
+  listResponse.json<TimeRecordResponse[]>().should.deep.equal([startedRecord])
+})
+
+test('終了時の予期しない保存障害は状態の衝突ではなく HTTP Internal Server Error になります', async () => {
+  const startedRecord = await prepareStartedRecord(api.app)
+  const 保存障害 = vi.spyOn(InMemoryTimeRecordRepository.prototype, 'update')
+    .mockImplementationOnce(() => { throw new Error('storage failure') })
 
   try {
-    const startedRecord = await prepareStartedRecord(endpointApp)
-    vi.setSystemTime(終了時刻)
-    vi.spyOn(state, 'find').mockReturnValue(undefined)
-
-    const response = await postFromSameOrigin(endpointApp, `/api/time-records/${startedRecord.id}/end`)
-
-    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_NOT_FOUND)
+    const response = await postFromSameOrigin(api.app, `/api/time-records/${startedRecord.id}/end`)
+    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_INTERNAL_SERVER_ERROR)
   } finally {
-    await endpointApp.close()
+    保存障害.mockRestore()
   }
 })

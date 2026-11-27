@@ -1,7 +1,6 @@
-import { TimeRecord, type User } from 'kizamu-domain-typescript'
+import { TimeRecord, TimeRecordAlreadyEndedError as DomainTimeRecordAlreadyEndedError } from 'kizamu-domain-typescript'
 import type { Temporal } from 'temporal-polyfill'
-import { TimeRecordNotFoundError } from './timeRecordRepository.js'
-import type { UserTimeRecordRepositoryProvider } from './userTimeRecordRepositoryProvider.js'
+import type { TimeRecordRepository } from './timeRecordRepository.js'
 
 export type TimeRecordIdProvider = () => string
 export type TimeProvider = () => Temporal.Instant
@@ -9,31 +8,31 @@ export type TimeProvider = () => Temporal.Instant
 /** 指定した利用者本人の作業記録を操作します。 */
 export class TimeRecordOperations {
   constructor(
-    private readonly user: User,
-    private readonly repositoryProvider: UserTimeRecordRepositoryProvider,
+    private readonly repository: TimeRecordRepository,
     private readonly idProvider: TimeRecordIdProvider,
     private readonly timeProvider: TimeProvider,
   ) {}
 
   start(): TimeRecord {
-    const repository = this.repositoryProvider.getOrCreate(this.user)
     const record = TimeRecord.start(this.idProvider(), this.timeProvider())
-    repository.add(record)
+    this.repository.add(record)
     return record
   }
 
-  /** 指定した記録を終了します。保存先に存在しない場合は TimeRecordNotFoundError を投げます。 */
+  /** 指定した記録を終了します。対象が存在しない場合や終了済みの場合はエラーを投げます。 */
   end(id: string): TimeRecord {
-    const repository = this.repositoryProvider.find(this.user)
-    if (!repository) throw new TimeRecordNotFoundError()
-    const record = repository.find(id)
-    if (!record) throw new TimeRecordNotFoundError()
-    const ended = record.end(this.timeProvider())
-    repository.replace(ended)
-    return ended
+    try {
+      return this.repository.update(id, (record) => record.end(this.timeProvider()))
+    } catch (error) {
+      if (error instanceof DomainTimeRecordAlreadyEndedError) throw new TimeRecordAlreadyEndedError()
+      throw error
+    }
   }
 
   getRecords(): readonly TimeRecord[] {
-    return this.repositoryProvider.find(this.user)?.all() ?? []
+    return this.repository.all()
   }
 }
+
+/** 指定した作業記録がすでに終了していることを示します。 */
+export class TimeRecordAlreadyEndedError extends Error {}
