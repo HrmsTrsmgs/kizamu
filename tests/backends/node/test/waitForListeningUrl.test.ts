@@ -1,0 +1,71 @@
+import { ChildProcess } from 'node:child_process'
+import { PassThrough } from 'node:stream'
+import { beforeEach, test, vi } from 'vitest'
+import { waitForListeningUrl as tested } from './waitForListeningUrl.js'
+
+let server: ReturnType<typeof createServerWithWritableOutput>
+
+beforeEach(() => {
+  server = createServerWithWritableOutput()
+})
+
+test.each([
+  ['最初の行に', ''],
+  ['起動メッセージの次の行に', 'Starting server\n'],
+])('%s起動URLが分割して出力されても、改行を受信してから完全なURLを返します', async (_, 先行出力) => {
+  let completed = false
+  const listeningUrl = tested(server).then((url) => {
+    completed = true
+    return url
+  })
+
+  server.stdout.write(`${先行出力}http://localhost:52`)
+  await new Promise<void>((resolve) => setImmediate(resolve))
+  const completedBeforeNewline = completed
+  server.stdout.write('13\n')
+
+  const url = await listeningUrl
+  completedBeforeNewline.should.equal(false)
+  url.should.equal('http://localhost:5213')
+})
+
+test('起動プロセスでエラーが発生すると呼び出し元にそのエラーを返します', async () => {
+  const error = new Error('起動失敗')
+  const listeningUrl = tested(server)
+
+  server.emit('error', error)
+
+  await listeningUrl.should.rejects.toBe(error)
+})
+
+test('URLを出力する前にプロセスが終了すると終了コードと標準エラーを通知します', async () => {
+  const listeningUrl = tested(server)
+  server.stderr.write('起動失敗')
+
+  server.emit('close', 1, null)
+
+  await listeningUrl.should.rejects.toThrow('code: 1, signal: null\nstderr: 起動失敗')
+})
+
+test('起動URLを受信できず待機時間を過ぎると、それまでの出力を含むエラーが返ります', async () => {
+  vi.useFakeTimers()
+  try {
+    const failure = tested(server).should.rejects.toThrow('stdout: 起動中\nstderr: 診断情報')
+    server.stdout.write('起動中')
+    server.stderr.write('診断情報')
+
+    await vi.advanceTimersByTimeAsync(5000)
+
+    await failure
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+function createServerWithWritableOutput() {
+  const stdout = new PassThrough()
+  const stderr = new PassThrough()
+  const stdio: [null, PassThrough, PassThrough, undefined, undefined] = [null, stdout, stderr, undefined, undefined]
+
+  return Object.assign(new ChildProcess(), { stdin: null, stdout, stderr, stdio })
+}
