@@ -191,17 +191,21 @@ h1 {
   padding: 0.65rem 0.9rem;
 }
 
-.project-add-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
+.project-add-button, .project-cancel-button {
   border-color: #c8ded1;
   background: #fff;
   color: #1f6b48;
 }
 
+.project-add-button:hover, .project-cancel-button:hover { background: #e7f2eb; }
+
+.project-add-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
 .project-add-button::before { content: '+'; font-size: 1.15rem; line-height: 1; }
-.project-add-button:hover { background: #e7f2eb; }
 .project-dialog-overlay {
   position: fixed;
   z-index: 10;
@@ -237,8 +241,7 @@ h1 {
   font: inherit;
 }
 
-.project-cancel-button { min-width: 7rem; border-color: #c8ded1; background: #fff; color: #1f6b48; }
-.project-cancel-button:hover { background: #e7f2eb; }
+.project-cancel-button { min-width: 7rem; }
 .project-dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 0.65rem; margin-top: 0.5rem; }
 
 .project-register-button { min-width: 7rem; border-color: #1f6b48; background: #1f6b48; color: #fff; }

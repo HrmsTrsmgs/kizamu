@@ -540,12 +540,12 @@ MVPではモックテストを主な自動検証とし、実Clockify確認は公
 * 分割の前後で ASP.NET Core の対象24件、Node の対象28件に成功。最終版では ASP.NET Core 非増分ビルド（警告・エラー0）、全108テスト、format、静的解析と npm build・lint・全282テストが成功。差分検査も成功。
 * 開発者の了承を受け、分割を `5879de7` に保存した。取り込み先は `codex/readability-second-pass`。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。
 
-### ASP.NET Coreのログレベル（DRY検証の項目25）
+### プロジェクト追加・キャンセルボタンの配色（DRY検証の項目26）
 
-* 2026-11-27、codex/readability-second-pass、基準145106c。項目24は93d88d8にコミット済み。
-* 開発用appsettingsは共通設定と同一のLoggingしか持たないため削除する。共通設定と起動処理は変更しない。
-* 実際のASP.NET Coreホスト構成でDevelopment・Productionの有効値とログフィルターが削除前後で完全一致することを確認した。既定Information、Microsoft.AspNetCoreはWarning。静的検査付きビルド成功（警告・エラー0）、ASP.NET Coreソリューションのテスト108件成功。コード変更・カバレッジ対象の追加なし。
-* ローカル未コミット・レビュー待ち。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。次は項目26（プロジェクト追加・キャンセルボタンの配色）。
+* 2026-11-27、codex/readability-second-pass、基準7acad19。項目25はコミット済み。
+* 共通CSSで追加・キャンセルの枠線色・背景色・文字色・ホバー背景を集約した。ボタン固有のアイコンと配置、最小幅、フォーカス規則、両フロントのマークアップは変更しない。
+* Chromeの一時プロファイルで両フロントと同じクラス・構造のマークアップを使い、1024px・360pxで2種類のボタンの通常・ホバー・Tabフォーカス時の全計算済みスタイル、疑似要素、矩形を比較し完全一致。各アプリの実起動・目視は未実施。Reactの192件とWeb UIの4件のテスト、対象ビルド・Lint成功。Blazorソリューションの367件のテストと静的検査付きビルド成功（変更対象外のGoogleSignIn.csのBL0016警告1件、エラー0）。CSSの差分に対応する状態はブラウザー比較で検証済み。既存の共用とDRY規約で扱えるため新規規約は不要。
+* 開発者の了承を受け、このコミットに保存する。Blazorの別作業取り込み後（d41f647）にもビルドと367件のテストが成功した。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。DRY検証の全26項目の修正完了。次の作業は未選定。
 
 ### Blazor の作業記録応答で endedAt を必須にする
 
