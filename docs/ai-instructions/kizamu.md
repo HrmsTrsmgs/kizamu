@@ -70,7 +70,53 @@ Kizamuを第三者がビルド、テスト、利用、レビューできるア�
 
 ## 開発環境と文書
 
-* Domainの型は業務概念そのものの名前を使う。外側の型・モジュールは責務を表す接尾辞（Operation、Result、Factory、Repository、Provider、Gateway、ApiClient、Response、ViewModel、ViewState、ViewData、View、Tracker、Timer、Renderer等）で区別する。例えば取得中の操作結果を追跡する型を単なる取得結果の集合のように命名せず、管理・追跡・生成・表示など実際に担う役割を表す。同じ責務のC#とTypeScriptの命名を揃え、既に明確な接尾辞は重ねない。
+### クラス・型・モジュールの命名と接尾辞
+
+* クラス・インターフェース・record・型・モジュール・画面部品は、名前だけで対象と実際の責務が分かるように命名する。実装や名前空間を開かなければ役割を区別できない名前は避ける。
+* Domainの型には `TimeRecord`、`Project`、`User` のように自然な業務概念そのものの名前を使う。保存条件や通信形式、すべての対象に成立する前提を業務モデルの名前に持ち込まない。
+* Domainの外側の型は、原則として「対象・目的 + 責務を表す接尾辞」で命名する。次の表はKizamuにおける統一規則とし、同じ責務には同じ接尾辞を使う。名前は所属レイヤーだけではなく、型が実際に担う責務で決める。
+
+| 責務 | 接尾辞 | 現行の例 |
+| --- | --- | --- |
+| 業務上の一つの操作の調整・実行 | `Operation` | `TimeRecordEndOperation` |
+| 関連する複数の操作をまとめた公開窓口 | `Operations` | `TimeRecordOperations` |
+| 操作結果 | `Result` | `GetTimeRecordResult` |
+| オブジェクトの生成 | `Factory` | `TimeRecordOperationsFactory` |
+| 対象や機能の提供・取得 | `Provider` | `UserTimeRecordRepositoryProvider` |
+| 業務対象の保存・取得 | `Repository` | `TimeRecordRepository` |
+| フロントエンドから利用する外部サービスの契約 | `Gateway` | `TimeRecordGateway` |
+| HTTPクライアント実装 | `ApiClient` | `TimeRecordApiClient` |
+| HTTPエンドポイント | `Endpoint` | `EndTimeRecordEndpoint` |
+| HTTP応答データ | `Response` | `TimeRecordResponse` |
+| 型・モデル間の変換 | `Mapper` | `TimeRecordResponseMapper` |
+| 認証・検証 | `Authentication` / `Verifier` | `TimeRecordEndpointAuthentication` / `GoogleIdTokenVerifier` |
+| 画面の状態と公開操作 | `ViewModel` | `TimeRecorderViewModel` |
+| 画面の状態 | `ViewState` | `TimeRecorderViewState` |
+| 表示専用データ | `ViewData` | `TimeRecordViewData` |
+| 画面状態の遷移を指示する操作 | `ViewAction` | `TimeRecorderViewAction` |
+| 画面向けの通知 | `ViewNotice` | `TimeRecorderViewNotice` |
+| 画面のセッション | `ViewSession` | `RecordingViewSession` |
+| 表示を担当する画面・部品 | `View` | `TimeRecordListView` |
+| ダイアログ・パネル・タブ・操作部品 | `Dialog` / `Panel` / `Tabs` / `Controls` | `ProjectRegistrationDialog` / `TimeRecorderPanel` / `ProjectTabs` / `AuthenticationControls` |
+| 状態や進行中の処理の追跡 | `Tracker` | `TimeRecordLoadTracker` |
+| 時間計測・定期更新 | `Timer` | `TimeRecordDurationRefreshTimer` |
+| 対象の接続・結び付け | `Binding` | `TimeRecordGatewayBinding` |
+| 描画処理 | `Renderer` | `GoogleSignInButtonRenderer` |
+| 表示文字列等の整形 | `Formatter` | `TimeRecordTimesFormatter` |
+| 状態・構造の検査 | `Inspector` | `AssemblyReferenceInspector` |
+| 情報の読み取り | `Reader` | `HeadingReferenceReader` |
+| 観測した情報の記録 | `Recorder` | `BackendRequestRecorder` |
+| テスト環境・共通前提の準備 | `Fixture` | `SigningKeyFixture` |
+| 拡張メソッドの集合 | `Extensions` | `RecordingServiceCollectionExtensions` |
+| 例外 | `Exception` | `TimeRecordNotFoundException` |
+| テストクラス | `Tests` | `TimeRecordLoadTrackerTests` |
+
+* 表の複数候補は異なる具体的な責務に対応する。例えば認証処理は `Authentication`、トークン等の妥当性を検証する型は `Verifier` とする。Repository自体は `Repository`、Repositoryを提供する型は `RepositoryProvider` とし、実装の方式を区別する必要がある場合は `InMemory` などを前置する。
+* `Store`、`Sources`、`Connection`、`Session` などの語は、それだけでは責務が曖昧な場合に上表の役割名で具体化する。未規定の責務が必要になった場合は既存の役割名で表せるか確認し、表せなければ意味の異なる接尾辞を規約へ追加する。
+* 同じ責務のC#とTypeScriptでは各言語の命名慣習（C#インターフェースの `I` 接頭辞、Reactフックの `use` 接頭辞等）を守った上で役割名を揃える。ファイル名、対応するテストクラス名・テストファイル名、参照、責務コメントも整合させる。
+* 既に `Dialog`、`Panel`、`Tabs` などで役割が明確なら、意味が重複する接尾辞を追加しない。型の追加・変更・リファクタリングの際には関連型も含めてこの規則との整合を確認する。短さより、名前から責務を正しく理解できることを優先する。
+
+### プロジェクト構成と開発環境
 
 * 単一リポジトリの最上位で `src/` と `tests/` を分け、それぞれを役割と実装技術で整理する。業務APIは `src/backends/<技術名>/`、UIは `src/frontends/<技術名>/`、共用可能なDomainは `src/domains/<言語・実行基盤>/` に置き、テストは対応する `tests/` 配下へ置く。各層の内部も認証、プロジェクト、作業記録などの機能・業務概念に沿って整理する。製品コードに対応する単体テストは、テストプロジェクト内でも責務ごとの階層をそろえる。複数の境界をまたぐテストや共有テスト補助は役割が分かる場所に置く。実装ごとに独立してビルド、テストできる構成を保つ。
 * .NETの共有テスト補助は利用範囲ごとのクラスライブラリへ集約する。全.NETテスト共通は `tests/TestSupport/Kizamu.TestSupport.csproj`、ASP.NET Core固有は `tests/backends/aspnetcore/TestSupport/Kizamu.Backend.AspNetCore.TestSupport.csproj`、Blazor固有は `tests/frontends/blazor/TestSupport/Kizamu.Frontend.Blazor.TestSupport.csproj` に置く。テスト実行プロジェクトから利用する補助ライブラリへの `ProjectReference` で共用し、製品プロジェクトからは参照しない。共通ライブラリは実装固有の製品プロジェクトに依存させない。
