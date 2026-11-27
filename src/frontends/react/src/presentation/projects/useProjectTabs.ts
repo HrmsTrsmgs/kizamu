@@ -1,8 +1,8 @@
 import { useReducer } from 'react'
-import { initialProjectTabsState, projectTabsReducer } from './projectTabsState'
+import { initialProjectTabsViewState, projectTabsReducer } from './projectTabsViewState'
 
 export function useProjectTabs() {
-  const [state, dispatch] = useReducer(projectTabsReducer, initialProjectTabsState)
+  const [state, dispatch] = useReducer(projectTabsReducer, initialProjectTabsViewState)
 
   return {
     projects: state.projects,

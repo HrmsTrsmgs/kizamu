@@ -18,7 +18,7 @@ static class EndTimeRecordEndpoint
             self.MapPost(
                 "/api/time-records/{id:guid}/end",
                 (Guid id, HttpRequest request, AuthenticatedTimeRecordOperationsProvider authentication) =>
-                    TimeRecordAuthentication.WithAuthenticatedRecordsAsync(
+                    TimeRecordEndpointAuthentication.WithAuthenticatedRecordsAsync(
                         request, authentication,
                         operations =>
                         {

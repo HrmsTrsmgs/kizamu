@@ -4,14 +4,14 @@ import { TimeRecord } from 'kizamu-domain-typescript'
 import { beforeEach, describe, it, vi } from 'vitest'
 import { should } from '../../../../should.mjs'
 import TimeRecorderPanel from '../../../../../src/frontends/react/src/components/timeRecords/TimeRecorderPanel'
-import type { TimeRecorderControls } from '../../../../../src/frontends/react/src/presentation/timeRecords/timeRecorderOperationState'
+import type { TimeRecorderControlsViewData } from '../../../../../src/frontends/react/src/presentation/timeRecords/timeRecorderOperationViewState'
 import { timestamp } from '../../test/timeRecords'
 import { readHeadingReferences } from '../../test/headingReferences'
 
 const 開始時刻 = timestamp('2026-08-01T09:00:00Z').instant
 const 終了時刻 = timestamp('2026-08-01T10:30:00Z').instant
 const 終了済み記録 = TimeRecord.start('record', 開始時刻).end(終了時刻)
-const 未確認時の操作: TimeRecorderControls = { canChangeRecord: false, canReload: true, notice: 'stateUnconfirmed' }
+const 未確認時の操作: TimeRecorderControlsViewData = { canChangeRecord: false, canReload: true, notice: 'stateUnconfirmed' }
 
 describe('TimeRecorderPanel', () => {
   let panel: ComponentProps<typeof TimeRecorderPanel>

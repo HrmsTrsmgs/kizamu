@@ -7,7 +7,7 @@ namespace Kizamu.Backend.AspNetCore.Infrastructure.Tests.TimeRecords;
 
 public sealed class AuthenticatedTimeRecordOperationsProviderTests
 {
-    readonly TimeRecordOperationsFactory timeRecords = new(TimeProvider.System, new InMemoryUserTimeRecordStore());
+    readonly TimeRecordOperationsFactory timeRecords = new(TimeProvider.System, new InMemoryUserTimeRecordRepositoryProvider());
     readonly AuthenticatedTimeRecordOperationsProvider tested;
 
     public AuthenticatedTimeRecordOperationsProviderTests()

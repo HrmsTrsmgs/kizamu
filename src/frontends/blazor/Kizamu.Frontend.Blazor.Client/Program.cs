@@ -9,6 +9,6 @@ builder.Services.AddScoped(_ => new HttpClient { BaseAddress = new(builder.HostE
 builder.Services.AddScoped<IHealthGateway, HealthApiClient>();
 builder.Services.AddTransient<HealthStatusViewModel>();
 builder.Services.AddRecordingViewSession();
-builder.Services.AddScoped<IGoogleSignIn, GoogleSignIn>();
+builder.Services.AddScoped<IGoogleSignInButtonRenderer, GoogleSignInButtonRenderer>();
 builder.Services.AddSingleton(TimeProvider.System);
 await builder.Build().RunAsync();

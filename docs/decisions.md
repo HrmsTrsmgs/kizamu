@@ -148,7 +148,7 @@
 * 実装での具体化：未確認の間は開始・終了をViewModel／hookで抑止します。手動の再取得に成功したら一覧と終了対象を更新して操作を戻し、再失敗したら未確認の状態を維持して再試行できるようにします。再取得中の追加操作も抑止します。再取得した一覧で既知の記録が終了済みと確認できたら、別のタブに切り替えていても元のタブの終了対象から解除します。BlazorとReactを組として対応します。
 * 理由：通信失敗だけではサーバーで操作が完了したか判断できません。古い状態のまま開始・終了を繰り返すことを避け、一覧の取得で現在の状態を確認してから操作を再開するためです。
 * 比較した案：古い一覧を表示したまま開始・終了も許可する案に対し、今回は状態を確認するまで操作を止める実装方針としました。初回読み込み失敗の扱いや自動リトライは、この変更の対象にしません。
-* 根拠：開発者による「失敗を知らせて一覧を再取得する」の選択回答と、今回の復旧対応を進める指示。振る舞いは [Blazor ViewModelのテスト](../tests/frontends/blazor/Kizamu.Frontend.Blazor.Presentation.Tests/TimeRecords/TimeRecorderViewModelTests.cs) と [Reactの要求と復旧のテスト](../tests/frontends/react/presentation/timeRecords/timeRecorderSession.test.ts)、[フックとの接続テスト](../tests/frontends/react/presentation/timeRecords/useTimeRecorder.test.ts)、表示と委譲は両画面のテストを参照します。
+* 根拠：開発者による「失敗を知らせて一覧を再取得する」の選択回答と、今回の復旧対応を進める指示。振る舞いは [Blazor ViewModelのテスト](../tests/frontends/blazor/Kizamu.Frontend.Blazor.Presentation.Tests/TimeRecords/TimeRecorderViewModelTests.cs) と [Reactの要求と復旧のテスト](../tests/frontends/react/presentation/timeRecords/timeRecorderViewModel.test.ts)、[フックとの接続テスト](../tests/frontends/react/presentation/timeRecords/useTimeRecorder.test.ts)、表示と委譲は両画面のテストを参照します。
 
 ## D013：公開サービス向けユーザー管理をMVPで優先する
 

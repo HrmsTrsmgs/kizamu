@@ -28,7 +28,7 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
     [Fact]
     public void 二つの登録ダイアログはそれぞれの見出しを参照します()
     {
-        var (見出しのID, 見出しへの参照) = HeadingReferences.Read(tested, "[role=dialog]");
+        var (見出しのID, 見出しへの参照) = HeadingReferenceReader.Read(tested, "[role=dialog]");
 
         tested.FindAll("h2").Should().HaveCount(2);
         見出しのID.Should().HaveCount(2).And.OnlyHaveUniqueItems().And.OnlyContain(it => !string.IsNullOrEmpty(it));

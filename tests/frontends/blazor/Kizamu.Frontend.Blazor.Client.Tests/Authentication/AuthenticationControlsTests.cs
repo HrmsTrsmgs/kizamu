@@ -12,7 +12,7 @@ public sealed class AuthenticationControlsTests
     public void 未認証の表示を繰り返し描画してもGoogleボタンは一度だけ初期化します()
     {
         using var context = new BunitContext();
-        var google = new Mock<IGoogleSignIn>();
+        var google = new Mock<IGoogleSignInButtonRenderer>();
         context.Services.AddSingleton(google.Object);
         var tested = context.Render<AuthenticationControls>(parameters => parameters.Add(it => it.OnCredential, _ => { }));
 

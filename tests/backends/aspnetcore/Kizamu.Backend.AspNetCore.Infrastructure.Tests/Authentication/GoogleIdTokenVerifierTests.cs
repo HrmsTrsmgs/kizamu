@@ -8,13 +8,13 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace Kizamu.Backend.AspNetCore.Infrastructure.Tests.Authentication;
 
-public sealed class GoogleIdTokenVerifierTests : IClassFixture<GoogleIdTokenVerifierTests.SigningKey>, IDisposable
+public sealed class GoogleIdTokenVerifierTests : IClassFixture<GoogleIdTokenVerifierTests.SigningKeyFixture>, IDisposable
 {
-    readonly SigningKey googleTokens;
+    readonly SigningKeyFixture googleTokens;
     readonly HttpClient publicKeyClient;
     readonly GoogleIdTokenVerifier tested;
 
-    public GoogleIdTokenVerifierTests(SigningKey signingKey)
+    public GoogleIdTokenVerifierTests(SigningKeyFixture signingKey)
     {
         googleTokens = signingKey;
         publicKeyClient = signingKey.CreatePublicKeyClient();
@@ -138,5 +138,5 @@ public sealed class GoogleIdTokenVerifierTests : IClassFixture<GoogleIdTokenVeri
 
     public void Dispose() => publicKeyClient.Dispose();
 
-    public sealed class SigningKey() : GoogleIdTokenFixture("test-key") { }
+    public sealed class SigningKeyFixture() : GoogleIdTokenFixture("test-key") { }
 }

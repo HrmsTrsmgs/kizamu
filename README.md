@@ -115,7 +115,7 @@ Node版は同じ製品パッケージ内の `api/`（HTTPルート・応答DTO�
 
 React版では、`src/components/` に表示とイベント接続を担う画面部品、`src/presentation/` に画面状態・操作のフック、Reducer、サービス契約を置きます。両方を `health/`、`projects/`、`timeRecords/` に分け、Googleログインボタンは `src/components/authentication/` に置きます。`src/infrastructure/` は正常性確認と記録のHTTP通信、記録のDTO変換、`authentication/` のGoogleログインSDK連携を担います。`main.tsx` でこれらを `App` に渡します。通信の時刻文字列は境界で共有Domainの日時点へ変換します。受信した元のISO表記はReactのPresentation側に保持します。HTMLの `datetime` 属性には、Domainの日時点から生成したUTC・ミリ秒3桁の文字列を使います。
 
-依存方向は `表示 → presentation / domain`、`infrastructure → presentation / domain`、`presentation → domain` です。記録画面では `TimeRecorderSession` が進行中の一覧取得・開始・終了の要求を管理し、結果をReactに通知します。`useTimeRecorder` のReducerが一覧、終了対象、操作可否を更新し、その状態をReactが画面に反映します。ESLintで型専用・未使用を含む静的importと再exportの逆依存、内側からの動的import、直接の通信・DOMグローバル参照を検出します。この検査は記載したパスと構文を対象とし、パス別名や別モジュール経由の間接呼出しを完全に追跡するものではありません。
+依存方向は `表示 → presentation / domain`、`infrastructure → presentation / domain`、`presentation → domain` です。記録画面では `TimeRecorderViewModel` が一覧取得・開始・終了の要求を管理し、Reducerで一覧、終了対象、操作可否を更新します。`useTimeRecorder` はViewModelの購読と操作をReactに接続します。ESLintで型専用・未使用を含む静的importと再exportの逆依存、内側からの動的import、直接の通信・DOMグローバル参照を検出します。この検査は記載したパスと構文を対象とし、パス別名や別モジュール経由の間接呼出しを完全に追跡するものではありません。
 
 共有DomainはESMのJavaScriptと型宣言を `dist/` へビルドし、利用側はパッケージ名でimportします。ルートのworkspacesはDomainを先に処理します。個別のReact開発・ビルド、Nodeビルド、各テストの前処理でもDomainをビルドするため、生成物がない状態から単独コマンドを実行できます。Visual Studioの `.esproj` にもDomainへのプロジェクト参照を置き、`Domains/TypeScript` に製品とテストを表示します。Nodeの起動用出力は従来どおり `npm run build --workspace=kizamu-backend-node` で作成し、`npm run start --workspace=kizamu-backend-node` で起動します。
 

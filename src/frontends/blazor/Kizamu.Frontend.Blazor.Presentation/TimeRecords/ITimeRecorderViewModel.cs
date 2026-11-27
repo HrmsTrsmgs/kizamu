@@ -18,7 +18,7 @@ public interface ITimeRecorderViewModel
     bool CanReload { get; }
 
     /// <summary>操作欄に表示する通知を取得します。最新状態が未確認の間は再取得の案内を優先します。</summary>
-    TimeRecorderNotice Notice { get; }
+    TimeRecorderViewNotice Notice { get; }
 
     /// <summary>操作欄に表示する記録を取得します。</summary>
     TimeRecord? DisplayedRecord { get; }

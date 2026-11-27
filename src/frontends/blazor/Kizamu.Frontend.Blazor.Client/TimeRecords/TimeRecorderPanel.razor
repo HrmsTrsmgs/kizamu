@@ -12,11 +12,11 @@
                 @onclick="OnToggleRecording">@(IsRecording ? "記録を終了" : "記録を開始")</button>
         @switch (Notice)
         {
-            case TimeRecorderNotice.StateUnconfirmed:
+            case TimeRecorderViewNotice.StateUnconfirmed:
                 <p role="alert">最新状態を確認できません。再取得してください。</p>
                 <button type="button" disabled="@(!CanReload)" @onclick="OnReload">再取得</button>
                 break;
-            case TimeRecorderNotice.OperationFailed:
+            case TimeRecorderViewNotice.OperationFailed:
                 <p role="alert">記録操作に失敗しました。</p>
                 break;
         }
@@ -49,7 +49,7 @@
 
     /// <summary>操作欄に表示する通知の種類を取得または設定します。</summary>
     [Parameter]
-    public TimeRecorderNotice Notice { get; set; }
+    public TimeRecorderViewNotice Notice { get; set; }
 
     /// <summary>時刻を表示する直近の記録を取得または設定します。<see langword="null"/> のときは時刻欄を表示しません。</summary>
     [Parameter]

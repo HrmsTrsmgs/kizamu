@@ -17,7 +17,7 @@ describe('Reactに適用するESLintの依存制約', () => {
     { from: 'Presentation', to: '画面', file: 'src/presentation/timeRecords/example.ts', code: "export { default } from '../../App.js'" },
     { from: 'Presentation', to: 'プロジェクト画面', file: 'src/presentation/timeRecords/example.ts', code: "export { default } from '../../components/projects/ProjectTabs'" },
     { from: 'プロジェクト画面', to: 'Infrastructure', file: 'src/components/projects/Example.tsx', code: "import { timeRecordApiClient } from '../../infrastructure/timeRecords/timeRecordApiClient'" },
-    { from: 'Infrastructure', to: '画面', file: 'src/infrastructure/timeRecords/example.ts', code: "import HealthStatus from '../../components/health/HealthStatus'" },
+    { from: 'Infrastructure', to: '画面', file: 'src/infrastructure/timeRecords/example.ts', code: "import HealthStatusView from '../../components/health/HealthStatusView'" },
     { from: '画面', to: 'Infrastructure', file: 'src/components/timeRecords/Example.tsx', code: "import { timeRecordApiClient } from '../../infrastructure/timeRecords/timeRecordApiClient'" },
   ])('$from から $to への静的参照（$code）を依存違反として検出します', async ({ file, code }) => {
     const [report] = await lint.lintText(code, { filePath: file })

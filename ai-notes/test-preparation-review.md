@@ -252,9 +252,9 @@ tested.FindAll("[role=tab]").Select(it => it.TextContent).Should().NotContain("�
 | 037 | R・P | `tests/domains/typescript/timeRecord.test.ts` | 3 | 維持。開始・復元・終了と元の不変性を直接読める。準備は一～二行。 |
 | 038 | R・P | `tests/domains/typescript/timeRecordDuration.test.ts` | 1 | 維持。日時点の準備は短く、期間の期待値が直接読める。 |
 | 039 | R | `tests/frontends/blazor/Kizamu.Frontend.Blazor.Client.Tests/AppTests.cs` | 1 | 維持。通信・DIの共通構築はコンストラクターにあり、本文は画面生成と検証だけ。 |
-| 040 | R・P | `tests/frontends/blazor/Kizamu.Frontend.Blazor.Client.Tests/Health/HealthStatusTests.cs` | 4 | 維持。各応答条件は一～四行で読める。待機する応答と例外を隠す必要はない。 |
+| 040 | R・P | `tests/frontends/blazor/Kizamu.Frontend.Blazor.Client.Tests/Health/HealthStatusViewTests.cs` | 4 | 維持。各応答条件は一～四行で読める。待機する応答と例外を隠す必要はない。 |
 | 041 | R・P | `tests/frontends/blazor/Kizamu.Frontend.Blazor.Client.Tests/TimeRecords/TimeRecordTimesViewTests.cs` | 8 | 維持。表示するへ準備を抽出済み。時計の境界、再描画、終了の順序は本文に残す。 |
-| 042 | R・P | `tests/frontends/blazor/Kizamu.Frontend.Blazor.Client.Tests/TimeRecords/TimeRecorderTests.cs` | 5 | 維持。終了テストは開始するで記録中の画面を準備済み。再開始の操作順序も読める。 |
+| 042 | R・P | `tests/frontends/blazor/Kizamu.Frontend.Blazor.Client.Tests/TimeRecords/TimeRecorderViewTests.cs` | 5 | 維持。終了テストは開始するで記録中の画面を準備済み。再開始の操作順序も読める。 |
 | 043 | R・P | `tests/frontends/blazor/Kizamu.Frontend.Blazor.Infrastructure.Tests/Health/HealthApiClientTests.cs` | 4 | 維持。応答するでJSON応答を準備済み。異常ステータスと内容は条件として本文に残す。 |
 | 044 | R・P | `tests/frontends/blazor/Kizamu.Frontend.Blazor.Infrastructure.Tests/InfrastructureDependenciesTests.cs` | 1 | 維持。参照先の取得と期待する層の検証が本文の主題。 |
 | 045 | R・P | `tests/frontends/blazor/Kizamu.Frontend.Blazor.Infrastructure.Tests/TimeRecords/TimeRecordApiClientTests.cs` | 6 | 維持。応答するへ通信の準備を抽出済み。DTOの値と対応するDomainの検証を読める。 |

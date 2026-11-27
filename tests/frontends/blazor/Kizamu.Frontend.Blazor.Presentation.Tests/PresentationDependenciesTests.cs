@@ -6,7 +6,7 @@ namespace Kizamu.Frontend.Blazor.Presentation.Tests;
 
 public sealed class PresentationDependenciesTests
 {
-    readonly AssemblyReferences 参照先 = new(typeof(TimeRecorderViewModel));
+    readonly AssemblyReferenceInspector 参照先 = new(typeof(TimeRecorderViewModel));
 
     [Fact]
     public void BlazorのPresentationが参照するKizamuのアセンブリはDomainだけです()

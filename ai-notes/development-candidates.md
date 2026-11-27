@@ -10,7 +10,7 @@ INPCは `INotifyPropertyChanged`、INCCは `INotifyCollectionChanged` を指し�
 
 * 状態：方式・適用範囲は未確定。機能未実装。
 * 発言として確認済み：開発者は「クライアント全体でのドメイン変更の感知」を基本機能として考えたいと述べ、DomainでのINPC・INCC利用にも価値があるという案を提示しました。
-* コード上の事実：現在の [TimeRecord](../src/domains/dotnet/Kizamu.Domain/TimeRecord.cs) はINPCを実装していません。[TimeRecorder](../src/frontends/blazor/Kizamu.Frontend.Blazor.Client/TimeRecords/TimeRecorder.razor) は終了応答に応じて画面の記録を差し替えています。これは現状の観測であり、今後の仕様を確定する根拠とはしません。
+* コード上の事実：現在の [TimeRecord](../src/domains/dotnet/Kizamu.Domain/TimeRecord.cs) はINPCを実装していません。[TimeRecorder](../src/frontends/blazor/Kizamu.Frontend.Blazor.Client/TimeRecords/TimeRecorderView.razor) は終了応答に応じて画面の記録を差し替えています。これは現状の観測であり、今後の仕様を確定する根拠とはしません。
 * AIの提案：同じ記録の状態を共有し、通知の購読と各UIの再描画の接続を共通化する案があります。採用は未決定です。
 * 必要になった際に確認すること：どの変更をどの表示へ伝えるか、モデルの同一性をどこで管理するか、DomainへのINPC・INCC導入範囲、MVP内の優先順位。
 

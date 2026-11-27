@@ -32,7 +32,7 @@
     [Parameter]
     public bool Labelled { get; set; }
 
-    TimeRecordRefreshTimer? refreshTimer;
+    TimeRecordDurationRefreshTimer? refreshTimer;
 
     /// <summary>同じ日時点を表示用の時刻とHTMLの日時属性に対応付け、操作欄にだけ名前を付けます。</summary>
     RenderFragment RenderTime(DateTimeOffset instant, string accessibleName) =>

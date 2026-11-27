@@ -6,10 +6,10 @@ namespace Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 internal sealed class TimeRecorderViewState
 {
     List<TimeRecord> records = [];
-    readonly Dictionary<ProjectKey, Guid> projectCurrentIds = [];
+    readonly Dictionary<ProjectTabKey, Guid> projectCurrentIds = [];
 
     /// <summary>プロジェクト未指定も辞書のキーとして表し、各タブの終了対象を同じ方法で保持します。</summary>
-    readonly record struct ProjectKey(Project? Project);
+    readonly record struct ProjectTabKey(Project? Project);
 
     /// <summary>操作欄が参照するプロジェクトを取得または設定します。<see langword="null"/> は未指定を表します。</summary>
     public Project? SelectedProject { get; set; }
@@ -64,7 +64,7 @@ internal sealed class TimeRecorderViewState
     /// <summary>要求元の終了対象を設定し、対象がなければ割当を解除します。</summary>
     void SetCurrentId(Project? project, Guid? id)
     {
-        var key = new ProjectKey(project);
+        var key = new ProjectTabKey(project);
         if (id is { } currentId)
             projectCurrentIds[key] = currentId;
         else

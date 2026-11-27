@@ -4,7 +4,7 @@ import App from './App'
 import 'kizamu-web-ui/app.css'
 import { healthApiClient } from './infrastructure/health/healthApiClient'
 import { createTimeRecordApiClient } from './infrastructure/timeRecords/timeRecordApiClient'
-import { renderGoogleButton } from './infrastructure/authentication/googleSignIn'
+import { renderGoogleButton } from './infrastructure/authentication/googleSignInButtonRenderer'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

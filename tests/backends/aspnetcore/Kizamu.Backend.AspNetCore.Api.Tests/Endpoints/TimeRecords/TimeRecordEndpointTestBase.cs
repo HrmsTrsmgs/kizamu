@@ -20,14 +20,14 @@ public abstract class TimeRecordEndpointTestBase : IDisposable
     protected static readonly DateTimeOffset 早い時刻 = new(2026, 8, 1, 9, 0, 0, TimeSpan.Zero);
     protected static readonly DateTimeOffset 遅い時刻 = new(2026, 8, 1, 11, 0, 0, TimeSpan.Zero);
 
-    readonly SigningKey signingKey;
+    readonly SigningKeyFixture signingKey;
     readonly HttpClient publicKeyClient;
 
     protected FakeTimeProvider TimeProvider { get; }
     protected WebApplicationFactory<Program> ConfiguredFactory { get; }
     protected HttpClient Client { get; }
 
-    protected TimeRecordEndpointTestBase(WebApplicationFactory<Program> factory, SigningKey signingKey)
+    protected TimeRecordEndpointTestBase(WebApplicationFactory<Program> factory, SigningKeyFixture signingKey)
     {
         this.signingKey = signingKey;
         publicKeyClient = signingKey.CreatePublicKeyClient();
@@ -103,7 +103,7 @@ public abstract class TimeRecordEndpointTestBase : IDisposable
         GC.SuppressFinalize(this);
     }
 
-    public sealed class SigningKey() : GoogleIdTokenFixture("endpoint-test-key") { }
+    public sealed class SigningKeyFixture() : GoogleIdTokenFixture("endpoint-test-key") { }
 
     protected sealed record TimeRecordResponse(
         Guid Id,
@@ -114,4 +114,4 @@ public abstract class TimeRecordEndpointTestBase : IDisposable
 // Googleのトークン検証が公開鍵をキャッシュするため、記録APIのテストクラスで同じ署名鍵を使います。
 [CollectionDefinition]
 public sealed class TimeRecordEndpointTestCollection :
-    ICollectionFixture<WebApplicationFactory<Program>>, ICollectionFixture<TimeRecordEndpointTestBase.SigningKey>;
+    ICollectionFixture<WebApplicationFactory<Program>>, ICollectionFixture<TimeRecordEndpointTestBase.SigningKeyFixture>;

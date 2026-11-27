@@ -1,28 +1,28 @@
 import { useLayoutEffect, useState, useSyncExternalStore } from 'react'
 import type { TimeRecordGateway } from './timeRecordGateway'
-import { TimeRecorderSession } from './timeRecorderSession'
+import { TimeRecorderViewModel } from './timeRecorderViewModel'
 
 export function useTimeRecorder(timeRecords: TimeRecordGateway | undefined) {
-  const [session] = useState(() => new TimeRecorderSession())
-  const snapshot = useSyncExternalStore(session.subscribe, session.getSnapshot)
+  const [viewModel] = useState(() => new TimeRecorderViewModel())
+  const snapshot = useSyncExternalStore(viewModel.subscribe, viewModel.getSnapshot)
 
   useLayoutEffect(() => {
     if (timeRecords) {
-      session.connect(timeRecords)
-      void session.loadTimeRecords()
+      viewModel.connect(timeRecords)
+      void viewModel.loadTimeRecords()
     } else {
-      session.close()
+      viewModel.close()
     }
-  }, [session, timeRecords])
+  }, [viewModel, timeRecords])
 
-  useLayoutEffect(() => () => session.close(), [session])
+  useLayoutEffect(() => () => viewModel.close(), [viewModel])
 
   return {
     ...snapshot,
-    selectProject: session.selectProject,
-    toggleRecording: session.toggleRecording,
-    startTimeRecord: session.startTimeRecord,
-    endTimeRecord: session.endTimeRecord,
-    reloadTimeRecords: session.reloadTimeRecords,
+    selectProject: viewModel.selectProject,
+    toggleRecording: viewModel.toggleRecording,
+    startTimeRecord: viewModel.startTimeRecord,
+    endTimeRecord: viewModel.endTimeRecord,
+    reloadTimeRecords: viewModel.reloadTimeRecords,
   }
 }

@@ -7,7 +7,7 @@ namespace Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 public sealed class TimeRecorderViewModel(ITimeRecordGateway service) : ITimeRecorderViewModel
 {
     readonly TimeRecorderViewState state = new();
-    readonly PendingTimeRecordLoads pendingLoads = new();
+    readonly TimeRecordLoadTracker loadTracker = new();
 
     /// <summary>取得した順序に、新たに開始した記録を追加した一覧を取得します。</summary>
     public IReadOnlyList<TimeRecord> Records => state.Records;
@@ -31,11 +31,11 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service) : ITimeRec
     public bool HasOperationFailed { get; private set; }
 
     /// <inheritdoc />
-    public TimeRecorderNotice Notice => (IsStateUnconfirmed, HasOperationFailed) switch
+    public TimeRecorderViewNotice Notice => (IsStateUnconfirmed, HasOperationFailed) switch
     {
-        (true, _) => TimeRecorderNotice.StateUnconfirmed,
-        (_, true) => TimeRecorderNotice.OperationFailed,
-        _ => TimeRecorderNotice.None,
+        (true, _) => TimeRecorderViewNotice.StateUnconfirmed,
+        (_, true) => TimeRecorderViewNotice.OperationFailed,
+        _ => TimeRecorderViewNotice.None,
     };
 
     /// <inheritdoc />
@@ -75,7 +75,7 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service) : ITimeRec
             if (IsBusy) return;
             IsBusy = true;
         }
-        using var load = pendingLoads.Begin();
+        using var load = loadTracker.Begin();
         try
         {
             var loadedRecords = await service.GetTimeRecordsAsync();
@@ -92,7 +92,7 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service) : ITimeRec
     /// <summary>操作の成否を一覧で確認し、再取得できなければ未確認状態として操作を止めます。</summary>
     async Task ReloadAfterOperationFailureAsync()
     {
-        pendingLoads.Invalidate();
+        loadTracker.Invalidate();
         try
         {
             await LoadAsync();
@@ -130,7 +130,7 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service) : ITimeRec
         {
             var record = await request();
             applyRecord(record);
-            pendingLoads.RecordUpdate(record);
+            loadTracker.RecordUpdate(record);
         }
         catch
         {

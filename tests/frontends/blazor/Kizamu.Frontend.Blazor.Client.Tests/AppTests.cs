@@ -167,7 +167,7 @@ public sealed class AppTests : IDisposable
     [Fact]
     public void 画面のフッターにサーバー接続状態のコンポーネントを配置します()
     {
-        context.ComponentFactories.AddStub<HealthStatus>("<p data-testid='health-status'></p>");
+        context.ComponentFactories.AddStub<HealthStatusView>("<p data-testid='health-status'></p>");
 
         ログイン済みの画面.FindAll("footer [data-testid='health-status']").Should().ContainSingle();
     }

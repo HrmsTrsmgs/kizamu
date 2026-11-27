@@ -20,7 +20,7 @@
                      SelectedProject="tabs.SelectedProject"
                      OnAddProject="tabs.Registration.Open"
                      OnSelectProject="tabs.SelectProject" />
-        <TimeRecorder ViewModel="recorder" SelectedProject="tabs.SelectedProject" />
+        <TimeRecorderView ViewModel="recorder" SelectedProject="tabs.SelectedProject" />
         @if (tabs.Registration.IsOpen)
         {
             <ProjectRegistrationDialog @bind-ProjectName="tabs.Registration.ProjectName"
@@ -29,7 +29,7 @@
         }
     }
     <footer class="app-footer">
-        <HealthStatus />
+        <HealthStatusView />
     </footer>
 </main>
 

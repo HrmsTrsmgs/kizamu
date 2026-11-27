@@ -5,7 +5,7 @@
     {
         <button type="button" @onclick="SignOutAsync">ログアウト</button>
     }
-    else if (GoogleSignIn is not null)
+    else if (GoogleButtonRenderer is not null)
     {
         <div @ref="googleButton"></div>
     }
@@ -19,7 +19,7 @@
     ElementReference googleButton;
     bool renderGoogleButton = true;
 
-    IGoogleSignIn? GoogleSignIn => Services.GetService<IGoogleSignIn>();
+    IGoogleSignInButtonRenderer? GoogleButtonRenderer => Services.GetService<IGoogleSignInButtonRenderer>();
 
     /// <summary>認証済みの記録画面を表示しているかどうかを取得または設定します。</summary>
     [Parameter]
@@ -40,7 +40,7 @@
     /// <inheritdoc />
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (renderGoogleButton && !IsSignedIn && GoogleSignIn is { } google)
+        if (renderGoogleButton && !IsSignedIn && GoogleButtonRenderer is { } google)
         {
             renderGoogleButton = false;
             await google.RenderButtonAsync(googleButton, OnCredential);

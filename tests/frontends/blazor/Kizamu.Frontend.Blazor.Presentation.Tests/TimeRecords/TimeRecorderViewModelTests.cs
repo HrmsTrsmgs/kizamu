@@ -67,14 +67,14 @@ public sealed class TimeRecorderViewModelTests
     {
         service.StartResponse = Task.FromException<TimeRecord>(new InvalidOperationException());
         一覧取得を失敗させる(new InvalidOperationException());
-        tested.Notice.Should().Be(TimeRecorderNotice.None);
+        tested.Notice.Should().Be(TimeRecorderViewNotice.None);
 
         await tested.ToggleRecordingAsync();
 
-        tested.Notice.Should().Be(TimeRecorderNotice.StateUnconfirmed);
+        tested.Notice.Should().Be(TimeRecorderViewNotice.StateUnconfirmed);
         service.ListResponse = Task.FromResult<ImmutableArray<TimeRecord>>([]);
         await tested.ReloadRecordsAsync();
-        tested.Notice.Should().Be(TimeRecorderNotice.OperationFailed);
+        tested.Notice.Should().Be(TimeRecorderViewNotice.OperationFailed);
     }
 
     [Fact]

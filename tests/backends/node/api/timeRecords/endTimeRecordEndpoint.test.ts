@@ -3,8 +3,8 @@ import Fastify from 'fastify'
 import { beforeEach, describe, test, vi } from 'vitest'
 import { registerTimeRecordEndpoints } from '../../../../../src/backends/node/api/timeRecords/timeRecordEndpoints.js'
 import { TimeRecordOperationsFactory } from '../../../../../src/backends/node/application/timeRecordOperationsFactory.js'
-import { timeRecordSources } from '../../../../../src/backends/node/infrastructure/timeRecords/timeRecordSources.js'
-import { InMemoryTimeRecordRepository } from '../../../../../src/backends/node/infrastructure/timeRecords/timeRecordRepository.js'
+import { timeRecordIdAndTimeProvider } from '../../../../../src/backends/node/infrastructure/timeRecords/timeRecordIdAndTimeProvider.js'
+import { InMemoryTimeRecordRepository } from '../../../../../src/backends/node/infrastructure/timeRecords/inMemoryTimeRecordRepository.js'
 import {
   authorization, createTestVerifier, postFromSameOrigin, postWithFetchSite,
   prepareStartedRecord, prepareStartedRecordAndAdvanceClock, getTimeRecordsResponse, setupTimeRecordEndpointTests,
@@ -89,7 +89,7 @@ test('所有者が保存先にない記録の終了を要求すると HTTP Not F
   const endpointApp = Fastify()
   registerTimeRecordEndpoints(
     endpointApp,
-    new TimeRecordOperationsFactory(() => state, timeRecordSources),
+    new TimeRecordOperationsFactory(() => state, timeRecordIdAndTimeProvider),
     createTestVerifier(),
   )
 

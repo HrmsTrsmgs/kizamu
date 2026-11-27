@@ -10,7 +10,7 @@ using static Kizamu.TestSupport.TestCancellation;
 [Collection<TimeRecordEndpointTestCollection>]
 public sealed class EndTimeRecordEndpointTests(
     WebApplicationFactory<Program> factory,
-    TimeRecordEndpointTestBase.SigningKey signingKey)
+    TimeRecordEndpointTestBase.SigningKeyFixture signingKey)
     : TimeRecordEndpointTestBase(factory, signingKey)
 {
     [Theory]

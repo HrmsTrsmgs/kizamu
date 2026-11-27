@@ -8,7 +8,7 @@ export type TimeRecorderViewState = Readonly<{
   displayedRecord: TimeRecordViewData | null
 }>
 
-export type TimeRecorderAction =
+export type TimeRecorderViewAction =
   | { type: 'sessionEnded' }
   | { type: 'projectSelected', project: Project | undefined }
   | { type: 'recordsLoaded', records: readonly TimeRecordViewData[], updatedRecords?: readonly TimeRecordViewData[] }
@@ -28,7 +28,7 @@ export function getTimeRecorderViewState({ projectEndTargets, ...state }: TimeRe
 
 export function timeRecorderReducer(
   state: TimeRecorderViewState,
-  action: TimeRecorderAction,
+  action: TimeRecorderViewAction,
 ): TimeRecorderViewState {
   switch (action.type) {
     case 'sessionEnded':

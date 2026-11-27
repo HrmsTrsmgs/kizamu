@@ -32,7 +32,7 @@ static WebApplication CreateApplication(string[] args)
 static void AddTimeRecordOperationsFactorys(IServiceCollection services)
 {
     services.AddSingleton<TimeProvider>(TimeProvider.System);
-    services.AddSingleton<IUserTimeRecordStore, InMemoryUserTimeRecordStore>();
+    services.AddSingleton<IUserTimeRecordRepositoryProvider, InMemoryUserTimeRecordRepositoryProvider>();
     services.AddSingleton<TimeRecordOperationsFactory>();
     services.AddSingleton<AuthenticatedTimeRecordOperationsProvider>();
 }

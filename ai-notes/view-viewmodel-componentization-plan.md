@@ -34,7 +34,7 @@ Reactのタブと記録欄は、記録側のReducerが持つ選択を参照す�
 
 ### 04　記録操作の実行と失敗時の通知を画面から切り出す
 
-BlazorのViewModelとReactの記録セッションが、選択中のプロジェクトに終了対象があるかを見て、記録ボタンで実行する操作を選ぶ。操作欄は記録状態、操作可否、通知を描画し、記録操作と手動再取得を呼ぶ。Blazorでは初回取得と手動再取得を別の入口とし、手動操作の失敗はViewModelが通知に変える。 [Blazorの操作](../src/frontends/blazor/Kizamu.Frontend.Blazor.Presentation/TimeRecords/TimeRecorderViewModel.cs#L63) · [Reactの記録セッション](../src/frontends/react/src/presentation/timeRecords/timeRecorderSession.ts)
+BlazorのViewModelとReactの記録セッションが、選択中のプロジェクトに終了対象があるかを見て、記録ボタンで実行する操作を選ぶ。操作欄は記録状態、操作可否、通知を描画し、記録操作と手動再取得を呼ぶ。Blazorでは初回取得と手動再取得を別の入口とし、手動操作の失敗はViewModelが通知に変える。 [Blazorの操作](../src/frontends/blazor/Kizamu.Frontend.Blazor.Presentation/TimeRecords/TimeRecorderViewModel.cs#L63) · [Reactの記録セッション](../src/frontends/react/src/presentation/timeRecords/timeRecorderViewModel.ts)
 
 2026-11-24、基準は `d70d9dd`。既存のViewModel・フックのテストで開始・終了、再取得の可否と失敗通知を、画面テストでボタンと操作の接続を確認した。Blazorソリューションの.NETテスト318件、TypeScriptテスト245件、両ビルド、TypeScriptのLint、変更C#の書式検査、差分検査が成功。.NETビルドは既存のBL0016警告1件。`2368e39` にコミット済み。
 
@@ -54,7 +54,7 @@ Blazorは `ProjectRegistrationViewModel` が登録欄の下書きと操作を公
 
 ### 07　Blazorの記録画面へ渡すViewModelとその初期化を揃える
 
-`App` が初期認証済み表示用のViewModelかログイン時に作ったViewModelを選び、`TimeRecorder` に渡す。記録画面は初回表示とViewModelの差し替えで一覧を一度取得する。同じViewModelでタブを切り替えたときは一覧を再取得しない。 [Appでの受け渡し](../src/frontends/blazor/Kizamu.Frontend.Blazor.Client/App.razor#L33) · [記録画面の初期化](../src/frontends/blazor/Kizamu.Frontend.Blazor.Client/TimeRecords/TimeRecorder.razor#L63)
+`App` が初期認証済み表示用のViewModelかログイン時に作ったViewModelを選び、`TimeRecorder` に渡す。記録画面は初回表示とViewModelの差し替えで一覧を一度取得する。同じViewModelでタブを切り替えたときは一覧を再取得しない。 [Appでの受け渡し](../src/frontends/blazor/Kizamu.Frontend.Blazor.Client/App.razor#L33) · [記録画面の初期化](../src/frontends/blazor/Kizamu.Frontend.Blazor.Client/TimeRecords/TimeRecorderView.razor#L63)
 
 2026-11-24、基準は `0a1502a`。Redでは差し替え先への一覧取得が期待1回に対し0回となり、同じViewModelでのタブ切替は合格した。Greenでは初回またはViewModelの参照が変わったときに一覧取得を開始するようにした。.NET 323件、Blazorのビルド、書式・差分検査が成功。既存のBL0016警告は1件。`8cb56f4` にコミット済み。
 
@@ -74,7 +74,7 @@ Blazor・Reactとも `ProjectRegistrationDialog` が下書きと変更・登録�
 
 ### 10　記録操作欄と記録一覧をそれぞれ配置できるようにする
 
-BlazorとReactの `TimeRecorderPanel` はプロジェクト名、表示する記録、操作可否・通知とボタン操作を受け取る。`TimeRecordList` は `TimeRecord` の列を渡された順序で表示する。時刻の表示には既存の `TimeRecordTimes` を使う。 [Blazorの呼び出し側](../src/frontends/blazor/Kizamu.Frontend.Blazor.Client/TimeRecords/TimeRecorder.razor) · [Reactの呼び出し側](../src/frontends/react/src/components/timeRecords/TimeRecorderView.tsx#L10)
+BlazorとReactの `TimeRecorderPanel` はプロジェクト名、表示する記録、操作可否・通知とボタン操作を受け取る。`TimeRecordList` は `TimeRecord` の列を渡された順序で表示する。時刻の表示には既存の `TimeRecordTimes` を使う。 [Blazorの呼び出し側](../src/frontends/blazor/Kizamu.Frontend.Blazor.Client/TimeRecords/TimeRecorderView.razor) · [Reactの呼び出し側](../src/frontends/react/src/components/timeRecords/TimeRecorderView.tsx#L10)
 
 2026-11-24、基準は `7b234a6`。操作欄と一覧をそれぞれ単独で描画し、同じページに二つ置いたときの見出し参照を確認した。操作ボタン・通知・件数・順序のテストを対応する部品へ移し、画面と記録操作の接続テストを残した。.NET 328件、TypeScript 251件、両ビルド、Lint、書式・差分検査が成功。既存のBL0016警告は1件。`4bef875` にコミット済み。
 
@@ -96,7 +96,7 @@ Chromeの比較用ページで記録欄・タブ・一覧・登録ダイアロ�
 
 2026-11-25、`codex/react-feature-directories`、基準 `5bd2bf8`。画面・Presentation・Infrastructureの各層で機能ごとにファイルを配置し、テストの階層を製品とそろえた。配置と依存方向は [README](../README.md) を参照。
 
-* 記録要求の重複防止、遅れて届く応答、操作失敗後の再取得は [TimeRecorderSession](../src/frontends/react/src/presentation/timeRecords/timeRecorderSession.ts) で扱う。[セッションの直接テスト](../tests/frontends/react/presentation/timeRecords/timeRecorderSession.test.ts) と [フックの接続テスト](../tests/frontends/react/presentation/timeRecords/useTimeRecorder.test.ts) を分けた。
+* 記録要求の重複防止、遅れて届く応答、操作失敗後の再取得は [TimeRecorderSession](../src/frontends/react/src/presentation/timeRecords/timeRecorderViewModel.ts) で扱う。[セッションの直接テスト](../tests/frontends/react/presentation/timeRecords/timeRecorderViewModel.test.ts) と [フックの接続テスト](../tests/frontends/react/presentation/timeRecords/useTimeRecorder.test.ts) を分けた。
 * [記録時刻の表示整形](../src/frontends/react/src/presentation/timeRecords/formatTimeRecordTimes.ts) と [記録のJSON応答の検証・復元](../src/frontends/react/src/infrastructure/timeRecords/timeRecordResponse.ts) を直接検証する。時刻の再描画と更新停止はフックで、HTTP要求と終了対象の照合は記録サービスで確認する。
 * Googleログインのボタンを独立させた。[通常起動のテスト](../tests/frontends/react/startup.test.tsx) はSDKとHTTPを代役にして、ログアウト後に受け取った新しいトークンが次の一覧要求に使われるところまで確認する。
 

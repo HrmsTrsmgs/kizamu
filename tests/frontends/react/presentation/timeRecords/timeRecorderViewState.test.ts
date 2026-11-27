@@ -5,7 +5,7 @@ import {
   getTimeRecorderViewState,
   initialTimeRecorderViewState,
   timeRecorderReducer,
-  type TimeRecorderAction,
+  type TimeRecorderViewAction,
   type TimeRecorderViewState,
 } from '../../../../../src/frontends/react/src/presentation/timeRecords/timeRecorderViewState'
 import { presentedRecord, timestamp } from '../../test/timeRecords'
@@ -195,7 +195,7 @@ describe('timeRecorderReducer', () => {
       type: 'recordsLoaded',
       records: [記録, 変更しない記録, 記録],
       updatedRecords: [記録, 最後の更新],
-    } satisfies TimeRecorderAction
+    } satisfies TimeRecorderViewAction
 
     it('一覧の各位置を保ち同じIDの記録だけを最後に受け取った記録で置き換えます', () => {
       const tested = timeRecorderReducer(initialTimeRecorderViewState, 一覧取得)

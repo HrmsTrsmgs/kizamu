@@ -13,12 +13,13 @@ export interface TimeRecordRepository {
 }
 
 /** 一人の利用者の保存先を参照し、開始時だけ作成します。 */
-export interface UserTimeRecordStore {
+export interface UserTimeRecordRepositoryProvider {
   find(): TimeRecordRepository | undefined
   getOrCreate(): TimeRecordRepository
 }
 
-export interface TimeRecordSources {
+/** 記録操作に使う新しい識別子と現在時刻を提供します。 */
+export interface TimeRecordIdAndTimeProvider {
   newId(): string
   now(): Temporal.Instant
 }
@@ -27,27 +28,30 @@ export interface TimeRecordSources {
 export class TimeRecordNotFoundError extends Error {}
 
 export class TimeRecordOperations {
-  constructor(private readonly store: UserTimeRecordStore, private readonly sources: TimeRecordSources) {}
+  constructor(
+    private readonly repositoryProvider: UserTimeRecordRepositoryProvider,
+    private readonly idAndTimeProvider: TimeRecordIdAndTimeProvider,
+  ) {}
 
   start(): TimeRecord {
-    const state = this.store.getOrCreate()
-    const record = TimeRecord.start(this.sources.newId(), this.sources.now())
-    state.add(record)
+    const repository = this.repositoryProvider.getOrCreate()
+    const record = TimeRecord.start(this.idAndTimeProvider.newId(), this.idAndTimeProvider.now())
+    repository.add(record)
     return record
   }
 
   /** 指定した記録を終了します。保存先に存在しない場合は TimeRecordNotFoundError を投げます。 */
   end(id: string): TimeRecord {
-    const state = this.store.find()
-    if (!state) throw new TimeRecordNotFoundError()
-    const record = state.find(id)
+    const repository = this.repositoryProvider.find()
+    if (!repository) throw new TimeRecordNotFoundError()
+    const record = repository.find(id)
     if (!record) throw new TimeRecordNotFoundError()
-    const ended = record.end(this.sources.now())
-    state.replace(ended)
+    const ended = record.end(this.idAndTimeProvider.now())
+    repository.replace(ended)
     return ended
   }
 
   getRecords(): readonly TimeRecord[] {
-    return this.store.find()?.all() ?? []
+    return this.repositoryProvider.find()?.all() ?? []
   }
 }

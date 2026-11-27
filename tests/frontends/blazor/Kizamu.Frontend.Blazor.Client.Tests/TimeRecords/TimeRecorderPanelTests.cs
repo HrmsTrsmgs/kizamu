@@ -18,7 +18,7 @@ public sealed class TimeRecorderPanelTests
             select heading.TextContent;
 
         見出しの表示.Should().Equal("プロジェクトA", "プロジェクトB");
-        var (見出しのID, 見出しへの参照) = HeadingReferences.Read(tested, ".recorder-panel");
+        var (見出しのID, 見出しへの参照) = HeadingReferenceReader.Read(tested, ".recorder-panel");
 
         見出しのID.Should().HaveCount(2).And.OnlyHaveUniqueItems().And.OnlyContain(it => !string.IsNullOrEmpty(it));
         見出しへの参照.Should().Equal(見出しのID);

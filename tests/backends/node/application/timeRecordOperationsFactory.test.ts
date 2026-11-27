@@ -3,19 +3,19 @@ import { Temporal } from 'temporal-polyfill'
 import { type TimeRecordOperations, type TimeRecordRepository, TimeRecordNotFoundError } from '../../../../src/backends/node/application/timeRecordOperations.js'
 import { TimeRecordOperationsFactory } from '../../../../src/backends/node/application/timeRecordOperationsFactory.js'
 import { User } from 'kizamu-domain-typescript'
-import { InMemoryTimeRecordRepository } from '../../../../src/backends/node/infrastructure/timeRecords/timeRecordRepository.js'
+import { InMemoryTimeRecordRepository } from '../../../../src/backends/node/infrastructure/timeRecords/inMemoryTimeRecordRepository.js'
 
 const 操作時刻 = Temporal.Instant.from('2026-08-01T09:00:00Z')
 
-let createState: Mock<() => TimeRecordRepository>
+let createRepository: Mock<() => TimeRecordRepository>
 let tested: TimeRecordOperationsFactory
 let 本人の記録: TimeRecordOperations
 let 別の利用者の記録: TimeRecordOperations
 
 beforeEach(() => {
   let nextId = 1
-  createState = vi.fn(() => new InMemoryTimeRecordRepository())
-  tested = new TimeRecordOperationsFactory(createState, {
+  createRepository = vi.fn(() => new InMemoryTimeRecordRepository())
+  tested = new TimeRecordOperationsFactory(createRepository, {
     newId: () => String(nextId++),
     now: () => 操作時刻,
   })
@@ -25,14 +25,14 @@ beforeEach(() => {
 
 test('記録のない利用者が一覧を取得すると、保存先を作らず空の一覧を返します', () => {
   本人の記録.getRecords().should.toStrictEqual([])
-  createState.should.not.toHaveBeenCalled()
+  createRepository.should.not.toHaveBeenCalled()
 })
 
 test('記録のない利用者が終了を要求すると、保存先を作らずTimeRecordNotFoundErrorを投げます', () => {
   const 終了する = () => 本人の記録.end('missing')
 
   終了する.should.throw(TimeRecordNotFoundError)
-  createState.should.not.toHaveBeenCalled()
+  createRepository.should.not.toHaveBeenCalled()
 })
 
 test('二人が交互に開始すると、それぞれの一覧に本人の記録が開始順で並びます', () => {

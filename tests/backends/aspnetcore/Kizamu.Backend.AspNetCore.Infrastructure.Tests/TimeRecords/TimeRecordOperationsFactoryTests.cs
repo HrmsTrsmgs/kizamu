@@ -8,7 +8,7 @@ namespace Kizamu.Backend.AspNetCore.Infrastructure.Tests.TimeRecords;
 
 public sealed class TimeRecordOperationsFactoryTests
 {
-    readonly InMemoryUserTimeRecordStore states = new();
+    readonly InMemoryUserTimeRecordRepositoryProvider states = new();
     readonly TimeRecordOperationsFactory tested;
     readonly TimeRecordOperations 本人の記録;
     readonly TimeRecordOperations 別の利用者の記録;

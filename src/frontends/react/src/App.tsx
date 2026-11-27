@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import GoogleSignInButton, { type RenderGoogleButton } from './components/authentication/GoogleSignInButton'
-import HealthStatus from './components/health/HealthStatus'
+import HealthStatusView from './components/health/HealthStatusView'
 import AuthenticatedTimeRecordsView from './components/timeRecords/AuthenticatedTimeRecordsView'
 import type { HealthGateway } from './presentation/health/healthGateway'
 import type { TimeRecordGateway } from './presentation/timeRecords/timeRecordGateway'
@@ -30,7 +30,7 @@ export default function App({ health, authenticatedTimeRecords, createTimeRecord
       )}
       <AuthenticatedTimeRecordsView timeRecords={timeRecords} onSignOut={() => setSession('signedOut')} />
       <footer className="app-footer">
-        <HealthStatus health={health} />
+        <HealthStatusView health={health} />
       </footer>
     </main>
   )

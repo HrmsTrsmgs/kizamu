@@ -518,6 +518,15 @@ MVPではモックテストを主な自動検証とし、実Clockify確認は公
 
 ## 現在の次作業
 
+### 追跡・表示・保存先提供などのクラス名の再精査
+
+* 2026-11-27、codex/readability-second-pass、基準2597f91。全製品の型・画面部品・TypeScriptの宣言とテスト補助の役割を再照合した。PendingTimeRecordLoads は両言語で TimeRecordLoadTracker へ変更し、C#の一回の取得の型を LoadScope にした。Reactの TimeRecorderSession は TimeRecorderViewModel に揃え、接続情報は TimeRecordGatewayBinding、画面専用の状態・操作・表示データは ViewState / ViewAction / ViewData を明示した。TimeRecordRefreshTimer は TimeRecordDurationRefreshTimer、TimeRecorderNotice は TimeRecorderViewNotice、ProjectKey は ProjectTabKey にした。Blazorの画面 TimeRecorder は TimeRecorderView、両UIの HealthStatus は HealthStatusView。GoogleSignIn はボタン描画・通知を担当する GoogleSignInButtonRenderer、RecordingServices は DI の RecordingServiceCollectionExtensions とした。JavaScriptの連携関数名は変更しない。
+* バックエンドでは UserTimeRecordStore は利用者の Repository を返す UserTimeRecordRepositoryProvider、TimeRecordReader は TimeRecordListOperation、TimeRecordSources は TimeRecordIdAndTimeProvider、TimeRecordAuthentication は TimeRecordEndpointAuthentication とした。Nodeのメモリ実装のファイル名も InMemoryTimeRecordRepository に合わせた。テスト補助の AssemblyReferenceInspector、HeadingReferenceReader、BackendRequestRecorder、SigningKeyFixture と画面ログインのFlowTestsも実際の役割が分かる名前にした。Domain、Response、Mapper、既に明確なDialog・Panel・Tabsなどは維持する。既存の[命名規約](../docs/ai-instructions/kizamu.md#開発環境と文書) に追跡・提供・表示等の例を補った。
+* ソース・テスト41ファイルを改名し、合計90ファイルについて基準との差が確認済みの名前・責務コメント・必要な改行だけであることを照合した。文書の改名前のファイルへのリンク残りなし。HTTP契約・実装の振る舞い・既存テストの期待値は変更していない。
+* 非増分.NETビルド、全367テスト（失敗・Skipなし）、npm全305テスト（Domain31、Web UI4、React196、Node74）、build、lint、差分・改行検査成功。Nodeの旧生成ファイルを除いた状態でビルドした。既知BL0016は名前を変えたGoogleSignInButtonRenderer.cs のJS呼び出しに残る（変更前と同じ行・処理）。これを含むformatは終了2、既知の診断だけを除いた変更C#のformatは成功。他の診断なし。
+* Coverletの116ファイルを前回の結果と改名・改行位置対応で照合した。共通する3,594行・352分岐の実行状況に差がなく、ファクトリーの引数の改行で増えた計測2行も実行済み（最終3,536/3,596行、314/352分岐）。変更製品の実行行37/39、分岐18/18、変更テスト等を含む行76/78、分岐24/24。未網羅は既存のWebAssembly起動時のDI登録行と、ProjectTabKeyの未使用の自動生成Project getter。直接テストと接続テスト、辞書キーを通じた画面状態テストは成功。実WASM起動や未使用getterだけのためにテストは追加していない。TSは計測プラグイン未導入のため数値未測定。新しい経路は増えていない。計測成果は無視対象 .artifacts/role-naming-followup-20261127。
+* 開発者の了承を受け、このコミットに保存する。[GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) に登録。
+
 ### レイヤーごとの役割が分かる命名
 
 * 2026-11-27、codex/readability-second-pass、基準2476ba0。DomainのTimeRecord、Project、Userは維持し、合意した責務名に揃えた。保存先はRepository、利用者ごとの操作生成はOperationsFactory、フロントの契約はGateway、HTTP実装はApiClient、画面状態はViewState、表示用データはViewData、画面セッションはRecordingViewSession、一覧と時刻部品はViewを付ける。曖昧なAuthenticatedTimeRecordsもバックエンドのOperationsProviderとReactのViewで区別し、ヘルスの契約・実装名も両フロントで統一した。対応する型・モジュール・テスト・参照・文書リンクを変更。HTTP形式、Domain、振る舞い、テストの検証内容は変更していない。[命名規約](../docs/ai-instructions/kizamu.md#開発環境と文書) を追記した。

@@ -14,7 +14,7 @@ using static Kizamu.TestSupport.TestCancellation;
 
 public sealed class ApiProxyTests : IDisposable
 {
-    readonly RecordingBackend backend = new();
+    readonly BackendRequestRecorder backend = new();
     readonly WebApplicationFactory<global::Program> factory;
     readonly HttpClient client;
 
@@ -106,7 +106,7 @@ public sealed class ApiProxyTests : IDisposable
     }
 
     static WebApplicationFactory<global::Program> CreateFactoryWithApiBackend(
-        string backendAddress, RecordingBackend backend) =>
+        string backendAddress, BackendRequestRecorder backend) =>
         new WebApplicationFactory<global::Program>()
             .WithWebHostBuilder(
                 builder =>
@@ -122,7 +122,7 @@ public sealed class ApiProxyTests : IDisposable
                             ServiceDescriptor.Singleton<IForwarderHttpClientFactory>(backend)));
                 });
 
-    sealed class RecordingBackend : HttpMessageHandler, IForwarderHttpClientFactory
+    sealed class BackendRequestRecorder : HttpMessageHandler, IForwarderHttpClientFactory
     {
         public HttpStatusCode StatusCode { get; set; }
         public string? Method { get; set; }

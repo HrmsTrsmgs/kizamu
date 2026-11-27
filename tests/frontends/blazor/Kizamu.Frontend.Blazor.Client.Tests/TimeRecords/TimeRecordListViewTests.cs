@@ -23,7 +23,7 @@ public sealed class TimeRecordListViewTests : IDisposable
     {
         var tested = 二つの作業記録一覧を表示する();
 
-        var (見出しのID, 見出しへの参照) = HeadingReferences.Read(tested, ".records-panel");
+        var (見出しのID, 見出しへの参照) = HeadingReferenceReader.Read(tested, ".records-panel");
 
         tested.FindAll("h2").Should().HaveCount(2);
         見出しのID.Should().HaveCount(2).And.OnlyHaveUniqueItems().And.OnlyContain(it => !string.IsNullOrEmpty(it));

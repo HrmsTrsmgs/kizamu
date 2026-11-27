@@ -17,7 +17,7 @@ static class StartTimeRecordEndpoint
             self.MapPost(
                 "/api/time-records/start",
                 (HttpRequest request, AuthenticatedTimeRecordOperationsProvider authentication) =>
-                    TimeRecordAuthentication.WithAuthenticatedRecordsAsync(
+                    TimeRecordEndpointAuthentication.WithAuthenticatedRecordsAsync(
                         request, authentication,
                         operations => Results.Json(
                             TimeRecordResponseMapper.ToResponse(operations.Start()), statusCode: StatusCodes.Status201Created)));

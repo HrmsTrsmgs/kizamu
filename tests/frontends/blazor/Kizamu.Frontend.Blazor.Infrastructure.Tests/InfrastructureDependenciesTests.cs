@@ -9,6 +9,6 @@ public sealed class InfrastructureDependenciesTests
     [Fact]
     public void Blazorの通信実装が参照するKizamuのアセンブリはPresentationとDomainだけです()
     {
-        new AssemblyReferences(typeof(TimeRecordApiClient)).Kizamu.Should().BeEquivalentTo("Kizamu.Frontend.Blazor.Presentation", "Kizamu.Domain");
+        new AssemblyReferenceInspector(typeof(TimeRecordApiClient)).Kizamu.Should().BeEquivalentTo("Kizamu.Frontend.Blazor.Presentation", "Kizamu.Domain");
     }
 }
