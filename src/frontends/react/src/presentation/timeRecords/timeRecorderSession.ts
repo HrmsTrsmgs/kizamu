@@ -1,19 +1,19 @@
 import type { Project } from 'kizamu-domain-typescript'
 import { PendingTimeRecordLoads } from './pendingTimeRecordLoads'
-import type { TimeRecordPresentation } from './timeRecordPresentation'
-import type { TimeRecordService } from './timeRecordService'
+import type { TimeRecordViewData } from './timeRecordViewData'
+import type { TimeRecordGateway } from './timeRecordGateway'
 import { getTimeRecorderControls, initialTimeRecorderOperationState, timeRecorderOperationReducer, type TimeRecorderOperationAction } from './timeRecorderOperationState'
-import { getTimeRecorderViewState, initialTimeRecorderState, timeRecorderReducer, type TimeRecorderAction } from './timeRecorderState'
+import { getTimeRecorderViewState, initialTimeRecorderViewState, timeRecorderReducer, type TimeRecorderAction } from './timeRecorderViewState'
 
 type Connection = {
-  service: TimeRecordService
+  service: TimeRecordGateway
   pendingLoads: PendingTimeRecordLoads
   loadVersion: number
 }
 
 export class TimeRecorderSession {
   private connection?: Connection
-  private records = initialTimeRecorderState
+  private records = initialTimeRecorderViewState
   private operation = initialTimeRecorderOperationState
   private readonly listeners = new Set<() => void>()
   private snapshot = this.view()
@@ -25,7 +25,7 @@ export class TimeRecorderSession {
     return () => { this.listeners.delete(listener) }
   }
 
-  connect(service: TimeRecordService) {
+  connect(service: TimeRecordGateway) {
     if (this.connection) this.connection.service = service
     else this.connection = { service, pendingLoads: new PendingTimeRecordLoads(), loadVersion: 0 }
   }
@@ -75,7 +75,7 @@ export class TimeRecorderSession {
     )
   }
 
-  private async load(connection: Connection, service: TimeRecordService) {
+  private async load(connection: Connection, service: TimeRecordGateway) {
     const version = connection.loadVersion
     const load = connection.pendingLoads.start()
     try {
@@ -89,8 +89,8 @@ export class TimeRecorderSession {
 
   private changeTimeRecord(
     connection: Connection,
-    request: (service: TimeRecordService) => Promise<TimeRecordPresentation>,
-    toAction: (record: TimeRecordPresentation) => TimeRecorderAction,
+    request: (service: TimeRecordGateway) => Promise<TimeRecordViewData>,
+    toAction: (record: TimeRecordViewData) => TimeRecorderAction,
   ) {
     const { service } = connection
     return this.runOperation(connection, async () => {
@@ -106,7 +106,7 @@ export class TimeRecorderSession {
     })
   }
 
-  private async reloadAfterChangeFailure(connection: Connection, service: TimeRecordService) {
+  private async reloadAfterChangeFailure(connection: Connection, service: TimeRecordGateway) {
     connection.loadVersion++
     try {
       await this.load(connection, service)

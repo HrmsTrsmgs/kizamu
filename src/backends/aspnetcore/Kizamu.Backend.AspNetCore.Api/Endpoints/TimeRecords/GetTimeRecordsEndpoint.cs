@@ -16,7 +16,7 @@ static class GetTimeRecordsEndpoint
         {
             self.MapGet(
                 "/api/time-records",
-                (HttpRequest request, AuthenticatedTimeRecords authentication) =>
+                (HttpRequest request, AuthenticatedTimeRecordOperationsProvider authentication) =>
                     TimeRecordAuthentication.WithAuthenticatedRecordsAsync(
                         request, authentication,
                         operations =>

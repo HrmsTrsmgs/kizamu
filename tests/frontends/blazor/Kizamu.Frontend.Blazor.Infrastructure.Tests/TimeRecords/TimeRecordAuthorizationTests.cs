@@ -9,7 +9,7 @@ public sealed class TimeRecordAuthorizationTests : IDisposable
     static readonly DateTimeOffset 開始時刻 = DateTimeOffset.Parse("2026-08-01T09:00:00Z");
     static readonly DateTimeOffset 終了時刻 = DateTimeOffset.Parse("2026-08-01T10:30:00Z");
     readonly HttpClient client;
-    readonly TimeRecordApi tested;
+    readonly TimeRecordApiClient tested;
     readonly Mock<HttpMessageHandler> handler = HttpMessageHandlerMocks.Create();
 
     public TimeRecordAuthorizationTests()

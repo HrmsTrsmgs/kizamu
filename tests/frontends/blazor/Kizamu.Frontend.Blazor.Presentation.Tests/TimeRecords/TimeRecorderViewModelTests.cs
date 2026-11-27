@@ -14,7 +14,7 @@ public sealed class TimeRecorderViewModelTests
     readonly Project プロジェクトA = new("プロジェクトA");
     readonly Project プロジェクトB = new("プロジェクトB");
     readonly TimeRecord 過去の記録 = new(別の記録ID, 開始時刻, 終了時刻);
-    readonly StubTimeRecordService service = new(new(記録ID, 開始時刻, null), new(記録ID, 開始時刻, 終了時刻));
+    readonly StubTimeRecordGateway service = new(new(記録ID, 開始時刻, null), new(記録ID, 開始時刻, 終了時刻));
     readonly TimeRecorderViewModel tested;
 
     public TimeRecorderViewModelTests()

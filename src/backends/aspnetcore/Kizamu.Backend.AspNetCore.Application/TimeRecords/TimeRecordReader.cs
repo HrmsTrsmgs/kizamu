@@ -3,8 +3,8 @@ namespace Kizamu.Backend.AspNetCore.Application.TimeRecords;
 /// <summary>
 /// 保存されている作業記録を一覧用の読取結果へ変換します。
 /// </summary>
-/// <param name="timeRecordState">作業記録の状態取得元。</param>
-public sealed class TimeRecordReader(ITimeRecordState timeRecordState)
+/// <param name="timeRecordRepository">作業記録の状態取得元。</param>
+public sealed class TimeRecordReader(ITimeRecordRepository timeRecordRepository)
 {
     /// <summary>
     /// 保存順を保ち、作業記録の識別子と開始・終了時刻を取得します。
@@ -13,7 +13,7 @@ public sealed class TimeRecordReader(ITimeRecordState timeRecordState)
     /// <returns>保存されている作業記録の読取結果。記録中の終了時刻はnullです。</returns>
     public IEnumerable<GetTimeRecordResult> Execute()
     {
-        foreach (var record in timeRecordState.CopyAll())
+        foreach (var record in timeRecordRepository.CopyAll())
             yield return TimeRecordResultMapper.ToGetResult(record);
     }
 }

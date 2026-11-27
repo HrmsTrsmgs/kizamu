@@ -28,7 +28,7 @@ AとBで作業を開始し、Aを選択中の再取得で一覧が空になっ�
 
 ### 03　プロジェクトの選択をタブと記録操作で共用する
 
-Reactのタブと記録欄は、記録側のReducerが持つ選択を参照する。開始・終了は要求時のプロジェクトを保持する。画面に記録サービスを渡さなくなったときは一覧と操作状態を初期化し、ログアウト操作では選択も解除する。ログアウト前の遅延応答は再ログイン後の一覧に反映しない。 [タブと記録欄への接続](../src/frontends/react/src/components/timeRecords/AuthenticatedTimeRecords.tsx) · [記録サービスの寿命](../src/frontends/react/src/presentation/timeRecords/useTimeRecorder.ts)
+Reactのタブと記録欄は、記録側のReducerが持つ選択を参照する。開始・終了は要求時のプロジェクトを保持する。画面に記録サービスを渡さなくなったときは一覧と操作状態を初期化し、ログアウト操作では選択も解除する。ログアウト前の遅延応答は再ログイン後の一覧に反映しない。 [タブと記録欄への接続](../src/frontends/react/src/components/timeRecords/AuthenticatedTimeRecordsView.tsx) · [記録サービスの寿命](../src/frontends/react/src/presentation/timeRecords/useTimeRecorder.ts)
 
 2026-11-24、基準は `72eb893`。追加テストで、ログアウト前の開始応答が再ログイン後に届いても作業記録一覧に追加されないことを確認した。既存テストでタブ切替中の遅延応答と再ログイン時の初期化も確認した。ワーカーを2つに制限してTypeScript全245件が成功し、Lint・ビルド・差分検査も成功。`d70d9dd` にコミット済み。
 
@@ -40,7 +40,7 @@ BlazorのViewModelとReactの記録セッションが、選択中のプロジェ
 
 ### 05　一覧の合成と終了対象の更新を通信処理から分ける
 
-Blazorでは `TimeRecorderState` が、一覧応答と取得中の操作結果の合成、表示中の記録、各タブの終了対象を更新する。ViewModelは通信、応答を採用する条件、失敗時の再取得を扱う。Reactは既存のReducerで状態を更新する。 [Blazorの状態更新](../src/frontends/blazor/Kizamu.Frontend.Blazor.Presentation/TimeRecords/TimeRecorderState.cs) · [Reactの状態更新](../src/frontends/react/src/presentation/timeRecords/timeRecorderState.ts)
+Blazorでは `TimeRecorderState` が、一覧応答と取得中の操作結果の合成、表示中の記録、各タブの終了対象を更新する。ViewModelは通信、応答を採用する条件、失敗時の再取得を扱う。Reactは既存のReducerで状態を更新する。 [Blazorの状態更新](../src/frontends/blazor/Kizamu.Frontend.Blazor.Presentation/TimeRecords/TimeRecorderViewState.cs) · [Reactの状態更新](../src/frontends/react/src/presentation/timeRecords/timeRecorderViewState.ts)
 
 2026-11-24、基準は `2368e39`。Blazorの合成順と取得中に開始した記録の優先を確認する2件を状態の直接テストに移した。Reactと同じく、別タブを表示中に一覧から消えた未指定の記録が終了対象から外れることも直接確認した。ViewModelには遅延応答の接続テストを残した。Blazorソリューションの.NETテスト319件と対象Reactテスト60件、.NETビルド、書式・差分検査が成功。.NETの既存BL0016警告は1件。`b1fb9b7` にコミット済み。
 
@@ -82,7 +82,7 @@ BlazorとReactの `TimeRecorderPanel` はプロジェクト名、表示する記
 
 ### 11　同じ進行中の記録を表示する部品の時刻更新
 
-2026-11-24、基準は `4bef875`。同じ進行中の記録を操作欄と一覧に表示し、仮想時計を1秒ずつ60秒進めた。両実装ともタイマーは2本で、Blazorはタイマー通知120回・時刻欄の再描画120回、Reactは表示計算での現在時刻取得120回だった。1分に達すると両方の表示が進み、操作欄を外すと更新は1秒に1回、残った記録を終了すると0回になった。終了後の表示も固定された。実ブラウザーのCPU負荷は未測定。 [Blazorのタイマー](../src/frontends/blazor/Kizamu.Frontend.Blazor.Client/TimeRecords/TimeRecordTimes.razor#L39) · [Reactのタイマー](https://github.com/HrmsTrsmgs/kizamu/blob/4bef8752e6070946aac98f872fa1f204db2c689d/src/frontends/react/src/presentation/useTimeRecordTimes.ts#L15)
+2026-11-24、基準は `4bef875`。同じ進行中の記録を操作欄と一覧に表示し、仮想時計を1秒ずつ60秒進めた。両実装ともタイマーは2本で、Blazorはタイマー通知120回・時刻欄の再描画120回、Reactは表示計算での現在時刻取得120回だった。1分に達すると両方の表示が進み、操作欄を外すと更新は1秒に1回、残った記録を終了すると0回になった。終了後の表示も固定された。実ブラウザーのCPU負荷は未測定。 [Blazorのタイマー](../src/frontends/blazor/Kizamu.Frontend.Blazor.Client/TimeRecords/TimeRecordTimesView.razor#L39) · [Reactのタイマー](https://github.com/HrmsTrsmgs/kizamu/blob/4bef8752e6070946aac98f872fa1f204db2c689d/src/frontends/react/src/presentation/useTimeRecordTimes.ts#L15)
 
 現在の画面で同じ記録を重ねて表示する場所は操作欄の1か所。タイマーを一つにまとめても各表示への更新通知は必要で、購読の管理が増えるため、各部品が持つタイマーを維持する。計測用ファイルは除去済み。既存の時刻表示とタイマー関連のBlazor 13件、React 17件および差分検査が成功。検討結果を記録済み。
 

@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from 'react'
 import type { TimeRecord } from 'kizamu-domain-typescript'
 import type { TimeRecorderControls } from '../../presentation/timeRecords/timeRecorderOperationState'
-import TimeRecordTimes from './TimeRecordTimes'
+import TimeRecordTimesView from './TimeRecordTimesView'
 
 type TimeRecorderPanelProps = {
   projectName?: string
@@ -58,7 +58,7 @@ export default function TimeRecorderPanel({
         </button>
         {notice}
         {displayedRecord && (
-          <TimeRecordTimes record={displayedRecord} labelled />
+          <TimeRecordTimesView record={displayedRecord} labelled />
         )}
       </div>
     </section>

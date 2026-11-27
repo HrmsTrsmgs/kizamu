@@ -1,8 +1,8 @@
-import type { HealthService } from '../../presentation/health/healthService'
+import type { HealthGateway } from '../../presentation/health/healthGateway'
 import { useHealthStatus } from '../../presentation/health/useHealthStatus'
 
 type HealthStatusProps = {
-  health: HealthService
+  health: HealthGateway
 }
 
 export default function HealthStatus({ health }: HealthStatusProps) {

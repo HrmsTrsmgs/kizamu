@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import type { HealthService } from './healthService'
+import type { HealthGateway } from './healthGateway'
 
-export function useHealthStatus(health: HealthService) {
+export function useHealthStatus(health: HealthGateway) {
   const [isHealthy, setIsHealthy] = useState<boolean | null>(null)
 
   useEffect(() => {

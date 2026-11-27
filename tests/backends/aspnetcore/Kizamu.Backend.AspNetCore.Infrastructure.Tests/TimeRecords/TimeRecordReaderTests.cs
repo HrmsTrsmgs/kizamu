@@ -9,7 +9,7 @@ public sealed class TimeRecordReaderTests
 {
     static readonly DateTimeOffset 開始時刻 = new(2026, 8, 1, 9, 0, 0, TimeSpan.Zero);
     static readonly DateTimeOffset 次の開始時刻 = new(2026, 8, 1, 10, 30, 0, TimeSpan.Zero);
-    readonly InMemoryTimeRecordState state;
+    readonly InMemoryTimeRecordRepository state;
     readonly TimeRecordReader tested;
     readonly TimeRecord 最初の記録;
     readonly TimeRecord 次の記録;

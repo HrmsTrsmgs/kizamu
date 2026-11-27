@@ -9,7 +9,7 @@ using Moq;
 
 namespace Kizamu.Frontend.Blazor.Client.Tests.TimeRecords;
 
-using static TimeRecordServiceMocks;
+using static TimeRecordGatewayMocks;
 
 public sealed class TimeRecorderTests : IDisposable
 {
@@ -227,7 +227,7 @@ public sealed class TimeRecorderTests : IDisposable
     IRenderedComponent<TimeRecorder> 記録画面を表示する(ITimeRecorderViewModel viewModel) =>
         context.Render<TimeRecorder>(parameters => parameters.Add(it => it.ViewModel, viewModel));
 
-    static void 差し替え先の一覧取得を確認する(Mock<ITimeRecordService> service, Times times) =>
+    static void 差し替え先の一覧取得を確認する(Mock<ITimeRecordGateway> service, Times times) =>
         service.Verify(it => it.GetTimeRecordsAsync(), times);
 
     void 再取得の案内を用意する() => recorder.SetupGet(it => it.Notice).Returns(TimeRecorderNotice.StateUnconfirmed);

@@ -10,7 +10,7 @@ app.Run();
 static WebApplication CreateApplication(string[] args)
 {
     var builder = WebApplication.CreateBuilder(args);
-    AddTimeRecordServices(builder.Services);
+    AddTimeRecordOperationsFactorys(builder.Services);
     builder.Services.AddSingleton<HttpClient>(_ => new());
     builder.Services.AddSingleton(
         services => new GoogleIdTokenVerifier(
@@ -29,12 +29,12 @@ static WebApplication CreateApplication(string[] args)
     return app;
 }
 
-static void AddTimeRecordServices(IServiceCollection services)
+static void AddTimeRecordOperationsFactorys(IServiceCollection services)
 {
     services.AddSingleton<TimeProvider>(TimeProvider.System);
     services.AddSingleton<IUserTimeRecordStore, InMemoryUserTimeRecordStore>();
-    services.AddSingleton<TimeRecordService>();
-    services.AddSingleton<AuthenticatedTimeRecords>();
+    services.AddSingleton<TimeRecordOperationsFactory>();
+    services.AddSingleton<AuthenticatedTimeRecordOperationsProvider>();
 }
 
 static async ValueTask<object?> RequireSameOrigin(EndpointFilterInvocationContext context, EndpointFilterDelegate next)

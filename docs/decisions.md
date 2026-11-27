@@ -61,7 +61,7 @@
 * 共有化に伴う依存（2026-11-06承認）：既存の `temporal-polyfill 1.0.2`（MIT）を共有DomainとNodeの実行時にも利用します。日時APIを自作せず既存のライブラリを共通利用するための追加先変更です。Node配布物とlockfileの依存構成が変わりますが、新しい種類・バージョンの外部ライブラリは増やしません。
 * TypeScriptモデルの形式（2026-11-06指示）：共有 `TimeRecord` は不変クラスとし、記録のデータと開始・終了操作を一つにまとめます。終了操作は元の記録を変更せず新しいインスタンスを返します。現在すでにある業務概念をまとめ、C#側との対応を追いやすくするためです。先行した「Readonlyの型＋独立した開始・終了関数」も有効な形式ですが、今回はC#との対応を優先して変更します。Reactの関数コンポーネント推奨を、Domainのクラスまで避ける理由とはしません。DTOは型定義、画面状態はフック／Reducer、通信サービスはオブジェクトとし、この時点では独立した期間計算を純粋関数のまま維持しました。
 * 経過時間（2026-11-20変更）：終了済みなら終了時刻、記録中なら指定した基準時刻までを計る判断は記録自身に属するため、C#・TypeScriptとも `TimeRecord` の `DurationAt`／`durationAt` にまとめます。現在時刻の取得と画面への書式設定は表示側が担います。
-* 根拠：開発者の修正指示、`d2adae0`、[TimeRecordApiTests](../tests/frontends/blazor/Kizamu.Frontend.Blazor.Infrastructure.Tests/TimeRecords/TimeRecordApiTests.cs)、[TimeRecordTests](../tests/domains/dotnet/Kizamu.Domain.Tests/TimeRecordTests.cs)。
+* 根拠：開発者の修正指示、`d2adae0`、[TimeRecordApiTests](../tests/frontends/blazor/Kizamu.Frontend.Blazor.Infrastructure.Tests/TimeRecords/TimeRecordApiClientTests.cs)、[TimeRecordTests](../tests/domains/dotnet/Kizamu.Domain.Tests/TimeRecordTests.cs)。
 
 ## D004：Clockifyへは終了済み記録だけを送る
 
@@ -177,7 +177,7 @@
 * 確認日・状態：2026-11-24、開発者から両実装で揃える順序の選択を委ねられ、Blazorの既存動作を採用してReactに反映した。
 * 決定：一覧取得中の更新を合成するとき、応答に含まれない記録は、各IDが更新に最初に現れた順に最新値を一件ずつ末尾へ追加する。A開始、B開始、A終了の順なら、Aの終了済み記録、Bの未終了記録の順になる。応答に含まれる記録は応答順で表示し、同じIDの取得中の更新を値に反映する。
 * 理由：記録を開始したときの並びを保ち、終了の更新後も同じ位置で記録を追えるようにする。Reactが採っていた最終更新順では、この場合に終了したAがBの後ろに移動する。
-* 根拠：開発者の順序統一の指示と、[BlazorのViewModelテスト](../tests/frontends/blazor/Kizamu.Frontend.Blazor.Presentation.Tests/TimeRecords/TimeRecorderViewModelTests.cs#L898)、[ReactのReducerテスト](../tests/frontends/react/presentation/timeRecords/timeRecorderState.test.ts#L217)。
+* 根拠：開発者の順序統一の指示と、[BlazorのViewModelテスト](../tests/frontends/blazor/Kizamu.Frontend.Blazor.Presentation.Tests/TimeRecords/TimeRecorderViewModelTests.cs#L898)、[ReactのReducerテスト](../tests/frontends/react/presentation/timeRecords/timeRecorderViewState.test.ts#L217)。
 
 ## D016：ASP.NET Coreの作業記録の応答変換にMapperlyを使う
 
@@ -196,4 +196,4 @@
 ## D018：作業記録の応答には endedAt を必須とする
 
 * 2026-11-26、開発者が了承。一覧・開始の HTTP 成功応答は `endedAt` を含み、記録中は `null` を明示する。欠落は応答契約違反として扱う。
-* Blazor では欠落も `null` として記録中に見えていた。欠落を受け入れる従来の読み取りを改め、既に欠落を拒否する React と揃えた。終了応答は指定した記録と終了時刻を引き続き確認する。 [Blazorの通信テスト](../tests/frontends/blazor/Kizamu.Frontend.Blazor.Infrastructure.Tests/TimeRecords/TimeRecordApiTests.cs)
+* Blazor では欠落も `null` として記録中に見えていた。欠落を受け入れる従来の読み取りを改め、既に欠落を拒否する React と揃えた。終了応答は指定した記録と終了時刻を引き続き確認する。 [Blazorの通信テスト](../tests/frontends/blazor/Kizamu.Frontend.Blazor.Infrastructure.Tests/TimeRecords/TimeRecordApiClientTests.cs)

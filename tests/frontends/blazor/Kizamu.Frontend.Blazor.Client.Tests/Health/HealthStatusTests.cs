@@ -17,7 +17,7 @@ public sealed class HealthStatusTests : IDisposable
     public async Task サーバー接続の表示は応答を待つ間は確認中で応答後は正常または失敗に切り替わります(bool 正常, string 表示)
     {
         var 応答 = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        context.Services.AddSingleton(new HealthStatusViewModel(HealthServiceMocks.CreateWithResponse(応答.Task)));
+        context.Services.AddSingleton(new HealthStatusViewModel(HealthGatewayMocks.CreateWithResponse(応答.Task)));
 
         var tested = context.Render<HealthStatus>();
 

@@ -6,10 +6,10 @@ namespace Kizamu.Backend.AspNetCore.Application.TimeRecords;
 /// 作業記録を開始します。
 /// </summary>
 /// <param name="timeProvider">開始時刻の取得元。</param>
-/// <param name="timeRecordState">作業記録の状態保存先。</param>
+/// <param name="timeRecordRepository">作業記録の状態保存先。</param>
 public sealed class TimeRecordStartOperation(
     TimeProvider timeProvider,
-    ITimeRecordState timeRecordState)
+    ITimeRecordRepository timeRecordRepository)
 {
     /// <summary>
     /// 新しい作業記録の識別子と開始時刻を生成します。
@@ -18,7 +18,7 @@ public sealed class TimeRecordStartOperation(
     public StartTimeRecordResult Execute()
     {
         var timeRecord = TimeRecord.Start(timeProvider.GetUtcNow());
-        timeRecordState.Add(timeRecord);
+        timeRecordRepository.Add(timeRecord);
         return TimeRecordResultMapper.ToStartResult(timeRecord);
     }
 }

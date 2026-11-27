@@ -12,14 +12,14 @@ using Moq;
 
 namespace Kizamu.Frontend.Blazor.Client.Tests;
 
-using static TimeRecords.TimeRecordServiceMocks;
+using static TimeRecords.TimeRecordGatewayMocks;
 
 public sealed class AppTests : IDisposable
 {
     static readonly TimeRecord 未終了の記録 = new(Guid.Parse("019cde5b-4c00-7000-8000-000000000001"), DateTimeOffset.Parse("2026-08-01T09:00:00Z"), null);
     readonly BunitContext context = new();
-    readonly RecordingSession session = new();
-    readonly Mock<ITimeRecordService> 記録サービス = 一覧を返す記録サービスを用意する([]);
+    readonly RecordingViewSession session = new();
+    readonly Mock<ITimeRecordGateway> 記録サービス = 一覧を返す記録サービスを用意する([]);
 
     IRenderedComponent<Client.App> 未ログインの画面 => field ??= context.Render<Client.App>();
     IRenderedComponent<Client.App> ログイン操作用の画面 => field ??= ログイン可能な画面を表示する();
@@ -29,9 +29,9 @@ public sealed class AppTests : IDisposable
     public AppTests()
     {
         context.Services.AddSingleton(
-            new HealthStatusViewModel(HealthServiceMocks.CreateWithResponse(Task.FromResult(true))));
+            new HealthStatusViewModel(HealthGatewayMocks.CreateWithResponse(Task.FromResult(true))));
         context.Services.AddSingleton(session);
-        context.Services.AddSingleton<Func<string, ITimeRecordService>>(_ => 記録サービス.Object);
+        context.Services.AddSingleton<Func<string, ITimeRecordGateway>>(_ => 記録サービス.Object);
         context.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(未終了の記録.StartedAt));
     }
 
@@ -129,7 +129,7 @@ public sealed class AppTests : IDisposable
     public void 再ログイン後の一覧が空なら前の記録行が消えて記録欄に開始ボタンを表示します()
     {
         var ログインごとの記録サービス =
-            new Queue<ITimeRecordService>(
+            new Queue<ITimeRecordGateway>(
                 [
                     一覧を返す記録サービスを用意する([未終了の記録]).Object,
                     一覧を返す記録サービスを用意する([]).Object,
@@ -247,7 +247,7 @@ public sealed class AppTests : IDisposable
         tested.Find(".recorder-panel .record-button").TextContent.Should().Be("記録を終了");
     }
 
-    IRenderedComponent<Client.App> ログイン可能な画面を表示する(Func<string, ITimeRecordService>? 記録サービスを作る = null) =>
+    IRenderedComponent<Client.App> ログイン可能な画面を表示する(Func<string, ITimeRecordGateway>? 記録サービスを作る = null) =>
         context.Render<Client.App>(
             parameters => parameters
                 .Add(it => it.SignInWithGoogle, () => Task.FromResult("google-id-token"))

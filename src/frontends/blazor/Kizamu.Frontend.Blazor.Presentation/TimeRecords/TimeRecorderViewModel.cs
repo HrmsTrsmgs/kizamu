@@ -4,9 +4,9 @@ namespace Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 
 /// <summary>記録画面の一覧、操作対象、直近の操作結果を管理します。HTMLやHTTPには依存しません。</summary>
 /// <param name="service">確定した作業記録を取得する操作境界。</param>
-public sealed class TimeRecorderViewModel(ITimeRecordService service) : ITimeRecorderViewModel
+public sealed class TimeRecorderViewModel(ITimeRecordGateway service) : ITimeRecorderViewModel
 {
-    readonly TimeRecorderState state = new();
+    readonly TimeRecorderViewState state = new();
     readonly PendingTimeRecordLoads pendingLoads = new();
 
     /// <summary>取得した順序に、新たに開始した記録を追加した一覧を取得します。</summary>

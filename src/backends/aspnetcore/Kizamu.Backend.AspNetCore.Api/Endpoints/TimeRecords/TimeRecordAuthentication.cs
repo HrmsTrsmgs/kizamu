@@ -7,7 +7,7 @@ static class TimeRecordAuthentication
 {
     /// <summary>認証に成功した利用者の記録を操作し、有効な認証情報がなければ401を返します。</summary>
     internal static async Task<IResult> WithAuthenticatedRecordsAsync(
-        HttpRequest request, AuthenticatedTimeRecords authentication, Func<TimeRecordOperations, IResult> operation)
+        HttpRequest request, AuthenticatedTimeRecordOperationsProvider authentication, Func<TimeRecordOperations, IResult> operation)
     {
         const string bearerPrefix = "Bearer ";
         var authorization = request.Headers.Authorization.ToString();

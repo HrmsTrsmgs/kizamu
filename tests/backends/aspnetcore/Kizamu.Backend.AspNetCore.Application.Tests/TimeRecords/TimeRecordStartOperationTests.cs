@@ -11,7 +11,7 @@ public sealed class TimeRecordStartOperationTests
     static readonly DateTimeOffset 最初の開始時刻 = new(2026, 8, 1, 9, 0, 0, TimeSpan.Zero);
     static readonly DateTimeOffset 次の開始時刻 = new(2026, 8, 1, 10, 30, 0, TimeSpan.Zero);
     readonly FakeTimeProvider timeProvider = new();
-    readonly Mock<ITimeRecordState> state = new(MockBehavior.Strict);
+    readonly Mock<ITimeRecordRepository> state = new(MockBehavior.Strict);
     readonly TimeRecordStartOperation tested;
 
     public TimeRecordStartOperationTests()

@@ -12,7 +12,7 @@ public sealed class TimeRecordEndOperationTests
     static readonly DateTimeOffset 中間の時刻 = new(2026, 8, 1, 10, 30, 0, TimeSpan.Zero);
     static readonly DateTimeOffset 遅い時刻 = new(2026, 8, 1, 11, 0, 0, TimeSpan.Zero);
     readonly FakeTimeProvider timeProvider = new();
-    readonly Mock<ITimeRecordState> state = new(MockBehavior.Strict);
+    readonly Mock<ITimeRecordRepository> state = new(MockBehavior.Strict);
     readonly TimeRecordEndOperation tested;
 
     public TimeRecordEndOperationTests()

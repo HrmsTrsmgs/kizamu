@@ -1,8 +1,8 @@
 @using Kizamu.Frontend.Blazor.Client.Authentication
 @using Kizamu.Frontend.Blazor.Client.Projects
 @using Kizamu.Frontend.Blazor.Presentation
-@inject RecordingSession Session
-@inject Func<string, ITimeRecordService> CreateAuthenticatedTimeRecords
+@inject RecordingViewSession Session
+@inject Func<string, ITimeRecordGateway> CreateAuthenticatedTimeRecords
 
 <main>
     <header class="app-header">
@@ -40,7 +40,7 @@
 
     /// <summary>認証トークンを使う記録サービスの生成操作を取得または設定します。</summary>
     [Parameter]
-    public Func<string, ITimeRecordService>? CreateTimeRecords { get; set; }
+    public Func<string, ITimeRecordGateway>? CreateTimeRecords { get; set; }
 
     /// <summary>初期表示が認証済みの場合に使用する記録ViewModelを取得または設定します。</summary>
     [Parameter]

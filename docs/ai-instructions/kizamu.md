@@ -70,6 +70,8 @@ Kizamuを第三者がビルド、テスト、利用、レビューできるア�
 
 ## 開発環境と文書
 
+* Domainの型は業務概念そのものの名前を使う。外側の型・モジュールは責務を表す接尾辞（Operation、Result、Factory、Repository、Gateway、ApiClient、Response、ViewModel、ViewState、ViewData、View等）で区別する。同じ責務のC#とTypeScriptの命名を揃え、既に明確な接尾辞は重ねない。
+
 * 単一リポジトリの最上位で `src/` と `tests/` を分け、それぞれを役割と実装技術で整理する。業務APIは `src/backends/<技術名>/`、UIは `src/frontends/<技術名>/`、共用可能なDomainは `src/domains/<言語・実行基盤>/` に置き、テストは対応する `tests/` 配下へ置く。各層の内部も認証、プロジェクト、作業記録などの機能・業務概念に沿って整理する。製品コードに対応する単体テストは、テストプロジェクト内でも責務ごとの階層をそろえる。複数の境界をまたぐテストや共有テスト補助は役割が分かる場所に置く。実装ごとに独立してビルド、テストできる構成を保つ。
 * .NETの共有テスト補助は利用範囲ごとのクラスライブラリへ集約する。全.NETテスト共通は `tests/TestSupport/Kizamu.TestSupport.csproj`、ASP.NET Core固有は `tests/backends/aspnetcore/TestSupport/Kizamu.Backend.AspNetCore.TestSupport.csproj`、Blazor固有は `tests/frontends/blazor/TestSupport/Kizamu.Frontend.Blazor.TestSupport.csproj` に置く。テスト実行プロジェクトから利用する補助ライブラリへの `ProjectReference` で共用し、製品プロジェクトからは参照しない。共通ライブラリは実装固有の製品プロジェクトに依存させない。
 * MVPの第一実装はASP.NET CoreとBlazor WebAssemblyとする。まず既存の開始、終了、一覧、時間表示をBlazorへ移してから、残りのMVP機能へ進む。

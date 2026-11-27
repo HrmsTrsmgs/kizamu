@@ -11,7 +11,7 @@ using Moq;
 
 namespace Kizamu.Frontend.Blazor.Client.Tests;
 
-using static TimeRecords.TimeRecordServiceMocks;
+using static TimeRecords.TimeRecordGatewayMocks;
 
 public sealed class GoogleSignInTests : IDisposable
 {
@@ -29,8 +29,8 @@ public sealed class GoogleSignInTests : IDisposable
         Googleの認証コールバックを受け取るよう設定する();
         context.Services.AddSingleton(google.Object);
         context.Services.AddSingleton(
-            new HealthStatusViewModel(HealthServiceMocks.CreateWithResponse(Task.FromResult(true))));
-        context.Services.AddRecordingSession();
+            new HealthStatusViewModel(HealthGatewayMocks.CreateWithResponse(Task.FromResult(true))));
+        context.Services.AddRecordingViewSession();
         context.Services.AddSingleton<TimeProvider>(new FakeTimeProvider());
     }
 

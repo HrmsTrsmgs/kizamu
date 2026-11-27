@@ -8,10 +8,10 @@ public interface IUserTimeRecordStore
     /// <summary>記録を開始する利用者の保存先を取得し、初回だけ作成します。</summary>
     /// <param name="user">認証済みの利用者。</param>
     /// <returns>同じ利用者の並行した開始要求にも共有される保存先。</returns>
-    ITimeRecordState GetOrCreate(User user);
+    ITimeRecordRepository GetOrCreate(User user);
 
     /// <summary>利用者の既存の保存先を取得します。</summary>
     /// <param name="user">認証済みの利用者。</param>
     /// <returns>この利用者の保存先。まだ作成されていない場合はnull。</returns>
-    ITimeRecordState? Find(User user);
+    ITimeRecordRepository? Find(User user);
 }

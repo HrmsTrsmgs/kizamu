@@ -5,7 +5,7 @@ import type { Temporal } from 'temporal-polyfill'
  * API呼び出しをまたいで作業記録を保持する保存先です。
  * 取得した記録は保存内容に一致し、保存時と同じインスタンスである必要はありません。
  */
-export interface TimeRecordState {
+export interface TimeRecordRepository {
   add(record: TimeRecord): void
   find(id: string): TimeRecord | undefined
   replace(record: TimeRecord): void
@@ -14,8 +14,8 @@ export interface TimeRecordState {
 
 /** 一人の利用者の保存先を参照し、開始時だけ作成します。 */
 export interface UserTimeRecordStore {
-  find(): TimeRecordState | undefined
-  getOrCreate(): TimeRecordState
+  find(): TimeRecordRepository | undefined
+  getOrCreate(): TimeRecordRepository
 }
 
 export interface TimeRecordSources {

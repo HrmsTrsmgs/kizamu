@@ -2,19 +2,19 @@ import { beforeEach, describe, test } from 'vitest'
 import { Temporal } from 'temporal-polyfill'
 import { TimeRecord } from 'kizamu-domain-typescript'
 import { TimeRecordOperations } from '../../../../../src/backends/node/application/timeRecordOperations.js'
-import { InMemoryTimeRecordState } from '../../../../../src/backends/node/infrastructure/timeRecords/timeRecordState.js'
+import { InMemoryTimeRecordRepository } from '../../../../../src/backends/node/infrastructure/timeRecords/timeRecordRepository.js'
 
 const 開始時刻 = Temporal.Instant.from('2026-08-01T09:00:00Z')
 const 次の開始時刻 = Temporal.Instant.from('2026-08-01T09:30:00Z')
 const 終了時刻 = Temporal.Instant.from('2026-08-01T10:30:00Z')
 const 再終了時刻 = Temporal.Instant.from('2026-08-01T11:00:00Z')
 
-let state: InMemoryTimeRecordState
+let state: InMemoryTimeRecordRepository
 let now: Temporal.Instant
 let tested: TimeRecordOperations
 
 beforeEach(() => {
-  state = new InMemoryTimeRecordState()
+  state = new InMemoryTimeRecordRepository()
   let nextId = 1
   now = 開始時刻
   tested = new TimeRecordOperations({ find: () => state, getOrCreate: () => state }, {

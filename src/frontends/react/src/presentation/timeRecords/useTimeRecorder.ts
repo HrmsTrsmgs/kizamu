@@ -1,8 +1,8 @@
 import { useLayoutEffect, useState, useSyncExternalStore } from 'react'
-import type { TimeRecordService } from './timeRecordService'
+import type { TimeRecordGateway } from './timeRecordGateway'
 import { TimeRecorderSession } from './timeRecorderSession'
 
-export function useTimeRecorder(timeRecords: TimeRecordService | undefined) {
+export function useTimeRecorder(timeRecords: TimeRecordGateway | undefined) {
   const [session] = useState(() => new TimeRecorderSession())
   const snapshot = useSyncExternalStore(session.subscribe, session.getSnapshot)
 

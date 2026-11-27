@@ -4,10 +4,10 @@ namespace Kizamu.Backend.AspNetCore.Application.TimeRecords;
 /// 作業記録を終了します。
 /// </summary>
 /// <param name="timeProvider">終了時刻の取得元。</param>
-/// <param name="timeRecordState">作業記録の保存先。</param>
+/// <param name="timeRecordRepository">作業記録の保存先。</param>
 public sealed class TimeRecordEndOperation(
     TimeProvider timeProvider,
-    ITimeRecordState timeRecordState)
+    ITimeRecordRepository timeRecordRepository)
 {
     /// <summary>
     /// 指定した作業記録を終了して保存します。
@@ -18,10 +18,10 @@ public sealed class TimeRecordEndOperation(
     public EndTimeRecordResult Execute(Guid id)
     {
         var endedAt = timeProvider.GetUtcNow();
-        var timeRecord = timeRecordState.Find(id) ?? throw new TimeRecordNotFoundException();
+        var timeRecord = timeRecordRepository.Find(id) ?? throw new TimeRecordNotFoundException();
 
         var endedTimeRecord = timeRecord.End(endedAt);
-        timeRecordState.Update(endedTimeRecord);
+        timeRecordRepository.Update(endedTimeRecord);
         return TimeRecordResultMapper.ToEndResult(endedTimeRecord, endedAt);
     }
 }

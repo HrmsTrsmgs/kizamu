@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, it } from 'vitest'
-import { createTimeRecordServiceMock } from '../../test/createTimeRecordServiceMock'
-import type { TimeRecordService } from '../../../../../src/frontends/react/src/presentation/timeRecords/timeRecordService'
+import { createTimeRecordGatewayMock } from '../../test/createTimeRecordGatewayMock'
+import type { TimeRecordGateway } from '../../../../../src/frontends/react/src/presentation/timeRecords/timeRecordGateway'
 import { useTimeRecorder } from '../../../../../src/frontends/react/src/presentation/timeRecords/useTimeRecorder'
 import { presentedRecord, timestamp } from '../../test/timeRecords'
 
@@ -12,10 +12,10 @@ const 記録 = presentedRecord(記録ID, 開始時刻)
 const 終了済み記録 = presentedRecord(記録ID, 開始時刻, 終了時刻)
 
 describe('useTimeRecorder', () => {
-  let service: ReturnType<typeof createTimeRecordServiceMock>
+  let service: ReturnType<typeof createTimeRecordGatewayMock>
 
   beforeEach(() => {
-    service = createTimeRecordServiceMock(記録, 終了済み記録)
+    service = createTimeRecordGatewayMock(記録, 終了済み記録)
   })
 
   describe('記録サービスを接続して初回一覧を取得した後', () => {
@@ -36,7 +36,7 @@ describe('useTimeRecorder', () => {
     })
 
     it('記録サービスが切り替わると新しいサービスから一覧を取得し、状態を更新します', async () => {
-      const 次のサービス = createTimeRecordServiceMock(記録, 終了済み記録)
+      const 次のサービス = createTimeRecordGatewayMock(記録, 終了済み記録)
       次のサービス.getTimeRecords.mockResolvedValueOnce([終了済み記録])
 
       rerender({ service: 次のサービス })
@@ -66,7 +66,7 @@ describe('useTimeRecorder', () => {
   })
 
   function renderRecorder() {
-    return renderHook<ReturnType<typeof useTimeRecorder>, { service: TimeRecordService | undefined }>(
+    return renderHook<ReturnType<typeof useTimeRecorder>, { service: TimeRecordGateway | undefined }>(
       ({ service }) => useTimeRecorder(service),
       { initialProps: { service } },
     )

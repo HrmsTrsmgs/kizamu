@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { Project } from 'kizamu-domain-typescript'
 import { beforeEach, describe, it } from 'vitest'
-import { createTimeRecordServiceMock } from '../../test/createTimeRecordServiceMock'
+import { createTimeRecordGatewayMock } from '../../test/createTimeRecordGatewayMock'
 import { TimeRecorderSession } from '../../../../../src/frontends/react/src/presentation/timeRecords/timeRecorderSession'
 import { deferred } from '../../test/deferred'
 import { presentedRecord, timestamp } from '../../test/timeRecords'
@@ -17,11 +17,11 @@ const プロジェクトB = new Project('プロジェクトB')
 const Bの記録 = presentedRecord(次の記録ID, 終了時刻)
 
 describe('TimeRecorderSession', () => {
-  let service: ReturnType<typeof createTimeRecordServiceMock>
+  let service: ReturnType<typeof createTimeRecordGatewayMock>
   let tested: TimeRecorderSession
 
   beforeEach(() => {
-    service = createTimeRecordServiceMock(記録, 終了済み記録)
+    service = createTimeRecordGatewayMock(記録, 終了済み記録)
     tested = new TimeRecorderSession()
     tested.connect(service)
   })

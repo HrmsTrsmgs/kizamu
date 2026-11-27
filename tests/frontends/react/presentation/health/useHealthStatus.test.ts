@@ -1,15 +1,15 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, it, vi, type Mock } from 'vitest'
 import { useHealthStatus } from '../../../../../src/frontends/react/src/presentation/health/useHealthStatus'
-import type { HealthService } from '../../../../../src/frontends/react/src/presentation/health/healthService'
+import type { HealthGateway } from '../../../../../src/frontends/react/src/presentation/health/healthGateway'
 import { deferred } from '../../test/deferred'
 
 describe('useHealthStatus', () => {
-  let checkHealth: Mock<HealthService['checkHealth']>
-  let health: HealthService
+  let checkHealth: Mock<HealthGateway['checkHealth']>
+  let health: HealthGateway
 
   beforeEach(() => {
-    checkHealth = vi.fn<HealthService['checkHealth']>()
+    checkHealth = vi.fn<HealthGateway['checkHealth']>()
     health = { checkHealth }
   })
 

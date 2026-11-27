@@ -42,5 +42,5 @@ public sealed class HealthStatusViewModelTests
     }
 
     static HealthStatusViewModel 接続確認の応答を設定したViewModelを作る(Task<bool> response) =>
-        new(HealthServiceMocks.CreateWithResponse(response));
+        new(HealthGatewayMocks.CreateWithResponse(response));
 }

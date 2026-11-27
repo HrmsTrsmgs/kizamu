@@ -2,9 +2,9 @@ import { constants as HttpStatus } from 'node:http2'
 import Fastify from 'fastify'
 import { beforeEach, describe, test, vi } from 'vitest'
 import { registerTimeRecordEndpoints } from '../../../../../src/backends/node/api/timeRecords/timeRecordEndpoints.js'
-import { TimeRecordService } from '../../../../../src/backends/node/application/timeRecordService.js'
+import { TimeRecordOperationsFactory } from '../../../../../src/backends/node/application/timeRecordOperationsFactory.js'
 import { timeRecordSources } from '../../../../../src/backends/node/infrastructure/timeRecords/timeRecordSources.js'
-import { InMemoryTimeRecordState } from '../../../../../src/backends/node/infrastructure/timeRecords/timeRecordState.js'
+import { InMemoryTimeRecordRepository } from '../../../../../src/backends/node/infrastructure/timeRecords/timeRecordRepository.js'
 import {
   authorization, createTestVerifier, postFromSameOrigin, postWithFetchSite,
   prepareStartedRecord, prepareStartedRecordAndAdvanceClock, getTimeRecordsResponse, setupTimeRecordEndpointTests,
@@ -85,11 +85,11 @@ describe('別の利用者が開始した記録があるとき', () => {
 })
 
 test('所有者が保存先にない記録の終了を要求すると HTTP Not Found が返ります', async () => {
-  const state = new InMemoryTimeRecordState()
+  const state = new InMemoryTimeRecordRepository()
   const endpointApp = Fastify()
   registerTimeRecordEndpoints(
     endpointApp,
-    new TimeRecordService(() => state, timeRecordSources),
+    new TimeRecordOperationsFactory(() => state, timeRecordSources),
     createTestVerifier(),
   )
 

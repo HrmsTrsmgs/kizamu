@@ -518,6 +518,11 @@ MVPではモックテストを主な自動検証とし、実Clockify確認は公
 
 ## 現在の次作業
 
+### レイヤーごとの役割が分かる命名
+
+* 2026-11-27、codex/readability-second-pass、基準2476ba0。DomainのTimeRecord、Project、Userは維持し、合意した責務名に揃えた。保存先はRepository、利用者ごとの操作生成はOperationsFactory、フロントの契約はGateway、HTTP実装はApiClient、画面状態はViewState、表示用データはViewData、画面セッションはRecordingViewSession、一覧と時刻部品はViewを付ける。曖昧なAuthenticatedTimeRecordsもバックエンドのOperationsProviderとReactのViewで区別し、ヘルスの契約・実装名も両フロントで統一した。対応する型・モジュール・テスト・参照・文書リンクを変更。HTTP形式、Domain、振る舞い、テストの検証内容は変更していない。[命名規約](../docs/ai-instructions/kizamu.md#開発環境と文書) を追記した。
+* ソースとテスト45ファイルを改名し、その他の参照先と文書を同期した。旧名称の製品・テスト参照残りなし。最終.NETビルド（既知のBL0016警告のみ）、全367テスト、変更C#のformat、npm全305テスト・build・lintと、ヘルス改名後のReact196件・build・lint、差分検査成功。Coverletを以前の実行結果と改名対応で照合し、116ファイルの各実行行・分岐状態に差なし（3534/3594行、314/352分岐）。命名変更で新しい経路は増えていない。TS数値カバレッジはプラグイン未導入のため未計測。開発者の了承を受け、このコミットに保存する。[GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) に登録。
+
 ### JSONオブジェクト判定の条件テスト
 
 * 2026-11-27、codex/readability-second-pass、基準41507b4。TypeScript・JavaScriptの製品コード全体で外部JSONのオブジェクト型判定を探し、hasHealthyStatus、isTimeRecordResponse、一覧の配列・要素判定の条件と対応テストを照合した。ヘルスの4条件、一覧の配列と要素の拒否、記録のプロパティの存在・型・終了時刻の文字列/nullは既存で検証されていた。記録応答の非オブジェクト・nullだけが不足していたため、timeRecordResponse.test.ts に文字列とnullの2ケースを追加した。外部の識別子の文字列型判定も既存テストで確認した。実装・契約変更なし。
