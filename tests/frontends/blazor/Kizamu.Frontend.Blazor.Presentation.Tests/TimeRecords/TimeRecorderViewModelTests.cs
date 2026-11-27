@@ -729,13 +729,15 @@ public sealed class TimeRecorderViewModelTests
         await 再取得;
     }
 
-    [Fact]
-    public async Task 記録一覧の手動再取得の応答を待つ間にもう一度再取得しても一覧を重ねて要求しません()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task 記録の最新状態を確認するための再取得中は一覧を重ねて要求しません(bool 手動の再取得操作)
     {
         var 応答 = await 開始失敗後の手動再取得の応答を保留する();
 
         var 再取得 = tested.ReloadRecordsAsync();
-        var 重複再取得 = tested.ReloadRecordsAsync();
+        var 重複再取得 = 手動の再取得操作 ? tested.ReloadRecordsAsync() : tested.LoadAsync();
 
         tested.CanReload.Should().BeFalse();
         service.ListCount.Should().Be(2);
@@ -980,6 +982,22 @@ public sealed class TimeRecorderViewModelTests
         service.StartedRecord = new(Guid.Parse("019cdeac-b600-7000-8000-000000000003"), 終了時刻, null);
         await tested.StartTimeRecordAsync();
         service.StartCount.Should().Be(3);
+    }
+
+    [Fact]
+    public async Task 別のプロジェクトの記録を表示中でも選択したプロジェクトの最新の記録を終了します()
+    {
+        await 未指定とプロジェクトの記録を開始する(プロジェクトA);
+        var プロジェクトの記録 = service.StartedRecord;
+        var 再取得した記録 = new TimeRecord(記録ID, 開始時刻.AddMinutes(1), null);
+        service.Records = [再取得した記録, プロジェクトの記録];
+        await tested.LoadAsync();
+        tested.SelectProject(null);
+
+        tested.DisplayedRecord.Should().Be(プロジェクトの記録);
+        await tested.EndTimeRecordAsync();
+
+        service.EndRequests.Should().Equal(再取得した記録);
     }
 
     [Fact]

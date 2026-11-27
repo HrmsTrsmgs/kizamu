@@ -73,6 +73,7 @@ Kizamuを第三者がビルド、テスト、利用、レビューできるア�
 ### クラス・型・モジュールの命名と接尾辞
 
 * クラス・インターフェース・record・型・モジュール・画面部品は、名前だけで対象と実際の責務が分かるように命名する。実装や名前空間を開かなければ役割を区別できない名前は避ける。
+* 型名が長くなり、特に `And` などで直交する概念や独立した動作を列挙する必要がある場合は、責務の持ち過ぎの兆候として、状態・操作・変更理由を精査する。独立して意味を持ち別々に変わる責務は分離し、それらを協調させる処理は上位のモデルで扱う。名前を短くするために曖昧な包括名へ変更したり、単語数だけで機械的に型を分割したりしない。
 * Domainの型には `TimeRecord`、`Project`、`User` のように自然な業務概念そのものの名前を使う。保存条件や通信形式、すべての対象に成立する前提を業務モデルの名前に持ち込まない。
 * Domainの外側の型は、原則として「対象・目的 + 責務を表す接尾辞」で命名する。次の表はKizamuにおける統一規則とし、同じ責務には同じ接尾辞を使う。名前は所属レイヤーだけではなく、型が実際に担う責務で決める。
 
@@ -90,15 +91,16 @@ Kizamuを第三者がビルド、テスト、利用、レビューできるア�
 | HTTP応答データ | `Response` | `TimeRecordResponse` |
 | 型・モデル間の変換 | `Mapper` | `TimeRecordResponseMapper` |
 | 認証・検証 | `Authentication` / `Verifier` | `TimeRecordEndpointAuthentication` / `GoogleIdTokenVerifier` |
-| 画面の状態と公開操作 | `ViewModel` | `TimeRecorderViewModel` |
-| 画面の状態 | `ViewState` | `TimeRecorderViewState` |
+| 画面または担当部分の状態と操作を一体として扱うモデル | `ViewModel` | `TimeRecorderViewModel`、`TimeRecordListViewModel` |
+| Reducerの入出力など、状態そのものを表す値の型 | `ViewState` | `TimeRecorderViewState` |
+| 状態値と操作を受け取り次の状態を返す純粋な処理・そのモジュール | `Reducer` | `timeRecordListReducer` |
 | 表示専用データ | `ViewData` | `TimeRecordViewData` |
-| 画面状態の遷移を指示する操作 | `ViewAction` | `TimeRecorderViewAction` |
+| 画面状態の遷移を指示する操作 | `ViewAction` | `TimeRecordListViewAction` |
 | 画面向けの通知 | `ViewNotice` | `TimeRecorderViewNotice` |
 | 画面のセッション | `ViewSession` | `RecordingViewSession` |
 | 表示を担当する画面・部品 | `View` | `TimeRecordListView` |
 | ダイアログ・パネル・タブ・操作部品 | `Dialog` / `Panel` / `Tabs` / `Controls` | `ProjectRegistrationDialog` / `TimeRecorderPanel` / `ProjectTabs` / `AuthenticationControls` |
-| 状態や進行中の処理の追跡 | `Tracker` | `TimeRecordLoadTracker` |
+| 状態や進行中の処理の追跡 | `Tracker` | `TimeRecordLoadTracker`、`TimeRecordEndTargetTracker` |
 | 時間計測・定期更新 | `Timer` | `TimeRecordDurationRefreshTimer` |
 | 対象の接続・結び付け | `Binding` | `TimeRecordGatewayBinding` |
 | 描画処理 | `Renderer` | `GoogleSignInButtonRenderer` |
@@ -111,9 +113,10 @@ Kizamuを第三者がビルド、テスト、利用、レビューできるア�
 | 例外 | `Exception` | `TimeRecordNotFoundException` |
 | テストクラス | `Tests` | `TimeRecordLoadTrackerTests` |
 
+* 画面のモデルをデータと動作という理由だけで `ViewState` と `ViewModel` の組へ分割しない。状態とその状態に固有の動作は、同じモデルまたは責務を担うモジュールにまとめる。独立した責務を持つモデルを抽出する場合は、担当する対象と操作が名前から分かるようにする。状態を管理・更新するクラスを `ViewState` と呼ばず、画面の状態と操作を担うモデルは `ViewModel` とし、他の責務は実際の役割で命名する。`ViewState` は状態を表す値の型に限る。Reactなどで純粋なReducerを採用する場合は、状態値と状態遷移の責務を同じモジュールにまとめ、Reducerを独立したViewModelの代用品として機械的に増やさない。
 * 表の複数候補は異なる具体的な責務に対応する。例えば認証処理は `Authentication`、トークン等の妥当性を検証する型は `Verifier` とする。Repository自体は `Repository`、Repositoryを提供する型は `RepositoryProvider` とし、実装の方式を区別する必要がある場合は `InMemory` などを前置する。
 * `Store`、`Sources`、`Connection`、`Session` などの語は、それだけでは責務が曖昧な場合に上表の役割名で具体化する。未規定の責務が必要になった場合は既存の役割名で表せるか確認し、表せなければ意味の異なる接尾辞を規約へ追加する。
-* 同じ責務のC#とTypeScriptでは各言語の命名慣習（C#インターフェースの `I` 接頭辞、Reactフックの `use` 接頭辞等）を守った上で役割名を揃える。ファイル名、対応するテストクラス名・テストファイル名、参照、責務コメントも整合させる。
+* 同じ責務のC#とTypeScriptでは各言語の命名慣習（C#インターフェースの `I` 接頭辞、Reactフックの `use` 接頭辞等）を守った上で役割名を揃える。クラスとReducerのように表現形式が異なる場合も、担当する概念・責務を表す名前の部分は揃え、接尾辞は実際の役割に合わせる。ファイル名、対応するテストクラス名・テストファイル名、参照、責務コメントも整合させる。
 * 既に `Dialog`、`Panel`、`Tabs` などで役割が明確なら、意味が重複する接尾辞を追加しない。型の追加・変更・リファクタリングの際には関連型も含めてこの規則との整合を確認する。短さより、名前から責務を正しく理解できることを優先する。
 
 ### プロジェクト構成と開発環境

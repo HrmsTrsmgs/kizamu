@@ -5,9 +5,8 @@ import {
   getTimeRecorderViewState,
   initialTimeRecorderViewState,
   timeRecorderReducer,
-  type TimeRecorderViewAction,
   type TimeRecorderViewState,
-} from '../../../../../src/frontends/react/src/presentation/timeRecords/timeRecorderViewState'
+} from '../../../../../src/frontends/react/src/presentation/timeRecords/timeRecorderReducer'
 import { presentedRecord, timestamp } from '../../test/timeRecords'
 
 const 記録ID = '019cde5b-4c00-7000-8000-000000000001'
@@ -184,48 +183,6 @@ describe('timeRecorderReducer', () => {
 
       getTimeRecorderViewState(tested).should.have.property('endTarget', 先の記録.record)
     })
-  })
-
-  describe('取得した一覧に同じIDの記録が複数あるとき', () => {
-    const 変更しない記録 = presentedRecord('保存済み', 開始時刻, 終了時刻)
-    const 別表記の開始時刻 = timestamp('2026-08-01T18:00:00.0000000+09:00')
-    const 最後の更新 = presentedRecord(記録ID, 別表記の開始時刻, 終了時刻)
-
-    const 一覧取得 = {
-      type: 'recordsLoaded',
-      records: [記録, 変更しない記録, 記録],
-      updatedRecords: [記録, 最後の更新],
-    } satisfies TimeRecorderViewAction
-
-    it('一覧の各位置を保ち同じIDの記録だけを最後に受け取った記録で置き換えます', () => {
-      const tested = timeRecorderReducer(initialTimeRecorderViewState, 一覧取得)
-
-      tested.records.should.toStrictEqual([最後の更新, 変更しない記録, 最後の更新])
-      tested.records[0].should.equal(最後の更新)
-      tested.records[1].should.equal(変更しない記録)
-      tested.records[2].should.equal(最後の更新)
-    })
-
-    it('置き換えた記録の開始時刻は最後の更新のISO表記を保持します', () => {
-      const tested = timeRecorderReducer(initialTimeRecorderViewState, 一覧取得)
-
-      tested.records[0].isoText.startedAt.should.equal(別表記の開始時刻.isoText)
-    })
-  })
-
-  it('取得した一覧にない記録は、一覧取得中の更新に最初に現れた順に一度ずつ追加します', () => {
-    const 過去の記録 = presentedRecord('保存済み', 開始時刻, 終了時刻)
-    const 別の記録 = presentedRecord('別の記録', 開始時刻)
-    const 次の記録 = presentedRecord('次の記録', 開始時刻)
-
-    const tested = timeRecorderReducer(initialTimeRecorderViewState, {
-      type: 'recordsLoaded',
-      records: [過去の記録],
-      updatedRecords: [記録, 別の記録, 記録, 次の記録, 終了済み記録, 終了済み記録],
-    })
-
-    tested.records.should.toStrictEqual([過去の記録, 終了済み記録, 別の記録, 次の記録])
-    tested.records[1].should.equal(終了済み記録)
   })
 
   it('記録を開始すると、新しい記録が一覧に加わり、操作欄の表示対象と終了対象になります', () => {

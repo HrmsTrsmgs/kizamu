@@ -518,6 +518,25 @@ MVPではモックテストを主な自動検証とし、実Clockify確認は公
 
 ## 現在の次作業
 
+### 独立した責務の混在を全コードで再精査する
+
+* 2026-11-27、codex/readability-second-pass、基準c9fcc20。直前の記録画面の責務分離を含む作業ツリーで、製品・テスト・スクリプトの全242ファイル・12,938行（着手時点）を通読。名称だけではなく、状態・操作・変更理由・呼び出し側の契約を照合した。命名と責務分離の既存規約（kizamu.md）を適用し、重複する規約の追加は不要と判断した。
+* Node: TimeRecordIdAndTimeProviderを独立したtimeRecordIdProviderとtimeProviderへ分離。TimeRecordOperationsFactoryは利用者に対応する操作の生成に限定し、利用者別の保存先の遅延生成と保持はInMemoryUserTimeRecordRepositoryProviderへ、保存先の契約はtimeRecordRepository / userTimeRecordRepositoryProviderへ移した。保存先の取得にはDomainのUserを渡す。HTTPの開始・終了・一覧の契約と保存時刻・識別子の生成方法は変更しない。
+* React: projectRegistrationReducerで追加ダイアログの下書きと開閉を管理し、projectTabsReducerは一覧への反映とログアウト時の破棄を協調させる。TimeRecordLoadTrackerに一覧取得の有効性を集約し、TimeRecorderViewModelは別個のloadVersionを持たない。Blazor: TimeRecorderOperationViewModelへ処理中・未確認・失敗通知と操作可否の判断を移し、TimeRecorderViewModelは通信結果と各モデルの協調を担う。NodeのserverStartup.test.tsは起動確認に限定し、URLの出力待ちとその直接テストをtest/waitForListeningUrlへ分けた。既存の下位責務に対応する直接テストと代表的な接続テストを維持した。
+* Domain、ASP.NET Coreの既存RepositoryProvider・Factory、通信アダプター、画面の組み立て、PowerShellの起動手順には今回の観点で追加分割を要する箇所を認めなかった。短さだけを理由にクラスを増やさず、既存の画面操作の挙動の差（別タブへ切り替えた後の開始応答の表示）も変えない。
+* 最終検証: .NET非増分ビルドと追加テスト後のビルド、全387テスト（失敗・Skipなし）、変更C#のformat、npm全ワークスペースbuild・lint、全331テスト（Domain31、Web UI4、React214、Node82）、PowerShell3本18項目に成功。Nodeの新しい直接テストの共通準備を調整後もNodeテストの型検査・全82テスト・lint成功。旧Providerの無視対象生成物2ファイルを除いてもNodeのビルドと全82テスト成功。プロジェクトReducerの分割前後では長さ0〜6の137,257操作系列で一覧・登録順・下書き・開閉状態が一致した。SARIFは変更外の既存BL0016のみ。
+* Coverlet: 前の変更を含むBlazorの責務別4製品型で実行行178/179、分岐50/50。未実行はProjectTabKeyの自動生成getterのみ。今回抽出したTimeRecorderOperationViewModelは16/16行・6/6分岐。再取得中に直接LoadAsyncを呼ぶ既存の未網羅側は公開操作によるTheoryで確認した。対応する4テスト型の904/904行・28/28分岐を実行。TSの数値カバレッジはプラグイン未導入なので未測定だが、保存先の生成・再利用・不在・利用者別の分離、各登録操作、一覧取得の無効化と終了、起動待ちの成功・失敗・終了・タイムアウトを既存・直接テストと照合した。計測成果は無視対象 .artifacts/responsibility-review-final-20261127。
+* 今回の変更は製品18ファイル（移動元の削除を含む）、テスト・補助17ファイル、再開記録1ファイル。2026-11-28に開発者がコミットを了承。Nodeの記録操作は f764fc8、起動テスト補助は b067164、Presentationの変更はこのコミットに保存する。[GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) の該当項目に成果を反映する。pushは未実施。
+* 再検討候補（2026-11-28、未合意）: 初回一覧取得と記録操作の並行許可、複数取得の一般化、重複IDの扱い、成功後の失敗通知の保持、プロジェクト未保存の記録の自動割り当て。Blazorの選択中プロジェクトの保持も一元化の余地がある。確定仕様の変更や処理の削減は今回のコミットに含めない。
+
+### 記録画面のモデルを責務で命名する
+
+* 2026-11-27、codex/readability-second-pass、基準c9fcc20。開発者からViewModelとViewStateで状態と動作を区別する必要性、長い型名に直交する概念が並ぶ責務過多を指摘された。旧BlazorのTimeRecorderViewStateの単なる改名では解消できないため、一覧の更新をTimeRecordListViewModel、プロジェクトごとの終了対象の割り当てをTimeRecordEndTargetTrackerへ分離し、TimeRecorderViewModelは通信制御と各責務への結果の反映を担う。操作欄の表示対象はViewModelに残した。ReactもtimeRecordListReducer・timeRecordEndTargetTrackerと画面全体のtimeRecorderReducerに整理した。前回からの他のReducerファイル名の統一も維持する。[命名規約](../docs/ai-instructions/kizamu.md#クラス型モジュールの命名と接尾辞)を更新し、状態と動作の一体化と、直交する責務を並べた名前は設計を見直す兆候であることを明記した。
+* 製品の公開API・既存の振る舞いを維持。一覧の直接テストを移し、終了対象を独立して検証し、記録画面との接続テストを残した。Reactは基準版と30,000件の遷移を照合し、一覧・選択・表示・終了対象の値と参照がすべて一致。別タブへ切り替えた後に開始応答が届いたときの表示（Blazorは開始結果を表示、Reactは前の表示を維持）は既存の実装間差であり、今回の挙動維持の整理では変更しない。
+* 非増分.NETビルド、全379テスト、変更C#のformat、npm全318テスト、build成功。移設したテストの未使用型importをLintで検出し削除後、Reactテストの型検査、npm全Lint、対象3ファイル33テストを再実行して成功。SARIFは変更外の既存BL0016警告のみ。
+* Coverletで変更C#製品3型の166/167実行行・49/50分岐を確認。一覧の型20/20行、終了対象の型42/42行・20/20分岐、未網羅は既存のProjectTabKeyの未使用の自動生成getterとLoadAsyncの回復中の早期終了側のみ。新設した直接テスト98/98行・2/2分岐。計測対象の新しい処理の実行を確認。TSの数値カバレッジはプラグイン未導入のため未測定。計測結果は無視対象 .artifacts/viewmodel-separation-20261127。
+* 2026-11-28に開発者がコミットを了承。全体精査のPresentationの変更と併せてこのコミットに保存する。[GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) の該当項目に成果を反映する。
+
 ### 追跡・表示・保存先提供などのクラス名の再精査
 
 * 2026-11-27、codex/readability-second-pass、基準2597f91。全製品の型・画面部品・TypeScriptの宣言とテスト補助の役割を再照合した。PendingTimeRecordLoads は両言語で TimeRecordLoadTracker へ変更し、C#の一回の取得の型を LoadScope にした。Reactの TimeRecorderSession は TimeRecorderViewModel に揃え、接続情報は TimeRecordGatewayBinding、画面専用の状態・操作・表示データは ViewState / ViewAction / ViewData を明示した。TimeRecordRefreshTimer は TimeRecordDurationRefreshTimer、TimeRecorderNotice は TimeRecorderViewNotice、ProjectKey は ProjectTabKey にした。Blazorの画面 TimeRecorder は TimeRecorderView、両UIの HealthStatus は HealthStatusView。GoogleSignIn はボタン描画・通知を担当する GoogleSignInButtonRenderer、RecordingServices は DI の RecordingServiceCollectionExtensions とした。JavaScriptの連携関数名は変更しない。

@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from 'react'
 import type { TimeRecord } from 'kizamu-domain-typescript'
-import type { TimeRecorderControlsViewData } from '../../presentation/timeRecords/timeRecorderOperationViewState'
+import type { TimeRecorderControlsViewData } from '../../presentation/timeRecords/timeRecorderOperationReducer'
 import TimeRecordTimesView from './TimeRecordTimesView'
 
 type TimeRecorderPanelProps = {

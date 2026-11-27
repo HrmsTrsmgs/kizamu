@@ -1,5 +1,5 @@
 import { useReducer } from 'react'
-import { initialProjectTabsViewState, projectTabsReducer } from './projectTabsViewState'
+import { initialProjectTabsViewState, projectTabsReducer } from './projectTabsReducer'
 
 export function useProjectTabs() {
   const [state, dispatch] = useReducer(projectTabsReducer, initialProjectTabsViewState)
@@ -7,8 +7,7 @@ export function useProjectTabs() {
   return {
     projects: state.projects,
     registration: {
-      isOpen: state.showProjectDialog,
-      projectName: state.projectName,
+      ...state.registration,
       open: () => dispatch({ type: 'dialogOpened' }),
       changeName: (name: string) => dispatch({ type: 'projectNameChanged', name }),
       cancel: () => dispatch({ type: 'dialogCancelled' }),

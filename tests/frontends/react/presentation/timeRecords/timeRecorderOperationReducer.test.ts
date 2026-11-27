@@ -4,7 +4,7 @@ import {
   getTimeRecorderControlsViewData,
   initialTimeRecorderOperationViewState,
   timeRecorderOperationReducer,
-} from '../../../../../src/frontends/react/src/presentation/timeRecords/timeRecorderOperationViewState'
+} from '../../../../../src/frontends/react/src/presentation/timeRecords/timeRecorderOperationReducer'
 
 describe('timeRecorderOperationReducer', () => {
   it('記録操作の処理中は記録の変更と一覧の再取得ができず、成功後は両方を実行できます', () => {

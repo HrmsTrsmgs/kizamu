@@ -7,24 +7,23 @@ import {
   initialTimeRecorderOperationViewState,
   timeRecorderOperationReducer,
   type TimeRecorderOperationViewAction,
-} from './timeRecorderOperationViewState'
+} from './timeRecorderOperationReducer'
 import {
   getTimeRecorderViewState,
   initialTimeRecorderViewState,
   timeRecorderReducer,
   type TimeRecorderViewAction,
-} from './timeRecorderViewState'
+} from './timeRecorderReducer'
 
 type TimeRecordGatewayBinding = {
   service: TimeRecordGateway
   loadTracker: TimeRecordLoadTracker
-  loadVersion: number
 }
 
 /** 記録画面の状態と操作を管理し、接続中の記録サービスによる更新を購読者へ通知します。 */
 export class TimeRecorderViewModel {
   private binding?: TimeRecordGatewayBinding
-  private records = initialTimeRecorderViewState
+  private recordingState = initialTimeRecorderViewState
   private operation = initialTimeRecorderOperationViewState
   private readonly listeners = new Set<() => void>()
   private snapshot = this.view()
@@ -38,7 +37,7 @@ export class TimeRecorderViewModel {
 
   connect(service: TimeRecordGateway) {
     if (this.binding) this.binding.service = service
-    else this.binding = { service, loadTracker: new TimeRecordLoadTracker(), loadVersion: 0 }
+    else this.binding = { service, loadTracker: new TimeRecordLoadTracker() }
   }
 
   close() {
@@ -67,7 +66,7 @@ export class TimeRecorderViewModel {
   startTimeRecord = () => {
     const binding = this.binding
     if (!binding || this.snapshot.isRecording || !this.snapshot.controls.canChangeRecord) return Promise.resolve()
-    const { selectedProject } = this.records
+    const { selectedProject } = this.recordingState
     return this.changeTimeRecord(
       binding,
       service => service.startTimeRecord(),
@@ -87,11 +86,10 @@ export class TimeRecorderViewModel {
   }
 
   private async load(binding: TimeRecordGatewayBinding, service: TimeRecordGateway) {
-    const version = binding.loadVersion
     const load = binding.loadTracker.start()
     try {
       const records = await service.getTimeRecords()
-      if (binding !== this.binding || version !== binding.loadVersion) return
+      if (binding !== this.binding || !load.isCurrent()) return
       this.update({ type: 'recordsLoaded', records, updatedRecords: load.updatedRecords }, 'recordsConfirmed')
     } finally {
       load.finish()
@@ -118,7 +116,7 @@ export class TimeRecorderViewModel {
   }
 
   private async reloadAfterChangeFailure(binding: TimeRecordGatewayBinding, service: TimeRecordGateway) {
-    binding.loadVersion++
+    binding.loadTracker.invalidate()
     try {
       await this.load(binding, service)
     } catch (error) {
@@ -141,14 +139,14 @@ export class TimeRecorderViewModel {
   private update(...actions: (TimeRecorderViewAction | TimeRecorderOperationViewAction)[]) {
     for (const action of actions) {
       if (typeof action === 'string') this.operation = timeRecorderOperationReducer(this.operation, action)
-      else this.records = timeRecorderReducer(this.records, action)
+      else this.recordingState = timeRecorderReducer(this.recordingState, action)
     }
     this.snapshot = this.view()
     for (const listener of this.listeners) listener()
   }
 
   private view() {
-    const state = getTimeRecorderViewState(this.records)
+    const state = getTimeRecorderViewState(this.recordingState)
     return {
       state,
       isRecording: state.endTarget !== null,

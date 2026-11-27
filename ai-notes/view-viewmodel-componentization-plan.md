@@ -40,7 +40,7 @@ BlazorのViewModelとReactの記録セッションが、選択中のプロジェ
 
 ### 05　一覧の合成と終了対象の更新を通信処理から分ける
 
-Blazorでは `TimeRecorderState` が、一覧応答と取得中の操作結果の合成、表示中の記録、各タブの終了対象を更新する。ViewModelは通信、応答を採用する条件、失敗時の再取得を扱う。Reactは既存のReducerで状態を更新する。 [Blazorの状態更新](../src/frontends/blazor/Kizamu.Frontend.Blazor.Presentation/TimeRecords/TimeRecorderViewState.cs) · [Reactの状態更新](../src/frontends/react/src/presentation/timeRecords/timeRecorderViewState.ts)
+Blazorでは `TimeRecordListViewModel` が一覧応答と取得中の操作結果を合成し、`TimeRecordEndTargetTracker` が各タブの終了対象を管理する。`TimeRecorderViewModel` は通信、応答を採用する条件、失敗後の再取得と各部品への結果の反映を担当する。Reactの記録画面Reducerも一覧の更新と終了対象の追跡を個別のモジュールへ委譲する。 [Blazorの一覧](../src/frontends/blazor/Kizamu.Frontend.Blazor.Presentation/TimeRecords/TimeRecordListViewModel.cs) · [Blazorの終了対象](../src/frontends/blazor/Kizamu.Frontend.Blazor.Presentation/TimeRecords/TimeRecordEndTargetTracker.cs) · [Reactの画面状態更新](../src/frontends/react/src/presentation/timeRecords/timeRecorderReducer.ts)
 
 2026-11-24、基準は `2368e39`。Blazorの合成順と取得中に開始した記録の優先を確認する2件を状態の直接テストに移した。Reactと同じく、別タブを表示中に一覧から消えた未指定の記録が終了対象から外れることも直接確認した。ViewModelには遅延応答の接続テストを残した。Blazorソリューションの.NETテスト319件と対象Reactテスト60件、.NETビルド、書式・差分検査が成功。.NETの既存BL0016警告は1件。`b1fb9b7` にコミット済み。
 

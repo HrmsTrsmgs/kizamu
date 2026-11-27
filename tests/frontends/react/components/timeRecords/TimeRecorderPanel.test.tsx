@@ -4,7 +4,7 @@ import { TimeRecord } from 'kizamu-domain-typescript'
 import { beforeEach, describe, it, vi } from 'vitest'
 import { should } from '../../../../should.mjs'
 import TimeRecorderPanel from '../../../../../src/frontends/react/src/components/timeRecords/TimeRecorderPanel'
-import type { TimeRecorderControlsViewData } from '../../../../../src/frontends/react/src/presentation/timeRecords/timeRecorderOperationViewState'
+import type { TimeRecorderControlsViewData } from '../../../../../src/frontends/react/src/presentation/timeRecords/timeRecorderOperationReducer'
 import { timestamp } from '../../test/timeRecords'
 import { readHeadingReferences } from '../../test/headingReferences'
 
