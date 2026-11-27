@@ -364,7 +364,7 @@ npm run dev
 
 Blazor、バックエンド、Domainのビルドとテスト:
 
-.NETテストは .NET 11 SDK と xUnit.net v3 を使います。`global.json` で `dotnet test` のランナーに Microsoft.Testing.Platform（MTP）を指定しています。Visual Studio では MTP に対応したテスト エクスプローラーを使います。
+.NETテストは .NET 11 SDK と xUnit.net v3 を使います。`global.json` で `dotnet test` のランナーに Microsoft.Testing.Platform（MTP）を指定しています。Visual Studio 2026 では、`Kizamu.Blazor.slnx` を開き、テスト エクスプローラーの「すべてのテストを実行」で .NET テスト8プロジェクトを実行できます。
 
 ```powershell
 dotnet build Kizamu.Blazor.slnx --no-restore
