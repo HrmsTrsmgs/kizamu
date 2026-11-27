@@ -1,6 +1,5 @@
 import type { TimeRecord } from 'kizamu-domain-typescript'
-import { TimeRecordNotFoundError } from '../../application/timeRecordOperations.js'
-import type { TimeRecordRepository } from '../../application/timeRecordOperations.js'
+import { TimeRecordNotFoundError, type TimeRecordRepository } from '../../application/timeRecordRepository.js'
 
 export class InMemoryTimeRecordRepository implements TimeRecordRepository {
   private readonly records: TimeRecord[] = []

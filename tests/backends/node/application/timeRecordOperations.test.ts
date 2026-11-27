@@ -1,7 +1,8 @@
 import { beforeEach, describe, test, vi } from 'vitest'
 import { Temporal } from 'temporal-polyfill'
-import { TimeRecord } from 'kizamu-domain-typescript'
-import { TimeRecordNotFoundError, TimeRecordOperations } from '../../../../src/backends/node/application/timeRecordOperations.js'
+import { TimeRecord, User } from 'kizamu-domain-typescript'
+import { TimeRecordOperations } from '../../../../src/backends/node/application/timeRecordOperations.js'
+import { TimeRecordNotFoundError } from '../../../../src/backends/node/application/timeRecordRepository.js'
 
 const 開始時刻 = Temporal.Instant.from('2026-08-01T09:00:00Z')
 const 次の開始時刻 = Temporal.Instant.from('2026-08-01T09:30:00Z')
@@ -20,9 +21,12 @@ beforeEach(() => {
   vi.resetAllMocks()
   let nextId = 1
   now = 開始時刻
-  tested = new TimeRecordOperations({ find: () => state, getOrCreate: () => state }, {
-    newId: () => 'issued-' + nextId++, now: () => now,
-  })
+  tested = new TimeRecordOperations(
+    new User('first-user'),
+    { find: () => state, getOrCreate: () => state },
+    () => 'issued-' + nextId++,
+    () => now,
+  )
 })
 
 test('開始を要求するたびに発行元の識別子とその時点の現在時刻が返されます', () => {

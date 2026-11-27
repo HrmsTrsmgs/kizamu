@@ -1,6 +1,8 @@
 import { beforeEach, test, vi, type Mock } from 'vitest'
 import { Temporal } from 'temporal-polyfill'
-import { type TimeRecordOperations, type TimeRecordRepository, TimeRecordNotFoundError } from '../../../../src/backends/node/application/timeRecordOperations.js'
+import type { TimeRecordOperations } from '../../../../src/backends/node/application/timeRecordOperations.js'
+import { TimeRecordNotFoundError, type TimeRecordRepository } from '../../../../src/backends/node/application/timeRecordRepository.js'
+import { InMemoryUserTimeRecordRepositoryProvider } from '../../../../src/backends/node/infrastructure/timeRecords/inMemoryUserTimeRecordRepositoryProvider.js'
 import { TimeRecordOperationsFactory } from '../../../../src/backends/node/application/timeRecordOperationsFactory.js'
 import { User } from 'kizamu-domain-typescript'
 import { InMemoryTimeRecordRepository } from '../../../../src/backends/node/infrastructure/timeRecords/inMemoryTimeRecordRepository.js'
@@ -15,10 +17,11 @@ let 別の利用者の記録: TimeRecordOperations
 beforeEach(() => {
   let nextId = 1
   createRepository = vi.fn(() => new InMemoryTimeRecordRepository())
-  tested = new TimeRecordOperationsFactory(createRepository, {
-    newId: () => String(nextId++),
-    now: () => 操作時刻,
-  })
+  tested = new TimeRecordOperationsFactory(
+    new InMemoryUserTimeRecordRepositoryProvider(createRepository),
+    () => String(nextId++),
+    () => 操作時刻,
+  )
   本人の記録 = tested.for(new User('first-user'))
   別の利用者の記録 = tested.for(new User('second-user'))
 })

@@ -1,6 +1,6 @@
 import { beforeEach, describe, test } from 'vitest'
 import { Temporal } from 'temporal-polyfill'
-import { TimeRecord } from 'kizamu-domain-typescript'
+import { TimeRecord, User } from 'kizamu-domain-typescript'
 import { TimeRecordOperations } from '../../../../../src/backends/node/application/timeRecordOperations.js'
 import { InMemoryTimeRecordRepository } from '../../../../../src/backends/node/infrastructure/timeRecords/inMemoryTimeRecordRepository.js'
 
@@ -17,9 +17,12 @@ beforeEach(() => {
   state = new InMemoryTimeRecordRepository()
   let nextId = 1
   now = 開始時刻
-  tested = new TimeRecordOperations({ find: () => state, getOrCreate: () => state }, {
-    newId: () => `issued-${nextId++}`, now: () => now,
-  })
+  tested = new TimeRecordOperations(
+    new User('first-user'),
+    { find: () => state, getOrCreate: () => state },
+    () => `issued-${nextId++}`,
+    () => now,
+  )
 })
 
 test('二件の記録を開始すると、一覧には開始した記録が保存順に返されます', () => {

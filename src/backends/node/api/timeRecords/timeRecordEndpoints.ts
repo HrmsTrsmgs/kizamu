@@ -1,6 +1,7 @@
 import { constants as HttpStatus } from 'node:http2'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
-import { TimeRecordNotFoundError, type TimeRecordOperations } from '../../application/timeRecordOperations.js'
+import type { TimeRecordOperations } from '../../application/timeRecordOperations.js'
+import { TimeRecordNotFoundError } from '../../application/timeRecordRepository.js'
 import type { TimeRecordOperationsFactory } from '../../application/timeRecordOperationsFactory.js'
 import { getAuthenticatedUser, type IdTokenVerifier } from '../authentication/bearerAuthentication.js'
 import { toTimeRecordResponse } from './timeRecordResponse.js'
