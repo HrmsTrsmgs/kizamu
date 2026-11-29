@@ -209,3 +209,9 @@
 * 再終了：D009の終了時刻を再更新する仕様を変更し、終了済み記録の再終了をDomainで拒否する。正常な状態遷移ではないという開発者の判断による。確定時刻をそのまま成功として返す案も検討したが、誤った操作を正常系にしない。HTTP境界は409で通知する。不在・本人の範囲・認証の契約は変更しない。終了時刻の修正は独立した操作で扱う。
 * 認証・通信：通常ログインで画面を生成し、ログアウトで破棄する。テストの準備専用の初期認証・SDKなしログイン・接続差し替え経路と無認証の記録APIクライアントを除く。各記録応答は一つのJSON契約とし、終了時刻のプロパティは一覧・開始・終了とも必須。契約外の大小文字を許す設定と、欠落時の異なる設定、表示で使用しない元ISO表記を除く。外部入力・認証・利用者分離・実際のログアウト時の非同期処理の隔離は維持する。
 * 根拠：[C004の調査と個別判断](../ai-notes/development-candidates.md#c004mvpで扱うエッジケースの必要性を再評価する) と、2026-11-28の開発者による実装・テスト削減の指示。現在の動作は[ロードマップ](roadmap.md)・[README](../README.md)・対応する両Domain、両業務API、両画面のテストを正本とする。
+
+## D020：.NET テストを Microsoft.Testing.Platform で実行する
+
+* 2026-11-27、開発者が移行とテスト依存の置き換えを了承した。
+* .NET 11 SDK の `dotnet test` から MTP を直接使うため、`global.json` でランナーを指定し、同じ版の xUnit.net v3 を MTP v2 対応のパッケージへ切り替える。CLI と IDE で MTP を使う構成とし、従来の VSTest 用アダプターと SDK を削除する。 [xUnit.net の MTP 対応手順](https://xunit.net/docs/getting-started/v3/microsoft-testing-platform) · [Microsoft の移行ガイド](https://learn.microsoft.com/ja-jp/dotnet/core/testing/migrating-vstest-microsoft-testing-platform)
+* カバレッジ計測は既存の Coverlet を継続する。従来のコレクターは VSTest に依存するため、MTP 向けの拡張に置き換える。 [Coverlet の MTP 対応手順](https://github.com/coverlet-coverage/coverlet/blob/master/Documentation/Coverlet.MTP.Integration.md) · [実行手順](../README.md#ビルドと検証)

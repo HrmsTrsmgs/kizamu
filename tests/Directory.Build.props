@@ -8,18 +8,13 @@
             <PropertyGroup>
                 <OutputType>Exe</OutputType>
                 <IsTestProject>true</IsTestProject>
+                <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
             </PropertyGroup>
             <ItemGroup>
                 <PackageReference Include="AwesomeAssertions" />
-                <PackageReference Include="Microsoft.NET.Test.Sdk" />
-                <PackageReference Include="xunit.v3.mtp-off" />
-                <PackageReference Include="xunit.runner.visualstudio" />
-                <PackageReference Include="coverlet.collector" />
+                <PackageReference Include="xunit.v3.mtp-v2" />
+                <PackageReference Include="coverlet.MTP" PrivateAssets="all" />
                 <Using Include="Xunit" />
-            </ItemGroup>
-            <ItemGroup Condition="$(MSBuildProjectName.StartsWith('Kizamu.Frontend.Blazor.'))">
-                <PackageReference Update="xunit.runner.visualstudio" PrivateAssets="all" />
-                <PackageReference Update="coverlet.collector" PrivateAssets="all" />
             </ItemGroup>
         </When>
     </Choose>
