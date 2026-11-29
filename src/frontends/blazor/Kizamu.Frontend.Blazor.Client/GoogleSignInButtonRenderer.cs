@@ -7,8 +7,9 @@ namespace Kizamu.Frontend.Blazor.Client;
 public sealed class GoogleSignInButtonRenderer(
     IJSRuntime js,
     IConfiguration configuration)
-    : IGoogleSignInButtonRenderer, IDisposable
+    : IGoogleSignInButtonRenderer, IAsyncDisposable
 {
+    IJSObjectReference? module;
     DotNetObjectReference<GoogleSignInButtonRenderer>? reference;
     Func<string, Task>? onCredential;
 
@@ -17,7 +18,8 @@ public sealed class GoogleSignInButtonRenderer(
     {
         this.onCredential = onCredential;
         reference ??= DotNetObjectReference.Create(this);
-        await js.InvokeVoidAsync("kizamuGoogleSignIn", container, configuration["Google:ClientId"] ?? "", reference);
+        module ??= await js.InvokeAsync<IJSObjectReference>("import", "./google-sign-in.js");
+        await module.InvokeVoidAsync("renderGoogleSignInButton", container, configuration["Google:ClientId"] ?? "", reference);
     }
 
     /// <summary>Googleから受け取ったIDトークンを通知します。</summary>
@@ -27,9 +29,11 @@ public sealed class GoogleSignInButtonRenderer(
     public Task ReceiveCredentialAsync(string credential) => onCredential?.Invoke(credential) ?? Task.CompletedTask;
 
     /// <inheritdoc />
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
         onCredential = null;
         reference?.Dispose();
+        if (module is not null)
+            await module.DisposeAsync();
     }
 }
