@@ -82,18 +82,11 @@ public sealed class GoogleSignInButtonRendererTests
     [Fact]
     public async Task Googleログインの破棄時に描画モジュールの参照を解放します()
     {
-        var runtime = new Mock<IJSRuntime>();
-        var moduleReference = new Mock<IJSObjectReference>();
-#pragma warning disable BL0016 // MoqのSetup式ではJavaScriptは実行されません。
-        runtime.Setup(it => it.InvokeAsync<IJSObjectReference>("import", It.IsAny<object?[]>()))
-            .ReturnsAsync(moduleReference.Object);
-#pragma warning restore BL0016
-        var tested = new Client.GoogleSignInButtonRenderer(runtime.Object, new ConfigurationBuilder().Build());
-        await tested.RenderButtonAsync(default, _ => Task.CompletedTask);
+        var (tested, moduleReference) = await 描画済みのGoogleログインを用意する();
 
         await tested.DisposeAsync();
 
-        moduleReference.Verify(it => it.DisposeAsync(), Times.Once());
+        moduleReference.ShouldHaveBeenDisposed(Times.Once());
     }
 
     [Fact]
@@ -137,6 +130,19 @@ public sealed class GoogleSignInButtonRendererTests
         await 通知;
     }
 
+    static async Task<(Client.GoogleSignInButtonRenderer Renderer, Mock<IJSObjectReference> Module)> 描画済みのGoogleログインを用意する()
+    {
+        var runtime = new Mock<IJSRuntime>();
+        var moduleReference = new Mock<IJSObjectReference>();
+#pragma warning disable BL0016 // MoqのSetup式ではJavaScriptは実行されません。
+        runtime.Setup(it => it.InvokeAsync<IJSObjectReference>("import", It.IsAny<object?[]>()))
+            .ReturnsAsync(moduleReference.Object);
+#pragma warning restore BL0016
+        var renderer = new Client.GoogleSignInButtonRenderer(runtime.Object, new ConfigurationBuilder().Build());
+        await renderer.RenderButtonAsync(default, _ => Task.CompletedTask);
+        return (renderer, moduleReference);
+    }
+
     static Func<string, Task> 通知先(List<string> 通知) =>
         token =>
         {
@@ -150,4 +156,14 @@ public sealed class GoogleSignInButtonRendererTests
     DotNetObjectReference<Client.GoogleSignInButtonRenderer> コールバック参照(int 表示のインデックス) =>
         module.Invocations[ログインボタンを表示するJS関数][表示のインデックス].Arguments[2]
             .Should().BeOfType<DotNetObjectReference<Client.GoogleSignInButtonRenderer>>().Which;
+}
+
+file static class JSObjectReferenceAssertions
+{
+    extension(Mock<IJSObjectReference> self)
+    {
+        /// <summary>モジュールの解放が期待回数呼び出されたことを検証します。</summary>
+        public void ShouldHaveBeenDisposed(Times times) =>
+            self.Verify(it => it.DisposeAsync(), times);
+    }
 }

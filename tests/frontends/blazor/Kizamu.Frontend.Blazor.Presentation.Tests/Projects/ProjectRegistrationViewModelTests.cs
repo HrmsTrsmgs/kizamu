@@ -6,89 +6,77 @@ namespace Kizamu.Frontend.Blazor.Presentation.Tests.Projects;
 
 public sealed class ProjectRegistrationViewModelTests
 {
-    readonly List<Project> 登録されたプロジェクト = [];
-    readonly ProjectRegistrationViewModel tested;
-
-    public ProjectRegistrationViewModelTests() => tested = new(登録されたプロジェクト.Add);
-
     [Fact]
     public void プロジェクトの追加を始めると名前を入力するダイアログが開きます()
     {
+        var tested = new ProjectRegistrationViewModel(_ => { });
+
         tested.Open();
 
         tested.IsOpen.Should().BeTrue();
     }
 
-    [Fact]
-    public void プロジェクトの追加をキャンセルすると追加ダイアログが閉じます()
+    public sealed class 名前入力済みのダイアログ
     {
-        名前を入力した追加ダイアログを開く("プロジェクトA");
+        readonly List<Project> 登録されたプロジェクト = [];
+        readonly ProjectRegistrationViewModel tested;
 
-        tested.Cancel();
+        public 名前入力済みのダイアログ()
+        {
+            tested = new(登録されたプロジェクト.Add);
+            tested.Open();
+            tested.ProjectName = "プロジェクトA";
+        }
 
-        tested.IsOpen.Should().BeFalse();
-    }
+        [Fact]
+        public void プロジェクトの追加をキャンセルすると追加ダイアログが閉じます()
+        {
+            tested.Cancel();
 
-    [Fact]
-    public void プロジェクトの追加をキャンセルして開き直すと名前の入力欄は空です()
-    {
-        名前を入力した追加ダイアログを開く("プロジェクトA");
+            tested.IsOpen.Should().BeFalse();
+        }
 
-        tested.Cancel();
-        tested.Open();
+        [Fact]
+        public void プロジェクトの追加をキャンセルして開き直すと名前の入力欄は空です()
+        {
+            tested.Cancel();
+            tested.Open();
 
-        tested.ProjectName.Should().BeEmpty();
-    }
+            tested.ProjectName.Should().BeEmpty();
+        }
 
-    [Fact]
-    public void プロジェクトの追加をキャンセルすると登録先へプロジェクトは渡されません()
-    {
-        名前を入力した追加ダイアログを開く("プロジェクトA");
+        [Fact]
+        public void プロジェクトの追加をキャンセルすると登録先へプロジェクトは渡されません()
+        {
+            tested.Cancel();
 
-        tested.Cancel();
+            登録されたプロジェクト.Should().BeEmpty();
+        }
 
-        登録されたプロジェクト.Should().BeEmpty();
-    }
+        [Fact]
+        public void プロジェクトを登録すると入力した名前のプロジェクトを登録先へ渡します()
+        {
+            tested.Register();
 
-    [Fact]
-    public void プロジェクトを登録すると入力した名前のプロジェクトを登録先へ渡します()
-    {
-        名前を入力した追加ダイアログを開く("プロジェクトA");
+            登録されたプロジェクト.Should().ContainSingle().Which.Name.Should().Be("プロジェクトA");
+        }
 
-        tested.Register();
+        [Fact]
+        public void 追加ダイアログでプロジェクトを登録するとダイアログが閉じます()
+        {
+            tested.Register();
 
-        登録されたプロジェクト.Should().ContainSingle().Which.Name.Should().Be("プロジェクトA");
-    }
+            tested.IsOpen.Should().BeFalse();
+        }
 
-    [Fact]
-    public void 追加ダイアログでプロジェクトを登録するとダイアログが閉じます()
-    {
-        名前を入力した追加ダイアログを開く("プロジェクトA");
+        [Fact]
+        public void プロジェクトの登録後に追加ダイアログを開き直すと名前の入力欄は空です()
+        {
+            tested.Register();
 
-        tested.Register();
+            tested.Open();
 
-        tested.IsOpen.Should().BeFalse();
-    }
-
-    [Fact]
-    public void プロジェクトの登録後に追加ダイアログを開き直すと名前の入力欄は空です()
-    {
-        プロジェクトを登録しておく("プロジェクトA");
-
-        tested.Open();
-
-        tested.ProjectName.Should().BeEmpty();
-    }
-
-    void プロジェクトを登録しておく(string name)
-    {
-        名前を入力した追加ダイアログを開く(name);
-        tested.Register();
-    }
-
-    void 名前を入力した追加ダイアログを開く(string name)
-    {
-        tested.Open();
-        tested.ProjectName = name;
+            tested.ProjectName.Should().BeEmpty();
+        }
     }
 }
