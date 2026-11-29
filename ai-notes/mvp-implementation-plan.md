@@ -518,6 +518,16 @@ MVPではモックテストを主な自動検証とし、実Clockify確認は公
 
 ## 現在の次作業
 
+### DB永続化の契約テスト
+
+* 作業ブランチはcodex/database-persistence、共通契約テストは917d5e5に保存済み。mainの633f773は4a36194で取り込み済み、既存DB用Redと実行分離は2fbf328に保存済み。元のDB差分のstash 8cc97191392ffaca035973d6733e97a39d4dcfc3はローカル保全として残っている。
+* 現行Repository契約に沿い、既存C#10ケース・Node8ケースをそれぞれ[共通テスト基底クラス](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure.Tests/TimeRecords/TimeRecordRepositoryContractTests.cs)と[共通テスト登録関数](../tests/backends/node/infrastructure/timeRecords/timeRecordRepositoryContract.ts)へ移した。テスト本体は移動前と一致し、InMemoryでは実行、DBでは同じ契約テストをSkipする。永続化固有の復元テストは別に維持。
+* DB用宣言はDatabaseTimeRecordRepositoryへ改名し、現在のRepository interfaceに適合させた未実装宣言。DB製品・ライブラリ・スキーマは未決定で、DB処理は実装していない。両言語で共通契約1件を一時的に有効にし、未実装コンストラクターの例外によるRedを確認してSkipへ戻した。契約の期待値には未到達。判断は[D019](../docs/decisions.md#d019mvpの記録操作と保存契約を必要な範囲に絞る)と[D022](../docs/decisions.md#d022db利用の優先順位を上げる)を参照。
+* 共通化時の検証は.NET251件・npm287件成功。公開準備を含むmain afc871bとの統合後は.NET Release251件、npm lint・buildが成功した。Windowsではmainと同一のReact公開サーバーテストが終了済みプロセスへのtaskkillで失敗し、単独再実行でもスイート終了処理で再現した（6件の検証自体は成功）。PR #50のLinux CIで統合版を確認する。結合は.NET12件・Node10件がSkip。両ビルドとnpm lint成功、C#対象の最終非増分ビルドは警告0。全体ビルドには既存BL0016、変更C#のformatは維持した復元SkipのxUnit1004 infoにより終了コード1。C# InMemory実装の行・分岐100%と行hitsは共通化前後で一致。DB未実装メソッド・Skip本体の未網羅、テストアセンブリ計測の制約とNode計測用依存未導入を報告済み。
+* 共通化の差分は開発者がPR化を了承し、このコミットに保存する。[GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1)の「時間記録の保存契約テストをインメモリとDBで共用する」が対応項目。PR #50に含め、mainのafc871bとの文書競合を解消した。次はPR #50の検証結果を確認してマージする。DB実装のための依存追加には別途明示了承が必要。
+
+### 公開準備
+
 * CI/CDとAzure環境自動構成の整備。作業ブランチは codex/portfolio-publish、CI/CDコミットは c4c090d、統合したmainは 633f773。2026-11-18のドラフトPR作成・検証までという停止指定は、2026-11-29に開発者がマージ・公開まで進めるよう指示して解除された。手順と判断は [CI/CD](../docs/deployment.md) と [D021](../docs/decisions.md#d021azure共有デモの構成とデプロイをコード化する) を参照。
 * Bicep CLI・公式Actionsは追加了承済み。既存Azure環境とGitHubのazure-demo Environmentへの初回設定を確認済み。CI用IDの対象グループContributor・レジストリAcrPush、main限定の信頼条件、3変数を確認し、初期化を繰り返しても同じIDを維持した。
 * 2026-11-29、mainの633f773を統合した作業ツリーでCIスクリプトのlint・build・TypeScript 294件・.NET 251件とPowerShell 4ファイルが成功。WSLで4イメージをビルドし、Blazor＋ASP.NET CoreとReact＋Nodeの静的配信・API health中継を確認した。検証用コンテナ・イメージ等は削除済み。既知のBL0016警告2件は維持し、今回はカバレッジを再計測していない。検証ログはローカルの.artifacts/main-import-*にある。
