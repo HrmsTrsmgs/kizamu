@@ -1,5 +1,6 @@
 FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
+COPY Directory.Build.props Directory.Packages.props ./
 COPY src/ src/
 RUN dotnet publish src/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api -c Release -o /app/publish
 
