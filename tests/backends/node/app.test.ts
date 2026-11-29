@@ -7,6 +7,7 @@ import { createDefaultClaims, createGoogleIdTokenFixture, googleIdTokenDefaults 
 import {
   開始時刻, 開始時刻のJSON, 終了時刻, 終了時刻のJSON, type TimeRecordResponse,
 } from './api/timeRecords/timeRecordEndpointTestSupport.js'
+import { uuidV4Pattern } from './test/uuidPatterns.js'
 
 test('既定の認証構成で組み立てたアプリは未認証の一覧要求にHTTP Unauthorizedを返します', async () => {
   const tested = createApp()
@@ -43,7 +44,7 @@ describe('Googleの署名検証と実際の記録サービスをつないだア�
     })
     startResponse.statusCode.should.equal(HttpStatus.HTTP_STATUS_CREATED)
     const startedRecord = startResponse.json<TimeRecordResponse>()
-    startedRecord.id.should.match(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i)
+    startedRecord.id.should.match(uuidV4Pattern)
 
     vi.setSystemTime(終了時刻.epochMilliseconds)
     const endResponse = await tested.inject({
