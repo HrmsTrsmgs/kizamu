@@ -90,7 +90,7 @@ Google認証方式と利用者の識別（当面はメモリ保持）
 
 2026-11-12の依存と検討状況:
 
-* 検証ライブラリはGoogle公式の.NET `Google.Apis.Auth 1.78.0` とNode `google-auth-library 11.3.4`（ともにApache-2.0）の採用・追加は了承済み。.NETは既存Infrastructure、Nodeは既存バックエンドパッケージへ実行時依存として追加し、推移依存も配布物へ加わる。Nodeの対象版は22以上を要求し、手元の24.18.0はこの条件を満たす。両製品の公開鍵取得・更新には外部通信が必要となる。復元・ビルド・差し替えHTTPを使う自動テストは成功。実Google通信は未確認。代案は.NETの `Microsoft.AspNetCore.Authentication.JwtBearer` とNodeの汎用JWTライブラリ。公式ライブラリはGoogleの検証処理を利用でき、汎用方式はフレームワークへの接続や他の発行元への対応に利点がある。参照：[.NETの検証API](https://docs.cloud.google.com/dotnet/docs/reference/Google.Apis/latest/Google.Apis.Auth.GoogleJsonWebSignature)、[.NETの対象版](https://www.nuget.org/packages/Google.Apis.Auth/1.78.0)、[Nodeの対象版ソース](https://github.com/googleapis/google-cloud-node/tree/google-auth-library-v11.3.4/core/packages/google-auth-library-nodejs)。
+* 検証ライブラリはGoogle公式の.NET `Google.Apis.Auth 1.78.0` とNode `google-auth-library 11.3.4`（ともにApache-2.0）の採用・追加は了承済み。.NETは既存Infrastructure、Nodeは既存バックエンドパッケージへ実行時依存として追加し、推移依存も配布物へ加わる。Nodeの対象版は22以上を要求し、手元の24.18.0はこの条件を満たす。両製品の公開鍵取得・更新には外部通信が必要となる。代案は.NETの `Microsoft.AspNetCore.Authentication.JwtBearer` とNodeの汎用JWTライブラリ。公式ライブラリはGoogleの検証処理を利用でき、汎用方式はフレームワークへの接続や他の発行元への対応に利点がある。参照：[.NETの検証API](https://docs.cloud.google.com/dotnet/docs/reference/Google.Apis/latest/Google.Apis.Auth.GoogleJsonWebSignature)、[.NETの対象版](https://www.nuget.org/packages/Google.Apis.Auth/1.78.0)、[Nodeの対象版ソース](https://github.com/googleapis/google-cloud-node/tree/google-auth-library-v11.3.4/core/packages/google-auth-library-nodejs)。
 * 所有者は認証元とGoogleのsubで識別できるため、独立した利用者台帳を作らず記録へ所有者キーを保存する案がある。Kizamu独自の利用者IDへ対応付ける案との比較は未決。氏名・メールアドレスやトークン本体を記録保存の必須項目にしない。
 
 ### 実装の順序案
@@ -518,11 +518,4 @@ MVPではモックテストを主な自動検証とし、実Clockify確認は公
 
 ## 現在の次作業
 
-* CI/CDとAzure環境自動構成の整備。作業ブランチは codex/portfolio-publish、CI/CDコミットは c4c090d、統合したmainは 633f773。2026-11-18のドラフトPR作成・検証までという停止指定は、2026-11-29に開発者がマージ・公開まで進めるよう指示して解除された。手順と判断は [CI/CD](../docs/deployment.md) と [D021](../docs/decisions.md#d021azure共有デモの構成とデプロイをコード化する) を参照。
-* Bicep CLI・公式Actionsは追加了承済み。既存Azure環境とGitHubのazure-demo Environmentへの初回設定を確認済み。CI用IDの対象グループContributor・レジストリAcrPush、main限定の信頼条件、3変数を確認し、初期化を繰り返しても同じIDを維持した。
-* 2026-11-29、mainの633f773を統合した作業ツリーでCIスクリプトのlint・build・TypeScript 294件・.NET 251件とPowerShell 4ファイルが成功。WSLで4イメージをビルドし、Blazor＋ASP.NET CoreとReact＋Nodeの静的配信・API health中継を確認した。検証用コンテナ・イメージ等は削除済み。既知のBL0016警告2件は維持し、今回はカバレッジを再計測していない。検証ログはローカルの.artifacts/main-import-*にある。
-* 2026-11-29のnpm監査は実行時依存0件、開発用を含む全体22件（moderate 15・high 7）。mainの依存を保持し、独自の更新は行っていない。Azureの初期化・プレビュー等の過去の確認範囲はデプロイ文書を参照する。
-* 2026-11-18に確認した公開イメージは9a2606e（.NET）とdf1a8cd（React・Node）であり、その時点の4画面の公開経路を確認済み。今回のmain取り込みではAzureの構成・配置を更新していない。既存のローカルBlazor設定は保持し、Git・Dockerの対象から除外する。
-* mainの認証実装は保持した。認証側の実機確認と既知の制約はPR #26・bbf2fbc、記録応答と表示の修正はPR #24・#25を参照。JSONキー名など別作業の検討事項をこのPRで確定しない。
-* 公開作業では、既存のGoogleクライアントIDをGitHub Environmentへ登録し、4画面の承認済みJavaScript生成元、公開環境でのログイン・利用者別操作を確認する。初回の自動デプロイと空のリソースグループからの作成は未確認。GitHub上のPR検証結果はPRのChecksを参照する。DBは別作業のまま。
-* GitHub CLIの認証401は解消。公開の残作業はGitHub Project #1の「Kizamu: Google認証付きAzureデモの公開を完了する」で追跡する。Googleの既存クライアント・公開生成元と実ログインの確認は未完了。
+作業項目と進捗は [GitHub Project](https://github.com/users/HrmsTrsmgs/projects/1) を参照する。公開手順は [CI/CD](../docs/deployment.md)、判断理由は [D021](../docs/decisions.md#d021azure共有デモの構成とデプロイをコード化する) を参照する。通常の検証結果と公開の経緯はPRのChecks・Actions・チャットで確認する。
