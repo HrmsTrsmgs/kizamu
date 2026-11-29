@@ -214,7 +214,7 @@ public sealed class AppTests : IDisposable
         一覧取得の回数を確認する(記録サービス, Times.Once());
     }
 
-    Task ログインする() => Tested.InvokeAsync(() => google.NotifyCredential("google-id-token"));
+    Task ログインする() => Tested.InvokeAsync(() => google.NotifyCredentialAsync("google-id-token"));
 
     void ログアウトする() => Tested.FindAll("button").Single(it => it.TextContent == "ログアウト").Click();
 

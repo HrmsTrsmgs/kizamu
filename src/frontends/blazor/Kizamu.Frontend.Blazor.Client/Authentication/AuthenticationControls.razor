@@ -21,7 +21,7 @@
 
     /// <summary>ログインで受け取ったIDトークンの通知先を取得または設定します。</summary>
     [Parameter, EditorRequired]
-    public Action<string> OnCredential { get; set; } = default!;
+    public EventCallback<string> OnCredential { get; set; }
 
     /// <summary>ログアウト時に認証済みの画面を閉じる操作を取得または設定します。</summary>
     [Parameter, EditorRequired]
@@ -33,7 +33,8 @@
         if (renderGoogleButton && !IsSignedIn)
         {
             renderGoogleButton = false;
-            await GoogleButtonRenderer.RenderButtonAsync(googleButton, OnCredential);
+            await GoogleButtonRenderer.RenderButtonAsync(
+                googleButton, token => InvokeAsync(() => OnCredential.InvokeAsync(token)));
         }
     }
 

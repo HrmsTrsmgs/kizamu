@@ -18,6 +18,6 @@ public sealed class AuthenticationControlsTests
 
         tested.Render();
 
-        google.Verify(it => it.RenderButtonAsync(It.IsAny<ElementReference>(), It.IsAny<Action<string>>()), Times.Once());
+        google.Verify(it => it.RenderButtonAsync(It.IsAny<ElementReference>(), It.IsAny<Func<string, Task>>()), Times.Once());
     }
 }

@@ -10,10 +10,10 @@ public sealed class GoogleSignInButtonRenderer(
     : IGoogleSignInButtonRenderer, IDisposable
 {
     DotNetObjectReference<GoogleSignInButtonRenderer>? reference;
-    Action<string>? onCredential;
+    Func<string, Task>? onCredential;
 
     /// <inheritdoc />
-    public async Task RenderButtonAsync(ElementReference container, Action<string> onCredential)
+    public async Task RenderButtonAsync(ElementReference container, Func<string, Task> onCredential)
     {
         this.onCredential = onCredential;
         reference ??= DotNetObjectReference.Create(this);
@@ -22,8 +22,9 @@ public sealed class GoogleSignInButtonRenderer(
 
     /// <summary>Googleから受け取ったIDトークンを通知します。</summary>
     /// <param name="credential">GoogleのIDトークン。</param>
+    /// <returns>認証結果の通知の完了。</returns>
     [JSInvokable]
-    public void ReceiveCredential(string credential) => onCredential?.Invoke(credential);
+    public Task ReceiveCredentialAsync(string credential) => onCredential?.Invoke(credential) ?? Task.CompletedTask;
 
     /// <inheritdoc />
     public void Dispose()

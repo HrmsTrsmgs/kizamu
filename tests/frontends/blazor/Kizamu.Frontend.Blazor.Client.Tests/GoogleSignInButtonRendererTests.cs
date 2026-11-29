@@ -21,7 +21,7 @@ public sealed class GoogleSignInButtonRendererTests
             .Build();
         using var tested = new Client.GoogleSignInButtonRenderer(js.JSRuntime, configuration);
 
-        await tested.RenderButtonAsync(default, _ => { });
+        await tested.RenderButtonAsync(default, _ => Task.CompletedTask);
 
         js.Invocations[ログインボタンを表示するJS関数][0].Arguments[1].Should().Be("google-client");
     }
@@ -31,8 +31,8 @@ public sealed class GoogleSignInButtonRendererTests
     {
         using var tested = Googleログインを作る();
 
-        await tested.RenderButtonAsync(default, _ => { });
-        await tested.RenderButtonAsync(default, _ => { });
+        await tested.RenderButtonAsync(default, _ => Task.CompletedTask);
+        await tested.RenderButtonAsync(default, _ => Task.CompletedTask);
 
         コールバック参照(1).Should().BeSameAs(コールバック参照(0));
     }
@@ -44,9 +44,9 @@ public sealed class GoogleSignInButtonRendererTests
         List<string> 最初の通知 = [];
         List<string> 最新の通知 = [];
 
-        await tested.RenderButtonAsync(default, 最初の通知.Add);
-        await tested.RenderButtonAsync(default, 最新の通知.Add);
-        コールバック参照(1).Value.ReceiveCredential("google-id-token");
+        await tested.RenderButtonAsync(default, 通知先(最初の通知));
+        await tested.RenderButtonAsync(default, 通知先(最新の通知));
+        await コールバック参照(1).Value.ReceiveCredentialAsync("google-id-token");
 
         最初の通知.Should().BeEmpty();
         最新の通知.Should().Equal("google-id-token");
@@ -66,7 +66,7 @@ public sealed class GoogleSignInButtonRendererTests
     public async Task Googleログインの破棄時にJSへ渡したコールバック参照を解放します()
     {
         var tested = Googleログインを作る();
-        await tested.RenderButtonAsync(default, _ => { });
+        await tested.RenderButtonAsync(default, _ => Task.CompletedTask);
         var 参照 = コールバック参照(0);
 
         tested.Dispose();
@@ -80,14 +80,35 @@ public sealed class GoogleSignInButtonRendererTests
     {
         var tested = Googleログインを作る();
         List<string> 通知 = [];
-        await tested.RenderButtonAsync(default, 通知.Add);
-        var 結果を通知する = コールバック参照(0).Value.ReceiveCredential;
+        await tested.RenderButtonAsync(default, 通知先(通知));
+        var 結果を通知する = コールバック参照(0).Value.ReceiveCredentialAsync;
 
         tested.Dispose();
-        結果を通知する("google-id-token");
+        await 結果を通知する("google-id-token");
 
         通知.Should().BeEmpty();
     }
+
+    [Fact]
+    public async Task Googleログインの認証結果は通知先の処理が完了するまで待ちます()
+    {
+        using var tested = Googleログインを作る();
+        var 通知完了 = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await tested.RenderButtonAsync(default, _ => 通知完了.Task);
+
+        var 通知 = コールバック参照(0).Value.ReceiveCredentialAsync("google-id-token");
+
+        通知.IsCompleted.Should().BeFalse();
+        通知完了.SetResult();
+        await 通知;
+    }
+
+    static Func<string, Task> 通知先(List<string> 通知) =>
+        token =>
+        {
+            通知.Add(token);
+            return Task.CompletedTask;
+        };
 
     Client.GoogleSignInButtonRenderer Googleログインを作る() =>
         new(js.JSRuntime, new ConfigurationBuilder().Build());

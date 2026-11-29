@@ -42,7 +42,7 @@ public sealed class GoogleSignInFlowTests : IDisposable
             });
         var tested = context.Render<Client.App>();
 
-        await tested.InvokeAsync(() => google.NotifyCredential("google-id-token"));
+        await google.NotifyCredentialAsync("google-id-token");
 
         記録通信に渡されたトークン.Should().Be("google-id-token");
     }
@@ -52,7 +52,7 @@ public sealed class GoogleSignInFlowTests : IDisposable
     {
         var tested = context.Render<Client.App>();
 
-        await tested.InvokeAsync(() => google.NotifyCredential("google-id-token"));
+        await google.NotifyCredentialAsync("google-id-token");
 
         tested.WaitForAssertion(() =>
         {
