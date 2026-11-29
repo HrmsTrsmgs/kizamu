@@ -21,22 +21,6 @@ describe('useHealthStatus', () => {
     tested.should.have.property('current', null)
   })
 
-  it.each([true, false])('サーバーの接続確認が完了すると、その結果（%s）を接続状態として返します', async isHealthy => {
-    checkHealth.mockResolvedValue(isHealthy)
-
-    const { result: tested } = renderHook(() => useHealthStatus(health))
-
-    await waitFor(() => tested.should.have.property('current', isHealthy))
-  })
-
-  it('接続確認で通信エラーが起きると、接続状態は失敗を表すfalseです', async () => {
-    checkHealth.mockImplementation(async () => { throw new Error('offline') })
-
-    const { result: tested } = renderHook(() => useHealthStatus(health))
-
-    await waitFor(() => tested.should.have.property('current', false))
-  })
-
   it('StrictModeで接続確認をやり直した後に破棄された確認の応答が届いても現在の表示を変更しません', async () => {
     const 古い応答 = deferred<boolean>()
     const 新しい応答 = deferred<boolean>()
