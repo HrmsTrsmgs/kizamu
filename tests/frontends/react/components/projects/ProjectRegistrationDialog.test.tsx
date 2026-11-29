@@ -6,7 +6,7 @@ import { readHeadingReferences } from '../../test/headingReferences'
 
 describe('ProjectRegistrationDialogを二つ表示したとき', () => {
   beforeEach(() => {
-    const props = { projectName: '', onProjectNameChange: vi.fn(), onRegister: vi.fn(), onCancel: vi.fn() }
+    const props = { projectName: '', isRegistrationFailed: false, onProjectNameChange: vi.fn(), onRegister: vi.fn(), onCancel: vi.fn() }
 
     render(
       <>
@@ -37,6 +37,18 @@ describe('ProjectRegistrationDialogを二つ表示したとき', () => {
     new Set(inputIds).size.should.equal(2)
     dialogs.map(dialog => within(dialog).getByText('プロジェクト名').getAttribute('for')).should.deep.equal(inputIds)
   })
+})
+
+it('登録失敗時は通知を表示します', () => {
+  ダイアログを表示する({ isRegistrationFailed: true })
+
+  screen.getByRole('alert').should.toHaveTextContent('プロジェクトの登録結果を確認できませんでした。')
+})
+
+it('登録失敗していないときは通知を表示しません', () => {
+  ダイアログを表示する()
+
+  screen.queryAllByRole('alert').should.have.length(0)
 })
 
 it('渡されたプロジェクト名を入力欄に表示します', () => {
@@ -70,6 +82,7 @@ function ダイアログを表示する(overrides: Partial<ComponentProps<typeof
   render(
     <ProjectRegistrationDialog
       projectName=""
+      isRegistrationFailed={false}
       onProjectNameChange={vi.fn()}
       onRegister={vi.fn()}
       onCancel={vi.fn()}

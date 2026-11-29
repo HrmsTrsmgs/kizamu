@@ -39,6 +39,7 @@ export default function AuthenticatedTimeRecordsView({ timeRecords, projectGatew
       {registration.isOpen && (
         <ProjectRegistrationDialog
           projectName={registration.projectName}
+          isRegistrationFailed={registration.isRegistrationFailed}
           onProjectNameChange={registration.changeName}
           onRegister={registration.register}
           onCancel={registration.cancel}

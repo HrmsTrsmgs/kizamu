@@ -78,12 +78,13 @@ describe('AuthenticatedTimeRecordsView', () => {
   })
 
   it('追加画面が開いている場合は登録ダイアログへ下書きと操作を渡します', () => {
-    vi.mocked(useProjectTabs).mockReturnValue({ ...tabs, registration: { ...tabs.registration, isOpen: true } })
+    vi.mocked(useProjectTabs).mockReturnValue({ ...tabs, registration: { ...tabs.registration, isOpen: true, isRegistrationFailed: true } })
 
     記録画面を表示する()
 
     vi.mocked(ProjectRegistrationDialog).mock.calls.map(([props]) => props).should.toStrictEqual([{
       projectName: '下書き',
+      isRegistrationFailed: true,
       onProjectNameChange: tabs.registration.changeName,
       onRegister: tabs.registration.register,
       onCancel: tabs.registration.cancel,

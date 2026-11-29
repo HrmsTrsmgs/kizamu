@@ -30,6 +30,7 @@
         @if (tabs.Registration.IsOpen)
         {
             <ProjectRegistrationDialog @bind-ProjectName="tabs.Registration.ProjectName"
+                                       IsRegistrationFailed="tabs.Registration.IsRegistrationFailed"
                                        OnRegister="tabs.Registration.RegisterAsync"
                                        OnCancel="tabs.Registration.Cancel" />
         }

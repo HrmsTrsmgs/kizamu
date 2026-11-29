@@ -46,6 +46,22 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
     }
 
     [Fact]
+    public void 登録失敗時は通知を表示します()
+    {
+        var tested = ダイアログを描画する(isRegistrationFailed: true);
+
+        tested.Find("[role=alert]").TextContent.Should().Be("プロジェクトの登録結果を確認できませんでした。");
+    }
+
+    [Fact]
+    public void 登録失敗していないときは通知を表示しません()
+    {
+        var tested = ダイアログを描画する();
+
+        tested.FindAll("[role=alert]").Should().BeEmpty();
+    }
+
+    [Fact]
     public void 渡されたプロジェクト名を入力欄に表示します()
     {
         var tested = ダイアログを描画する(projectName: "プロジェクトA");
@@ -81,12 +97,14 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
 
     IRenderedComponent<ProjectRegistrationDialog> ダイアログを描画する(
         string projectName = "",
+        bool isRegistrationFailed = false,
         Action<string>? onNameChanged = null,
         Action? onRegister = null,
         Action? onCancel = null) =>
         context.Render<ProjectRegistrationDialog>(
             parameters => parameters
                 .Add(it => it.ProjectName, projectName)
+                .Add(it => it.IsRegistrationFailed, isRegistrationFailed)
                 .Add(it => it.ProjectNameChanged, onNameChanged ?? (_ => { }))
                 .Add(it => it.OnRegister, onRegister ?? (() => { }))
                 .Add(it => it.OnCancel, onCancel ?? (() => { })));

@@ -10,6 +10,7 @@ using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 using Kizamu.Frontend.Blazor.Presentation.Projects;
 using Kizamu.Frontend.Blazor.TestSupport;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 
 namespace Kizamu.Frontend.Blazor.Client.Tests;
 
@@ -173,6 +174,20 @@ public sealed class AppTests : IDisposable
         await Tested.InvokeAsync(() => 登録ダイアログ.Get(it => it.OnCancel).InvokeAsync());
 
         Tested.FindComponents<Stub<ProjectRegistrationDialog>>().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task 登録失敗状態をダイアログへ渡します()
+    {
+        var gateway = new Mock<IProjectGateway>();
+        gateway.Setup(it => it.RegisterProjectAsync(It.IsAny<string>())).ThrowsAsync(new InvalidOperationException());
+        context.Services.AddSingleton<Func<string, IProjectGateway>>(_ => gateway.Object);
+        await ログインする();
+        await 追加ダイアログを開く();
+
+        await Tested.InvokeAsync(() => 登録ダイアログ.Get(it => it.OnRegister).InvokeAsync());
+
+        登録ダイアログ.Get(it => it.IsRegistrationFailed).Should().BeTrue();
     }
 
     [Fact]
