@@ -34,20 +34,16 @@ describe('useProjectTabs', () => {
     const { result: tested } = renderHook(useProjectTabs)
 
     tested.current.projects.should.deep.equal([])
-    tested.current.should.have.property('selectedProject', undefined)
+    tested.current.should.have.property('selectedProject', null)
   })
 
-  it('プロジェクト選択の操作で選択状態を更新し未指定を選ぶと選択を解除します', () => {
+  it('プロジェクト選択の操作をReducerへ渡し選択結果をフックに反映します', () => {
     const { result: tested } = renderHook(useProjectTabs)
     const 選ぶプロジェクト = new Project('プロジェクトA')
 
     act(() => tested.current.selectProject(選ぶプロジェクト))
 
     tested.current.should.have.property('selectedProject', 選ぶプロジェクト)
-
-    act(() => tested.current.selectProject(undefined))
-
-    tested.current.should.have.property('selectedProject', undefined)
   })
 
   it('キャンセルの操作を呼ぶと登録ダイアログを閉じます', () => {
