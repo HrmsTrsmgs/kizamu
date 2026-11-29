@@ -28,13 +28,22 @@
     public EventCallback OnSignOut { get; set; }
 
     /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        if (IsSignedIn) renderGoogleButton = true;
+    }
+
+    /// <inheritdoc />
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (renderGoogleButton && !IsSignedIn)
+        if (!IsSignedIn)
         {
-            renderGoogleButton = false;
-            await GoogleButtonRenderer.RenderButtonAsync(
-                googleButton, token => InvokeAsync(() => OnCredential.InvokeAsync(token)));
+            if (renderGoogleButton)
+            {
+                renderGoogleButton = false;
+                await GoogleButtonRenderer.RenderButtonAsync(
+                    googleButton, token => InvokeAsync(() => OnCredential.InvokeAsync(token)));
+            }
         }
     }
 

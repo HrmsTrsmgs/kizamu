@@ -1,6 +1,7 @@
 import { constants as HttpStatus } from 'node:http2'
 import { TimeRecord } from 'kizamu-domain-typescript'
 import { afterEach, beforeEach, describe, it, vi, type Mock } from 'vitest'
+import { AuthenticationRequiredError } from '../../../../../src/frontends/react/src/presentation/authentication/authenticationRequiredError'
 import { createTimeRecordApiClient } from '../../../../../src/frontends/react/src/infrastructure/timeRecords/timeRecordApiClient'
 import type { TimeRecordGateway } from '../../../../../src/frontends/react/src/presentation/timeRecords/timeRecordGateway'
 import { Temporal } from 'temporal-polyfill'
@@ -74,10 +75,22 @@ describe('timeRecordApiClient', () => {
       }).should.deep.equal({ url: path, method, authorization: 'Bearer id-token' })
     })
 
-    it('応答がHTTP Internal Server Errorなら本文が有効なJSONでも呼び出し元にエラーを返します', async () => {
-      fetchMock.mockImplementation(async () => Response.json(response, { status: HttpStatus.HTTP_STATUS_INTERNAL_SERVER_ERROR }))
+    it('HTTP401の応答なら再ログインが必要なことを呼び出し元へ通知します', async () => {
+      fetchMock.mockImplementation(async () => Response.json(response, { status: HttpStatus.HTTP_STATUS_UNAUTHORIZED }))
 
-      await operation(tested).should.rejects.toThrow()
+      await operation(tested).should.rejects.toThrow(AuthenticationRequiredError)
+    })
+
+    it.each([
+      { name: 'Forbidden', status: HttpStatus.HTTP_STATUS_FORBIDDEN },
+      { name: 'Internal Server Error', status: HttpStatus.HTTP_STATUS_INTERNAL_SERVER_ERROR },
+    ])('応答がHTTP $nameなら本文が有効なJSONでも再ログイン以外のエラーを返します', async ({ status }) => {
+      fetchMock.mockImplementation(async () => Response.json(response, { status }))
+
+      const 操作 = operation(tested)
+
+      await 操作.should.rejects.toThrow()
+      await 操作.should.rejects.not.toThrow(AuthenticationRequiredError)
     })
   })
 
