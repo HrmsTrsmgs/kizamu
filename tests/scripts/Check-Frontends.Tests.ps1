@@ -34,6 +34,14 @@ function Show-FrontendForManualCheck {
 }
 
 function dotnet {
+    if ($args[0] -eq 'msbuild') {
+        $fixtureState.TargetPathQueries.Add(($args -join ' '))
+        & cmd.exe /d /c exit ([int]($kind -eq 'target-path-error'))
+        if ($kind -eq 'target-path-error' -or $kind -eq 'target-path-empty') { return }
+        Join-Path $args[1] "custom output/$(Split-Path $args[1] -Leaf).dll"
+        return
+    }
+
     $fixtureState.Builds.Add(('dotnet ' + ($args -join ' ')))
     $fail = ($kind -eq 'api-build' -and $fixtureState.Builds.Count -eq 1) -or
         ($kind -eq 'frontend-build' -and $fixtureState.Builds.Count -eq 2)
@@ -106,6 +114,7 @@ function Invoke-CheckFixture {
     $fixtureState = @{
         CheckedPorts = @()
         Builds = [System.Collections.Generic.List[string]]::new()
+        TargetPathQueries = [System.Collections.Generic.List[string]]::new()
         Started = [System.Collections.Generic.List[hashtable]]::new()
         HealthUris = [System.Collections.Generic.List[string]]::new()
         Children = [System.Collections.Generic.List[System.Diagnostics.Process]]::new()
@@ -134,6 +143,7 @@ function Invoke-CheckFixture {
             Root = $fixture.FullName
             CheckedPorts = $fixtureState.CheckedPorts
             Builds = $fixtureState.Builds
+            TargetPathQueries = $fixtureState.TargetPathQueries
             Started = $fixtureState.Started
             HealthUris = $fixtureState.HealthUris
             ChildIds = @($fixtureState.Children | ForEach-Object Id)
@@ -172,6 +182,21 @@ function Assert-StartupAttempts {
     }
 }
 
+function Assert-TargetPathQueries {
+    param([hashtable]$Tested, [hashtable]$Frontend, [hashtable]$Scenario, [string]$CaseName)
+
+    $expected = @()
+    if ($Scenario.Starts -gt 0 -or $Scenario.Kind -like 'target-path-*') {
+        $apiDirectory = Join-Path $Tested.Root 'src/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api'
+        $expected += "msbuild $apiDirectory -nologo -getProperty:TargetPath"
+        if ($Frontend.File -eq 'dotnet' -and $Scenario.Starts -gt 0) {
+            $frontendDirectory = Join-Path $Tested.Root $Frontend.Directory
+            $expected += "msbuild $frontendDirectory -nologo -getProperty:TargetPath"
+        }
+    }
+    if (($Tested.TargetPathQueries -join '|') -ne ($expected -join '|')) { throw "$CaseName - 起動用DLLの取得先が異なります。期待: $($expected -join '|') 実際: $($Tested.TargetPathQueries -join '|') 失敗: $($Tested.Failure)" }
+}
+
 function Assert-StartupCleanup {
     param([hashtable]$Tested, [hashtable]$Frontend, [hashtable]$Scenario, [string]$CaseName)
 
@@ -189,7 +214,7 @@ function Assert-StartupSucceeded {
     if ($Tested.Failure -or $Tested.ShownUri -ne $FrontendUri) { throw "$CaseName - 画面を確認できません。$($Tested.Failure)" }
 
     $apiDirectory = Join-Path $Tested.Root 'src/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api'
-    $apiDll = Join-Path $apiDirectory 'bin/Debug/net11.0/Kizamu.Backend.AspNetCore.Api.dll'
+    $apiDll = Join-Path $apiDirectory 'custom output/Kizamu.Backend.AspNetCore.Api.dll'
     $apiArgs = "`"$apiDll`" --urls http://localhost:5213 --environment Development"
     $apiStart = $Tested.Started[0]
     if ($apiStart.Name -cne $Frontend.ApiName -or $apiStart.File -ne 'dotnet' -or $apiStart.Dir -ne $apiDirectory -or $apiStart.Args -ne $apiArgs) {
@@ -202,7 +227,7 @@ function Assert-StartupSucceeded {
         $frontendArgs = "`"$(Join-Path $Tested.Root 'node_modules/vite/bin/vite.js')`" --strictPort"
     } else {
         $expectedBuilds = @("dotnet build $apiDirectory --nologo", "dotnet build $frontendDirectory --nologo")
-        $frontendArgs = "`"$(Join-Path $frontendDirectory 'bin/Debug/net11.0/Kizamu.Frontend.Blazor.Server.dll')`" --urls $FrontendUri --environment Development"
+        $frontendArgs = "`"$(Join-Path $frontendDirectory 'custom output/Kizamu.Frontend.Blazor.Server.dll')`" --urls $FrontendUri --environment Development"
     }
     if (($Tested.Builds -join '|') -ne ($expectedBuilds -join '|')) { throw "$CaseName - ビルド対象が異なります。" }
     $startedFrontend = $Tested.Started[1]
@@ -279,6 +304,16 @@ $scenarios = @(
         Name = '画面または共有Domainのビルドに失敗'; Kind = 'frontend-build'; Target = 'frontend'
         Failure = 'ビルドに失敗しました:'; ReactFailure = '共有Domainのビルドに失敗しました。'
         Starts = 0; ApiChecks = 0; FrontendChecks = 0; Children = 0; Builds = 2
+    },
+    @{
+        Name = '起動用DLLの取得コマンドが失敗'; Kind = 'target-path-error'; Target = 'api'
+        Failure = '起動用DLLのパスを取得できませんでした。'
+        Starts = 0; ApiChecks = 0; FrontendChecks = 0; Children = 0; Builds = 2
+    },
+    @{
+        Name = '起動用DLLのパスが空'; Kind = 'target-path-empty'; Target = 'api'
+        Failure = '起動用DLLのパスを取得できませんでした。'
+        Starts = 0; ApiChecks = 0; FrontendChecks = 0; Children = 0; Builds = 2
     }
 )
 $reactPreflightScenarios = @(
@@ -302,6 +337,7 @@ foreach ($frontend in $frontends) {
         $frontendUri = "http://localhost:$($frontend.Port)"
 
         Assert-StartupAttempts -Tested $tested -Frontend $frontend -Scenario $scenario -CaseName $caseName -FrontendUri $frontendUri
+        Assert-TargetPathQueries -Tested $tested -Frontend $frontend -Scenario $scenario -CaseName $caseName
         Assert-StartupCleanup -Tested $tested -Frontend $frontend -Scenario $scenario -CaseName $caseName
         if ($scenario.Kind -eq 'success') {
             Assert-StartupSucceeded -Tested $tested -Frontend $frontend -CaseName $caseName -FrontendUri $frontendUri

@@ -7,12 +7,10 @@ function Get-CheckServerUri {
 }
 
 function New-DotnetCheckServer {
-    param([string]$Directory, [string]$DllName, [int]$Port, [string]$Name)
+    param([string]$Directory, [int]$Port, [string]$Name)
 
-    $dll = Join-Path $Directory ("bin/Debug/net11.0/" + $DllName)
     @{
         File = 'dotnet'
-        Args = "`"$dll`" --urls $(Get-CheckServerUri $Port) --environment Development"
         Dir = $Directory
         Port = $Port
         Name = $Name
@@ -23,7 +21,18 @@ function New-ApiCheckServer {
     param([string]$Root, [string]$Name)
 
     $directory = Join-Path $Root 'src/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api'
-    New-DotnetCheckServer -Directory $directory -DllName 'Kizamu.Backend.AspNetCore.Api.dll' -Port 5213 -Name $Name
+    New-DotnetCheckServer -Directory $directory -Port 5213 -Name $Name
+}
+
+function Set-DotnetCheckServerArguments {
+    param([hashtable]$Server)
+
+    $dll = & dotnet msbuild $Server.Dir -nologo '-getProperty:TargetPath'
+    if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($dll)) {
+        throw "起動用DLLのパスを取得できませんでした。$($Server.Dir)"
+    }
+
+    $Server.Args = "`"$dll`" --urls $(Get-CheckServerUri $Server.Port) --environment Development"
 }
 
 function Assert-CheckPortsAvailable {
@@ -87,6 +96,10 @@ function Invoke-FrontendCheck {
         [scriptblock]$StartupFailureMessage,
         [switch]$StopProcessTree
     )
+
+    foreach ($item in @($Api, $Frontend)) {
+        if ($item.File -eq 'dotnet') { Set-DotnetCheckServerArguments -Server $item }
+    }
 
     $processes = [System.Collections.Generic.List[System.Diagnostics.Process]]::new()
     $logs = [IO.Directory]::CreateTempSubdirectory($LogPrefix)
