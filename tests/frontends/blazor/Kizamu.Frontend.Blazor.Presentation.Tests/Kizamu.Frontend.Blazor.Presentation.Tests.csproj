@@ -1,18 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
-    <PropertyGroup>
-        <OutputType>Exe</OutputType>
-        <IsTestProject>true</IsTestProject>
-    </PropertyGroup>
     <ItemGroup>
-        <PackageReference Include="AwesomeAssertions" />
         <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
-        <PackageReference Include="Microsoft.NET.Test.Sdk" />
-        <PackageReference Include="xunit.v3.mtp-off" />
-        <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
-        <PackageReference Include="coverlet.collector" PrivateAssets="all" />
     </ItemGroup>
     <ItemGroup>
-        <Using Include="Xunit" />
         <ProjectReference Include="../../../TestSupport/Kizamu.TestSupport.csproj" />
         <ProjectReference Include="../../../../src/frontends/blazor/Kizamu.Frontend.Blazor.Presentation/Kizamu.Frontend.Blazor.Presentation.csproj" />
         <ProjectReference Include="../TestSupport/Kizamu.Frontend.Blazor.TestSupport.csproj" />

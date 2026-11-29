@@ -3,6 +3,26 @@
     <PropertyGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
         <IsPackable>false</IsPackable>
     </PropertyGroup>
+    <Choose>
+        <When Condition="'$(MSBuildProjectExtension)' == '.csproj' and $(MSBuildProjectName.EndsWith('.Tests'))">
+            <PropertyGroup>
+                <OutputType>Exe</OutputType>
+                <IsTestProject>true</IsTestProject>
+            </PropertyGroup>
+            <ItemGroup>
+                <PackageReference Include="AwesomeAssertions" />
+                <PackageReference Include="Microsoft.NET.Test.Sdk" />
+                <PackageReference Include="xunit.v3.mtp-off" />
+                <PackageReference Include="xunit.runner.visualstudio" />
+                <PackageReference Include="coverlet.collector" />
+                <Using Include="Xunit" />
+            </ItemGroup>
+            <ItemGroup Condition="$(MSBuildProjectName.StartsWith('Kizamu.Frontend.Blazor.'))">
+                <PackageReference Update="xunit.runner.visualstudio" PrivateAssets="all" />
+                <PackageReference Update="coverlet.collector" PrivateAssets="all" />
+            </ItemGroup>
+        </When>
+    </Choose>
     <PropertyGroup Condition="'$(MSBuildProjectExtension)' == '.esproj'">
         <JavaScriptTestRoot>.\</JavaScriptTestRoot>
         <JavaScriptTestFramework>Vitest</JavaScriptTestFramework>
