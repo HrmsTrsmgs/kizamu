@@ -6,7 +6,7 @@ using Kizamu.Domain;
 namespace Kizamu.Backend.AspNetCore.Infrastructure.Tests.TimeRecords;
 
 public abstract class TimeRecordRepositoryContractTests(Func<ITimeRecordRepository> createRepository)
-    : TimeRecordRepositoryListingContractTests(createRepository)
+    : TimeRecordRepositoryBasicContractTests(createRepository)
 {
     static readonly DateTimeOffset 開始時刻 = new(2026, 8, 1, 9, 0, 0, TimeSpan.Zero);
     static readonly DateTimeOffset 次の開始時刻 = new(2026, 8, 1, 10, 30, 0, TimeSpan.Zero);
@@ -22,15 +22,6 @@ public abstract class TimeRecordRepositoryContractTests(Func<ITimeRecordReposito
 
         Tested.Update(最初の記録.Id, it => it.End(次の開始時刻)).Should().Be(終了した記録);
         Tested.All.Should().Equal([終了した記録, 次の記録]);
-    }
-
-    [Fact]
-    public void 空の保存先で記録を更新するとTimeRecordNotFoundExceptionが投げられます()
-    {
-        var 更新する = () => Tested.Update(最初の記録.Id, it => it.End(次の開始時刻));
-
-        更新する.Should().ThrowExactly<TimeRecordNotFoundException>();
-        Tested.All.Should().BeEmpty();
     }
 
     [Fact]

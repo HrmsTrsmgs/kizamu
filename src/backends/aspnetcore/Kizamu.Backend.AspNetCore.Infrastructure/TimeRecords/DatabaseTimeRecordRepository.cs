@@ -37,7 +37,15 @@ public sealed class DatabaseTimeRecordRepository : ITimeRecordRepository, IDispo
     public void Dispose() => database.Dispose();
 
     /// <inheritdoc />
-    public TimeRecord Update(Guid id, Func<TimeRecord, TimeRecord> update) => throw new NotImplementedException();
+    public TimeRecord Update(Guid id, Func<TimeRecord, TimeRecord> update)
+    {
+        if (!database.TimeRecords.Any(record => record.Id == id))
+        {
+            throw new TimeRecordNotFoundException();
+        }
+
+        throw new NotImplementedException();
+    }
 
     sealed class TimeRecordDatabase(DbContextOptions<TimeRecordDatabase> options) : DbContext(options)
     {
