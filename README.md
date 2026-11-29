@@ -385,7 +385,7 @@ Blazor、バックエンド、Domainのビルドとテスト:
 
 ```powershell
 dotnet build Kizamu.Blazor.slnx --no-restore
-dotnet test --solution Kizamu.Blazor.slnx --no-build --no-restore
+dotnet test --solution Kizamu.Blazor.slnx --no-build --no-restore --filter-not-trait "Category=Integration"
 ```
 
 記録画面の状態・操作と通信境界は、Blazorの画面テストと別の通常.NETテストプロジェクトでも確認できます。Presentation.Testsは画面描画やHTTPを介さず状態と操作を確認し、Infrastructure.TestsはHTTP要求と応答変換を確認します。どちらもbUnitやASP.NET Coreのテストホストは使用しません。
@@ -399,7 +399,7 @@ dotnet test --project tests/frontends/blazor/Kizamu.Frontend.Blazor.Infrastructu
 
 ```powershell
 dotnet build Kizamu.AspNetCore.slnx --no-restore
-dotnet test --solution Kizamu.AspNetCore.slnx --no-build --no-restore
+dotnet test --solution Kizamu.AspNetCore.slnx --no-build --no-restore --filter-not-trait "Category=Integration"
 ```
 
 .NET テストのカバレッジを Cobertura 形式で出力するには、Coverlet の `--coverlet` を使います。この例ではレポートを `TestResults` に出力します。
@@ -416,6 +416,14 @@ npm test
 npm run build
 ```
 
+再起動後の復元テストは通常実行から分けています。現時点では永続化が未実装のためSkipされます。結合テストだけを実行するには、バックエンドのビルド後に次を使います。MTPのフィルターは[xUnitの公式説明](https://xunit.net/docs/getting-started/v3/microsoft-testing-platform)を参照してください。
+
+```powershell
+dotnet test --project tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api.Tests --no-build --no-restore --filter-trait "Category=Integration"
+dotnet test --project tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure.Tests --no-build --no-restore --filter-trait "Category=Integration"
+npm run test:integration
+```
+
 ルートのnpmコマンドは、登録されたworkspacesのうち対応するscriptを持つパッケージへ処理を委譲します。`npm run build` では共有DomainのJavaScript・型宣言、Reactの公開用ビルド、NodeのJavaScript出力、各テストコードの型検査を行います。個別実行には `npm test --workspace=kizamu-domain-typescript-tests`、`npm test --workspace=kizamu-web-ui-tests`、`npm test --workspace=kizamu-frontend-react-tests`、`npm test --workspace=kizamu-backend-node-tests` を使えます。
 
 共有モデルの開始・終了と期間計算、Domainの依存境界は `tests/domains/typescript/` で確認します。Web UIライブラリのGoogleログインボタン描画は `tests/libraries/web-ui/` で独立に確認し、各画面の接続は対応するクライアントのテストで確認します。Reactの状態遷移と開始・終了操作、正常性確認、時刻・作業時間の表示用値とタイマー寿命は `tests/frontends/react/presentation/` でHTMLやHTTPを準備せずに確認します。HTTP経路・メソッドとDTO変換は `infrastructure/`、Reactの依存方向のLint設定は `architecture/` で確認します。画面テストには日本語表示・HTML属性と、一覧取得・開始・終了の代表的な接続確認を残しています。
@@ -426,7 +434,7 @@ Visual Studio向けの現行ソリューションをCLIで確認する場合は�
 
 ```powershell
 dotnet build Kizamu.slnx --no-restore
-dotnet test --solution Kizamu.slnx --no-build --no-restore
+dotnet test --solution Kizamu.slnx --no-build --no-restore --filter-not-trait "Category=Integration"
 ```
 
 ## ライセンス

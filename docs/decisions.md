@@ -215,3 +215,10 @@
 * 2026-11-27、開発者が移行とテスト依存の置き換えを了承した。
 * .NET 11 SDK の `dotnet test` から MTP を直接使うため、`global.json` でランナーを指定し、同じ版の xUnit.net v3 を MTP v2 対応のパッケージへ切り替える。CLI と IDE で MTP を使う構成とし、従来の VSTest 用アダプターと SDK を削除する。 [xUnit.net の MTP 対応手順](https://xunit.net/docs/getting-started/v3/microsoft-testing-platform) · [Microsoft の移行ガイド](https://learn.microsoft.com/ja-jp/dotnet/core/testing/migrating-vstest-microsoft-testing-platform)
 * カバレッジ計測は既存の Coverlet を継続する。従来のコレクターは VSTest に依存するため、MTP 向けの拡張に置き換える。 [Coverlet の MTP 対応手順](https://github.com/coverlet-coverage/coverlet/blob/master/Documentation/Coverlet.MTP.Integration.md) · [実行手順](../README.md#ビルドと検証)
+
+## D021：DB利用の優先順位を上げる
+
+* 確認日・状態：2026-11-17、優先順位の変更は開発者が指示。保存の具体方式は未決定。
+* 決定：ユーザー管理と並行してサーバー側DBによる永続化を進める。製品、ライブラリ、スキーマ、対象範囲や公開条件はこの指示だけでは確定しない。
+* 理由・根拠：開発者がDB利用の優先順位を上げ、並行して進めるよう指示したため。ベータ版のデータ消失表示とメモリ保存に関する既存判断は自動的に撤回しない。
+* 記録番号：mainとの統合でD015が別判断に使用済みと確認したため、2026-11-29に旧DB作業差分のD015をD021へ移した。判断内容は変更していない。

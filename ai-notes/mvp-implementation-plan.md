@@ -518,6 +518,14 @@ MVPではモックテストを主な自動検証とし、実Clockify確認は公
 
 ## 現在の次作業
 
+### DB永続化ブランチへのmain取り込み
+
+* 作業ブランチはcodex/database-persistence。取り込み前HEADはa2c64e4、取り込み対象はorigin/mainの633f773。競合解消と検証後、開発者の了承を受けてマージコミット4a36194に確定した。対応する[GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1)の項目は「DB永続化ブランチへ最新mainを取り込みRedテストを追従する」。
+* 取り込み前のDB差分はstash 8cc97191392ffaca035973d6733e97a39d4dcfc3にローカル保全し、作業ツリーへ復元済み。main取り込み分だけを4a36194に保存し、DB用テスト・未実装宣言・実行設定・文書差分は開発者の了承を受け、このコミットに保存する。既存の個人用Blazor起動設定は変更していない。
+* 復元テストは認証付きAPIと新しいテスト配置へ追従。通常／結合の分離はMTPとVitestの現構成へ合わせた。両HTTP復元テストはSkipを一時解除し、認証成功後の空一覧でRedを確認してSkipへ戻した。通常テストは.NET251件・npm287件成功、両ビルドとnpm lint成功、結合は各2件Skip。formatは意図したSkipの情報診断のみで終了コード1、非増分ビルドにmain由来BL0016あり。実DBは未実装。
+* DB優先の判断は番号重複を避けて[D021](../docs/decisions.md#d021db利用の優先順位を上げる)へ移した。mainの保存契約は[D019](../docs/decisions.md#d019mvpの記録操作と保存契約を必要な範囲に絞る)を参照。インメモリとDBの契約テスト共用は提案済み・未実施。次はその契約を照合してDBのRedから継続する。
+
+
 ### MVPの不要なエッジケースと対応テストを削減する
 
 * 2026-11-28、`codex/readability-second-pass`、基準 `ea6bf98`。[C004の調査](development-candidates.md#c004mvpで扱うエッジケースの必要性を再評価する) と [D019の決定](../docs/decisions.md#d019mvpの記録操作と保存契約を必要な範囲に絞る) に沿い、12種類の不要な処理と対応テストを両言語・両画面で整理した。正式なプロジェクトと記録の関連付けはU3に残した。
