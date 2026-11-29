@@ -35,20 +35,21 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
     /// <summary>記録中なら終了し、待機中なら開始します。通信中や最新状態が未確認の場合は操作しません。</summary>
     /// <returns>記録操作と画面状態の更新の完了。</returns>
     public Task ToggleRecordingAsync() =>
-        CanOperate
-            ? RunOperationAsync(async () =>
-            {
-                if (ActiveRecord is { } active)
-                {
-                    var ended = await service.EndTimeRecordAsync(active);
-                    records[records.FindIndex(it => it.Id == ended.Id)] = ended;
-                }
-                else
-                {
-                    records.Add(await service.StartTimeRecordAsync());
-                }
-            })
-            : Task.CompletedTask;
+        CanOperate ? RunOperationAsync(ChangeRecordingAsync) : Task.CompletedTask;
+
+    // 終了した記録は一覧の元の位置で更新し、新規記録は末尾に追加します。
+    async Task ChangeRecordingAsync()
+    {
+        if (ActiveRecord is { } active)
+        {
+            var ended = await service.EndTimeRecordAsync(active);
+            records[records.FindIndex(it => it.Id == ended.Id)] = ended;
+        }
+        else
+        {
+            records.Add(await service.StartTimeRecordAsync());
+        }
+    }
 
     async Task RunOperationAsync(Func<Task> operation)
     {
