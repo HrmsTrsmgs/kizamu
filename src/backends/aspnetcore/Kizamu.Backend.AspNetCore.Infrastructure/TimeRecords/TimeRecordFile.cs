@@ -13,11 +13,20 @@ internal enum TimeRecordFileFormat
 
 internal static class TimeRecordFile
 {
+    const string TimestampFormat = "O";
+    static readonly CultureInfo TimestampCulture = CultureInfo.InvariantCulture;
+
+    const string TimeRecordsSheetName = "TimeRecords";
+    const string StartedAtCellAddress = "A1";
+    const string EndedAtCellAddress = "B1";
     /// <summary>一件用の形式へ作業記録一件を書き込みます。</summary>
     internal static void Write(Stream destination, TimeRecordFileFormat format, IReadOnlyCollection<TimeRecord> records)
     {
         var record = records.Single();
-        var data = new TimeRecordFileData(record.StartedAt.ToString("O", CultureInfo.InvariantCulture), record.EndedAt!.Value.ToString("O", CultureInfo.InvariantCulture));
+        var data =
+            new TimeRecordFileData(
+                record.StartedAt.ToString(TimestampFormat, TimestampCulture),
+                record.EndedAt!.Value.ToString(TimestampFormat, TimestampCulture));
 
         if (format is TimeRecordFileFormat.Word)
         {
@@ -30,9 +39,9 @@ internal static class TimeRecordFile
 
         using var workbookTemplate = OpenTemplate("TimeRecord.xlsx");
         using var workbook = Workbook.Open(workbookTemplate);
-        var cells = workbook.Sheets["TimeRecords"].Cells;
-        cells["A1"].Value = data.StartedAt;
-        cells["B1"].Value = data.EndedAt;
+        var cells = workbook.Sheets[TimeRecordsSheetName].Cells;
+        cells[StartedAtCellAddress].Value = data.StartedAt;
+        cells[EndedAtCellAddress].Value = data.EndedAt;
         workbook.SaveAs(destination);
     }
 
@@ -42,7 +51,13 @@ internal static class TimeRecordFile
             ? ReadWord(source)
             : ReadExcel(source);
 
-        return [new TimeRecord(Guid.NewGuid(), DateTimeOffset.ParseExact(data.StartedAt, "O", CultureInfo.InvariantCulture), DateTimeOffset.ParseExact(data.EndedAt, "O", CultureInfo.InvariantCulture))];
+        return
+        [
+            new TimeRecord(
+                Guid.NewGuid(),
+                DateTimeOffset.ParseExact(data.StartedAt, TimestampFormat, TimestampCulture),
+                DateTimeOffset.ParseExact(data.EndedAt, TimestampFormat, TimestampCulture)),
+        ];
     }
 
     static Stream OpenTemplate(string name) =>
@@ -57,8 +72,8 @@ internal static class TimeRecordFile
     static TimeRecordFileData ReadExcel(Stream source)
     {
         using var workbook = Workbook.Open(source);
-        var cells = workbook.Sheets["TimeRecords"].Cells;
-        return new TimeRecordFileData((string)cells["A1"].Value, (string)cells["B1"].Value);
+        var cells = workbook.Sheets[TimeRecordsSheetName].Cells;
+        return new TimeRecordFileData((string)cells[StartedAtCellAddress].Value, (string)cells[EndedAtCellAddress].Value);
     }
 
     sealed class TimeRecordFileData(string startedAt, string endedAt)
