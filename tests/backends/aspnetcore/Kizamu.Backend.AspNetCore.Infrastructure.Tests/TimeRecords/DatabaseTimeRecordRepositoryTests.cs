@@ -4,7 +4,7 @@ using Kizamu.Domain;
 
 namespace Kizamu.Backend.AspNetCore.Infrastructure.Tests.TimeRecords;
 
-public sealed class DatabaseTimeRecordStateTests
+public sealed class DatabaseTimeRecordRepositoryTests
 {
     [Trait("Category", "Integration")]
     [Fact(Skip = "保存先の接続方法とテスト領域の隔離・破棄を整え、DB実装のRedに着手するときに解除する")]
@@ -13,10 +13,10 @@ public sealed class DatabaseTimeRecordStateTests
         const string 保存先 = "test-storage";
         var 記録ID = Guid.Parse("019cde5b-4c00-7000-8000-000000000001");
         var 開始時刻 = new DateTimeOffset(2026, 8, 1, 9, 0, 0, TimeSpan.Zero);
-        var 書き込み側 = new DatabaseTimeRecordState(保存先);
+        var 書き込み側 = new DatabaseTimeRecordRepository(保存先);
         書き込み側.Add(new TimeRecord(記録ID, 開始時刻, null));
 
-        var 読み取り側 = new DatabaseTimeRecordState(保存先);
+        var 読み取り側 = new DatabaseTimeRecordRepository(保存先);
         var 復元された記録 = 読み取り側.CopyAll().Should().ContainSingle().Which;
         復元された記録.Id.Should().Be(記録ID);
         復元された記録.StartedAt.Should().Be(開始時刻);
