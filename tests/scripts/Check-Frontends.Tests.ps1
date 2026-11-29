@@ -46,7 +46,7 @@ function node {
 }
 
 function Invoke-WebRequest {
-    param([string]$Uri, [switch]$UseBasicParsing, [int]$TimeoutSec)
+    param([string]$Uri, [int]$TimeoutSec)
 
     $fixtureState.HealthUris.Add($Uri)
     if ($kind -eq 'health' -and $Uri -eq $frontendHealth) {
