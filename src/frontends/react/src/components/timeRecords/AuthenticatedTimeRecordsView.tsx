@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useProjectTabs } from '../../presentation/projects/useProjectTabs'
 import type { TimeRecordGateway } from '../../presentation/timeRecords/timeRecordGateway'
 import ProjectRegistrationDialog from '../projects/ProjectRegistrationDialog'
@@ -8,11 +9,18 @@ import { TimeRecorderView } from './TimeRecorderView'
 type AuthenticatedTimeRecordsViewProps = {
   timeRecords: TimeRecordGateway
   onSignOut: () => void
+  onAuthenticationRequired?: (expiredSession: TimeRecordGateway) => void
 }
 
-export default function AuthenticatedTimeRecordsView({ timeRecords, onSignOut }: AuthenticatedTimeRecordsViewProps) {
+export default function AuthenticatedTimeRecordsView({ timeRecords, onSignOut, onAuthenticationRequired }: AuthenticatedTimeRecordsViewProps) {
   const { projects, selectedProject, selectProject, registration } = useProjectTabs()
   const recorder = useTimeRecorder(timeRecords)
+
+  useEffect(() => {
+    if (recorder.isAuthenticationRequired) onAuthenticationRequired?.(timeRecords)
+  }, [onAuthenticationRequired, recorder.isAuthenticationRequired, timeRecords])
+
+  if (recorder.isAuthenticationRequired) return null
 
   return (
     <>
