@@ -29,6 +29,12 @@ describe('projectRegistrationReducer', () => {
       opened = { ...initialProjectRegistrationViewState, projectName: 'プロジェクトA', isOpen: true }
     })
 
+    it('入力済みのプロジェクト名を変更すると、新しく入力した名前を保持します', () => {
+      const tested = projectRegistrationReducer(opened, { type: 'projectNameChanged', name: 'プロジェクトB' })
+
+      tested.projectName.should.equal('プロジェクトB')
+    })
+
     it('プロジェクトの追加をキャンセルすると、追加ダイアログが閉じます', () => {
       const tested = projectRegistrationReducer(opened, { type: 'dialogCancelled' })
 

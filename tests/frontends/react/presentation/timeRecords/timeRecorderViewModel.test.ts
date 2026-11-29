@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeEach, describe, it } from 'vitest'
+import { beforeEach, describe, it, vi } from 'vitest'
 import { createTimeRecordGatewayMock } from '../../test/createTimeRecordGatewayMock'
 import { TimeRecorderViewModel } from '../../../../../src/frontends/react/src/presentation/timeRecords/timeRecorderViewModel'
 import { deferred } from '../../test/deferred'
@@ -43,6 +43,22 @@ describe('TimeRecorderViewModel', () => {
     tested.getSnapshot().canOperate.should.equal(true)
   })
 
+  it('初回取得の要求中も完了後も一覧を再取得しません', async () => {
+    const 応答 = deferred<readonly TimeRecord[]>()
+    service.getTimeRecords.mockReturnValueOnce(応答.promise)
+    const 初回取得 = tested.loadTimeRecords()
+
+    await tested.loadTimeRecords()
+    service.getTimeRecords.should.have.callCount(1)
+
+    応答.resolve([記録])
+    await 初回取得
+    await tested.loadTimeRecords()
+
+    service.getTimeRecords.should.have.callCount(1)
+    tested.getSnapshot().records.should.toStrictEqual([記録])
+  })
+
   it('初回一覧の取得に失敗すると最新状態が未確認になり開始を要求できません', async () => {
     service.getTimeRecords.mockRejectedValueOnce(new Error('一覧取得失敗'))
 
@@ -52,6 +68,16 @@ describe('TimeRecorderViewModel', () => {
     tested.getSnapshot().canOperate.should.equal(false)
     await tested.toggleRecording()
     service.startTimeRecord.should.have.callCount(0)
+  })
+
+  it('初回取得に失敗した後は一覧を再取得しません', async () => {
+    service.getTimeRecords.mockRejectedValueOnce(new Error('一覧取得失敗'))
+    await tested.loadTimeRecords()
+
+    await tested.loadTimeRecords()
+
+    service.getTimeRecords.should.have.callCount(1)
+    tested.getSnapshot().isStateUnconfirmed.should.equal(true)
   })
 
   it('初回取得した記録は応答順で一覧に並びます', async () => {
@@ -144,6 +170,33 @@ describe('TimeRecorderViewModel', () => {
       service.startTimeRecord.should.have.callCount(startCount)
       service.endTimeRecord.should.have.callCount(endCount)
     })
+  })
+
+  it('購読者に初回取得中と応答確定後のスナップショットを順に通知します', async () => {
+    const 通知内容: ReturnType<TimeRecorderViewModel['getSnapshot']>[] = []
+    tested.subscribe(() => 通知内容.push(tested.getSnapshot()))
+    service.getTimeRecords.mockResolvedValueOnce([記録])
+
+    await tested.loadTimeRecords()
+
+    通知内容.should.toStrictEqual([
+      { records: [], activeRecord: null, canOperate: false, isStateUnconfirmed: false },
+      { records: [記録], activeRecord: 記録, canOperate: true, isStateUnconfirmed: false },
+    ])
+  })
+
+  it('購読を解除した通知先には変更を通知せず他の購読者への通知は続けます', async () => {
+    const 解除する通知先 = vi.fn()
+    const 継続する通知先 = vi.fn()
+    const 解除する = tested.subscribe(解除する通知先)
+    tested.subscribe(継続する通知先)
+    await tested.loadTimeRecords()
+
+    解除する()
+    await tested.toggleRecording()
+
+    解除する通知先.should.have.callCount(2)
+    継続する通知先.should.have.callCount(4)
   })
 
   async function 初回一覧を読み込む(records: TimeRecord[]) {

@@ -1,58 +1,40 @@
-import { beforeEach, test } from 'vitest'
+import { beforeEach, test, vi } from 'vitest'
 import { Temporal } from 'temporal-polyfill'
-import type { TimeRecordOperations } from '../../../../src/backends/node/application/timeRecordOperations.js'
-import { TimeRecordNotFoundError } from '../../../../src/backends/node/application/timeRecordRepository.js'
-import { InMemoryUserTimeRecordRepositoryProvider } from '../../../../src/backends/node/infrastructure/timeRecords/inMemoryUserTimeRecordRepositoryProvider.js'
+import { TimeRecord, User } from 'kizamu-domain-typescript'
 import { TimeRecordOperationsFactory } from '../../../../src/backends/node/application/timeRecordOperationsFactory.js'
-import { User } from 'kizamu-domain-typescript'
+import type { UserTimeRecordRepositoryProvider } from '../../../../src/backends/node/application/userTimeRecordRepositoryProvider.js'
+import { createTimeRecordRepositoryMock } from '../test/createTimeRecordRepositoryMock.js'
 
 const 操作時刻 = Temporal.Instant.from('2026-08-01T09:00:00Z')
-
+const repositories = { for: vi.fn<UserTimeRecordRepositoryProvider['for']>() }
 let tested: TimeRecordOperationsFactory
-let 本人の記録: TimeRecordOperations
-let 別の利用者の記録: TimeRecordOperations
 
 beforeEach(() => {
-  let nextId = 1
-  tested = new TimeRecordOperationsFactory(
-    new InMemoryUserTimeRecordRepositoryProvider(),
-    () => String(nextId++),
-    () => 操作時刻,
-  )
-  本人の記録 = tested.for(new User('first-user'))
-  別の利用者の記録 = tested.for(new User('second-user'))
+  repositories.for.mockReset()
+  tested = new TimeRecordOperationsFactory(repositories, () => 'issued-id', () => 操作時刻)
 })
 
-test('記録のない利用者が一覧を取得すると空の一覧が返ります', () => {
-  本人の記録.getRecords().should.toStrictEqual([])
+test('利用者を指定するとその利用者の保存先を使う記録操作が得られます', () => {
+  const 本人 = new User('first-user')
+  const 別の利用者 = new User('second-user')
+  const 本人の記録 = TimeRecord.start('first', 操作時刻)
+  const 別の利用者の記録 = TimeRecord.start('second', 操作時刻)
+  repositories.for.mockReturnValueOnce(一覧を返す保存先を用意する(本人の記録))
+    .mockReturnValueOnce(一覧を返す保存先を用意する(別の利用者の記録))
+
+  tested.for(本人).getRecords().should.toStrictEqual([本人の記録])
+  tested.for(別の利用者).getRecords().should.toStrictEqual([別の利用者の記録])
+  repositories.for.mock.calls.should.toStrictEqual([[本人], [別の利用者]])
 })
 
-test('記録のない利用者が終了を要求するとTimeRecordNotFoundErrorを投げます', () => {
-  const 終了する = () => 本人の記録.end('missing')
+test('提供された記録操作はFactoryに指定した識別子の発行元と時計を使います', () => {
+  repositories.for.mockReturnValue(createTimeRecordRepositoryMock())
 
-  終了する.should.throw(TimeRecordNotFoundError)
+  tested.for(new User('first-user')).start().should.toStrictEqual(TimeRecord.start('issued-id', 操作時刻))
 })
 
-test('利用者ごとの記録一覧には取得時点までの本人の記録だけが保存順に含まれます', () => {
-  const 最初の記録 = 本人の記録.start()
-  const 一覧 = 本人の記録.getRecords()
-  const 別の利用者が開始した記録 = 別の利用者の記録.start()
-  const 次の記録 = tested.for(new User('first-user')).start()
-
-  一覧.should.toStrictEqual([最初の記録])
-  本人の記録.getRecords().should.toStrictEqual([最初の記録, 次の記録])
-  別の利用者の記録.getRecords().should.toStrictEqual([別の利用者が開始した記録])
-})
-
-test('記録を持つ利用者が他人の記録の終了を要求すると不在が通知され、本人だけが終了できます', () => {
-  const 記録 = 本人の記録.start()
-  別の利用者の記録.start()
-
-  const 他人の記録を終了する = () => 別の利用者の記録.end(記録.id)
-
-  他人の記録を終了する.should.throw(TimeRecordNotFoundError)
-  本人の記録.getRecords().should.toStrictEqual([記録])
-  const 終了した記録 = 本人の記録.end(記録.id)
-  終了した記録.should.have.property('endedAt').that.deep.equals(操作時刻)
-  本人の記録.getRecords().should.toStrictEqual([終了した記録])
-})
+function 一覧を返す保存先を用意する(record: TimeRecord) {
+  const repository = createTimeRecordRepositoryMock()
+  repository.all.mockReturnValue([record])
+  return repository
+}

@@ -14,6 +14,8 @@ public sealed class TimeRecordOperationsTests
     readonly FakeTimeProvider timeProvider = new();
     readonly Mock<ITimeRecordRepository> repository = new(MockBehavior.Strict);
     readonly TimeRecordOperations tested;
+    readonly List<TimeRecord> 更新後の記録 = [];
+    readonly List<TimeRecord> 追加された記録 = [];
     readonly TimeRecord 最初の記録 = TimeRecord.Start(早い時刻);
     readonly TimeRecord 次の記録 = TimeRecord.Start(中間の時刻);
 
@@ -31,16 +33,18 @@ public sealed class TimeRecordOperationsTests
     }
 
     [Fact]
-    public void 開始結果の識別子と開始時刻を持つ終了時刻未設定の記録が保存されます()
+    public void 記録を開始するたびに返した識別子と開始時刻を持つ終了時刻未設定の記録を保存します()
     {
         記録の追加を受け付ける();
         timeProvider.SetUtcNow(早い時刻);
 
-        var result = tested.Start();
+        var first = tested.Start();
+        timeProvider.SetUtcNow(中間の時刻);
+        var second = tested.Start();
 
-        var 保存される記録 = new TimeRecord(result.Id, result.StartedAt, null);
-        repository.Verify(it => it.Add(保存される記録), Times.Once());
-        repository.Verify(it => it.Add(It.IsAny<TimeRecord>()), Times.Once());
+        追加された記録.Should().Equal(
+            new TimeRecord(first.Id, first.StartedAt, null),
+            new TimeRecord(second.Id, second.StartedAt, null));
     }
 
     public static TheoryData<DateTimeOffset, DateTimeOffset> 記録中の開始時刻と要求時刻 =>
@@ -60,6 +64,7 @@ public sealed class TimeRecordOperationsTests
 
         tested.End(記録.Id).Should().Be(new EndTimeRecordResult(記録.Id, startedAt, requestedAt));
         repository.Verify(it => it.Update(記録.Id, It.IsAny<Func<TimeRecord, TimeRecord>>()), Times.Once());
+        更新後の記録.Should().Equal(new TimeRecord(記録.Id, startedAt, requestedAt));
     }
 
     [Fact]
@@ -121,9 +126,15 @@ public sealed class TimeRecordOperationsTests
     }
 
     void 記録の追加を受け付ける() =>
-        repository.Setup(it => it.Add(It.IsAny<TimeRecord>()));
+        repository.Setup(it => it.Add(It.IsAny<TimeRecord>()))
+            .Callback<TimeRecord>(追加された記録.Add);
 
     void 保存済みの記録を用意する(TimeRecord record) =>
         repository.Setup(it => it.Update(record.Id, It.IsAny<Func<TimeRecord, TimeRecord>>()))
-            .Returns((Guid _, Func<TimeRecord, TimeRecord> update) => update(record));
+            .Returns((Guid _, Func<TimeRecord, TimeRecord> update) =>
+            {
+                var updated = update(record);
+                更新後の記録.Add(updated);
+                return updated;
+            });
 }

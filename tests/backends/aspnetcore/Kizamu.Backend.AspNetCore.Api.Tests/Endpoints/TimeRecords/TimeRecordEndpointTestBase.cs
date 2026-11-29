@@ -1,7 +1,6 @@
-using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using AwesomeAssertions;
+using Kizamu.Backend.AspNetCore.Application.TimeRecords;
+using Kizamu.Domain;
 using Kizamu.Backend.AspNetCore.TestSupport;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -46,11 +45,15 @@ public abstract class TimeRecordEndpointTestBase : IDisposable
 
     public static TheoryData<string?> 同一オリジンを示さないヘッダー値 => ["same-site", "cross-site", "none", "unknown", (string?)null];
 
-    protected async Task<TimeRecordResponse[]?> 記録一覧を取得する(string user = 既定の利用者)
+    protected ITimeRecordRepository 保存先(string user = 既定の利用者) =>
+        ConfiguredFactory.Services.GetRequiredService<IUserTimeRecordRepositoryProvider>().For(new(user));
+
+    protected TimeRecord 保存済みの記録を用意する(
+        DateTimeOffset startedAt, DateTimeOffset? endedAt = null, string user = 既定の利用者)
     {
-        using var response = await 認証済みの一覧要求を送る(user);
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-        return await response.Content.ReadFromJsonAsync<TimeRecordResponse[]>(CancellationToken);
+        var record = new TimeRecord(Guid.NewGuid(), startedAt, endedAt);
+        保存先(user).Add(record);
+        return record;
     }
 
     protected Task<HttpResponseMessage> 認証済みの一覧要求を送る(string user = 既定の利用者) =>
@@ -76,21 +79,10 @@ public abstract class TimeRecordEndpointTestBase : IDisposable
         return await Client.SendAsync(request, CancellationToken);
     }
 
-    protected async Task<TimeRecordResponse> 開始済みの記録を用意する(
-        DateTimeOffset startedAt, string user = 既定の利用者)
-    {
-        TimeProvider.SetUtcNow(startedAt);
-        using var response = await 同一オリジンの認証済みPOST要求を送る("/api/time-records/start", user);
-        response.StatusCode.Should().Be(HttpStatusCode.Created);
-        var body = await response.Content.ReadFromJsonAsync<TimeRecordResponse>(CancellationToken);
-        body.Should().NotBeNull();
-        return body;
-    }
-
-    protected async Task<TimeRecordResponse> 記録を開始して終了要求の時刻まで進める(
+    protected TimeRecord 終了対象の記録を用意する(
         DateTimeOffset startedAt, DateTimeOffset endRequestedAt, string user = 既定の利用者)
     {
-        var startedRecord = await 開始済みの記録を用意する(startedAt, user);
+        var startedRecord = 保存済みの記録を用意する(startedAt, user: user);
         TimeProvider.SetUtcNow(endRequestedAt);
         return startedRecord;
     }

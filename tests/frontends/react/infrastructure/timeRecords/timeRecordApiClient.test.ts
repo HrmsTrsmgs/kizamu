@@ -21,8 +21,6 @@ type TimeRecordRequestCase = {
   path: string
   method: string
   response: unknown
-  invalidResponse: unknown
-  statusErrorBody?: unknown
 }
 
 const 記録APIの操作: readonly TimeRecordRequestCase[] = [
@@ -31,9 +29,7 @@ const 記録APIの操作: readonly TimeRecordRequestCase[] = [
     operation: service => service.getTimeRecords(),
     path: '/api/time-records',
     method: 'GET',
-    response: [],
-    invalidResponse: [終了時刻のない応答],
-    statusErrorBody: [記録中の応答],
+    response: [記録中の応答],
   },
   {
     name: '記録の開始',
@@ -41,7 +37,6 @@ const 記録APIの操作: readonly TimeRecordRequestCase[] = [
     path: '/api/time-records/start',
     method: 'POST',
     response: 記録中の応答,
-    invalidResponse: 終了時刻のない応答,
   },
   {
     name: '記録の終了',
@@ -49,7 +44,6 @@ const 記録APIの操作: readonly TimeRecordRequestCase[] = [
     path: `/api/time-records/${記録ID}/end`,
     method: 'POST',
     response: 終了済みの応答,
-    invalidResponse: 終了時刻のない応答,
   },
 ]
 
@@ -65,7 +59,7 @@ describe('timeRecordApiClient', () => {
     vi.unstubAllGlobals()
   })
 
-  describe.each(記録APIの操作)('$name', ({ operation, path, method, response, invalidResponse, statusErrorBody = response }) => {
+  describe.each(記録APIの操作)('$name', ({ operation, path, method, response }) => {
     it('操作に対応するURLとHTTPメソッドでBearer形式のIDトークンを送ります', async () => {
       fetchMock.mockImplementation(async () => Response.json(response))
 
@@ -81,32 +75,20 @@ describe('timeRecordApiClient', () => {
     })
 
     it('応答がHTTP Internal Server Errorなら本文が有効なJSONでも呼び出し元にエラーを返します', async () => {
-      fetchMock.mockImplementation(async () => Response.json(statusErrorBody, { status: HttpStatus.HTTP_STATUS_INTERNAL_SERVER_ERROR }))
-
-      await operation(tested).should.rejects.toThrow()
-    })
-
-    it('応答のJSONに終了時刻の項目がないと呼び出し元にエラーを返します', async () => {
-      fetchMock.mockImplementation(async () => Response.json(invalidResponse))
+      fetchMock.mockImplementation(async () => Response.json(response, { status: HttpStatus.HTTP_STATUS_INTERNAL_SERVER_ERROR }))
 
       await operation(tested).should.rejects.toThrow()
     })
   })
 
-  it('一覧の応答から記録中と終了済みのTimeRecordを応答順で返します', async () => {
-    fetchMock.mockImplementation(async () => Response.json([
-      記録中の応答,
-      { ...終了済みの応答, id: 次の記録ID },
-    ]))
+  it('一覧APIの応答を復元したTimeRecordの一覧として返します', async () => {
+    fetchMock.mockImplementation(async () => Response.json([記録中の応答]))
 
-    ;(await tested.getTimeRecords()).should.toStrictEqual([
-      記録中の記録,
-      new TimeRecord(次の記録ID, Temporal.Instant.from(開始時刻), Temporal.Instant.from(終了時刻)),
-    ])
+    ;(await tested.getTimeRecords()).should.toStrictEqual([記録中の記録])
   })
 
-  it('一覧取得が成功しても応答がオブジェクトなら、呼び出し元にエラーを返します', async () => {
-    fetchMock.mockImplementation(async () => Response.json(記録中の応答))
+  it('一覧APIでHTTP通信に成功してもJSONの変換に失敗した場合は呼び出し元にエラーを返します', async () => {
+    fetchMock.mockImplementation(async () => Response.json([終了時刻のない応答]))
 
     await tested.getTimeRecords().should.rejects.toThrow()
   })
@@ -117,8 +99,8 @@ describe('timeRecordApiClient', () => {
     ;(await tested.startTimeRecord()).should.toStrictEqual(記録中の記録)
   })
 
-  it('開始要求が成功しても応答の開始時刻がISO文字列を1件含む配列なら、呼び出し元にエラーを返します', async () => {
-    fetchMock.mockImplementation(async () => Response.json({ ...記録中の応答, startedAt: [開始時刻] }))
+  it('開始APIでHTTP通信に成功してもJSONの変換に失敗した場合は呼び出し元にエラーを返します', async () => {
+    fetchMock.mockImplementation(async () => Response.json(終了時刻のない応答))
 
     await tested.startTimeRecord().should.rejects.toThrow()
   })

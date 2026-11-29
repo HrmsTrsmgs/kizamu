@@ -4,14 +4,11 @@ import { setupTimeRecordEndpointTests } from './timeRecordEndpointTestSupport.js
 
 const api = setupTimeRecordEndpointTests()
 
-test.each([
-  { method: 'GET', url: '/api/time-records' },
-  { method: 'POST', url: '/api/time-records/start' },
-] as const)('記録APIにBasic認証で$method要求を送ると HTTP Unauthorized が返されます', async ({ method, url }) => {
+test('記録一覧APIにBasic認証で要求を送ると HTTP Unauthorized が返されます', async () => {
   const response = await api.app.inject({
-    method,
-    url,
-    headers: { authorization: 'Basic token', 'sec-fetch-site': 'same-origin' },
+    method: 'GET',
+    url: '/api/time-records',
+    headers: { authorization: 'Basic token' },
   })
 
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)

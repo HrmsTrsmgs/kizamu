@@ -1,9 +1,11 @@
 import { constants as HttpStatus } from 'node:http2'
+import Fastify from 'fastify'
 import { test } from 'vitest'
-import { createApp } from '../../../../../src/backends/node/app.js'
+import { registerHealthEndpoint } from '../../../../../src/backends/node/api/health/healthEndpoint.js'
 
 test('GET /api/health は HTTP OK と status が ok の JSON を返します', async () => {
-  const app = createApp()
+  const app = Fastify()
+  registerHealthEndpoint(app)
   try {
     const response = await app.inject({ method: 'GET', url: '/api/health' })
 

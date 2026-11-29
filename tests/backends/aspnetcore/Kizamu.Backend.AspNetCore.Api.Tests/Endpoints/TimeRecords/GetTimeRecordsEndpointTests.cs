@@ -42,32 +42,50 @@ public sealed class GetTimeRecordsEndpointTests(
     }
 
     [Fact]
-    public async Task 二人の利用者がそれぞれ記録を開始すると各自の一覧には本人の記録だけが含まれます()
+    public async Task 記録が保存済みの二人が一覧を要求すると各自の記録だけがJSON配列で返ります()
     {
-        var firstRecord = await 開始済みの記録を用意する(早い時刻, "first-user");
-        var secondRecord = await 開始済みの記録を用意する(遅い時刻, "second-user");
-        (await 記録一覧を取得する("first-user")).Should().Equal(firstRecord);
-        (await 記録一覧を取得する("second-user")).Should().Equal(secondRecord);
+        var firstRecord = 保存済みの記録を用意する(遅い時刻, user: "first-user");
+        var endedRecord = 保存済みの記録を用意する(早い時刻, 遅い時刻, user: "first-user");
+        var secondRecord = 保存済みの記録を用意する(早い時刻, user: "second-user");
+
+        using var firstResponse = await 認証済みの一覧要求を送る("first-user");
+        using var secondResponse = await 認証済みの一覧要求を送る("second-user");
+
+        firstResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        secondResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await firstResponse.Content.ReadFromJsonAsync<TimeRecordResponse[]>(CancellationToken)).Should().Equal(
+            new TimeRecordResponse(firstRecord.Id, 遅い時刻, null),
+            new TimeRecordResponse(endedRecord.Id, 早い時刻, 遅い時刻));
+        (await secondResponse.Content.ReadFromJsonAsync<TimeRecordResponse[]>(CancellationToken)).Should().Equal(
+            new TimeRecordResponse(secondRecord.Id, 早い時刻, null));
     }
 
     [Fact]
-    public async Task 記録の終了後に一覧を取得するとHTTPOKと終了済みの記録を含むJSON配列が返ります()
+    public async Task 記録が保存されていない利用者の一覧要求にはHTTPOKと空のJSON配列が返ります()
     {
-        var recordId = await 終了済みの記録を用意する(早い時刻, 遅い時刻);
-
         using var response = await 認証済みの一覧要求を送る();
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var body = await response.Content.ReadFromJsonAsync<TimeRecordResponse[]>(CancellationToken);
-        body.Should().Equal(
-            new TimeRecordResponse(recordId, 早い時刻, 遅い時刻));
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await response.Content.ReadFromJsonAsync<TimeRecordResponse[]>(CancellationToken)).Should().BeEmpty();
     }
 
-    async Task<Guid> 終了済みの記録を用意する(DateTimeOffset startedAt, DateTimeOffset endedAt)
+    [Fact]
+    public async Task 開始と終了のAPIに送った記録が一覧APIのJSONに終了済みの記録として残ります()
     {
-        var startedRecord = await 記録を開始して終了要求の時刻まで進める(startedAt, endedAt);
-        using var response = await 同一オリジンの認証済みPOST要求を送る($"/api/time-records/{startedRecord.Id}/end");
+        TimeProvider.SetUtcNow(早い時刻);
+        using var startResponse = await 同一オリジンの認証済みPOST要求を送る("/api/time-records/start");
+        startResponse.StatusCode.Should().Be(HttpStatusCode.Created);
+        var startedRecord = await startResponse.Content.ReadFromJsonAsync<TimeRecordResponse>(CancellationToken);
+        startedRecord.Should().NotBeNull();
+
+        TimeProvider.SetUtcNow(遅い時刻);
+        using var endResponse = await 同一オリジンの認証済みPOST要求を送る($"/api/time-records/{startedRecord.Id}/end");
+        endResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        using var response = await 認証済みの一覧要求を送る();
+
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        return startedRecord.Id;
+        (await response.Content.ReadFromJsonAsync<TimeRecordResponse[]>(CancellationToken)).Should().Equal(
+            new TimeRecordResponse(startedRecord.Id, startedRecord.StartedAt, 遅い時刻));
     }
 }

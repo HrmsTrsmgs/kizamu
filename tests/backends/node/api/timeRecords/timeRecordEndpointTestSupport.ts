@@ -1,9 +1,12 @@
-import { constants as HttpStatus } from 'node:http2'
-import type { FastifyInstance } from 'fastify'
+import Fastify, { type FastifyInstance } from 'fastify'
+import { User } from 'kizamu-domain-typescript'
+import { Temporal } from 'temporal-polyfill'
 import { afterEach, beforeEach, vi, type Mock } from 'vitest'
-import { createApp } from '../../../../../src/backends/node/app.js'
-import { GoogleIdTokenVerifier } from '../../../../../src/backends/node/infrastructure/authentication/googleIdTokenVerifier.js'
-import { createDefaultClaims, createGoogleIdTokenFixture, googleIdTokenDefaults } from '../../test/googleIdTokenFixture.js'
+import type { IdTokenVerifier } from '../../../../../src/backends/node/api/authentication/bearerAuthentication.js'
+import { registerTimeRecordEndpoints } from '../../../../../src/backends/node/api/timeRecords/timeRecordEndpoints.js'
+import { TimeRecordOperationsFactory } from '../../../../../src/backends/node/application/timeRecordOperationsFactory.js'
+import { InMemoryUserTimeRecordRepositoryProvider } from '../../../../../src/backends/node/infrastructure/timeRecords/inMemoryUserTimeRecordRepositoryProvider.js'
+import { timeProvider } from '../../../../../src/backends/node/infrastructure/timeRecords/timeProvider.js'
 
 export interface TimeRecordResponse {
   id: string
@@ -11,31 +14,30 @@ export interface TimeRecordResponse {
   endedAt: string | null
 }
 
-export const 開始時刻 = new Date('2026-08-01T09:00:00.000Z')
-export const 終了時刻 = new Date('2026-08-01T10:30:00.000Z')
+export const 記録ID = '019cde5b-4c00-4000-8000-000000000001'
+export const 別の記録ID = '019cdeac-b600-4000-8000-000000000002'
+export const 開始時刻のJSON = '2026-08-01T09:00:00.000Z'
+export const 終了時刻のJSON = '2026-08-01T10:30:00.000Z'
+export const 開始時刻 = Temporal.Instant.from(開始時刻のJSON)
+export const 終了時刻 = Temporal.Instant.from(終了時刻のJSON)
 export const 同一オリジンを示さないヘッダー値 = ['same-site', 'cross-site', 'none', 'unknown', undefined]
 
-const defaultUser: string = googleIdTokenDefaults.subject
-const googleTokens = createGoogleIdTokenFixture('endpoint-test-key')
-const publicKeyFetch: typeof fetch = async () => googleTokens.publicKeyResponse()
+const defaultUser = 'test-user'
 
-export function createTestVerifier(fetchPublicKeys: typeof fetch = publicKeyFetch) {
-  return new GoogleIdTokenVerifier(googleIdTokenDefaults.clientId, fetchPublicKeys)
-}
-
-export function createTestApp(fetchPublicKeys: typeof fetch = publicKeyFetch) {
-  return createApp(createTestVerifier(fetchPublicKeys))
-}
-
+/** HTTPのルートを登録し、検証結果だけを差し替えます。保存済みの前提はRepositoryから直接用意できます。 */
 export function setupTimeRecordEndpointTests() {
   let app: FastifyInstance
-  let fetchPublicKeys: Mock<typeof fetch>
+  let repositories: InMemoryUserTimeRecordRepositoryProvider
+  let verifyToken: Mock<IdTokenVerifier['verify']>
 
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(開始時刻)
-    fetchPublicKeys = vi.fn(publicKeyFetch)
-    app = createTestApp(fetchPublicKeys)
+    vi.setSystemTime(開始時刻.epochMilliseconds)
+    repositories = new InMemoryUserTimeRecordRepositoryProvider()
+    verifyToken = vi.fn(async token => new User(token))
+    app = Fastify()
+    const operations = new TimeRecordOperationsFactory(repositories, () => 記録ID, timeProvider)
+    registerTimeRecordEndpoints(app, operations, { verify: verifyToken })
   })
 
   afterEach(async () => {
@@ -50,17 +52,18 @@ export function setupTimeRecordEndpointTests() {
     get app() {
       return app
     },
-    get fetchPublicKeys() {
-      return fetchPublicKeys
+    get verifyToken() {
+      return verifyToken
+    },
+    repository(user = defaultUser) {
+      return repositories.for(new User(user))
     },
   }
 }
 
-export function authorization(user = defaultUser, expiresInSeconds: number = googleIdTokenDefaults.validitySeconds) {
-  const nowSeconds = Math.floor(Date.now() / 1000)
-  return 'Bearer ' + googleTokens.createToken(createDefaultClaims({
-    subject: user, nowSeconds, expiresAtSeconds: nowSeconds + expiresInSeconds,
-  }))
+/** 検証器に渡すテスト専用の識別値です。実際のGoogleトークンはアプリの接続テストで扱います。 */
+export function authorization(user = defaultUser) {
+  return 'Bearer ' + user
 }
 
 export function getTimeRecordsResponse(app: FastifyInstance, user = defaultUser) {
@@ -81,20 +84,4 @@ export function postWithFetchSite(app: FastifyInstance, url: string, secFetchSit
     method: 'POST', url,
     headers: secFetchSite === undefined ? headers : { ...headers, 'sec-fetch-site': secFetchSite },
   })
-}
-
-export async function prepareStartedRecord(app: FastifyInstance, user = defaultUser): Promise<TimeRecordResponse> {
-  const response = await postFromSameOrigin(app, '/api/time-records/start', user)
-  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_CREATED)
-  return response.json<TimeRecordResponse>()
-}
-
-export async function prepareStartedRecordAndAdvanceClock(
-  app: FastifyInstance,
-  endRequestedAt: Date,
-  user = defaultUser,
-): Promise<TimeRecordResponse> {
-  const startedRecord = await prepareStartedRecord(app, user)
-  vi.setSystemTime(endRequestedAt)
-  return startedRecord
 }

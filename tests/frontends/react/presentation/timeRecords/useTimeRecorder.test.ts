@@ -27,15 +27,30 @@ describe('useTimeRecorder', () => {
     service.getTimeRecords.should.have.callCount(1)
   })
 
-  it('記録の開始・終了した結果に応じて画面へ通知する記録状態を更新します', async () => {
+  it('記録操作の要求がサービスに届き操作中と確定後のスナップショットを購読で受け取ります', async () => {
+    const 応答 = deferred<TimeRecord>()
+    service.startTimeRecord.mockReturnValueOnce(応答.promise)
     const { result: tested } = renderHook(() => useTimeRecorder(service))
     await waitFor(() => tested.current.canOperate.should.equal(true))
 
-    await act(() => tested.current.toggleRecording())
-    tested.current.should.have.property('activeRecord', 記録)
+    act(() => { void tested.current.toggleRecording() })
+    service.startTimeRecord.should.have.callCount(1)
+    tested.current.canOperate.should.equal(false)
 
-    await act(() => tested.current.toggleRecording())
-    tested.current.should.have.property('activeRecord', null)
+    await act(async () => 応答.resolve(記録))
+
+    tested.current.records.should.toStrictEqual([記録])
+    tested.current.should.have.property('activeRecord', 記録)
+    tested.current.canOperate.should.equal(true)
+  })
+
+  it('初回一覧取得に失敗したスナップショットを購読で受け取ります', async () => {
+    service.getTimeRecords.mockRejectedValueOnce(new Error('一覧取得失敗'))
+
+    const { result: tested } = renderHook(() => useTimeRecorder(service))
+
+    await waitFor(() => tested.current.isStateUnconfirmed.should.equal(true))
+    tested.current.canOperate.should.equal(false)
   })
 
   it('取り外したフックの初回一覧が届いても新しいフックの記録は変わりません', async () => {

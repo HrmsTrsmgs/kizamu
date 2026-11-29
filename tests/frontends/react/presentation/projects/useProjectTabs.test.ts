@@ -22,19 +22,31 @@ describe('useProjectTabs', () => {
     const 前のタブ = renderHook(useProjectTabs)
     act(() => {
       前のタブ.result.current.registration.open()
-      前のタブ.result.current.registration.changeName('入力途中')
-    })
-    act(() => {
       前のタブ.result.current.registration.changeName('プロジェクトA')
       前のタブ.result.current.registration.register()
     })
     前のタブ.result.current.projects.should.toStrictEqual([new Project('プロジェクトA')])
-    act(() => 前のタブ.result.current.selectProject(前のタブ.result.current.projects[0]))
+    const 選択したプロジェクト = 前のタブ.result.current.projects[0]
+    act(() => 前のタブ.result.current.selectProject(選択したプロジェクト))
+    前のタブ.result.current.should.have.property('selectedProject', 選択したプロジェクト)
     前のタブ.unmount()
 
     const { result: tested } = renderHook(useProjectTabs)
 
     tested.current.projects.should.deep.equal([])
+    tested.current.should.have.property('selectedProject', undefined)
+  })
+
+  it('プロジェクト選択の操作で選択状態を更新し未指定を選ぶと選択を解除します', () => {
+    const { result: tested } = renderHook(useProjectTabs)
+    const 選ぶプロジェクト = new Project('プロジェクトA')
+
+    act(() => tested.current.selectProject(選ぶプロジェクト))
+
+    tested.current.should.have.property('selectedProject', 選ぶプロジェクト)
+
+    act(() => tested.current.selectProject(undefined))
+
     tested.current.should.have.property('selectedProject', undefined)
   })
 

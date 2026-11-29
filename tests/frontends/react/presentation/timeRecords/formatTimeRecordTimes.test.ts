@@ -26,7 +26,10 @@ describe('formatTimeRecordTimes', () => {
 
   it.each([
     { asOf: 終了時刻, expected: '1時間30分' },
+    { asOf: 終了時刻.add({ seconds: 59 }), expected: '1時間30分' },
+    { asOf: 終了時刻.add({ minutes: 1 }), expected: '1時間31分' },
     { asOf: 開始から2時間15分後, expected: '2時間15分' },
+    { asOf: 開始時刻.add({ hours: 26, minutes: 15 }), expected: '26時間15分' },
   ])('記録中は開始から表示時点までの $expected を表示します', ({ asOf, expected }) => {
     formatTimeRecordTimes(記録, asOf).durationText.should.equal(expected)
   })

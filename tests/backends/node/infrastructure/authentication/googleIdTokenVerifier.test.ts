@@ -1,4 +1,5 @@
 import { generateKeyPairSync, type KeyObject } from 'node:crypto'
+import { constants as HttpStatus } from 'node:http2'
 import { afterEach, beforeEach, describe, test, vi } from 'vitest'
 import { User } from 'kizamu-domain-typescript'
 import { GoogleIdTokenVerifier } from '../../../../../src/backends/node/infrastructure/authentication/googleIdTokenVerifier.js'
@@ -79,6 +80,14 @@ test.each([
   ['JWT形式でない文字列', () => 'not-a-jwt'],
 ])('%sを検証すると、本人識別子はnullです', async (_, token) => {
   await tested.verify(token()).should.resolves.toBe(null)
+})
+
+test('Googleの公開鍵取得先がHTTP Unauthorizedを返すと検証処理は公開鍵取得の障害を通知します', async () => {
+  const fetchPublicKeys = vi.fn<typeof fetch>(async () => new Response(null, { status: HttpStatus.HTTP_STATUS_UNAUTHORIZED }))
+  const tested = new GoogleIdTokenVerifier(googleIdTokenDefaults.clientId, fetchPublicKeys)
+
+  await tested.verify('placeholder').should.rejects.toThrow('Failed to fetch Google public keys.')
+  fetchPublicKeys.should.toHaveBeenCalled()
 })
 
 function createToken({

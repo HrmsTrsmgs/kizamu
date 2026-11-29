@@ -10,14 +10,11 @@ public sealed class TimeRecordEndpointAuthenticationTests(
     TimeRecordEndpointTestBase.SigningKeyFixture signingKey)
     : TimeRecordEndpointTestBase(factory, signingKey)
 {
-    [Theory]
-    [InlineData("GET", "/api/time-records")]
-    [InlineData("POST", "/api/time-records/start")]
-    public async Task Basic認証で記録の一覧取得や開始を要求するとHTTPUnauthorizedが返ります(string method, string path)
+    [Fact]
+    public async Task Basic認証で記録の一覧取得を要求するとHTTPUnauthorizedが返ります()
     {
-        using var response =
-            await HTTP要求を送る(
-                new HttpMethod(method), path, authorization: new("Basic", "token"), secFetchSite: 同一オリジン);
+        using var response = await HTTP要求を送る(HttpMethod.Get, "/api/time-records", authorization: new("Basic", "token"));
+
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 }

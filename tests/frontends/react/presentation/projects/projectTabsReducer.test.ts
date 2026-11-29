@@ -1,20 +1,26 @@
 // @vitest-environment node
 import { Project } from 'kizamu-domain-typescript'
-import { beforeEach, describe, it } from 'vitest'
+import { describe, it } from 'vitest'
 import { initialProjectTabsViewState, projectTabsReducer } from '../../../../../src/frontends/react/src/presentation/projects/projectTabsReducer'
 import { initialProjectRegistrationViewState } from '../../../../../src/frontends/react/src/presentation/projects/projectRegistrationReducer'
 
 describe('projectTabsReducer', () => {
-  it('プロジェクトの追加をキャンセルすると、登録済みの一覧は空のままです', () => {
-    const opened = projectTabsReducer(initialProjectTabsViewState, { type: 'dialogOpened' })
+  it('名前を入力したプロジェクトの追加をキャンセルすると一覧に追加しません', () => {
+    const opened = {
+      ...initialProjectTabsViewState,
+      registration: { projectName: 'プロジェクトA', isOpen: true },
+    }
 
     const tested = projectTabsReducer(opened, { type: 'dialogCancelled' })
 
     tested.projects.should.toStrictEqual([])
   })
 
-  it('入力した名前でプロジェクトを登録すると、一覧に追加し追加ダイアログの下書きを破棄します', () => {
-    const named = プロジェクトの名前を入力する(initialProjectTabsViewState, 'プロジェクトA')
+  it('登録操作でプロジェクトを一覧に追加し登録ダイアログの更新結果を反映します', () => {
+    const named = {
+      ...initialProjectTabsViewState,
+      registration: { projectName: 'プロジェクトA', isOpen: true },
+    }
 
     const tested = projectTabsReducer(named, { type: 'projectRegistered' })
 
@@ -24,23 +30,14 @@ describe('projectTabsReducer', () => {
     })
   })
 
-  describe('プロジェクトAを登録したとき', () => {
-    let registered: typeof initialProjectTabsViewState
+  it('既にプロジェクトが登録済みなら次のプロジェクトを一覧の末尾へ追加します', () => {
+    const named = {
+      projects: [new Project('プロジェクトA')],
+      registration: { projectName: 'プロジェクトB', isOpen: true },
+    }
 
-    beforeEach(() => {
-      registered = projectTabsReducer(プロジェクトの名前を入力する(initialProjectTabsViewState, 'プロジェクトA'), { type: 'projectRegistered' })
-    })
+    const tested = projectTabsReducer(named, { type: 'projectRegistered' })
 
-    it('二つのプロジェクトを順に登録すると、一覧に両方が登録順に並びます', () => {
-      const next = プロジェクトの名前を入力する(registered, 'プロジェクトB')
-
-      const tested = projectTabsReducer(next, { type: 'projectRegistered' })
-
-      tested.projects.should.toStrictEqual([new Project('プロジェクトA'), new Project('プロジェクトB')])
-    })
+    tested.projects.should.toStrictEqual([new Project('プロジェクトA'), new Project('プロジェクトB')])
   })
 })
-
-function プロジェクトの名前を入力する(state: typeof initialProjectTabsViewState, name: string) {
-  return projectTabsReducer(projectTabsReducer(state, { type: 'dialogOpened' }), { type: 'projectNameChanged', name })
-}
