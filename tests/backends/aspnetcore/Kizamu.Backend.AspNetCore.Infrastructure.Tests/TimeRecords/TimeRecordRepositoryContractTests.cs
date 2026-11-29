@@ -25,17 +25,6 @@ public abstract class TimeRecordRepositoryContractTests(Func<ITimeRecordReposito
     }
 
     [Fact]
-    public void 未保存の記録を更新するとTimeRecordNotFoundExceptionが投げられ保存済みの記録は変わりません()
-    {
-        Tested.Add(最初の記録);
-
-        var 終了する = () => Tested.Update(次の記録.Id, it => it.End(次の開始時刻));
-        終了する.Should().ThrowExactly<TimeRecordNotFoundException>();
-
-        Tested.All.Should().Equal(最初の記録);
-    }
-
-    [Fact]
     public void 更新処理が失敗しても保存済みの記録と一覧の順序は変わりません()
     {
         var 終了済みの記録 = new TimeRecord(最初の記録.Id, 開始時刻, 次の開始時刻);

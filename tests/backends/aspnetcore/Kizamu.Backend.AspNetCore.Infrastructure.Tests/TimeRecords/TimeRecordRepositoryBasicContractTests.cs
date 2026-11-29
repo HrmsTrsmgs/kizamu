@@ -45,6 +45,19 @@ public abstract class TimeRecordRepositoryBasicContractTests(Func<ITimeRecordRep
         Tested.All.Should().BeEmpty();
     }
 
+    [Fact]
+    public void 未保存の記録を更新するとTimeRecordNotFoundExceptionが投げられ保存済みの記録は変わりません()
+    {
+        var 保存済みの記録 = TimeRecord.Start(new DateTimeOffset(2026, 8, 1, 9, 0, 0, TimeSpan.Zero));
+        var 未保存の記録 = TimeRecord.Start(new DateTimeOffset(2026, 8, 1, 10, 30, 0, TimeSpan.Zero));
+        Tested.Add(保存済みの記録);
+
+        var 終了する = () => Tested.Update(未保存の記録.Id, it => it.End(未保存の記録.StartedAt));
+        終了する.Should().ThrowExactly<TimeRecordNotFoundException>();
+
+        Tested.All.Should().Equal([保存済みの記録]);
+    }
+
     public void Dispose()
     {
         (Tested as IDisposable)?.Dispose();
