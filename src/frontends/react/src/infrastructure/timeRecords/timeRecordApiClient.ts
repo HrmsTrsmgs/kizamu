@@ -1,5 +1,8 @@
+import { AuthenticationRequiredError } from '../../presentation/authentication/authenticationRequiredError'
 import type { TimeRecordGateway } from '../../presentation/timeRecords/timeRecordGateway'
 import { readTimeRecordListResponse, readTimeRecordResponse } from './timeRecordResponse'
+
+const unauthorizedStatus = 401
 
 export function createTimeRecordApiClient(token: string): TimeRecordGateway {
   const headers = { Authorization: `Bearer ${token}` }
@@ -28,6 +31,9 @@ async function postTimeRecord(path: string, headers: Record<string, string>) {
 
 async function requestJson(path: string, options: RequestInit): Promise<unknown> {
   const response = await fetch(path, options)
+  if (response.status === unauthorizedStatus) {
+    throw new AuthenticationRequiredError()
+  }
   if (!response.ok) {
     throw new Error()
   }

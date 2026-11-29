@@ -11,6 +11,10 @@
     <AuthenticationControls IsSignedIn="@(session is not null)"
                             OnCredential="SignIn"
                             OnSignOut="SignOut" />
+    @if (authenticationRequired)
+    {
+        <p role="alert">認証を確認できませんでした。もう一度Googleでログインしてください。</p>
+    }
     @if (session is { } currentSession)
     {
         var tabs = currentSession.ProjectTabs;
@@ -18,7 +22,9 @@
                      SelectedProject="tabs.SelectedProject"
                      OnAddProject="tabs.Registration.Open"
                      OnSelectProject="tabs.SelectProject" />
-        <TimeRecorderView ViewModel="currentSession.Recorder" SelectedProject="tabs.SelectedProject" />
+        <TimeRecorderView ViewModel="currentSession.Recorder"
+                          SelectedProject="tabs.SelectedProject"
+                          OnAuthenticationRequired="() => RequireAuthentication(currentSession)" />
         @if (tabs.Registration.IsOpen)
         {
             <ProjectRegistrationDialog @bind-ProjectName="tabs.Registration.ProjectName"
@@ -33,12 +39,21 @@
 
 @code {
     RecordingViewSession? session;
+    bool authenticationRequired;
 
     void SignIn(string token)
     {
         if (session is not null) return;
+        authenticationRequired = false;
         session = new(CreateAuthenticatedTimeRecords(token));
     }
 
     void SignOut() => session = null;
+
+    void RequireAuthentication(RecordingViewSession expiredSession)
+    {
+        if (!ReferenceEquals(session, expiredSession)) return;
+        session = null;
+        authenticationRequired = true;
+    }
 }
