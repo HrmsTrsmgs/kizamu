@@ -2,7 +2,7 @@
 
 作業を中断せず、プロジェクトごとの時間を素早く記録するタイムトラッカー。
 
-現在、両画面はGoogle Identity Servicesのログインボタンを表示し、取得したIDトークンを記録APIへ送る構成です。2026-11-17にWindowsのChrome・localhostで、Blazor＋ASP.NET Core、React＋ASP.NET Core、React＋Nodeの実Googleログイン、記録の開始・終了、ログアウトを確認しました。確認対象のコードは327e58bで、main統合後の実Googleログイン操作は再実行していません。Blazor＋Nodeは確認未完了です。記録は業務APIのメモリ上だけに保持し、そのサーバーを再起動すると失われます。
+現在、両画面はGoogle Identity Servicesのログインボタンを表示し、取得したIDトークンを記録APIへ送る構成です。2026-11-29にWindowsのChrome・localhostで、Blazor＋ASP.NET Core、Blazor＋Node、React＋ASP.NET Core、React＋Nodeの全4組について、実Googleログイン、認証付き一覧取得、記録の開始・終了、ログアウト、再ログイン後の記録取得を確認しました。確認対象のコードは1163cd4です。記録は業務APIのメモリ上だけに保持し、そのサーバーを再起動すると失われます。
 
 Googleログインの準備は、[Googleログインのローカル設定](#googleログインのローカル設定)を参照してください。クライアントIDの入手、クローン後に作るファイル、APIへ渡す環境変数を説明しています。
 
