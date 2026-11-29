@@ -1,8 +1,24 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import type { Root } from 'react-dom/client'
 import { afterEach, describe, it, vi } from 'vitest'
+
+let root: Root | undefined
+
+vi.mock('react-dom/client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react-dom/client')>()
+  return {
+    ...actual,
+    createRoot: (...args: Parameters<typeof actual.createRoot>) => {
+      root = actual.createRoot(...args)
+      return root
+    },
+  }
+})
 
 describe('通常起動', () => {
   afterEach(() => {
+    act(() => root?.unmount())
+    root = undefined
     vi.unstubAllGlobals()
     document.body.innerHTML = ''
   })
