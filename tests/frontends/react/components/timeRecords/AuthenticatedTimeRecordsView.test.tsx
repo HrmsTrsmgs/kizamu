@@ -42,7 +42,7 @@ describe('AuthenticatedTimeRecordsView', () => {
   it('渡された記録サービスを使い未指定では記録画面へ状態と操作を渡します', () => {
     const timeRecords = createTimeRecordGatewayStub()
 
-    render(<AuthenticatedTimeRecordsView timeRecords={timeRecords} onSignOut={vi.fn()} />)
+    render(<AuthenticatedTimeRecordsView timeRecords={timeRecords} onSignOut={vi.fn()} onAuthenticationRequired={vi.fn()} />)
 
     vi.mocked(useTimeRecorder).should.have.been.calledOnceWith(timeRecords)
     vi.mocked(TimeRecorderView).mock.calls.map(([props]) => props).should.toStrictEqual([recorder])
@@ -99,6 +99,6 @@ describe('AuthenticatedTimeRecordsView', () => {
   })
 
   function 記録画面を表示する(onSignOut = vi.fn()) {
-    render(<AuthenticatedTimeRecordsView timeRecords={createTimeRecordGatewayStub()} onSignOut={onSignOut} />)
+    render(<AuthenticatedTimeRecordsView timeRecords={createTimeRecordGatewayStub()} onSignOut={onSignOut} onAuthenticationRequired={vi.fn()} />)
   }
 })

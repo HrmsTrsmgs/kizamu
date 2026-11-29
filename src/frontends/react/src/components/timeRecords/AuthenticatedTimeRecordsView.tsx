@@ -9,7 +9,7 @@ import { TimeRecorderView } from './TimeRecorderView'
 type AuthenticatedTimeRecordsViewProps = {
   timeRecords: TimeRecordGateway
   onSignOut: () => void
-  onAuthenticationRequired?: (expiredSession: TimeRecordGateway) => void
+  onAuthenticationRequired: (expiredSession: TimeRecordGateway) => void
 }
 
 export default function AuthenticatedTimeRecordsView({ timeRecords, onSignOut, onAuthenticationRequired }: AuthenticatedTimeRecordsViewProps) {
@@ -17,7 +17,7 @@ export default function AuthenticatedTimeRecordsView({ timeRecords, onSignOut, o
   const recorder = useTimeRecorder(timeRecords)
 
   useEffect(() => {
-    if (recorder.isAuthenticationRequired) onAuthenticationRequired?.(timeRecords)
+    if (recorder.isAuthenticationRequired) onAuthenticationRequired(timeRecords)
   }, [onAuthenticationRequired, recorder.isAuthenticationRequired, timeRecords])
 
   if (recorder.isAuthenticationRequired) return null
