@@ -14,10 +14,12 @@ public sealed class GetTimeRecordsEndpointTests(
     TimeRecordEndpointTestBase.SigningKeyFixture signingKey)
     : TimeRecordEndpointTestBase(factory, signingKey)
 {
-    [Fact]
-    public async Task 未認証で記録一覧を要求するとHTTPUnauthorizedが返ります()
+    [Theory]
+    [InlineData("/api/time-records")]
+    [InlineData("/api/time-records/")]
+    public async Task 記録一覧のURLの末尾にスラッシュがあってもなくても未認証の要求にはHTTPUnauthorizedが返ります(string path)
     {
-        using var response = await Client.GetAsync("/api/time-records", CancellationToken);
+        using var response = await Client.GetAsync(path, CancellationToken);
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 

@@ -10,7 +10,7 @@ app.Run();
 static WebApplication CreateApplication(string[] args)
 {
     var builder = WebApplication.CreateBuilder(args);
-    AddTimeRecordOperationsFactorys(builder.Services);
+    AddTimeRecordServices(builder.Services);
     builder.Services.AddSingleton<HttpClient>(_ => new());
     builder.Services.AddSingleton(
         services => new GoogleIdTokenVerifier(
@@ -20,16 +20,17 @@ static WebApplication CreateApplication(string[] args)
     var app = builder.Build();
     app.MapHealthEndpoint();
 
-    var sameOriginEndpoints = app.MapGroup("").AddEndpointFilter(RequireSameOrigin);
+    var timeRecordEndpoints = app.MapGroup("/api/time-records");
+    var sameOriginEndpoints = timeRecordEndpoints.MapGroup("").AddEndpointFilter(RequireSameOrigin);
     sameOriginEndpoints.MapStartTimeRecordEndpoint();
     sameOriginEndpoints.MapEndTimeRecordEndpoint();
 
-    app.MapGetTimeRecordsEndpoint();
+    timeRecordEndpoints.MapGetTimeRecordsEndpoint();
 
     return app;
 }
 
-static void AddTimeRecordOperationsFactorys(IServiceCollection services)
+static void AddTimeRecordServices(IServiceCollection services)
 {
     services.AddSingleton<TimeProvider>(TimeProvider.System);
     services.AddSingleton<IUserTimeRecordRepositoryProvider, InMemoryUserTimeRecordRepositoryProvider>();

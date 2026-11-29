@@ -16,25 +16,27 @@ static class EndTimeRecordEndpoint
         internal void MapEndTimeRecordEndpoint()
         {
             self.MapPost(
-                "/api/time-records/{id:guid}/end",
+                "/{id:guid}/end",
                 (Guid id, HttpRequest request, AuthenticatedTimeRecordOperationsProvider authentication) =>
                     TimeRecordEndpointAuthentication.WithAuthenticatedRecordsAsync(
                         request, authentication,
-                        operations =>
-                        {
-                            try
-                            {
-                                return Results.Ok(TimeRecordResponseMapper.ToResponse(operations.End(id)));
-                            }
-                            catch (TimeRecordNotFoundException)
-                            {
-                                return Results.NotFound();
-                            }
-                            catch (TimeRecordAlreadyEndedException)
-                            {
-                                return Results.Conflict();
-                            }
-                        }));
+                        operations => EndRecord(operations, id)));
+        }
+    }
+
+    static IResult EndRecord(TimeRecordOperations operations, Guid id)
+    {
+        try
+        {
+            return Results.Ok(TimeRecordResponseMapper.ToResponse(operations.End(id)));
+        }
+        catch (TimeRecordNotFoundException)
+        {
+            return Results.NotFound();
+        }
+        catch (TimeRecordAlreadyEndedException)
+        {
+            return Results.Conflict();
         }
     }
 }

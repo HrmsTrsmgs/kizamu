@@ -15,30 +15,35 @@ export function registerTimeRecordEndpoints(app: FastifyInstance, timeRecords: T
     return operation(timeRecords.for(user))
   }
 
-  app.register(async (sameOriginApp) => {
-    sameOriginApp.addHook('preHandler', async (request, reply) => {
-      if (request.headers['sec-fetch-site'] !== 'same-origin') return reply.code(HttpStatus.HTTP_STATUS_FORBIDDEN).send()
-    })
-    sameOriginApp.post('/api/time-records/start', (request, reply) =>
+  app.register(async (timeRecordApp) => {
+    timeRecordApp.get('/', { prefixTrailingSlash: 'no-slash' }, (request, reply) =>
       withAuthenticatedRecords(request, reply, (operations) =>
-        reply.code(HttpStatus.HTTP_STATUS_CREATED).send(toTimeRecordResponse(operations.start())),
+        operations.getRecords().map(toTimeRecordResponse),
       ),
     )
-    sameOriginApp.post<{ Params: { id: string } }>('/api/time-records/:id/end', (request, reply) =>
-      withAuthenticatedRecords(request, reply, (operations) => {
-        try {
-          return toTimeRecordResponse(operations.end(request.params.id))
-        } catch (error) {
-          if (error instanceof TimeRecordNotFoundError) return reply.code(HttpStatus.HTTP_STATUS_NOT_FOUND).send()
-          if (error instanceof TimeRecordAlreadyEndedError) return reply.code(HttpStatus.HTTP_STATUS_CONFLICT).send()
-          throw error
-        }
-      }),
-    )
-  })
-  app.get('/api/time-records', (request, reply) =>
-    withAuthenticatedRecords(request, reply, (operations) =>
-      operations.getRecords().map(toTimeRecordResponse),
-    ),
-  )
+
+    timeRecordApp.register(async (sameOriginApp) => {
+      sameOriginApp.addHook('preHandler', async (request, reply) => {
+        if (request.headers['sec-fetch-site'] !== 'same-origin') return reply.code(HttpStatus.HTTP_STATUS_FORBIDDEN).send()
+      })
+      sameOriginApp.post('/start', (request, reply) =>
+        withAuthenticatedRecords(request, reply, (operations) =>
+          reply.code(HttpStatus.HTTP_STATUS_CREATED).send(toTimeRecordResponse(operations.start())),
+        ),
+      )
+      sameOriginApp.post<{ Params: { id: string } }>('/:id/end', (request, reply) =>
+        withAuthenticatedRecords(request, reply, (operations) => endRecord(operations, request.params.id, reply)),
+      )
+    })
+  }, { prefix: '/api/time-records' })
+}
+
+function endRecord(operations: TimeRecordOperations, id: string, reply: FastifyReply) {
+  try {
+    return toTimeRecordResponse(operations.end(id))
+  } catch (error) {
+    if (error instanceof TimeRecordNotFoundError) return reply.code(HttpStatus.HTTP_STATUS_NOT_FOUND).send()
+    if (error instanceof TimeRecordAlreadyEndedError) return reply.code(HttpStatus.HTTP_STATUS_CONFLICT).send()
+    throw error
+  }
 }

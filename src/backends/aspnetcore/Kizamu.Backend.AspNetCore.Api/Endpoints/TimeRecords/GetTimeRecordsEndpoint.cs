@@ -7,15 +7,15 @@ namespace Kizamu.Backend.AspNetCore.Api.Endpoints.TimeRecords;
 /// </summary>
 static class GetTimeRecordsEndpoint
 {
-    extension(WebApplication self)
+    extension(RouteGroupBuilder self)
     {
         /// <summary>
-        /// 作業記録一覧APIをアプリケーションへ登録します。
+        /// 作業記録一覧APIをグループへ登録します。
         /// </summary>
         internal void MapGetTimeRecordsEndpoint()
         {
             self.MapGet(
-                "/api/time-records",
+                "",
                 (HttpRequest request, AuthenticatedTimeRecordOperationsProvider authentication) =>
                     TimeRecordEndpointAuthentication.WithAuthenticatedRecordsAsync(
                         request, authentication,

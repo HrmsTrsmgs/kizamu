@@ -15,7 +15,7 @@ static class StartTimeRecordEndpoint
         internal void MapStartTimeRecordEndpoint()
         {
             self.MapPost(
-                "/api/time-records/start",
+                "/start",
                 (HttpRequest request, AuthenticatedTimeRecordOperationsProvider authentication) =>
                     TimeRecordEndpointAuthentication.WithAuthenticatedRecordsAsync(
                         request, authentication,

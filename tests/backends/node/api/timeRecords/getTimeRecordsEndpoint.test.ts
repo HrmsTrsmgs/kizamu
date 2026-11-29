@@ -36,6 +36,12 @@ test('認証情報のない記録一覧の取得要求には HTTP Unauthorized �
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
 })
 
+test('末尾にスラッシュがある記録一覧の取得要求には HTTP Not Found が返されます', async () => {
+  const response = await api.app.inject({ method: 'GET', url: '/api/time-records/' })
+
+  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_NOT_FOUND)
+})
+
 describe('記録を開始して終了時刻まで進めたとき', () => {
   let startedRecord: TimeRecordResponse
 
