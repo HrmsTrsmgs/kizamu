@@ -13,6 +13,18 @@ export default defineConfig(
   {
     files: ['application/**/*.ts'],
     rules: {
+      'no-restricted-imports': ['error', { patterns: ['**/api/**', '**/infrastructure/**'] }],
+    },
+  },
+  {
+    files: ['infrastructure/**/*.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: ['**/api/**'] }],
+    },
+  },
+  {
+    files: ['api/**/*.ts'],
+    rules: {
       'no-restricted-imports': ['error', { patterns: ['**/infrastructure/**'] }],
     },
   },
