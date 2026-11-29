@@ -19,23 +19,26 @@ public static class HttpMessageHandlerMocks
         return handler;
     }
 
-    /// <summary>各要求に対して指定した内容のJSON応答を新しく返すよう設定します。</summary>
-    public static void RespondWithJson<T>(this Mock<HttpMessageHandler> handler, T body, HttpStatusCode statusCode = HttpStatusCode.OK) =>
-        handler.RespondWith(() => new HttpResponseMessage(statusCode) { Content = JsonContent.Create(body) });
+    extension(Mock<HttpMessageHandler> self)
+    {
+        /// <summary>各要求に対して指定した内容のJSON応答を新しく返すよう設定します。</summary>
+        public void RespondWithJson<T>(T body, HttpStatusCode statusCode = HttpStatusCode.OK) =>
+            self.RespondWith(() => new HttpResponseMessage(statusCode) { Content = JsonContent.Create(body) });
 
-    /// <summary>要求ごとに応答を生成するファクトリーを設定します。</summary>
-    public static void RespondWith(this Mock<HttpMessageHandler> handler, Func<HttpResponseMessage> createResponse) =>
-        handler.Protected()
-            .Setup<Task<HttpResponseMessage>>(SendAsyncMethod, ItExpr.IsAny<HttpRequestMessage>(), ItExpr.IsAny<CancellationToken>())
-            .Returns(() => Task.FromResult(createResponse()));
+        /// <summary>要求ごとに応答を生成するファクトリーを設定します。</summary>
+        public void RespondWith(Func<HttpResponseMessage> createResponse) =>
+            self.Protected()
+                .Setup<Task<HttpResponseMessage>>(SendAsyncMethod, ItExpr.IsAny<HttpRequestMessage>(), ItExpr.IsAny<CancellationToken>())
+                .Returns(() => Task.FromResult(createResponse()));
 
-    /// <summary>指定したメソッド、パス、認証ヘッダーを持つ要求の回数と、要求全体の回数を確認します。</summary>
-    public static void VerifyRequest(this Mock<HttpMessageHandler> handler, HttpMethod method, string path, string? authorization, Times times) =>
-        VerifyRequests(
-            handler,
-            it => it.Method == method && it.RequestUri != null && it.RequestUri.AbsolutePath == path
-                && AuthorizationOf(it) == authorization,
-            times);
+        /// <summary>指定したメソッド、パス、認証ヘッダーを持つ要求の回数と、要求全体の回数を確認します。</summary>
+        public void VerifyRequest(HttpMethod method, string path, string? authorization, Times times) =>
+            VerifyRequests(
+                self,
+                it => it.Method == method && it.RequestUri != null && it.RequestUri.AbsolutePath == path
+                    && AuthorizationOf(it) == authorization,
+                times);
+    }
 
     static string? AuthorizationOf(HttpRequestMessage request) => request.Headers.Authorization?.ToString();
 
