@@ -6,6 +6,8 @@
   "scripts": {
     "pretest": "npm run build --workspace=kizamu-backend-node",
     "test": "vitest run",
+    "pretest:integration": "npm run build --workspace=kizamu-backend-node",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
     "prebuild": "npm run build --workspace=kizamu-domain-typescript",
     "build": "tsc --noEmit",
     "lint": "eslint ."

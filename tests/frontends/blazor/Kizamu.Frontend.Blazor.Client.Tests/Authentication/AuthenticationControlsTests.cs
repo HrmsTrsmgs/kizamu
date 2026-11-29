@@ -63,6 +63,16 @@ public sealed class AuthenticationControlsTests : IDisposable
         google.VerifyRendered(Times.Exactly(2));
     }
 
+    [Fact]
+    public void 親から認証済みを解除されるとGoogleボタンを描画し直します()
+    {
+        var tested = 認証欄を描画する();
+        tested.Render(parameters => parameters.Add(it => it.IsSignedIn, true));
+
+        tested.Render(parameters => parameters.Add(it => it.IsSignedIn, false));
+
+        google.VerifyRendered(Times.Exactly(2));
+    }
     IRenderedComponent<AuthenticationControls> 認証欄を描画する(
         Action<string>? onCredential = null,
         Action? onSignOut = null) =>

@@ -4,7 +4,7 @@
         <TimeRecorderPanel CanOperate="ViewModel.CanOperate"
                            IsStateUnconfirmed="ViewModel.IsStateUnconfirmed"
                            ActiveRecord="ViewModel.ActiveRecord"
-                           OnToggleRecording="ViewModel.ToggleRecordingAsync" />
+                           OnToggleRecording="ToggleRecordingAsync" />
         <TimeRecordListView Records="ViewModel.Records" />
     }
     else
@@ -22,6 +22,24 @@
     [Parameter]
     public Project? SelectedProject { get; set; }
 
+    /// <summary>認証を再確認できない記録画面を閉じる通知先を取得または設定します。</summary>
+    [Parameter]
+    public EventCallback OnAuthenticationRequired { get; set; }
+
     /// <inheritdoc />
-    protected override Task OnInitializedAsync() => ViewModel.LoadAsync();
+    protected override async Task OnInitializedAsync()
+    {
+        await ViewModel.LoadAsync();
+        await NotifyAuthenticationRequiredAsync();
+    }
+
+    async Task ToggleRecordingAsync()
+    {
+        await ViewModel.ToggleRecordingAsync();
+        await NotifyAuthenticationRequiredAsync();
+    }
+
+    Task NotifyAuthenticationRequiredAsync() => ViewModel.IsAuthenticationRequired
+        ? OnAuthenticationRequired.InvokeAsync()
+        : Task.CompletedTask;
 }

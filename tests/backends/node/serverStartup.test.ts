@@ -12,10 +12,19 @@ test('Node版の業務APIを空きポートで起動すると、出力されたU
   })
 }, 10000)
 
-async function withListeningServer(verify: (listeningUrl: string) => Promise<void>) {
+test('待受アドレスに0.0.0.0を指定すると別のアドレスから業務APIに接続できます', async () => {
+  await withListeningServer(async (listeningUrl) => {
+    const port = new URL(listeningUrl).port
+    const response = await fetch(`http://127.0.0.2:${port}/api/health`, { signal: AbortSignal.timeout(3000) })
+
+    response.status.should.equal(HttpStatus.HTTP_STATUS_OK)
+  }, '0.0.0.0')
+}, 10000)
+
+async function withListeningServer(verify: (listeningUrl: string) => Promise<void>, host?: string) {
   const serverEntry = fileURLToPath(new URL('../../../src/backends/node/dist/server.js', import.meta.url))
   const server = spawn(process.execPath, [serverEntry], {
-    env: { ...process.env, PORT: '0' },
+    env: { ...process.env, HOST: host, PORT: '0' },
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,
   })

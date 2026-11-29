@@ -1,0 +1,159 @@
+using System.Collections.Immutable;
+using AwesomeAssertions;
+using Bunit;
+using Kizamu.Domain;
+using Kizamu.Frontend.Blazor.Client.Health;
+using Kizamu.Frontend.Blazor.Client.TimeRecords;
+using Kizamu.Frontend.Blazor.Presentation.Authentication;
+using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
+using Moq;
+
+namespace Kizamu.Frontend.Blazor.Client.Tests;
+
+using static TimeRecords.TimeRecordGatewayMocks;
+
+public sealed class ReauthenticationFlowTests : IDisposable
+{
+    const string 案内 = "認証を確認できませんでした。もう一度Googleでログインしてください。";
+    static readonly TimeRecord 記録 = TimeRecord.Start(DateTimeOffset.Parse("2026-08-01T09:00:00Z"));
+    readonly BunitContext context = new();
+    readonly GoogleSignInButtonMock google = new();
+    readonly Mock<ITimeRecordGateway> service = 一覧を返す記録サービスを用意する([]);
+    readonly Mock<ITimeRecordGateway> 次のサービス = 一覧を返す記録サービスを用意する([]);
+    readonly List<string> 受け取ったトークン = [];
+
+    public ReauthenticationFlowTests()
+    {
+        context.Services.AddSingleton(google.Object);
+        context.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(記録.StartedAt));
+        context.Services.AddSingleton<Func<string, ITimeRecordGateway>>(token =>
+        {
+            受け取ったトークン.Add(token);
+            return 受け取ったトークン.Count == 1 ? service.Object : 次のサービス.Object;
+        });
+        context.ComponentFactories.AddStub<HealthStatusView>();
+    }
+
+    [Fact]
+    public async Task 初回一覧で認証を確認できないと案内とGoogleログイン入口を表示して記録画面を閉じます()
+    {
+        一覧取得を認証エラーにする();
+        var tested = context.Render<Client.App>();
+
+        await ログインする(tested);
+
+        tested.WaitForAssertion(() => tested.Find("[role='alert']").TextContent.Should().Be(案内));
+        tested.FindComponents<TimeRecorderView>().Should().BeEmpty();
+        tested.FindAll("[role='tablist']").Should().BeEmpty();
+        tested.FindAll("button").Should().BeEmpty();
+        google.VerifyRendered(Times.Exactly(2));
+    }
+
+    [Fact]
+    public async Task 記録の開始で認証を確認できないと案内とGoogleログイン入口を表示して記録画面を閉じます()
+    {
+        開始を認証エラーにする();
+        var tested = context.Render<Client.App>();
+        await ログインする(tested);
+
+        tested.Find(".record-button").Click();
+
+        tested.WaitForAssertion(() => tested.Find("[role='alert']").TextContent.Should().Be(案内));
+        tested.FindComponents<TimeRecorderView>().Should().BeEmpty();
+        tested.FindAll("[role='tablist']").Should().BeEmpty();
+        tested.FindAll("button").Should().BeEmpty();
+        google.VerifyRendered(Times.Exactly(2));
+    }
+
+    [Fact]
+    public async Task 記録の終了で認証を確認できないと案内とGoogleログイン入口を表示して記録画面を閉じます()
+    {
+        一覧の応答を設定する(service, [記録]);
+        終了を認証エラーにする();
+        var tested = context.Render<Client.App>();
+        await ログインする(tested);
+        tested.Find(".record-button").TextContent.Should().Be("記録を終了");
+
+        tested.Find(".record-button").Click();
+
+        tested.WaitForAssertion(() => tested.Find("[role='alert']").TextContent.Should().Be(案内));
+        tested.FindComponents<TimeRecorderView>().Should().BeEmpty();
+        tested.FindAll("[role='tablist']").Should().BeEmpty();
+        tested.FindAll("button").Should().BeEmpty();
+        google.VerifyRendered(Times.Exactly(2));
+    }
+
+    [Fact]
+    public async Task 再ログインすると案内を消して新しい認証結果で空の記録画面を開きます()
+    {
+        一覧の応答を設定する(service, [記録]);
+        終了を認証エラーにする();
+        var tested = context.Render<Client.App>();
+        await ログインする(tested);
+        tested.Find(".record-button").Click();
+        tested.WaitForAssertion(() => tested.Find("[role='alert']").TextContent.Should().Be(案内));
+
+        await ログインする(tested, "next-id-token");
+
+        tested.FindAll("[role='alert']").Should().BeEmpty();
+        tested.Find(".record-button").TextContent.Should().Be("記録を開始");
+        tested.Find(".record-button").HasAttribute("disabled").Should().BeFalse();
+        tested.Find(".records-list").Children.Should().BeEmpty();
+        受け取ったトークン.Should().Equal("google-id-token", "next-id-token");
+        一覧取得の回数を確認する(次のサービス, Times.Once());
+    }
+
+    [Fact]
+    public async Task 通常の通信失敗では未確認の案内とログアウト操作を維持します()
+    {
+        一覧取得を失敗させる(new HttpRequestException());
+        var tested = context.Render<Client.App>();
+
+        await ログインする(tested);
+
+        tested.Find("[role='alert']").TextContent.Should().Be("通信に失敗し、最新状態を確認できません。ページを再読み込みしてください。");
+        tested.Find("button").TextContent.Should().Be("ログアウト");
+        tested.FindComponents<TimeRecorderView>().Should().ContainSingle();
+        google.VerifyRendered(Times.Once());
+    }
+
+    [Fact]
+    public async Task 前の画面の一覧が後から認証エラーになっても再ログインした記録画面を閉じません()
+    {
+        var 前の一覧応答 = new TaskCompletionSource<ImmutableArray<TimeRecord>>();
+        一覧の応答を保留する(前の一覧応答.Task);
+        var tested = context.Render<Client.App>();
+        var 前のログイン = ログインする(tested);
+        tested.Find("button").Click();
+        await ログインする(tested, "next-id-token");
+
+        前の一覧応答.SetException(new AuthenticationRequiredException());
+        await 前のログイン;
+
+        tested.FindAll("[role='alert']").Should().BeEmpty();
+        tested.Find(".record-button").HasAttribute("disabled").Should().BeFalse();
+        tested.FindComponents<TimeRecorderView>().Should().ContainSingle();
+        google.VerifyRendered(Times.Exactly(2));
+    }
+
+    Task ログインする(IRenderedComponent<Client.App> tested, string token = "google-id-token") =>
+        tested.InvokeAsync(() => google.NotifyCredentialAsync(token));
+
+    void 一覧取得を認証エラーにする() => 一覧取得を失敗させる(new AuthenticationRequiredException());
+
+    void 一覧取得を失敗させる(Exception error) =>
+        service.Setup(it => it.GetTimeRecordsAsync()).ThrowsAsync(error);
+
+    void 開始を認証エラーにする() =>
+        service.Setup(it => it.StartTimeRecordAsync()).ThrowsAsync(new AuthenticationRequiredException());
+
+    void 終了を認証エラーにする() =>
+        service.Setup(it => it.EndTimeRecordAsync(記録)).ThrowsAsync(new AuthenticationRequiredException());
+
+    void 一覧の応答を保留する(Task<ImmutableArray<TimeRecord>> response) =>
+        service.Setup(it => it.GetTimeRecordsAsync()).Returns(response);
+
+    public void Dispose() => context.Dispose();
+}

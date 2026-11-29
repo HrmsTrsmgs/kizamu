@@ -1,0 +1,23 @@
+using Kizamu.Backend.AspNetCore.Api.Endpoints.Authentication;
+using Kizamu.Backend.AspNetCore.Infrastructure.Projects;
+
+namespace Kizamu.Backend.AspNetCore.Api.Endpoints.Projects;
+
+/// <summary>プロジェクト登録APIのEndpointを構成します。</summary>
+static class RegisterProjectEndpoint
+{
+    extension(RouteGroupBuilder self)
+    {
+        /// <summary>プロジェクト登録APIをグループへ登録します。</summary>
+        internal void MapRegisterProjectEndpoint()
+        {
+            self.MapPost(
+                "/",
+                (RegisterProjectRequest request, HttpRequest httpRequest, AuthenticatedProjectOperationsProvider authentication) =>
+                    EndpointAuthentication.WithAuthenticatedOperationsAsync(
+                        httpRequest, authentication.ForTokenAsync,
+                        operations => Results.Json(
+                            new ProjectResponse(operations.Register(request.Name).Name), statusCode: StatusCodes.Status201Created)));
+        }
+    }
+}

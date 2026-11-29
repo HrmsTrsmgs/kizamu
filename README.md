@@ -2,11 +2,11 @@
 
 作業を中断せず、プロジェクトごとの時間を素早く記録するタイムトラッカー。
 
-現在、両画面はGoogle Identity Servicesのログインボタンを表示し、取得したIDトークンを記録APIへ送る構成です。2026-11-17にWindowsのChrome・localhostで、Blazor＋ASP.NET Core、React＋ASP.NET Core、React＋Nodeの実Googleログイン、記録の開始・終了、ログアウトを確認しました。確認対象のコードは327e58bで、main統合後の実Googleログイン操作は再実行していません。Blazor＋Nodeは確認未完了です。記録は業務APIのメモリ上だけに保持し、そのサーバーを再起動すると失われます。
+現在、両画面はGoogle Identity Servicesのログインボタンを表示し、取得したIDトークンを記録APIへ送る構成です。2026-11-29にWindowsのChrome・localhostで、Blazor＋ASP.NET Core、Blazor＋Node、React＋ASP.NET Core、React＋Nodeの全4組について、実Googleログイン、認証付き一覧取得、記録の開始・終了、ログアウト、再ログイン後の記録取得を確認しました。確認対象のコードは1163cd4です。記録は業務APIのメモリ上だけに保持し、そのサーバーを再起動すると失われます。
 
 Googleログインの準備は、[Googleログインのローカル設定](#googleログインのローカル設定)を参照してください。クライアントIDの入手、クローン後に作るファイル、APIへ渡す環境変数を説明しています。
 
-ログイン後の初回一覧取得が完了するまで、記録の開始・終了はできません。初回取得や記録操作に失敗した場合は、最後に確認できた一覧を残し、記録操作を停止してページの再読み込みを案内します。専用の再取得や自動復旧は行いません。
+ログイン後の初回一覧取得が完了するまで、記録の開始・終了はできません。記録APIから401（認証が必要）が返ると、記録画面とプロジェクトタブを閉じ、再ログインの案内とGoogleログインボタンを表示します。再ログインすると、以前の画面の記録や案内を引き継がず、新しい認証結果で一覧を取得します。それ以外の初回取得や記録操作の失敗では、最後に確認できた一覧を残し、記録操作を停止してページの再読み込みを案内します。専用の再取得や自動復旧は行いません。
 
 プロジェクトの登録とタブ選択は画面内で行えますが、プロジェクトと記録の関連付けは未実装です。現在の記録操作・一覧は「未指定」タブに限り、名前付きプロジェクトへ記録を仮に割り当てません。
 
@@ -148,7 +148,7 @@ Blazorの記録画面の状態と操作は `Kizamu.Frontend.Blazor.Presentation`
 
 同じ業務ロジックが必要な場合、ASP.NET CoreとBlazorは.NET版、NodeとReactはTypeScript版のDomainを共用できます。異なる言語間で同じライブラリの直接参照は前提にせず、HTTP API契約で相互運用します。Domainが通信用DTOへ依存する構成にはしません。
 
-フロントエンドはブラウザーだけを意味しません。BlazorのServerは静的ファイル配信と `/api/...` の中継を担当し、記録処理は持ちません。業務APIへのプロジェクト参照はせず、接続先URLだけを設定します。SSR・Autoは採用しておらず、UIは引き続きWebAssemblyとしてブラウザー内で実行します。React公開時にもフロント側の配信・API中継サーバーを置く方針ですが、未実装です。開発時は既存のVite proxyが中継します。
+フロントエンドはブラウザーだけを意味しません。BlazorのServerは静的ファイル配信と `/api/...` の中継を担当し、記録処理は持ちません。業務APIへのプロジェクト参照はせず、接続先URLだけを設定します。SSR・Autoは採用しておらず、UIは引き続きWebAssemblyとしてブラウザー内で実行します。React公開時にもフロント側の配信・API中継サーバーを置く方針です。公開用サーバーのAPI中継と、serve-handlerによる静的ファイルの配信を実装しています。開発時は既存のVite proxyが中継します。
 
 作業記録の開始・終了APIは、`Sec-Fetch-Site: same-origin` の要求だけを受け付けます。ASP.NET CoreとNodeのHTTP境界で検証し、情報の欠落や他の値では、記録を変更する前に `403 Forbidden` を返します。一覧とhealthのGETには、この制約を設けません。対応ブラウザーが標準情報を自動付与するため、BlazorやReactで独自ヘッダーを追加する必要はありません。
 
@@ -160,11 +160,13 @@ Visual Studio用の共有一括起動設定は `Kizamu.slnLaunch` と `Kizamu.Bl
 
 1. 既存の時間記録機能はBlazorへ移行済みです。ASP.NET Coreとの組み合わせを第一実装としてMVPを進めます。
 2. .NETの業務APIと画面配信を分離し、Node版に現在の正常性確認・記録の開始・終了・一覧APIを追加しました。Reactの追加機能開発は引き続き保留し、NodeやReactが将来のMVPと同じ機能を持つとは扱いません。
-3. 業務APIとフロントサーバーを独立した起動・配備単位にします。ブラウザーはフロントサーバーだけに接続し、API通信はそこから業務APIへ中継します。
+3. 業務APIとフロントサーバーのプロジェクトを分け、独立した配置と近接した配置のどちらも可能にする方針です。現在は別プロセスで起動します。ブラウザーはフロントサーバーだけに接続し、API通信はそこから業務APIへ中継します。
 
 各業務APIおよび各フロントエンドを独立したリリース単位とし、それぞれの機能範囲と検証済みの組み合わせを明示する方針です。全組み合わせを毎回配布する前提にはしません。HTTP APIの互換性と保存データの互換性は別に設計し、別サーバーに同じデータベース構造を強制しません。
 
-ZIPやインストーラーなどの配布形態は未確定です。ASP.NET CoreとBlazorはDockerイメージとしてビルドできます。
+現在の共有デモでは2種類ずつの画面・APIの4組み合わせを配置します。将来実装を追加した場合の公開対象は、その時点で判断します。
+
+各実装のDockerイメージを組み立て、Azure Container Appsへ配置する手順を用意しています。ZIPやインストーラーなど、その他の配布形態は未確定です。
 
 標準の `dotnet publish` で業務APIとBlazorサーバーを別々の出力先へ公開します。Blazorサーバーの出力にはClientの静的ファイルが含まれます。以下は動作確認用のフレームワーク依存の出力であり、利用環境にはASP.NET Core Runtime 11が必要です。
 
@@ -327,6 +329,28 @@ dotnet run --project src/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api --no-
 
 正常性確認は `http://localhost:5213/api/health` です。記録一覧のGET、開始と終了のPOSTには、GoogleのIDトークンを `Authorization: Bearer <IDトークン>` で送ります。開始と終了のPOSTでは `Sec-Fetch-Site: same-origin` も必要です。記録一覧のURLは `http://localhost:5213/api/time-records` です。
 
+## Azure共有デモのCI/CD
+
+GitHub Actionsでビルド・テスト後に4組み合わせを配置する定義と、BicepによるAzure環境の構成を用意しています。初回のAzure・GitHub設定、プレビュー、手動実行は [CI/CDの手順](docs/deployment.md) を参照してください。
+
+## React・Node版のDockerイメージをビルド
+
+PowerShell 7とDocker Engineを使用します。WindowsではWSLのUbuntu内のDockerを、Linuxでは実行ユーザーが使えるDockerを利用します。リポジトリルートから実行してください。
+
+```powershell
+./scripts/Build-ReactNodeImages.ps1
+```
+
+`kizamu-node-api:local` と `kizamu-react:local` が作成されます。同じタグが既にある場合は新しいイメージを指すようになります。WindowsでUbuntu以外のWSLディストリビューションを使うときは `-Distribution` で指定できます。
+
+コンテナ間で接続する際はNode APIに `HOST=0.0.0.0` を指定し、Reactの `API_BASE_URL` にNode APIのURLを指定します。ポートはそれぞれ環境変数 `PORT` で設定できます。
+
+二つのコンテナを一時的に起動して画面配信とAPI中継を確認するには、次を実行します。検証用のコンテナ・ネットワーク・イメージは終了時に削除されます。
+
+```powershell
+./scripts/Test-ReactNodeContainers.ps1
+```
+
 ## Node版業務APIのセットアップと起動
 
 リポジトリルートで実行します。
@@ -336,7 +360,7 @@ npm ci
 npm run dev --workspace=kizamu-backend-node
 ```
 
-TypeScriptをビルドして `http://localhost:5213` でAPIを起動します。変更後は停止・再実行します。画面は配信しません。ASP.NET Core版と同じポートを使うため、両バックエンドを同時に起動しないでください。
+TypeScriptをビルドして `http://localhost:5213` でAPIを起動します。待受アドレスは環境変数 `HOST` で変更でき、未指定時は `localhost` です。ポートは環境変数 `PORT` で変更できます。変更後は停止・再実行します。画面は配信しません。ASP.NET Core版と同じポートを使うため、両バックエンドを同時に起動しないでください。
 
 別のターミナルで、Blazor ServerまたはReactのViteを上記・下記の手順で起動します。既存の `/api` 中継先を変更せず、そのままNodeへ接続できます。Visual Studioでは `Kizamu.slnx` の `Blazor + Node` または `React + Node` を選びます。Nodeのデバッグ設定は製品ディレクトリの `.vscode/launch.json` に置き、ビルド済みの `dist/server.js` を起動します（[Visual StudioのNodeデバッグ設定](https://learn.microsoft.com/en-us/visualstudio/javascript/tutorial-nodejs?view=visualstudio#examine-the-launchjson-file)）。
 
@@ -347,7 +371,7 @@ npm run build --workspace=kizamu-backend-node
 npm start --workspace=kizamu-backend-node
 ```
 
-ポートは環境変数 `PORT` で変更できます。その場合はフロント側のAPI中継先も合わせます。Nodeの起動に.NETは不要ですが、Blazor Serverと組み合わせる場合は.NETも必要です。配布用成果物の組み立てはまだ用意していません。
+ポートは環境変数 `PORT` で変更できます。その場合はフロント側のAPI中継先も合わせます。Nodeの起動に.NETは不要ですが、Blazor Serverと組み合わせる場合は.NETも必要です。Dockerイメージの組み立て手順は [CI/CDの手順](docs/deployment.md) を参照してください。
 
 互換性の範囲は、既存画面から行う正常性確認・開始・終了・一覧と、[NodeのHTTPテスト](tests/backends/node/)で確認しています。認証済みの利用者が、同一オリジンから存在しない記録や他の利用者の記録の終了を要求すると、両サーバーはHTTP 404を返します。
 
@@ -385,7 +409,7 @@ Blazor、バックエンド、Domainのビルドとテスト:
 
 ```powershell
 dotnet build Kizamu.Blazor.slnx --no-restore
-dotnet test --solution Kizamu.Blazor.slnx --no-build --no-restore
+dotnet test --solution Kizamu.Blazor.slnx --no-build --no-restore --filter-not-trait "Category=Integration"
 ```
 
 記録画面の状態・操作と通信境界は、Blazorの画面テストと別の通常.NETテストプロジェクトでも確認できます。Presentation.Testsは画面描画やHTTPを介さず状態と操作を確認し、Infrastructure.TestsはHTTP要求と応答変換を確認します。どちらもbUnitやASP.NET Coreのテストホストは使用しません。
@@ -399,7 +423,7 @@ dotnet test --project tests/frontends/blazor/Kizamu.Frontend.Blazor.Infrastructu
 
 ```powershell
 dotnet build Kizamu.AspNetCore.slnx --no-restore
-dotnet test --solution Kizamu.AspNetCore.slnx --no-build --no-restore
+dotnet test --solution Kizamu.AspNetCore.slnx --no-build --no-restore --filter-not-trait "Category=Integration"
 ```
 
 .NET テストのカバレッジを Cobertura 形式で出力するには、Coverlet の `--coverlet` を使います。この例ではレポートを `TestResults` に出力します。
@@ -416,6 +440,14 @@ npm test
 npm run build
 ```
 
+再起動後の復元テストは通常実行から分けています。現時点では永続化が未実装のためSkipされます。結合テストだけを実行するには、バックエンドのビルド後に次を使います。MTPのフィルターは[xUnitの公式説明](https://xunit.net/docs/getting-started/v3/microsoft-testing-platform)を参照してください。
+
+```powershell
+dotnet test --project tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api.Tests --no-build --no-restore --filter-trait "Category=Integration"
+dotnet test --project tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure.Tests --no-build --no-restore --filter-trait "Category=Integration"
+npm run test:integration
+```
+
 ルートのnpmコマンドは、登録されたworkspacesのうち対応するscriptを持つパッケージへ処理を委譲します。`npm run build` では共有DomainのJavaScript・型宣言、Reactの公開用ビルド、NodeのJavaScript出力、各テストコードの型検査を行います。個別実行には `npm test --workspace=kizamu-domain-typescript-tests`、`npm test --workspace=kizamu-web-ui-tests`、`npm test --workspace=kizamu-frontend-react-tests`、`npm test --workspace=kizamu-backend-node-tests` を使えます。
 
 共有モデルの開始・終了と期間計算、Domainの依存境界は `tests/domains/typescript/` で確認します。Web UIライブラリのGoogleログインボタン描画は `tests/libraries/web-ui/` で独立に確認し、各画面の接続は対応するクライアントのテストで確認します。Reactの状態遷移と開始・終了操作、正常性確認、時刻・作業時間の表示用値とタイマー寿命は `tests/frontends/react/presentation/` でHTMLやHTTPを準備せずに確認します。HTTP経路・メソッドとDTO変換は `infrastructure/`、Reactの依存方向のLint設定は `architecture/` で確認します。画面テストには日本語表示・HTML属性と、一覧取得・開始・終了の代表的な接続確認を残しています。
@@ -426,7 +458,7 @@ Visual Studio向けの現行ソリューションをCLIで確認する場合は�
 
 ```powershell
 dotnet build Kizamu.slnx --no-restore
-dotnet test --solution Kizamu.slnx --no-build --no-restore
+dotnet test --solution Kizamu.slnx --no-build --no-restore --filter-not-trait "Category=Integration"
 ```
 
 ## ライセンス
@@ -439,7 +471,7 @@ BlazorサーバーのAPI中継には、Microsoft提供の [Yarp.ReverseProxy](ht
 
 ## 未実装
 
-サーバーでのプロジェクト情報と記録の関連付け、記録の修正、作業ツリー、時間配分、Clockify連携、永続化、集計、公開用成果物の組み立ては未実装です。直近の作業状況は実装計画の「現在の次作業」を参照してください。
+サーバーでのプロジェクト情報と記録の関連付け、記録の修正、作業ツリー、時間配分、Clockify連携、永続化、集計は未実装です。直近の作業状況は実装計画の「現在の次作業」を参照してください。
 
 AsData連携およびWord・Excel・PDFの入出力は今後の検討対象です。今回のBlazor移行には含めず、対応形式、処理場所、依存ライブラリを決めてから別の作業単位として扱います。
 
