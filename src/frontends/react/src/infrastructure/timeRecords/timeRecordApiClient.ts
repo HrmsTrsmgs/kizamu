@@ -1,3 +1,4 @@
+import { AuthenticationRequiredError } from '../../presentation/authentication/authenticationRequiredError'
 import type { TimeRecordGateway } from '../../presentation/timeRecords/timeRecordGateway'
 import { readTimeRecordListResponse, readTimeRecordResponse } from './timeRecordResponse'
 
@@ -28,6 +29,9 @@ async function postTimeRecord(path: string, headers: Record<string, string>) {
 
 async function requestJson(path: string, options: RequestInit): Promise<unknown> {
   const response = await fetch(path, options)
+  if (response.status === 401) {
+    throw new AuthenticationRequiredError()
+  }
   if (!response.ok) {
     throw new Error()
   }
