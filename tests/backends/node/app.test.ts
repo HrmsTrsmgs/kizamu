@@ -1,12 +1,17 @@
 import { constants as HttpStatus } from 'node:http2'
 import type { FastifyInstance } from 'fastify'
-import { afterEach, beforeEach, describe, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expectTypeOf, test, vi } from 'vitest'
 import { createApp } from '../../../src/backends/node/app.js'
+import type { IdTokenVerifier } from '../../../src/backends/node/api/authentication/bearerAuthentication.js'
 import { GoogleIdTokenVerifier } from '../../../src/backends/node/infrastructure/authentication/googleIdTokenVerifier.js'
 import { createDefaultClaims, createGoogleIdTokenFixture, googleIdTokenDefaults } from './test/googleIdTokenFixture.js'
 import {
   開始時刻, 開始時刻のJSON, 終了時刻, 終了時刻のJSON, type TimeRecordResponse,
 } from './api/timeRecords/timeRecordEndpointTestSupport.js'
+
+test('アプリは認証インターフェースを満たす検証器を受け付けます', () => {
+  expectTypeOf<Parameters<typeof createApp>[0]>().toEqualTypeOf<IdTokenVerifier | undefined>()
+})
 
 test('既定の認証構成で組み立てたアプリは未認証の一覧要求にHTTP Unauthorizedを返します', async () => {
   const tested = createApp()
