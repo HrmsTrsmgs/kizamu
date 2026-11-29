@@ -23,7 +23,7 @@ public sealed class AuthenticationControlsTests : IDisposable
 
         tested.Render();
 
-        google.VerifyRendered(Times.Once());
+        google.ShouldHaveReceivedRenderRequest(Times.Once());
     }
 
     [Fact]
@@ -60,7 +60,7 @@ public sealed class AuthenticationControlsTests : IDisposable
         tested.Render(parameters => parameters.Add(it => it.IsSignedIn, false));
 
         通知回数.Should().Be(1);
-        google.VerifyRendered(Times.Exactly(2));
+        google.ShouldHaveReceivedRenderRequest(Times.Exactly(2));
     }
 
     IRenderedComponent<AuthenticationControls> 認証欄を描画する(

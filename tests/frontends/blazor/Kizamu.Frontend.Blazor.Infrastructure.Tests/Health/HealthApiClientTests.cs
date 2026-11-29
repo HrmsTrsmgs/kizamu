@@ -25,7 +25,7 @@ public sealed class HealthApiClientTests : IDisposable
     {
         await tested.CheckHealthAsync();
 
-        handler.VerifyRequest(HttpMethod.Get, "/api/health", authorization: null, Times.Once());
+        handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Get, "/api/health", authorization: null, Times.Once());
     }
 
     [Fact]

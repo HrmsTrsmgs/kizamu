@@ -32,7 +32,7 @@ public sealed class GoogleSignInFlowTests : IDisposable
         await tested.InvokeAsync(() => google.NotifyCredentialAsync("google-id-token"));
 
         tested.WaitForAssertion(() =>
-            handler.VerifyRequest(HttpMethod.Get, "/api/time-records", "Bearer google-id-token", Times.Once()));
+            handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Get, "/api/time-records", "Bearer google-id-token", Times.Once()));
     }
 
     public void Dispose()

@@ -35,7 +35,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
 
         await tested.GetTimeRecordsAsync();
 
-        handler.VerifyRequest(HttpMethod.Get, "/api/time-records", "Bearer id-token", Times.Once());
+        handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Get, "/api/time-records", "Bearer id-token", Times.Once());
     }
 
     [Fact]
@@ -66,7 +66,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
 
         await tested.StartTimeRecordAsync();
 
-        handler.VerifyRequest(HttpMethod.Post, "/api/time-records/start", "Bearer id-token", Times.Once());
+        handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Post, "/api/time-records/start", "Bearer id-token", Times.Once());
     }
 
     [Fact]
@@ -116,7 +116,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
 
         await tested.EndTimeRecordAsync(終了対象の記録);
 
-        handler.VerifyRequest(HttpMethod.Post, $"/api/time-records/{記録ID}/end", "Bearer id-token", Times.Once());
+        handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Post, $"/api/time-records/{記録ID}/end", "Bearer id-token", Times.Once());
     }
 
     [Fact]

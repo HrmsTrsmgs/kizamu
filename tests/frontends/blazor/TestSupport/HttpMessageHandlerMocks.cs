@@ -32,8 +32,8 @@ public static class HttpMessageHandlerMocks
                 .Returns(() => Task.FromResult(createResponse()));
 
         /// <summary>指定したメソッド、パス、認証ヘッダーを持つ要求の回数と、要求全体の回数を確認します。</summary>
-        public void VerifyRequest(HttpMethod method, string path, string? authorization, Times times) =>
-            VerifyRequests(
+        public void ShouldHaveReceivedOnlyRequests(HttpMethod method, string path, string? authorization, Times times) =>
+            ShouldHaveReceivedOnlyMatchingRequests(
                 self,
                 it => it.Method == method && it.RequestUri != null && it.RequestUri.AbsolutePath == path
                     && AuthorizationOf(it) == authorization,
@@ -42,7 +42,7 @@ public static class HttpMessageHandlerMocks
 
     static string? AuthorizationOf(HttpRequestMessage request) => request.Headers.Authorization?.ToString();
 
-    static void VerifyRequests(Mock<HttpMessageHandler> handler, Expression<Func<HttpRequestMessage, bool>> matches, Times times)
+    static void ShouldHaveReceivedOnlyMatchingRequests(Mock<HttpMessageHandler> handler, Expression<Func<HttpRequestMessage, bool>> matches, Times times)
     {
         var send = handler.Protected();
         send.Verify(SendAsyncMethod, times, ItExpr.Is(matches), ItExpr.IsAny<CancellationToken>());
