@@ -18,11 +18,13 @@ export default function AuthenticatedTimeRecordsView({ timeRecords, projectGatew
   const { projects, selectedProject, selectProject, registration } = useProjectTabs(projectGateway)
   const recorder = useTimeRecorder(timeRecords)
 
-  useEffect(() => {
-    if (recorder.isAuthenticationRequired) onAuthenticationRequired(timeRecords)
-  }, [onAuthenticationRequired, recorder.isAuthenticationRequired, timeRecords])
+  const isAuthenticationRequired = recorder.isAuthenticationRequired || registration.isAuthenticationRequired
 
-  if (recorder.isAuthenticationRequired) return null
+  useEffect(() => {
+    if (isAuthenticationRequired) onAuthenticationRequired(timeRecords)
+  }, [onAuthenticationRequired, isAuthenticationRequired, timeRecords])
+
+  if (isAuthenticationRequired) return null
 
   return (
     <>

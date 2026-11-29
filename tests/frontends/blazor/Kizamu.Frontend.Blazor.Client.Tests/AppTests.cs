@@ -8,6 +8,7 @@ using Kizamu.Frontend.Blazor.Client.Projects;
 using Kizamu.Frontend.Blazor.Client.TimeRecords;
 using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 using Kizamu.Frontend.Blazor.Presentation.Projects;
+using Kizamu.Frontend.Blazor.Presentation.Authentication;
 using Kizamu.Frontend.Blazor.TestSupport;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
@@ -174,6 +175,20 @@ public sealed class AppTests : IDisposable
         await Tested.InvokeAsync(() => 登録ダイアログ.Get(it => it.OnCancel).InvokeAsync());
 
         Tested.FindComponents<Stub<ProjectRegistrationDialog>>().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task 登録時に認証を確認できないと再ログインを案内します()
+    {
+        var gateway = new Mock<IProjectGateway>();
+        gateway.Setup(it => it.RegisterProjectAsync(It.IsAny<string>())).ThrowsAsync(new AuthenticationRequiredException());
+        context.Services.AddSingleton<Func<string, IProjectGateway>>(_ => gateway.Object);
+        await ログインする();
+        await 追加ダイアログを開く();
+
+        await Tested.InvokeAsync(() => 登録ダイアログ.Get(it => it.OnRegister).InvokeAsync());
+
+        Tested.Find("[role=alert]").TextContent.Should().Be("認証を確認できませんでした。もう一度Googleでログインしてください。");
     }
 
     [Fact]

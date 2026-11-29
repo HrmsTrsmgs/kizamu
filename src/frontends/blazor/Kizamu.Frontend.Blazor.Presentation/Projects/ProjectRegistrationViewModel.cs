@@ -1,10 +1,19 @@
 using Kizamu.Domain;
+using Kizamu.Frontend.Blazor.Presentation.Authentication;
 
 namespace Kizamu.Frontend.Blazor.Presentation.Projects;
 
 /// <summary>プロジェクト追加ダイアログの下書きと登録操作を管理します。</summary>
 public sealed class ProjectRegistrationViewModel
 {
+    enum RegistrationResult
+    {
+        None,
+        Failed,
+        AuthenticationRequired,
+    }
+
+    RegistrationResult result;
     readonly IProjectGateway gateway;
     readonly Action<Project> addProject;
 
@@ -21,7 +30,10 @@ public sealed class ProjectRegistrationViewModel
     public bool IsOpen { get; private set; }
 
     /// <summary>直前の登録操作に失敗したかどうかを取得します。</summary>
-    public bool IsRegistrationFailed { get; private set; }
+    public bool IsRegistrationFailed => result == RegistrationResult.Failed;
+
+    /// <summary>登録を続けるために再ログインが必要かどうかを取得します。</summary>
+    public bool IsAuthenticationRequired => result == RegistrationResult.AuthenticationRequired;
 
     /// <summary>登録する名前の下書きを取得または設定します。</summary>
     public string ProjectName { get; set; } = "";
@@ -41,9 +53,14 @@ public sealed class ProjectRegistrationViewModel
         {
             project = await gateway.RegisterProjectAsync(ProjectName);
         }
+        catch (AuthenticationRequiredException)
+        {
+            result = RegistrationResult.AuthenticationRequired;
+            return;
+        }
         catch
         {
-            IsRegistrationFailed = true;
+            result = RegistrationResult.Failed;
             return;
         }
         addProject(project);
@@ -54,7 +71,7 @@ public sealed class ProjectRegistrationViewModel
     void Close()
     {
         ProjectName = "";
-        IsRegistrationFailed = false;
+        result = RegistrationResult.None;
         IsOpen = false;
     }
 }

@@ -1,5 +1,6 @@
 import { useReducer, useState } from 'react'
 import type { Project } from 'kizamu-domain-typescript'
+import { AuthenticationRequiredError } from '../authentication/authenticationRequiredError'
 import type { ProjectGateway } from './projectGateway'
 import { initialProjectTabsViewState, projectTabsReducer } from './projectTabsReducer'
 
@@ -20,8 +21,8 @@ export function useProjectTabs(gateway: ProjectGateway) {
         let project: Project
         try {
           project = await gateway.registerProject(state.registration.projectName)
-        } catch {
-          dispatch({ type: 'projectRegistrationFailed' })
+        } catch (error) {
+          dispatch({ type: error instanceof AuthenticationRequiredError ? 'projectAuthenticationRequired' : 'projectRegistrationFailed' })
           return
         }
         dispatch({ type: 'projectRegistered', project })

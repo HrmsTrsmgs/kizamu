@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react'
 import { Project } from 'kizamu-domain-typescript'
 import { describe, it, vi } from 'vitest'
 import { useProjectTabs } from '../../../../../src/frontends/react/src/presentation/projects/useProjectTabs'
+import { AuthenticationRequiredError } from '../../../../../src/frontends/react/src/presentation/authentication/authenticationRequiredError'
 import { createProjectGatewayStub } from '../../test/createProjectGatewayStub'
 
 describe('useProjectTabs', () => {
@@ -19,8 +20,8 @@ describe('useProjectTabs', () => {
   })
 
   describe('登録に失敗したとき', () => {
-    function 登録に失敗する追加ダイアログを開く() {
-      const gateway = { registerProject: vi.fn().mockRejectedValue(new Error('登録失敗')) }
+    function 登録に失敗する追加ダイアログを開く(error = new Error('登録失敗')) {
+      const gateway = { registerProject: vi.fn().mockRejectedValue(error) }
       const { result: tested } = renderHook(() => useProjectTabs(gateway))
       act(() => {
         tested.current.registration.open()
@@ -28,6 +29,22 @@ describe('useProjectTabs', () => {
       })
       return tested
     }
+
+    it('認証を確認できないと再認証が必要になります', async () => {
+      const tested = 登録に失敗する追加ダイアログを開く(new AuthenticationRequiredError())
+
+      await act(() => tested.current.registration.register())
+
+      tested.current.registration.isAuthenticationRequired.should.equal(true)
+    })
+
+    it('認証切れは通常の登録失敗として扱いません', async () => {
+      const tested = 登録に失敗する追加ダイアログを開く(new AuthenticationRequiredError())
+
+      await act(() => tested.current.registration.register())
+
+      tested.current.registration.isRegistrationFailed.should.equal(false)
+    })
 
     it('入力した名前を保持します', async () => {
       const tested = 登録に失敗する追加ダイアログを開く()

@@ -30,7 +30,7 @@ describe('AuthenticatedTimeRecordsView', () => {
       selectedProject: undefined,
       selectProject: vi.fn(),
       registration: {
-        isOpen: false, isRegistrationFailed: false, projectName: '下書き', open: vi.fn(), changeName: vi.fn(), register: vi.fn(), cancel: vi.fn(),
+        isOpen: false, isRegistrationFailed: false, isAuthenticationRequired: false, projectName: '下書き', open: vi.fn(), changeName: vi.fn(), register: vi.fn(), cancel: vi.fn(),
       },
     }
     recorder = {
@@ -89,6 +89,16 @@ describe('AuthenticatedTimeRecordsView', () => {
       onRegister: tabs.registration.register,
       onCancel: tabs.registration.cancel,
     }])
+  })
+
+  it('登録で再認証が必要になると親へ通知します', () => {
+    vi.mocked(useProjectTabs).mockReturnValue({ ...tabs, registration: { ...tabs.registration, isAuthenticationRequired: true } })
+    const onAuthenticationRequired = vi.fn()
+    const timeRecords = createTimeRecordGatewayStub()
+
+    render(<AuthenticatedTimeRecordsView projectGateway={createProjectGatewayStub()} timeRecords={timeRecords} onSignOut={vi.fn()} onAuthenticationRequired={onAuthenticationRequired} />)
+
+    onAuthenticationRequired.should.have.been.calledOnceWith(timeRecords)
   })
 
   it('ログアウトボタンを押すと親から受け取った操作を呼びます', () => {

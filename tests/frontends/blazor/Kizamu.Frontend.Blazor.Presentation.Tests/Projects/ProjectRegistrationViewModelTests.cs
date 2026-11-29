@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Kizamu.Domain;
+using Kizamu.Frontend.Blazor.Presentation.Authentication;
 using Kizamu.Frontend.Blazor.Presentation.Projects;
 using Moq;
 using Kizamu.Frontend.Blazor.TestSupport;
@@ -138,10 +139,30 @@ public sealed class ProjectRegistrationViewModelTests
         registration.IsRegistrationFailed.Should().BeTrue();
     }
 
-    ProjectRegistrationViewModel 登録に失敗する追加ダイアログを開く()
+    [Fact]
+    public async Task 登録時に認証を確認できないと再認証が必要になります()
+    {
+        var registration = 登録に失敗する追加ダイアログを開く(new AuthenticationRequiredException());
+
+        await registration.RegisterAsync();
+
+        registration.IsAuthenticationRequired.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task 認証切れは通常の登録失敗として扱いません()
+    {
+        var registration = 登録に失敗する追加ダイアログを開く(new AuthenticationRequiredException());
+
+        await registration.RegisterAsync();
+
+        registration.IsRegistrationFailed.Should().BeFalse();
+    }
+
+    ProjectRegistrationViewModel 登録に失敗する追加ダイアログを開く(Exception? error = null)
     {
         var gateway = new Mock<IProjectGateway>();
-        gateway.Setup(it => it.RegisterProjectAsync(It.IsAny<string>())).ThrowsAsync(new InvalidOperationException());
+        gateway.Setup(it => it.RegisterProjectAsync(It.IsAny<string>())).ThrowsAsync(error ?? new InvalidOperationException());
         var registration = new ProjectRegistrationViewModel(gateway.Object, 登録されたプロジェクト.Add);
         registration.Open();
         registration.ProjectName = "プロジェクトA";

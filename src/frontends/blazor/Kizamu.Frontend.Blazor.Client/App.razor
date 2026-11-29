@@ -31,7 +31,7 @@
         {
             <ProjectRegistrationDialog @bind-ProjectName="tabs.Registration.ProjectName"
                                        IsRegistrationFailed="tabs.Registration.IsRegistrationFailed"
-                                       OnRegister="tabs.Registration.RegisterAsync"
+                                       OnRegister="() => RegisterProjectAsync(currentSession)"
                                        OnCancel="tabs.Registration.Cancel" />
         }
     }
@@ -52,6 +52,13 @@
     }
 
     void SignOut() => session = null;
+
+    async Task RegisterProjectAsync(RecordingViewSession currentSession)
+    {
+        await currentSession.ProjectTabs.Registration.RegisterAsync();
+        if (currentSession.ProjectTabs.Registration.IsAuthenticationRequired)
+            RequireAuthentication(currentSession);
+    }
 
     void RequireAuthentication(RecordingViewSession expiredSession)
     {
