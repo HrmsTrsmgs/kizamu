@@ -9,7 +9,7 @@ import { deferred } from '../../test/deferred'
 describe('useProjectTabs', () => {
   it('サーバーが登録したプロジェクトを一覧に追加します', async () => {
     const 登録結果 = new Project('登録済み')
-    const gateway = { registerProject: vi.fn(async () => 登録結果) }
+    const gateway = { ...createProjectGatewayStub(), registerProject: vi.fn(async () => 登録結果) }
     const { result: tested } = renderHook(() => useProjectTabs(gateway))
     act(() => tested.current.registration.open())
     act(() => tested.current.registration.changeName('プロジェクトA'))
@@ -22,7 +22,7 @@ describe('useProjectTabs', () => {
 
   it('登録の応答を待っている間は重ねて登録しません', async () => {
     const 応答 = deferred<Project>()
-    const gateway = { registerProject: vi.fn(() => 応答.promise) }
+    const gateway = { ...createProjectGatewayStub(), registerProject: vi.fn(() => 応答.promise) }
     const { result: tested } = renderHook(() => useProjectTabs(gateway))
 
     await act(async () => {
@@ -36,7 +36,7 @@ describe('useProjectTabs', () => {
   })
 
   it('登録の失敗後は再度登録できます', async () => {
-    const gateway = { registerProject: vi.fn().mockRejectedValueOnce(new Error()).mockResolvedValueOnce(new Project('プロジェクトA')) }
+    const gateway = { ...createProjectGatewayStub(), registerProject: vi.fn().mockRejectedValueOnce(new Error()).mockResolvedValueOnce(new Project('プロジェクトA')) }
     const { result: tested } = renderHook(() => useProjectTabs(gateway))
     await act(() => tested.current.registration.register())
 
@@ -47,7 +47,7 @@ describe('useProjectTabs', () => {
 
   describe('登録に失敗したとき', () => {
     function 登録に失敗する追加ダイアログを開く(error = new Error('登録失敗')) {
-      const gateway = { registerProject: vi.fn().mockRejectedValue(error) }
+      const gateway = { ...createProjectGatewayStub(), registerProject: vi.fn().mockRejectedValue(error) }
       const { result: tested } = renderHook(() => useProjectTabs(gateway))
       act(() => {
         tested.current.registration.open()

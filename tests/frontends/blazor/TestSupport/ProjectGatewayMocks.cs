@@ -12,6 +12,7 @@ public static class ProjectGatewayMocks
     public static IProjectGateway Create()
     {
         var service = new Mock<IProjectGateway>();
+        service.Setup(it => it.GetProjectsAsync()).ReturnsAsync([]);
         service.Setup(it => it.RegisterProjectAsync(It.IsAny<string>())).ReturnsAsync((string name) => new Project(name));
         return service.Object;
     }

@@ -4,16 +4,25 @@ import { requestAuthenticatedJson } from '../authentication/authenticatedJsonApi
 
 export function createProjectApiClient(token: string): ProjectGateway {
   return {
+    async getProjects() {
+      const body = await requestAuthenticatedJson('/api/projects', token)
+      if (!Array.isArray(body)) throw new Error()
+      return body.map(readProjectResponse)
+    },
     async registerProject(name: string): Promise<Project> {
       const body = await requestAuthenticatedJson('/api/projects', token, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name }),
       })
-      if (typeof body !== 'object' || body === null || !('name' in body) || typeof body.name !== 'string') {
-        throw new Error()
-      }
-      return new Project(body.name)
+      return readProjectResponse(body)
     },
   }
+}
+
+function readProjectResponse(body: unknown): Project {
+  if (typeof body !== 'object' || body === null || !('name' in body) || typeof body.name !== 'string') {
+    throw new Error()
+  }
+  return new Project(body.name)
 }

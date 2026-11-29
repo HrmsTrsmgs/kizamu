@@ -64,6 +64,54 @@ public sealed class ProjectApiClientTests : IDisposable
         await 操作.Should().ThrowAsync<JsonException>();
     }
 
+    [Fact]
+    public async Task プロジェクト一覧APIへ認証情報を送ります()
+    {
+        handler.RespondWithJson(Array.Empty<object>());
+
+        await tested.GetProjectsAsync();
+
+        handler.VerifyRequest(HttpMethod.Get, "/api/projects", "Bearer id-token", Times.Once());
+    }
+
+    [Fact]
+    public async Task プロジェクト一覧APIの応答を順序を保ってプロジェクト一覧へ変換します()
+    {
+        handler.RespondWithJson(new[] { new { name = "開発" }, new { name = "調査" } });
+
+        var projects = await tested.GetProjectsAsync();
+
+        projects.Should().BeEquivalentTo([new Project("開発"), new Project("調査")], it => it.WithStrictOrdering());
+    }
+
+    [Fact]
+    public async Task プロジェクト一覧APIの空の応答は空の一覧になります()
+    {
+        handler.RespondWithJson(Array.Empty<object>());
+
+        var projects = await tested.GetProjectsAsync();
+
+        projects.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task プロジェクト一覧APIが認証を拒否すると再ログインが必要なことを通知します()
+    {
+        handler.RespondWithJson(Array.Empty<object>(), HttpStatusCode.Unauthorized);
+        var 操作 = () => tested.GetProjectsAsync();
+
+        await 操作.Should().ThrowAsync<AuthenticationRequiredException>();
+    }
+
+    [Fact]
+    public async Task プロジェクト一覧APIの応答に名前がないとJsonExceptionが発生します()
+    {
+        handler.RespondWithJson(new[] { new { } });
+        var 操作 = () => tested.GetProjectsAsync();
+
+        await 操作.Should().ThrowAsync<JsonException>();
+    }
+
     public void Dispose() => client.Dispose();
 
     Task<(string? MediaType, string Body)> CaptureRegistrationRequest()

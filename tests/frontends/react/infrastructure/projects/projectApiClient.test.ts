@@ -16,6 +16,41 @@ describe('projectApiClient', () => {
 
   afterEach(() => vi.unstubAllGlobals())
 
+  it('プロジェクト一覧APIへ認証情報を送ります', async () => {
+    fetchMock.mockResolvedValueOnce(Response.json([]))
+
+    await tested.getProjects()
+
+    fetchMock.should.have.callCount(1)
+    const [url, init] = fetchMock.mock.calls[0]
+    ;({ url, method: init?.method ?? 'GET', authorization: new Headers(init?.headers).get('Authorization') })
+      .should.deep.equal({ url: '/api/projects', method: 'GET', authorization: 'Bearer id-token' })
+  })
+
+  it('プロジェクト一覧APIの応答を順序を保ってプロジェクト一覧へ変換します', async () => {
+    fetchMock.mockResolvedValueOnce(Response.json([{ name: '開発' }, { name: '調査' }]))
+
+    ;(await tested.getProjects()).should.toStrictEqual([new Project('開発'), new Project('調査')])
+  })
+
+  it('プロジェクト一覧APIの空の応答は空の一覧になります', async () => {
+    fetchMock.mockResolvedValueOnce(Response.json([]))
+
+    ;(await tested.getProjects()).should.toStrictEqual([])
+  })
+
+  it('プロジェクト一覧APIが認証を拒否すると再ログインが必要なことを通知します', async () => {
+    fetchMock.mockResolvedValueOnce(Response.json([], { status: HttpStatus.HTTP_STATUS_UNAUTHORIZED }))
+
+    await tested.getProjects().should.rejects.toThrow(AuthenticationRequiredError)
+  })
+
+  it.each([{ body: null }, { body: {} }, { body: [{ name: 1 }] }, { body: [{}] }])('プロジェクト一覧APIの応答が一覧でないか要素が不正なときはエラーを返します ($body)', async ({ body }) => {
+    fetchMock.mockResolvedValueOnce(Response.json(body))
+
+    await tested.getProjects().should.rejects.toThrow()
+  })
+
   it('プロジェクト登録APIへ名前をJSONで送ります', async () => {
     await tested.registerProject('開発')
 

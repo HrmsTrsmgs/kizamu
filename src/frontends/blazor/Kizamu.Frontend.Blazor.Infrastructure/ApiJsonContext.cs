@@ -15,4 +15,5 @@ namespace Kizamu.Frontend.Blazor.Infrastructure;
 [JsonSerializable(typeof(TimeRecordResponse))]
 [JsonSerializable(typeof(ProjectRegistrationRequest))]
 [JsonSerializable(typeof(ProjectResponse))]
+[JsonSerializable(typeof(ImmutableArray<ProjectResponse>))]
 sealed partial class ApiJsonContext : JsonSerializerContext;
