@@ -62,8 +62,8 @@ describe('AuthenticatedTimeRecordsViewの記録操作', () => {
   })
 
   it('終了後は操作欄が待機中になり一覧にだけ終了時刻と作業時間を表示します', async () => {
-    await 開始可能な画面を表示する()
-    fireEvent.click(screen.getByRole('button', { name: '記録を開始' }))
+    timeRecords.getTimeRecords.mockResolvedValueOnce([記録])
+    記録画面を表示する()
 
     fireEvent.click(await screen.findByRole('button', { name: '記録を終了' }))
 

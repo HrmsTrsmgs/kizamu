@@ -77,7 +77,7 @@ public sealed class TimeRecorderViewTests : IDisposable
     [Fact]
     public async Task 終了後は操作欄が待機中になり一覧にだけ終了時刻と作業時間を表示します()
     {
-        await Tested.Find(".record-button").ClickAsync(new());
+        一覧の応答を設定する(service, [開始した記録]);
 
         await Tested.Find(".record-button").ClickAsync(new());
 
