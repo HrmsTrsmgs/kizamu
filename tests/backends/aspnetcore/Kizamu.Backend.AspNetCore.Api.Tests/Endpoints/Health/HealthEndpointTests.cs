@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Kizamu.Backend.AspNetCore.Api.Tests.Endpoints.Health;
 
-using static Kizamu.Tests.TestCancellation;
+using static Kizamu.TestSupport.TestCancellation;
 
 public sealed class HealthEndpointTests(WebApplicationFactory<Program> factory)
     : IClassFixture<WebApplicationFactory<Program>>, IDisposable
@@ -13,7 +13,7 @@ public sealed class HealthEndpointTests(WebApplicationFactory<Program> factory)
     readonly HttpClient client = factory.CreateClient();
 
     [Fact]
-    public async Task 業務APIのヘルスチェックは200と状態値okを返します()
+    public async Task 業務APIのヘルスチェックはHTTPOKと状態値okを返します()
     {
         using var response = await client.GetAsync("/api/health", CancellationToken);
         var body = await response.Content.ReadFromJsonAsync<HealthResponse>(CancellationToken);

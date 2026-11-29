@@ -1,7 +1,9 @@
 FROM node:24.18.0-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
+COPY tsconfig.base.json tsconfig.node-next.json ./
 COPY src/domains/typescript/ src/domains/typescript/
+COPY src/libraries/web-ui/ src/libraries/web-ui/
 COPY src/frontends/react/ src/frontends/react/
 RUN npm ci --workspace=kizamu-frontend-react
 RUN npm run build --workspace=kizamu-frontend-react
@@ -10,6 +12,7 @@ FROM node:24.18.0-bookworm-slim AS dependencies
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY src/domains/typescript/package.json src/domains/typescript/package.json
+COPY src/libraries/web-ui/package.json src/libraries/web-ui/package.json
 COPY src/frontends/react/package.json src/frontends/react/package.json
 RUN npm ci --omit=dev --workspace=kizamu-frontend-react
 

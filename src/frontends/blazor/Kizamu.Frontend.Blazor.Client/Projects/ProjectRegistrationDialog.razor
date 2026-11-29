@@ -19,7 +19,7 @@
 
     /// <summary>名前の入力欄に表示する下書きを取得または設定します。</summary>
     [Parameter, EditorRequired]
-    public required string ProjectName { get; set; }
+    public string ProjectName { get; set; } = "";
 
     /// <summary>名前の入力欄で確定した値を親に渡す操作を取得または設定します。</summary>
     [Parameter, EditorRequired]

@@ -1,7 +1,6 @@
-window.kizamuGoogleSignIn = (container, clientId, receiver) => {
-  google.accounts.id.initialize({
-    client_id: clientId,
-    callback: response => receiver.invokeMethodAsync('ReceiveCredential', response.credential),
-  })
-  google.accounts.id.renderButton(container, { type: 'standard' })
+import { renderGoogleButton } from './render-google-button.js'
+
+/** Googleログインボタンの描画と認証結果の.NET側への通知を接続します。 */
+export function renderGoogleSignInButton(container, clientId, receiver) {
+  renderGoogleButton(container, clientId, token => receiver.invokeMethodAsync('ReceiveCredentialAsync', token))
 }

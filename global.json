@@ -1,4 +1,7 @@
 {
+  "msbuild-sdks": {
+    "Microsoft.VisualStudio.JavaScript.Sdk": "1.0.6165494"
+  },
   "test": {
     "runner": "Microsoft.Testing.Platform"
   }

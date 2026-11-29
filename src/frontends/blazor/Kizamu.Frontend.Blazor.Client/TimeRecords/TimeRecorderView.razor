@@ -1,0 +1,27 @@
+<div class="time-recorder">
+    @if (SelectedProject is null)
+    {
+        <TimeRecorderPanel CanOperate="ViewModel.CanOperate"
+                           IsStateUnconfirmed="ViewModel.IsStateUnconfirmed"
+                           ActiveRecord="ViewModel.ActiveRecord"
+                           OnToggleRecording="ViewModel.ToggleRecordingAsync" />
+        <TimeRecordListView Records="ViewModel.Records" />
+    }
+    else
+    {
+        <p>プロジェクトへの記録の関連付けは未実装です。</p>
+    }
+</div>
+
+@code {
+    /// <summary>記録画面が表示と操作に使うViewModelを取得または設定します。</summary>
+    [Parameter, EditorRequired]
+    public TimeRecorderViewModel ViewModel { get; set; } = default!;
+
+    /// <summary>選択したプロジェクトを取得または設定します。<see langword="null"/> はプロジェクト未指定です。</summary>
+    [Parameter]
+    public Project? SelectedProject { get; set; }
+
+    /// <inheritdoc />
+    protected override Task OnInitializedAsync() => ViewModel.LoadAsync();
+}

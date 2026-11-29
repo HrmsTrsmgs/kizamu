@@ -1,26 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
-    <PropertyGroup>
-        <TargetFramework>net11.0</TargetFramework>
-        <OutputType>Exe</OutputType>
-        <ImplicitUsings>enable</ImplicitUsings>
-        <Nullable>enable</Nullable>
-        <IsPackable>false</IsPackable>
-        <IsTestProject>true</IsTestProject>
-    </PropertyGroup>
     <ItemGroup>
         <FrameworkReference Include="Microsoft.AspNetCore.App" />
-        <PackageReference Include="bunit" Version="2.9.0" />
-        <PackageReference Include="AwesomeAssertions" Version="9.6.0" />
-        <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.0.0" />
-        <PackageReference Include="Moq" Version="4.21.0" />
-        <PackageReference Include="xunit.v3.mtp-v2" Version="4.0.2" />
-        <PackageReference Include="coverlet.MTP" Version="10.1.1" PrivateAssets="all" />
+        <PackageReference Include="bunit" />
+        <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+        <PackageReference Include="Moq" />
     </ItemGroup>
     <ItemGroup>
-        <Using Include="Xunit" />
         <ProjectReference Include="../../../../src/frontends/blazor/Kizamu.Frontend.Blazor.Client/Kizamu.Frontend.Blazor.Client.csproj" />
-        <Compile Include="../TestSupport/StubTimeRecordService.cs" Link="TestSupport/StubTimeRecordService.cs" />
-        <Compile Include="../TestSupport/StubHealthService.cs" Link="TestSupport/StubHealthService.cs" />
-        <Compile Include="../TestSupport/TestHttpMessageHandler.cs" Link="TestSupport/TestHttpMessageHandler.cs" />
+        <ProjectReference Include="../TestSupport/Kizamu.Frontend.Blazor.TestSupport.csproj" />
     </ItemGroup>
 </Project>

@@ -1,11 +1,13 @@
 using Google.Apis.Auth;
 using Google.Apis.Http;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Converters;
+using Kizamu.Domain;
 
 namespace Kizamu.Backend.AspNetCore.Infrastructure.Authentication;
 
 /// <summary>
-/// Google IDトークンを検証し、利用者の安定した識別子を取得します。
+/// Google IDトークンを検証し、本人を識別します。
 /// </summary>
 public sealed class GoogleIdTokenVerifier
 {
@@ -19,12 +21,13 @@ public sealed class GoogleIdTokenVerifier
     /// <param name="publicKeyClient">公開鍵取得用のHTTPクライアント。所有権は呼び出し側にあります。</param>
     public GoogleIdTokenVerifier(string clientId, HttpClient publicKeyClient)
     {
-        var options = new SignedTokenVerificationOptions()
-        {
-            TrustedAudiences = { clientId },
-            TrustedIssuers = { "https://accounts.google.com", "accounts.google.com" },
-            HttpClientFactory = new PublicKeyClientFactory(publicKeyClient)
-        };
+        var options =
+            new SignedTokenVerificationOptions()
+            {
+                TrustedAudiences = { clientId },
+                TrustedIssuers = { "https://accounts.google.com", "accounts.google.com" },
+                HttpClientFactory = new PublicKeyClientFactory(publicKeyClient)
+            };
         verifySignedToken = async idToken => await JsonWebSignature.VerifySignedTokenAsync<GoogleIdentityPayload>(idToken, options);
         timeProvider = TimeProvider.System;
     }
@@ -39,8 +42,8 @@ public sealed class GoogleIdTokenVerifier
     /// 署名、Googleの発行元、対象アプリ、有効期限を検証します。
     /// </summary>
     /// <param name="idToken">Googleから取得したIDトークン。</param>
-    /// <returns>検証済みの空でない文字列のsub。トークンやsubが無効な場合はnull。</returns>
-    public async Task<string?> VerifyAsync(string idToken)
+    /// <returns>検証済みのsubで識別した利用者。トークンやsubが無効な場合はnull。</returns>
+    public async Task<User?> VerifyAsync(string idToken)
     {
         try
         {
@@ -48,7 +51,7 @@ public sealed class GoogleIdTokenVerifier
             if (payload.ExpirationTimeSeconds is not long expiresAt || timeProvider.GetUtcNow().ToUnixTimeSeconds() >= expiresAt)
                 return null;
 
-            return payload.Subject;
+            return payload.Subject is { } subject ? new User(subject) : null;
         }
         catch (InvalidJwtException)
         {
@@ -80,28 +83,23 @@ internal sealed class GoogleIdentityPayload : JsonWebSignature.Payload
     }
 }
 
-sealed class GoogleIdentityPayloadConverter : JsonConverter<GoogleIdentityPayload>
+sealed class GoogleIdentityPayloadConverter : CustomCreationConverter<GoogleIdentityPayload>
 {
-    public override bool CanWrite => false;
+    public override GoogleIdentityPayload Create(Type objectType) => new();
 
-    public override GoogleIdentityPayload ReadJson(
-        JsonReader reader, Type objectType, GoogleIdentityPayload? existingValue, bool hasExistingValue, JsonSerializer serializer)
+    public override object? ReadJson(
+        JsonReader reader, Type objectType, object? existingValue, JsonSerializer serializer)
     {
         var dateParseHandling = reader.DateParseHandling;
         try
         {
             // 日付形式の文字列も、本人識別子として元の表記を保ちます。
             reader.DateParseHandling = DateParseHandling.None;
-            var payload = new GoogleIdentityPayload();
-            serializer.Populate(reader, payload);
-            return payload;
+            return base.ReadJson(reader, objectType, existingValue, serializer);
         }
         finally
         {
             reader.DateParseHandling = dateParseHandling;
         }
     }
-
-    public override void WriteJson(JsonWriter writer, GoogleIdentityPayload? value, JsonSerializer serializer) =>
-        throw new NotSupportedException();
 }

@@ -40,6 +40,7 @@
 * 理由：同じ製品の別実装を比較・拡張し、組み合わせを管理するためです。各言語の命名習慣を保ちながら、実装の所属と役割を識別できるようにします。
 * 採らなかった案：実装ごとのマルチリポジトリは今回不採用。別々のNuGetライブラリ等を独立公開する構成と、同一製品の互換実装を持つ今回の構成を区別するという会話上の判断です。
 * 根拠：開発者との配置・命名の議論、`cc48124`、`e89f7cc`、`74549e9`、[Kizamu固有指示](ai-instructions/kizamu.md)。
+* 具体化（2026-11-26、開発者との合意）：各業務APIと各フロントエンドを独立したリリース単位とする。片方の実装だけを知る保守担当者や片方だけのフォークを想定し、ブラウザー向けの共通コードは利用する実装を参照しないWeb UIライブラリへ置く。CSSとGoogleログインボタンの描画を共用し、各クライアントの配布物へ取り込む。CSS等の複製は同じ規則の二重保守になるため、共通化を維持する。`shared` という相対的な名前は利用実装が一つになった場合に意味が分かりにくいため、役割名 `web-ui` を採用する。独立したライブラリの公開・バージョン管理は必要性が具体化した時点で判断する。現行の構成は[README](../README.md#リポジトリ構成)に記す。
 
 ## D002：MVPの第一実装をASP.NET CoreとBlazorにする
 
@@ -56,11 +57,11 @@
 * 理由：画面状態を通信形式から分離し、業務モデルとして扱うためです。開発者が画面によるDTOの直接保持を設計上の問題として指摘し、修正を指示しました。
 * プロジェクト選択（2026-11-09）：登録一覧と選択APIではDomainの Project を受け渡す。先行した SelectProject(Guid?) 案は、登録された業務対象を表すモデルなしに識別子形式を利用側へ持ち込んでいたため撤回。名前を持つ最小の Project を導入し、SelectProject(Project?) へ変更した。nullは未指定を表し、選択処理自体は未実装。識別子や同名の扱いはこの変更では確定しない。根拠は開発者の設計修正指示とProjectTests、ViewModelテスト。
 * 採らなかった案：画面でDTOをそのまま状態として保持し続ける案は不採用。INPC・INCCの採用やモデルの同一性管理は、この修正で確定したことには含めません。
-* TypeScriptの共有（2026-11-06）：`src/domains/typescript/` のモデルと必要な処理をNodeとReactの両方から利用します。React内だけにDomainを置く今回の整理は、共有化まで含めるよう開発者が変更を指示しました。C#側と同じく、実行環境に依存しない業務モデルを共用するためです。当初はHTMLの `datetime` 属性に使う元表記をReact側に保持しました。`da16155` 以降は、受信したISO表記をReact側に保持し、HTMLの `datetime` 属性はDomainの日時点から生成します。HTTP DTOやHTML固有の情報は共有Domainへ持ち込みません。
+* TypeScriptの共有（2026-11-06）：`src/domains/typescript/` のモデルと必要な処理をNodeとReactの両方から利用します。React内だけにDomainを置く今回の整理は、共有化まで含めるよう開発者が変更を指示しました。C#側と同じく、実行環境に依存しない業務モデルを共用するためです。当初はHTMLの `datetime` 属性に使う元表記をReact側に保持しました。`da16155` でHTMLの `datetime` 属性をDomainの日時点から生成する方式に変更しました。2026-11-28、表示で使用しなくなった元のISO表記の保持も削除し、モデルの日時点だけを利用します（D019）。HTTP DTOやHTML固有の情報は共有Domainへ持ち込みません。
 * 共有化に伴う依存（2026-11-06承認）：既存の `temporal-polyfill 1.0.2`（MIT）を共有DomainとNodeの実行時にも利用します。日時APIを自作せず既存のライブラリを共通利用するための追加先変更です。Node配布物とlockfileの依存構成が変わりますが、新しい種類・バージョンの外部ライブラリは増やしません。
 * TypeScriptモデルの形式（2026-11-06指示）：共有 `TimeRecord` は不変クラスとし、記録のデータと開始・終了操作を一つにまとめます。終了操作は元の記録を変更せず新しいインスタンスを返します。現在すでにある業務概念をまとめ、C#側との対応を追いやすくするためです。先行した「Readonlyの型＋独立した開始・終了関数」も有効な形式ですが、今回はC#との対応を優先して変更します。Reactの関数コンポーネント推奨を、Domainのクラスまで避ける理由とはしません。DTOは型定義、画面状態はフック／Reducer、通信サービスはオブジェクトとし、この時点では独立した期間計算を純粋関数のまま維持しました。
 * 経過時間（2026-11-20変更）：終了済みなら終了時刻、記録中なら指定した基準時刻までを計る判断は記録自身に属するため、C#・TypeScriptとも `TimeRecord` の `DurationAt`／`durationAt` にまとめます。現在時刻の取得と画面への書式設定は表示側が担います。
-* 根拠：開発者の修正指示、`d2adae0`、[TimeRecordApiTests](../tests/frontends/blazor/Kizamu.Frontend.Blazor.Infrastructure.Tests/TimeRecords/TimeRecordApiTests.cs)、[TimeRecordTests](../tests/domains/dotnet/Kizamu.Domain.Tests/TimeRecordTests.cs)。
+* 根拠：開発者の修正指示、`d2adae0`、[TimeRecordApiTests](../tests/frontends/blazor/Kizamu.Frontend.Blazor.Infrastructure.Tests/TimeRecords/TimeRecordApiClientTests.cs)、[TimeRecordTests](../tests/domains/dotnet/Kizamu.Domain.Tests/TimeRecordTests.cs)。
 
 ## D004：Clockifyへは終了済み記録だけを送る
 
@@ -115,7 +116,7 @@
 
 ## D009：終了対象をIDで取得し、再終了では終了時刻を更新する
 
-* 確認日・状態：2026-11-08、方針確定。ASP.NETのID検索はa4f0ce3に保存済み。Nodeの再終了テストはb991f90に保存済み。
+* 確認日・状態：2026-11-08に当初の方針確定。ASP.NETのID検索はa4f0ce3に保存済み。Nodeの再終了テストはb991f90に保存済み。2026-11-28、再終了時刻の上書きだけはD019の拒否仕様へ変更しました。IDによる対象特定と不在時の異常系通知は維持します。
 * 決定：Webから受け取ったIDでApplicationが保存済みの記録を取得し、Domainの記録オブジェクトを終了します。終了済み記録への再要求では終了時刻を更新し、他の記録は変更しません。
 * 理由：内部では記録オブジェクトを中心に扱い、両バックエンドの対象の取得方法を揃えるという開発者の指示によります。再終了の扱いも、開発者がNodeの現行動作へ揃える方針を選択しました。
 * 検討した別案：最初の終了時刻を保持する案も確認しました。開発者は再要求時の時刻で更新する案を選択しました。
@@ -130,7 +131,7 @@
 * 理由：APIの接続先変更を中継設定へ閉じ込め、画面の公開URLをAPI側の許可リストへ同期する依存と、UIが独自ヘッダーを付ける通信契約を増やさないためです。CORSの許可設定とは独立して、HTTP境界で更新を拒否します。
 * 中継との契約：元のFetch Metadataを保持し、追加・書き換えずに転送します。情報が失われた場合も更新を拒否します。この契約を満たす必要はありますが、特定のプロキシ製品やバックエンド実装を相互参照しません。これはブラウザー経由の更新制約であり、認証を実装したことにはなりません。
 * 検討した別案：ブラウザーからAPIへ直接接続してCORSを許可する案は、画面専用APIという今回の前提に対し、APIの外向き接続先と画面の許可オリジンの対応管理が増えます。Origin照合は画面URLをAPI設定へ持たせる必要があります。独自ヘッダー方式はUIとAPIの通信契約が増え、中継側のCORS許可にも防御が依存するため、今回は採用しません。
-* 根拠：開発者の同一オリジン構成とFetch Metadata検証への実装指示。[OWASPのFetch Metadata対策](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html#fetch-metadata-headers)、[MDNのSec-Fetch-Siteの説明](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Sec-Fetch-Site)。動作仕様は [ASP.NETのAPIテスト](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api.Tests/Endpoints/TimeRecords/TimeRecordEndpointTests.cs) と [NodeのAPIテスト](../tests/backends/node/api/timeRecordEndpoints.test.ts) で確認します。
+* 根拠：開発者の同一オリジン構成とFetch Metadata検証への実装指示。[OWASPのFetch Metadata対策](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html#fetch-metadata-headers)、[MDNのSec-Fetch-Siteの説明](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Sec-Fetch-Site)。動作仕様は [ASP.NET Coreの開始APIテスト](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api.Tests/Endpoints/TimeRecords/StartTimeRecordEndpointTests.cs#L54) と [ASP.NET Coreの終了APIテスト](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api.Tests/Endpoints/TimeRecords/EndTimeRecordEndpointTests.cs#L81) と [Nodeの開始APIテスト](../tests/backends/node/api/timeRecords/startTimeRecordEndpoint.test.ts#L35) と [Nodeの終了APIテスト](../tests/backends/node/api/timeRecords/endTimeRecordEndpoint.test.ts#L53) で確認します。
 
 ## D011：画面テストにMoqを使用する
 
@@ -143,12 +144,12 @@
 
 ## D012：記録操作の結果が未確認なら一覧の再取得で復旧する
 
-* 確認日・状態：2026-11-11、開発者が実装差分のコミットと次工程への進行を了承。初回一覧の遅延応答で未確認状態が解除される指摘は、2026-11-12に修正し差分レビュー待ち。
+* 確認日・状態：2026-11-11に開発者が実装差分のコミットと次工程への進行を了承。初回一覧の遅延応答で未確認状態が解除される指摘は2026-11-12に修正。当時の自動・手動再取得の方針は、2026-11-28のD019で通常のページ再読み込みへ変更しました。
 * 方針：開始・終了の通信失敗を知らせて一覧を再取得することは、開発者が選択済みです。その再取得も失敗した場合は、最後に確認した一覧を残し、最新状態が未確認であることと再取得操作を表示します。
 * 実装での具体化：未確認の間は開始・終了をViewModel／hookで抑止します。手動の再取得に成功したら一覧と終了対象を更新して操作を戻し、再失敗したら未確認の状態を維持して再試行できるようにします。再取得中の追加操作も抑止します。再取得した一覧で既知の記録が終了済みと確認できたら、別のタブに切り替えていても元のタブの終了対象から解除します。BlazorとReactを組として対応します。
 * 理由：通信失敗だけではサーバーで操作が完了したか判断できません。古い状態のまま開始・終了を繰り返すことを避け、一覧の取得で現在の状態を確認してから操作を再開するためです。
 * 比較した案：古い一覧を表示したまま開始・終了も許可する案に対し、今回は状態を確認するまで操作を止める実装方針としました。初回読み込み失敗の扱いや自動リトライは、この変更の対象にしません。
-* 根拠：開発者による「失敗を知らせて一覧を再取得する」の選択回答と、今回の復旧対応を進める指示。振る舞いは [Blazor ViewModelのテスト](../tests/frontends/blazor/Kizamu.Frontend.Blazor.Presentation.Tests/TimeRecords/TimeRecorderViewModelTests.cs) と [React hookのテスト](../tests/frontends/react/presentation/useTimeRecorder.test.ts)、表示と委譲は両画面のテストを参照します。
+* 根拠：開発者による「失敗を知らせて一覧を再取得する」の選択回答と、今回の復旧対応を進める指示。振る舞いは [Blazor ViewModelのテスト](../tests/frontends/blazor/Kizamu.Frontend.Blazor.Presentation.Tests/TimeRecords/TimeRecorderViewModelTests.cs) と [Reactの要求と復旧のテスト](../tests/frontends/react/presentation/timeRecords/timeRecorderViewModel.test.ts)、[フックとの接続テスト](../tests/frontends/react/presentation/timeRecords/useTimeRecorder.test.ts)、表示と委譲は両画面のテストを参照します。
 
 ## D013：公開サービス向けユーザー管理をMVPで優先する
 
@@ -163,6 +164,9 @@
 
 * 確認日・状態：2026-11-12、当面の認証方針とログアウトの制約、検証ライブラリの採用・追加を開発者が了承。両バックエンドのトークン検証器はGreen完了、開発者が差分のコミットを了承。その後、両画面と両記録APIへの認証接続、メモリ内の記録の所有者別分離を実装した。実機で確認した組み合わせは [README](../README.md) を参照。永続化の方式は別途検討。
 * 決定：利用者向けの範囲は [ロードマップの優先工程U](roadmap.md#優先工程u-登録認証と利用者ごとのデータ分離) を参照する。Googleで本人を識別し、各自の記録を分離する最小構成から始める。Kizamuで氏名・メールアドレス・パスワードを管理する機能は設けない。
+* 2026-11-25、両業務APIで、利用者を指定すると本人の作業記録を操作できる形にした。当初Applicationに置いた `User` は、作業記録を持つ人を表すため、両言語のDomainに置く。GoogleのIDトークンから本人を特定する処理は認証側が担う。これにより開始・終了・一覧取得のたびに識別子を渡す必要がなくなり、HTTPを通さずに利用者間の記録の分離を確認できる。 [ASP.NET Coreの記録操作](../src/backends/aspnetcore/Kizamu.Backend.AspNetCore.Application/TimeRecords/TimeRecordOperations.cs) · [Nodeの記録操作](../src/backends/node/application/timeRecordOperations.ts)
+* 2026-11-25、Applicationの型名がDomainモデルやコレクションと紛らわしい場合に、実際の役割を示す接尾辞を使う方針を開発者が了承した。旧名 `TimeRecords` は作業記録のコレクションに読め、C#では同名の名前空間と区別するために型エイリアスが必要だった。開始・終了・一覧取得を担う型を両業務APIで `TimeRecordOperations` に改名した。 [Kizamuの命名規約](ai-instructions/kizamu.md#domain画面テストの責務)
+* 2026-11-29、ASP.NET Core側の開始・終了・一覧取得を `TimeRecordOperations` の各メソッドへ集約した。個別操作型はアプリケーション内部の委譲先としてだけ使われ、直接の呼び出しはテストに限られており、独立したライブラリの配布契約はないため、毎回の型生成と委譲を廃止した。HTTP契約、操作の結果型、Repositoryの契約は維持し、Nodeと同じ操作の境界にした。
 * 認証境界：画面で得たGoogleのIDトークンをメモリに保持し、API要求ごとに中継を通して送る。両業務APIが署名・発行元・対象アプリ・期限を検証して本人を特定する。サーバー側に利用者ごとのセッション状態は保存しない。所有者には検証済みの識別情報を使い、画面からの利用者IDだけを信用しない。識別子と業務データの保存形式は別途決める。
 * 依存（追加了承済み）：.NET Infrastructureへ `Google.Apis.Auth 1.78.0`、Nodeバックエンドへ `google-auth-library 11.3.4`（ともにApache-2.0）を実行時依存として追加する。Google公式の検証処理を使用するため。推移依存が配布物へ加わり、公開鍵の取得・更新には外部通信を使う。開発者はこの影響の提示後に追加を了承した。
 * 今回の作業範囲：開発者の指示により、認証・利用者別分離は既存のメモリ構成のまま進める。永続ディスクを使えることは確認したが、保存方式の決定やDB導入の了承ではない。永続化は別途検討する。AIが先行して提案したSQLiteの選定は、今回の認証作業の前提から外す。
@@ -173,35 +177,51 @@
 
 ## D015：一覧に補う記録は開始した順に追加する
 
-* 確認日・状態：2026-11-24、開発者から両実装で揃える順序の選択を委ねられ、Blazorの既存動作を採用してReactに反映した。
+* 確認日・状態：2026-11-24、開発者から両実装で揃える順序の選択を委ねられ、Blazorの既存動作を採用してReactに反映した。2026-11-28、初回取得と記録操作を直列化したため合成自体を廃止（D019）。以下は旧仕様の判断記録。
 * 決定：一覧取得中の更新を合成するとき、応答に含まれない記録は、各IDが更新に最初に現れた順に最新値を一件ずつ末尾へ追加する。A開始、B開始、A終了の順なら、Aの終了済み記録、Bの未終了記録の順になる。応答に含まれる記録は応答順で表示し、同じIDの取得中の更新を値に反映する。
 * 理由：記録を開始したときの並びを保ち、終了の更新後も同じ位置で記録を追えるようにする。Reactが採っていた最終更新順では、この場合に終了したAがBの後ろに移動する。
-* 根拠：開発者の順序統一の指示と、[BlazorのViewModelテスト](../tests/frontends/blazor/Kizamu.Frontend.Blazor.Presentation.Tests/TimeRecords/TimeRecorderViewModelTests.cs#L898)、[ReactのReducerテスト](../tests/frontends/react/presentation/timeRecorderState.test.ts#L208)。
+* 根拠：開発者の順序統一の指示と、基準 `ea6bf98` 以前のBlazorのTimeRecorderViewModelテストとReactのtimeRecordListReducerテスト。合成の専用テストはD019の削減で除去した。。
 
 ## D016：ASP.NET Coreの作業記録の応答変換にMapperlyを使う
 
 * 2026-11-24に導入を決定し、ASP.NET Core APIで開始・終了・一覧のユースケース結果をHTTP応答用のDTOへ変換する処理に適用した。
 * DTOのコンストラクターに同じ項目の転記を書く案と比較した。同名項目の対応付けをビルド時に生成し、対応が見つからない項目をビルド時の診断で追えるようにする。開始応答の終了時刻は `null` を明示する。 [変換の宣言](../src/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api/Endpoints/TimeRecords/TimeRecordResponseMapper.cs)
 * `Riok.Mapperly` 4.3.1（Apache-2.0）をASP.NET CoreのAPI・ApplicationとBlazorのInfrastructureのビルド時依存にする。両アプリのRelease公開物でMapperlyの実行時依存がゼロであることを確認した。 [パッケージ](https://www.nuget.org/packages/Riok.Mapperly/4.3.1) · [公式の導入手順](https://mapperly.riok.app/docs/getting-started/installation/)
-* 応答の値と開始応答の `endedAt: null` は既存のHTTPテストで確認した。 [作業記録APIのテスト](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api.Tests/Endpoints/TimeRecords/TimeRecordEndpointTests.cs)
+* 応答の値と開始応答の `endedAt: null` は既存のHTTPテストで確認した。 [開始APIのテスト](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api.Tests/Endpoints/TimeRecords/StartTimeRecordEndpointTests.cs)
 * コンストラクター呼び出しを毎回書く費用と、共通項目の変更時に見直す箇所を減らすため、同じ方針をApplicationの開始・終了・一覧の結果と、BlazorでのHTTP応答からの記録復元にも適用した。開始結果は識別子と開始時刻を持ち、終了結果は操作で確定した終了時刻を受け取る。 [Applicationの変換](../src/backends/aspnetcore/Kizamu.Backend.AspNetCore.Application/TimeRecords/TimeRecordResultMapper.cs) · [Blazorの変換](../src/frontends/blazor/Kizamu.Frontend.Blazor.Infrastructure/TimeRecords/TimeRecordResponseMapper.cs)
 
 ## D017：Nodeの作業記録の応答変換にTypeSugarを使う
 
-* 2026-11-24、開始・終了・一覧APIの応答変換をAutoMapperからTypeSugarへ移す。返す項目は `TimeRecordResponse` で定義し、同名の `id` の転記を生成する。日時のミリ秒3桁の書式と、進行中の終了時刻を `null` にする規則は `compute` で指定する。 [応答変換](../src/backends/node/api/timeRecordResponse.ts)
+* 2026-11-24、開始・終了・一覧APIの応答変換をAutoMapperからTypeSugarへ移す。返す項目は `TimeRecordResponse` で定義し、同名の `id` の転記を生成する。日時のミリ秒3桁の書式と、進行中の終了時刻を `null` にする規則は `compute` で指定する。 [応答変換](../src/backends/node/api/timeRecords/timeRecordResponse.ts)
 * AutoMapperを試した `c9ef993` では、モデル名と同名項目の対応を個別に登録していた。TypeSugarはコンパイラーが持つ型から対応を生成するため、応答の型と固有の変換規則を読めばよい。 `@typesugar/mapper` と `@typesugar/transformer` の0.1.1（MIT）をNodeの開発依存として固定する。 [対応付けの公式例](https://www.npmjs.com/package/@typesugar/mapper) · [Nodeの依存定義](../src/backends/node/package.json)
-* Vitestで変換を別に行う試行では応答の識別子が欠けた。HTTPテストは既存の `pretest` で生成したNodeのマッパーを読み込み、本番と同じ変換を検証する。 [Vitest設定](../tests/backends/node/vitest.config.ts) · [作業記録APIのテスト](../tests/backends/node/api/timeRecordEndpoints.test.ts)
+* Vitestで変換を別に行う試行では応答の識別子が欠けた。HTTPテストは既存の `pretest` で生成したNodeのマッパーを読み込み、本番と同じ変換を検証する。 [Vitest設定](../tests/backends/node/vitest.config.ts) · [開始APIのテスト](../tests/backends/node/api/timeRecords/startTimeRecordEndpoint.test.ts#L24)
 
-## D018：Azure共有デモの構成とデプロイをコード化する
+## D018：作業記録の応答には endedAt を必須とする
+
+* 2026-11-26、開発者が了承。一覧・開始の HTTP 成功応答は `endedAt` を含み、記録中は `null` を明示する。欠落は応答契約違反として扱う。
+* Blazor では欠落も `null` として記録中に見えていた。欠落を受け入れる従来の読み取りを改め、既に欠落を拒否する React と揃えた。2026-11-28に読み取り設定を一本化し、終了を含むすべての記録応答で `endedAt` を必須とした（D019）。終了応答は指定した記録と終了時刻を引き続き確認する。 [Blazorの通信テスト](../tests/frontends/blazor/Kizamu.Frontend.Blazor.Infrastructure.Tests/TimeRecords/TimeRecordApiClientTests.cs)
+
+
+## D019：MVPの記録操作と保存契約を必要な範囲に絞る
+
+* 確認日・状態：2026-11-28。開発者のエッジケース調査・削減の指示と、C004の6～9に関する個別の判断に基づく。実装・検証済み。2026-11-28に開発者がコミットを了承。正式なプロジェクト別記録と一覧は未実装であり、今回先取りしない。
+* 記録画面：初回一覧取得と記録操作を並行させない。初回取得完了後に操作を許可し、失敗の場合は記録の最新状態を確認できない旨とページ再読み込みを案内する。既に確定した一覧を保つが自動再取得・専用再取得操作を廃止する。D012・D015の複雑な復旧・合成処理を維持しない。並行操作を許可する製品上の根拠とMVPに独自復旧UIを設ける根拠が確認できなかった。
+* プロジェクト：選択対象と操作対象が一致する設計とし、プロジェクト別の一覧・関連付けの正式実装までは未指定の記録だけを扱う。仮の関連付けや独立した直近操作結果の保持を廃止する。プロジェクトの登録・タブ切替は残し、追加キャンセル時は入力内容を破棄する。開発者は正式にはプロジェクト別の一覧にすること、キャンセルした下書きを保持しないことを確認した。
+* 保存契約：利用者に対応するRepositoryを常に取得できる。記録がないことはRepositoryの操作結果で表す。Applicationへ保存先の生成時期・物理実装の区別を持ち込まない。取得済み一覧は取得時点の内容を保持し、テストにしか使わないライブな一覧・最新追加記録のAPIを不要に残さない。指定記録に状態変換を適用して保存する操作は一つの更新として扱う。
+* 再終了：D009の終了時刻を再更新する仕様を変更し、終了済み記録の再終了をDomainで拒否する。正常な状態遷移ではないという開発者の判断による。確定時刻をそのまま成功として返す案も検討したが、誤った操作を正常系にしない。HTTP境界は409で通知する。不在・本人の範囲・認証の契約は変更しない。終了時刻の修正は独立した操作で扱う。
+* 認証・通信：通常ログインで画面を生成し、ログアウトで破棄する。テストの準備専用の初期認証・SDKなしログイン・接続差し替え経路と無認証の記録APIクライアントを除く。各記録応答は一つのJSON契約とし、終了時刻のプロパティは一覧・開始・終了とも必須。契約外の大小文字を許す設定と、欠落時の異なる設定、表示で使用しない元ISO表記を除く。外部入力・認証・利用者分離・実際のログアウト時の非同期処理の隔離は維持する。
+* 根拠：[C004の調査と個別判断](../ai-notes/development-candidates.md#c004mvpで扱うエッジケースの必要性を再評価する) と、2026-11-28の開発者による実装・テスト削減の指示。現在の動作は[ロードマップ](roadmap.md)・[README](../README.md)・対応する両Domain、両業務API、両画面のテストを正本とする。
+
+## D020：.NET テストを Microsoft.Testing.Platform で実行する
+
+* 2026-11-27、開発者が移行とテスト依存の置き換えを了承した。
+* .NET 11 SDK の `dotnet test` から MTP を直接使うため、`global.json` でランナーを指定し、同じ版の xUnit.net v3 を MTP v2 対応のパッケージへ切り替える。CLI と IDE で MTP を使う構成とし、従来の VSTest 用アダプターと SDK を削除する。 [xUnit.net の MTP 対応手順](https://xunit.net/docs/getting-started/v3/microsoft-testing-platform) · [Microsoft の移行ガイド](https://learn.microsoft.com/ja-jp/dotnet/core/testing/migrating-vstest-microsoft-testing-platform)
+* カバレッジ計測は既存の Coverlet を継続する。従来のコレクターは VSTest に依存するため、MTP 向けの拡張に置き換える。 [Coverlet の MTP 対応手順](https://github.com/coverlet-coverage/coverlet/blob/master/Documentation/Coverlet.MTP.Integration.md) · [実行手順](../README.md#ビルドと検証)
+
+## D021：Azure共有デモの構成とデプロイをコード化する
 
 * 確認日・状態：2026-11-17、開発者が環境自動構成とCI/CDの整備を指示し、Bicep CLIと公式Actionsの追加を了承。定義・初回設定を作成した。GitHub上のworkflow実行は反映後に確認する。
 * 決定：GitHub Actionsで検証後に4イメージを登録し、4画面・2 APIをAzure Container Appsへ配置する。基盤とアプリの構成はBicep、初回のAzure・GitHub設定はPowerShellで再現する。配置先の名称と実行設定は構成JSONで管理する。手順・権限・ツールの版は [CI/CDの手順](deployment.md) を参照する。
 * 理由：手動で作成した現在の環境を再現し、各組み合わせを同じコミットの成果物で更新できるようにするため。
 * 認証境界：GitHub Environmentをmainに限定し、OIDCで対象グループ用のCI IDへ接続する。リソース管理・イメージ登録の権限と、初回に必要な権限付与を分ける。長期シークレットをGitHubへ保存する方式は採用しない。
 * 配置単位：ReactとBlazorは各1イメージを2画面に使い、接続先は配置時に指定する。APIを組み合わせごとに複製しない。認証・DBの実装は別作業のままとする。
-
-## D019：.NET テストを Microsoft.Testing.Platform で実行する
-
-* 2026-11-27、開発者が移行とテスト依存の置き換えを了承した。
-* .NET 11 SDK の `dotnet test` から MTP を直接使うため、`global.json` でランナーを指定し、同じ版の xUnit.net v3 を MTP v2 対応のパッケージへ切り替える。CLI と IDE で MTP を使う構成とし、従来の VSTest 用アダプターと SDK を削除する。 [xUnit.net の MTP 対応手順](https://xunit.net/docs/getting-started/v3/microsoft-testing-platform) · [Microsoft の移行ガイド](https://learn.microsoft.com/ja-jp/dotnet/core/testing/migrating-vstest-microsoft-testing-platform)
-* カバレッジ計測は既存の Coverlet を継続する。従来のコレクターは VSTest に依存するため、MTP 向けの拡張に置き換える。 [Coverlet の MTP 対応手順](https://github.com/coverlet-coverage/coverlet/blob/master/Documentation/Coverlet.MTP.Integration.md) · [実行手順](../README.md#ビルドと検証)

@@ -1,6 +1,4 @@
-using System.Collections.Concurrent;
-using Kizamu.Backend.AspNetCore.Application.TimeRecords;
-using Kizamu.Backend.AspNetCore.Infrastructure.Authentication;
+using Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords;
 
 namespace Kizamu.Backend.AspNetCore.Api.Endpoints.TimeRecords;
 
@@ -14,16 +12,15 @@ static class StartTimeRecordEndpoint
         /// <summary>
         /// 記録開始APIをグループへ登録します。
         /// </summary>
-        internal void MapStartTimeRecordEndpoint(ConcurrentDictionary<Guid, string> owners)
+        internal void MapStartTimeRecordEndpoint()
         {
-            self.MapPost("/api/time-records/start", async (HttpRequest request, TimeRecordStartOperation timeRecordStartOperation, GoogleIdTokenVerifier verifier) =>
-            {
-                var owner = await TimeRecordAuthentication.GetOwnerAsync(request, verifier);
-                if (owner is null) return Results.Unauthorized();
-                var record = timeRecordStartOperation.Execute();
-                owners[record.Id] = owner;
-                return Results.Json(TimeRecordResponseMapper.ToResponse(record), statusCode: StatusCodes.Status201Created);
-            });
+            self.MapPost(
+                "/start",
+                (HttpRequest request, AuthenticatedTimeRecordOperationsProvider authentication) =>
+                    TimeRecordEndpointAuthentication.WithAuthenticatedRecordsAsync(
+                        request, authentication,
+                        operations => Results.Json(
+                            TimeRecordResponseMapper.ToResponse(operations.Start()), statusCode: StatusCodes.Status201Created)));
         }
     }
 }

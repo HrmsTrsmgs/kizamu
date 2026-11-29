@@ -1,21 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
-    <PropertyGroup>
-        <TargetFramework>net11.0</TargetFramework>
-        <OutputType>Exe</OutputType>
-        <ImplicitUsings>enable</ImplicitUsings>
-        <Nullable>enable</Nullable>
-        <IsPackable>false</IsPackable>
-        <IsTestProject>true</IsTestProject>
-    </PropertyGroup>
     <ItemGroup>
-        <PackageReference Include="AwesomeAssertions" Version="9.6.0" />
-        <PackageReference Include="xunit.v3.mtp-v2" Version="4.0.2" />
-        <PackageReference Include="coverlet.MTP" Version="10.1.1" PrivateAssets="all" />
-    </ItemGroup>
-    <ItemGroup>
-        <Using Include="Xunit" />
-        <Compile Include="../../../TestSupport/AssemblyReferences.cs" Link="TestSupport/AssemblyReferences.cs" />
+        <ProjectReference Include="../../../TestSupport/Kizamu.TestSupport.csproj" />
         <ProjectReference Include="../../../../src/frontends/blazor/Kizamu.Frontend.Blazor.Infrastructure/Kizamu.Frontend.Blazor.Infrastructure.csproj" />
-        <Compile Include="../TestSupport/TestHttpMessageHandler.cs" Link="TestSupport/TestHttpMessageHandler.cs" />
+        <ProjectReference Include="../TestSupport/Kizamu.Frontend.Blazor.TestSupport.csproj" />
     </ItemGroup>
 </Project>

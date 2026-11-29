@@ -1,22 +1,24 @@
 using System.Security.Cryptography;
 using AwesomeAssertions;
 using Google.Apis.Auth;
+using Kizamu.Domain;
 using Kizamu.Backend.AspNetCore.Infrastructure.Authentication;
 using Kizamu.Backend.AspNetCore.TestSupport;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Kizamu.Backend.AspNetCore.Infrastructure.Tests.Authentication;
 
-public sealed class GoogleIdTokenVerifierTests : IClassFixture<GoogleIdTokenVerifierTests.SigningKey>, IDisposable
+public sealed class GoogleIdTokenVerifierTests : IClassFixture<GoogleIdTokenVerifierTests.SigningKeyFixture>, IDisposable
 {
-    readonly SigningKey googleTokens;
+    readonly SigningKeyFixture googleTokens;
     readonly HttpClient publicKeyClient;
     readonly GoogleIdTokenVerifier tested;
 
-    public GoogleIdTokenVerifierTests(SigningKey signingKey)
+    public GoogleIdTokenVerifierTests(SigningKeyFixture signingKey)
     {
         googleTokens = signingKey;
         publicKeyClient = signingKey.CreatePublicKeyClient();
-        tested = new("kizamu-client", publicKeyClient);
+        tested = new(GoogleIdTokenFixture.ClientId, publicKeyClient);
     }
 
     [Theory]
@@ -27,8 +29,8 @@ public sealed class GoogleIdTokenVerifierTests : IClassFixture<GoogleIdTokenVeri
         var 初回トークン = CreateToken("google-user", issuer: issuer, email: "before@example.test");
         var 更新後トークン = CreateToken("google-user", issuer: issuer, email: "after@example.test");
 
-        (await tested.VerifyAsync(初回トークン)).Should().Be("google-user");
-        (await tested.VerifyAsync(更新後トークン)).Should().Be("google-user");
+        (await tested.VerifyAsync(初回トークン)).Should().Be(new User("google-user"));
+        (await tested.VerifyAsync(更新後トークン)).Should().Be(new User("google-user"));
     }
 
     [Fact]
@@ -38,8 +40,8 @@ public sealed class GoogleIdTokenVerifierTests : IClassFixture<GoogleIdTokenVeri
         var 最初のトークン = CreateToken("first-user", email: 同じメールアドレス);
         var 別のトークン = CreateToken("second-user", email: 同じメールアドレス);
 
-        (await tested.VerifyAsync(最初のトークン)).Should().Be("first-user");
-        (await tested.VerifyAsync(別のトークン)).Should().Be("second-user");
+        (await tested.VerifyAsync(最初のトークン)).Should().Be(new User("first-user"));
+        (await tested.VerifyAsync(別のトークン)).Should().Be(new User("second-user"));
     }
 
     [Fact]
@@ -77,9 +79,20 @@ public sealed class GoogleIdTokenVerifierTests : IClassFixture<GoogleIdTokenVeri
         string? expectedSubject)
     {
         var 有効期限 = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
-        var verifier = 有効期限と現在時刻を指定した検証器を用意する(有効期限, 有効期限.AddTicks(ticksFromExpiration));
+        var tested = 有効期限と現在時刻を指定した検証器を用意する(有効期限, 有効期限.AddTicks(ticksFromExpiration));
 
-        (await verifier.VerifyAsync("verified-token-placeholder")).Should().Be(expectedSubject);
+        (await tested.VerifyAsync("verified-token-placeholder")).Should().Be(expectedSubject is null ? null : new User(expectedSubject));
+    }
+
+    [Fact]
+    public async Task 検証結果に有効期限がない場合は本人識別子を取得できません()
+    {
+        var tested =
+            new GoogleIdTokenVerifier(
+                verifySignedToken: _ => Task.FromResult(new JsonWebToken.Payload { Subject = "google-user" }),
+                timeProvider: new FakeTimeProvider());
+
+        (await tested.VerifyAsync("verified-token-placeholder")).Should().BeNull();
     }
 
     [Fact]
@@ -97,7 +110,7 @@ public sealed class GoogleIdTokenVerifierTests : IClassFixture<GoogleIdTokenVeri
         object subject,
         string? expectedSubject)
     {
-        (await tested.VerifyAsync(CreateToken(subject))).Should().Be(expectedSubject);
+        (await tested.VerifyAsync(CreateToken(subject))).Should().Be(expectedSubject is null ? null : new User(expectedSubject));
     }
 
     [Fact]
@@ -110,41 +123,31 @@ public sealed class GoogleIdTokenVerifierTests : IClassFixture<GoogleIdTokenVeri
         DateTimeOffset expiresAt,
         DateTimeOffset utcNow) =>
         new(
-            verifySignedToken: _ => Task.FromResult(new JsonWebToken.Payload
-            {
-                Subject = "google-user",
-                ExpirationTimeSeconds = expiresAt.ToUnixTimeSeconds()
-            }),
-            timeProvider: new FixedTimeProvider(utcNow));
+            verifySignedToken: _ => Task.FromResult(
+                new JsonWebToken.Payload
+                {
+                    Subject = "google-user",
+                    ExpirationTimeSeconds = expiresAt.ToUnixTimeSeconds()
+                }),
+            timeProvider: new FakeTimeProvider(utcNow));
 
     string CreateToken(
         object? subject,
-        string issuer = "https://accounts.google.com",
-        string audience = "kizamu-client",
+        string issuer = GoogleIdTokenFixture.DefaultIssuer,
+        string audience = GoogleIdTokenFixture.ClientId,
         string email = "user@example.test",
         bool expired = false,
         RSA? signingKey = null)
     {
         var now = DateTimeOffset.UtcNow;
-        var payload = new Dictionary<string, object>
-        {
-            ["iss"] = issuer,
-            ["aud"] = audience,
-            ["email"] = email,
-            ["iat"] = now.AddHours(-2).ToUnixTimeSeconds(),
-            ["exp"] = now.AddHours(expired ? -1 : 1).ToUnixTimeSeconds()
-        };
-        if (subject is not null)
-            payload["sub"] = subject;
+        var payload = GoogleIdTokenFixture.CreateDefaultClaims(now, subject, expired ? now.AddHours(-1) : null);
+        payload["iss"] = issuer;
+        payload["aud"] = audience;
+        payload["email"] = email;
         return googleTokens.CreateToken(payload, type: "JWT", signingKey: signingKey);
     }
 
     public void Dispose() => publicKeyClient.Dispose();
 
-    sealed class FixedTimeProvider(DateTimeOffset utcNow) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => utcNow;
-    }
-
-    public sealed class SigningKey() : GoogleIdTokenFixture("test-key") { }
+    public sealed class SigningKeyFixture() : GoogleIdTokenFixture("test-key") { }
 }
