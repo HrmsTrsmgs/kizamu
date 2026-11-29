@@ -9,7 +9,10 @@ export class InMemoryUserProjectRepositoryProvider implements UserProjectReposit
     let repository = this.repositories.get(user.id)
     if (!repository) {
       const projects: Project[] = []
-      repository = { add: (project) => { projects.push(project) } }
+      repository = {
+        add: (project) => { projects.push(project) },
+        all: () => [...projects],
+      }
       this.repositories.set(user.id, repository)
     }
     return repository

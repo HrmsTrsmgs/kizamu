@@ -30,6 +30,20 @@ public sealed class RegisterProjectEndpointTests(
     }
 
     [Fact]
+    public async Task プロジェクトを登録した利用者が一覧を要求すると本人が登録したプロジェクトだけがJSON配列で返ります()
+    {
+        await プロジェクトを登録する("first-user", "開発");
+        await プロジェクトを登録する("second-user", "調査");
+
+        using var response = await HTTP要求を送る(HttpMethod.Get, "/api/projects", 認証情報を用意する("first-user"), 同一オリジン);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var json = await response.Content.ReadFromJsonAsync<JsonArray>(CancellationToken);
+        json.Should().NotBeNull();
+        json.Select(it => it?["name"]?.GetValue<string>()).Should().BeEquivalentTo("開発");
+    }
+
+    [Fact]
     public async Task 認証情報なしでプロジェクト登録を要求するとHTTPUnauthorizedが返ります()
     {
         using var response = await 登録要求を送る(null, 同一オリジン);
@@ -54,11 +68,17 @@ public sealed class RegisterProjectEndpointTests(
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
-    async Task<HttpResponseMessage> 登録要求を送る(AuthenticationHeaderValue? authorization, string? origin)
+    async Task プロジェクトを登録する(string user, string name)
+    {
+        using var response = await 登録要求を送る(認証情報を用意する(user), 同一オリジン, name);
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+    }
+
+    async Task<HttpResponseMessage> 登録要求を送る(AuthenticationHeaderValue? authorization, string? origin, string name = "開発")
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, "/api/projects")
         {
-            Content = JsonContent.Create(new { name = "開発" })
+            Content = JsonContent.Create(new { name })
         };
         request.Headers.Authorization = authorization;
         if (origin is not null)

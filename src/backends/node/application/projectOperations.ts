@@ -9,4 +9,8 @@ export class ProjectOperations {
     this.repository.add(project)
     return project
   }
+
+  getProjects(): readonly Project[] {
+    return this.repository.all()
+  }
 }

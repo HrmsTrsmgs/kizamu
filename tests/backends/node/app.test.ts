@@ -46,6 +46,16 @@ describe('Googleの署名検証と実際の記録サービスをつないだア�
     response.json<{ name: string }>().name.should.equal('開発')
   })
 
+  test('プロジェクトを登録した利用者が一覧を要求すると本人が登録したプロジェクトだけがJSON配列で返ります', async () => {
+    await プロジェクトを登録する('first-user', '開発')
+    await プロジェクトを登録する('second-user', '調査')
+
+    const response = await tested.inject({ method: 'GET', url: '/api/projects', headers: 認証済みのヘッダー('first-user') })
+
+    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
+    response.json<{ name: string }[]>().should.deep.equal([{ name: '開発' }])
+  })
+
   test('認証情報なしでプロジェクト登録を要求すると HTTP Unauthorized が返ります', async () => {
     const response = await tested.inject({
       method: 'POST', url: '/api/projects', headers: { 'sec-fetch-site': 'same-origin' }, payload: { name: '開発' },
@@ -113,9 +123,16 @@ describe('Googleの署名検証と実際の記録サービスをつないだア�
     return createApp(verifier)
   }
 
-  function 認証済みのヘッダー() {
+  async function プロジェクトを登録する(subject: string, name: string) {
+    const response = await tested.inject({
+      method: 'POST', url: '/api/projects', headers: 認証済みのヘッダー(subject), payload: { name },
+    })
+    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_CREATED)
+  }
+
+  function 認証済みのヘッダー(subject: string = googleIdTokenDefaults.subject) {
     const nowSeconds = Math.floor(Date.now() / 1000)
-    const token = googleTokens.createToken(createDefaultClaims({ subject: googleIdTokenDefaults.subject, nowSeconds }))
+    const token = googleTokens.createToken(createDefaultClaims({ subject, nowSeconds }))
     return { authorization: 'Bearer ' + token, 'sec-fetch-site': 'same-origin' }
   }
 })

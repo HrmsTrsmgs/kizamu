@@ -14,6 +14,8 @@ public sealed class InMemoryUserProjectRepositoryProvider : IUserProjectReposito
     {
         readonly List<Project> projects = [];
 
+        public Project[] CopyAll() => [.. projects];
+
         public void Add(Project project) => projects.Add(project);
     }
 }

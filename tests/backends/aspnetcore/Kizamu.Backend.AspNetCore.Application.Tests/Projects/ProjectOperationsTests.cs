@@ -26,4 +26,16 @@ public sealed class ProjectOperationsTests
 
         tested.Register("開発").Name.Should().Be("開発");
     }
+
+    [Fact]
+    public void 保存済みのプロジェクトの一覧では各プロジェクトの名前を取得できます()
+    {
+        保存済みのプロジェクトを用意する(new Project("開発"), new Project("調査"));
+        var tested = new ProjectOperations(repository.Object);
+
+        tested.GetProjects().Select(it => it.Name).Should().BeEquivalentTo("開発", "調査");
+    }
+
+    void 保存済みのプロジェクトを用意する(params Project[] projects) =>
+        repository.Setup(it => it.CopyAll()).Returns(projects);
 }

@@ -10,4 +10,8 @@ public sealed class ProjectOperations(IProjectRepository repository)
         repository.Add(project);
         return new RegisterProjectResult(project.Name);
     }
+
+    public GetProjectResult[] GetProjects() =>
+        [.. from project in repository.CopyAll()
+            select new GetProjectResult(project.Name)];
 }
