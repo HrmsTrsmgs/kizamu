@@ -4,6 +4,7 @@ import { describe, it, vi } from 'vitest'
 import { useProjectTabs } from '../../../../../src/frontends/react/src/presentation/projects/useProjectTabs'
 import { AuthenticationRequiredError } from '../../../../../src/frontends/react/src/presentation/authentication/authenticationRequiredError'
 import { createProjectGatewayStub } from '../../test/createProjectGatewayStub'
+import { deferred } from '../../test/deferred'
 
 describe('useProjectTabs', () => {
   it('サーバーが登録したプロジェクトを一覧に追加します', async () => {
@@ -17,6 +18,31 @@ describe('useProjectTabs', () => {
 
     gateway.registerProject.should.have.been.calledOnceWith('プロジェクトA')
     tested.current.projects.should.toStrictEqual([登録結果])
+  })
+
+  it('登録の応答を待っている間は重ねて登録しません', async () => {
+    const 応答 = deferred<Project>()
+    const gateway = { registerProject: vi.fn(() => 応答.promise) }
+    const { result: tested } = renderHook(() => useProjectTabs(gateway))
+
+    await act(async () => {
+      const 最初の登録 = tested.current.registration.register()
+      const 二度目の登録 = tested.current.registration.register()
+      応答.resolve(new Project('プロジェクトA'))
+      await Promise.all([最初の登録, 二度目の登録])
+    })
+
+    gateway.registerProject.should.have.callCount(1)
+  })
+
+  it('登録の失敗後は再度登録できます', async () => {
+    const gateway = { registerProject: vi.fn().mockRejectedValueOnce(new Error()).mockResolvedValueOnce(new Project('プロジェクトA')) }
+    const { result: tested } = renderHook(() => useProjectTabs(gateway))
+    await act(() => tested.current.registration.register())
+
+    await act(() => tested.current.registration.register())
+
+    tested.current.projects.should.toStrictEqual([new Project('プロジェクトA')])
   })
 
   describe('登録に失敗したとき', () => {

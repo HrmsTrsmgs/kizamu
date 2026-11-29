@@ -14,6 +14,7 @@ public sealed class ProjectRegistrationViewModel
     }
 
     RegistrationResult result;
+    bool isRegistering;
     readonly IProjectGateway gateway;
     readonly Action<Project> addProject;
 
@@ -44,10 +45,12 @@ public sealed class ProjectRegistrationViewModel
     /// <summary>下書きを空にして追加ダイアログを閉じます。</summary>
     public void Cancel() => Close();
 
-    /// <summary>入力した名前で登録します。成功時は下書きを破棄して閉じ、失敗時は入力を保持します。</summary>
+    /// <summary>入力した名前で登録します。登録中の重複した操作は無視し、成功時は下書きを破棄して閉じ、失敗時は入力を保持します。</summary>
     /// <returns>登録操作の完了。</returns>
     public async Task RegisterAsync()
     {
+        if (isRegistering) return;
+        isRegistering = true;
         Project project;
         try
         {
@@ -62,6 +65,10 @@ public sealed class ProjectRegistrationViewModel
         {
             result = RegistrationResult.Failed;
             return;
+        }
+        finally
+        {
+            isRegistering = false;
         }
         addProject(project);
         Close();

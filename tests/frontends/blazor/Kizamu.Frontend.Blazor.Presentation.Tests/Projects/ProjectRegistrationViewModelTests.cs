@@ -159,6 +159,37 @@ public sealed class ProjectRegistrationViewModelTests
         registration.IsRegistrationFailed.Should().BeFalse();
     }
 
+    [Fact]
+    public async Task 登録の応答を待っている間は重ねて登録しません()
+    {
+        var 応答 = new TaskCompletionSource<Project>();
+        var gateway = new Mock<IProjectGateway>();
+        gateway.Setup(it => it.RegisterProjectAsync(It.IsAny<string>())).Returns(応答.Task);
+        var registration = new ProjectRegistrationViewModel(gateway.Object, 登録されたプロジェクト.Add);
+
+        var 最初の登録 = registration.RegisterAsync();
+        var 二度目の登録 = registration.RegisterAsync();
+        応答.SetResult(new Project("プロジェクトA"));
+        await Task.WhenAll(最初の登録, 二度目の登録);
+
+        gateway.Verify(it => it.RegisterProjectAsync(It.IsAny<string>()), Times.Once());
+    }
+
+    [Fact]
+    public async Task 登録の失敗後は再度登録できます()
+    {
+        var gateway = new Mock<IProjectGateway>();
+        gateway.SetupSequence(it => it.RegisterProjectAsync(It.IsAny<string>()))
+            .ThrowsAsync(new InvalidOperationException())
+            .ReturnsAsync(new Project("プロジェクトA"));
+        var registration = new ProjectRegistrationViewModel(gateway.Object, 登録されたプロジェクト.Add);
+        await registration.RegisterAsync();
+
+        await registration.RegisterAsync();
+
+        登録されたプロジェクト.Should().ContainSingle();
+    }
+
     ProjectRegistrationViewModel 登録に失敗する追加ダイアログを開く(Exception? error = null)
     {
         var gateway = new Mock<IProjectGateway>();
