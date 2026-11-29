@@ -80,7 +80,7 @@ public sealed class AppTests : IDisposable
     }
 
     [Fact]
-    public async Task 再ログイン後は前の利用者のプロジェクトが残りません()
+    public async Task ログアウトして再ログインすると前のセッションのプロジェクトタブが残らず未指定だけになります()
     {
         await ログインする();
         プロジェクトを登録する("プロジェクトA");
