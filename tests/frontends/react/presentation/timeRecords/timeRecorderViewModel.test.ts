@@ -2,7 +2,6 @@
 import { beforeEach, describe, it, vi } from 'vitest'
 import { createTimeRecordGatewayMock } from '../../test/createTimeRecordGatewayMock'
 import { TimeRecorderViewModel } from '../../../../../src/frontends/react/src/presentation/timeRecords/timeRecorderViewModel'
-import { deferred } from '../../test/deferred'
 import { TimeRecord } from 'kizamu-domain-typescript'
 import { Temporal } from 'temporal-polyfill'
 
@@ -29,7 +28,7 @@ describe('TimeRecorderViewModel', () => {
   })
 
   it('初回一覧の応答を待つ間は記録を開始できず取得後に開始できます', async () => {
-    const 応答 = deferred<(typeof 記録)[]>()
+    const 応答 = Promise.withResolvers<(typeof 記録)[]>()
     service.getTimeRecords.mockReturnValueOnce(応答.promise)
     const 初回取得 = tested.loadTimeRecords()
 
@@ -44,7 +43,7 @@ describe('TimeRecorderViewModel', () => {
   })
 
   it('初回取得の要求中も完了後も一覧を再取得しません', async () => {
-    const 応答 = deferred<readonly TimeRecord[]>()
+    const 応答 = Promise.withResolvers<readonly TimeRecord[]>()
     service.getTimeRecords.mockReturnValueOnce(応答.promise)
     const 初回取得 = tested.loadTimeRecords()
 
@@ -142,7 +141,7 @@ describe('TimeRecorderViewModel', () => {
     })
 
     it('通信中は追加の要求を送らず応答後に操作を許可します', async () => {
-      const 応答 = deferred<typeof 記録>()
+      const 応答 = Promise.withResolvers<typeof 記録>()
       service[operation].mockReturnValueOnce(応答.promise)
 
       const 操作 = tested.toggleRecording()
