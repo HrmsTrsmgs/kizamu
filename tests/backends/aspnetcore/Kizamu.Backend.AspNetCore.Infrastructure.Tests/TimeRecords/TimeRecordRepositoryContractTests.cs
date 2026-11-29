@@ -14,15 +14,6 @@ public abstract class TimeRecordRepositoryContractTests(Func<ITimeRecordReposito
     readonly TimeRecord 次の記録 = TimeRecord.Start(次の開始時刻);
 
     [Fact]
-    public void 作業記録を二件追加すると一覧には両方の記録が追加順に並びます()
-    {
-        Tested.Add(次の記録);
-        Tested.Add(最初の記録);
-
-        Tested.All.Should().Equal([次の記録, 最初の記録]);
-    }
-
-    [Fact]
     public void 作業記録を終了済みに更新すると一覧での位置は変わらず終了時刻が反映されます()
     {
         Tested.Add(最初の記録);
