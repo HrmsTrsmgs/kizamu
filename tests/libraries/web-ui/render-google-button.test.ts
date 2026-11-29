@@ -21,7 +21,7 @@ describe('Googleログインボタンの描画', () => {
     initialize.should.have.callCount(1)
     initialize.mock.calls[0][0].client_id.should.equal('test-client')
     renderButton.should.have.been.calledOnceWith(container, { type: 'standard' })
-    initialize.mock.invocationCallOrder[0].should.be.lessThan(renderButton.mock.invocationCallOrder[0])
+    initialize.should.have.been.calledBefore(renderButton)
   })
 
   describe('描画先に既存の要素があるとき', () => {
@@ -33,13 +33,15 @@ describe('Googleログインボタンの描画', () => {
       { name: '既定では既存要素を残して描画します', options: undefined, 残る要素数: 1 },
       { name: '既存要素の消去を指定すると描画前に削除します', options: { clearExisting: true }, 残る要素数: 0 },
     ])('$name', ({ options, 残る要素数 }) => {
+      const 描画時の要素数: number[] = []
       renderButton.mockImplementationOnce(element => {
-        element.children.length.should.equal(残る要素数)
+        描画時の要素数.push(element.children.length)
       })
 
       tested(container, 'test-client', onCredential, options)
 
       renderButton.should.have.callCount(1)
+      描画時の要素数.should.deep.equal([残る要素数])
     })
   })
 
