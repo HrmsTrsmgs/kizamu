@@ -160,7 +160,7 @@ h1 {
   padding: 0.15rem 0 0.3rem;
 }
 
-.project-default, .project-tab {
+.project-tab {
   flex: none;
   max-width: 15rem;
   overflow: hidden;
@@ -175,7 +175,7 @@ h1 {
   color: #67776e;
 }
 
-.project-default[aria-selected="true"], .project-tab[aria-selected="true"] {
+.project-tab[aria-selected="true"] {
   border-color: #1f6b48;
   background: #1f6b48;
   color: #fff;
