@@ -1,4 +1,5 @@
 using Kizamu.Domain;
+using Kizamu.Frontend.Blazor.Presentation.Authentication;
 
 namespace Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 
@@ -11,6 +12,7 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
         Busy,
         Ready,
         Unconfirmed,
+        AuthenticationRequired,
     }
 
     State state = State.Busy;
@@ -27,6 +29,9 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
 
     /// <summary>通信の失敗により最新の記録の状態を確認できていないかどうかを取得します。</summary>
     public bool IsStateUnconfirmed => state == State.Unconfirmed;
+
+    /// <summary>記録操作を続けるために再ログインが必要かどうかを取得します。</summary>
+    public bool IsAuthenticationRequired => state == State.AuthenticationRequired;
 
     /// <summary>画面の初期化時に作業記録一覧を取得します。</summary>
     /// <returns>読み込みと画面状態の更新の完了。</returns>
@@ -58,6 +63,10 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
         {
             await operation();
             state = State.Ready;
+        }
+        catch (AuthenticationRequiredException)
+        {
+            state = State.AuthenticationRequired;
         }
         catch
         {

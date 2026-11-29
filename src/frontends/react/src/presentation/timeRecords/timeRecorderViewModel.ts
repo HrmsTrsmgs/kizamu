@@ -1,7 +1,8 @@
 import type { TimeRecord } from 'kizamu-domain-typescript'
+import { AuthenticationRequiredError } from '../authentication/authenticationRequiredError'
 import type { TimeRecordGateway } from './timeRecordGateway'
 
-type RecorderStatus = 'notLoaded' | 'busy' | 'ready' | 'stateUnconfirmed'
+type RecorderStatus = 'notLoaded' | 'busy' | 'ready' | 'stateUnconfirmed' | 'authenticationRequired'
 
 /** 記録一覧と操作の進行状況を管理し、変更を購読者へ通知します。 */
 export class TimeRecorderViewModel {
@@ -43,8 +44,8 @@ export class TimeRecorderViewModel {
     this.update('busy')
     try {
       this.update('ready', await request())
-    } catch {
-      this.update('stateUnconfirmed')
+    } catch (error) {
+      this.update(error instanceof AuthenticationRequiredError ? 'authenticationRequired' : 'stateUnconfirmed')
     }
   }
 
@@ -61,6 +62,7 @@ export class TimeRecorderViewModel {
       activeRecord,
       canOperate: this.status === 'ready',
       isStateUnconfirmed: this.status === 'stateUnconfirmed',
+      isAuthenticationRequired: this.status === 'authenticationRequired',
     }
   }
 }
