@@ -473,6 +473,4 @@ BlazorサーバーのAPI中継には、Microsoft提供の [Yarp.ReverseProxy](ht
 
 サーバーでのプロジェクト情報と記録の関連付け、記録の修正、作業ツリー、時間配分、Clockify連携、永続化、集計は未実装です。直近の作業状況は実装計画の「現在の次作業」を参照してください。
 
-AsData連携およびWord・Excel・PDFの入出力は今後の検討対象です。今回のBlazor移行には含めず、対応形式、処理場所、依存ライブラリを決めてから別の作業単位として扱います。
-
-Excelには既存のSpreadsheetAsData、Word（DOCX）には既存のDocumentAsDataを連携候補として確認します。DocumentAsDataは名前付きのMERGEFIELDやContent Controlなどをデータとして読み書きするライブラリであり、自由文書の推測抽出、PDF化、レイアウト計算は行いません。PDF入出力は別途検討が必要です。これらの依存関係はまだ導入しておらず、Blazor上での実行も未検証です。
+Word（DOCX）とExcel（XLSX）の入出力機能は開発中です。ASP.NET Coreのファイル処理で、WordにはDocumentAsData、ExcelにはSpreadsheetAsDataを使用し、終了済みの記録1件の開始・終了時刻を出力して読み戻せることを確認しています。画面からの入出力と取り込み結果の保存は未実装です。PDF入出力は別途検討します。

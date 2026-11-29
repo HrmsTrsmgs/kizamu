@@ -8,6 +8,13 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Kizamu.Backend.AspNetCore.Infrastructure.Tests" />
     <PackageReference Include="Google.Apis.Auth" />
+    <PackageReference Include="Marimo.DocumentAsData.Core" />
+    <PackageReference Include="Marimo.SpreadsheetAsData.Core" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="TimeRecords\Templates\TimeRecord.docx" />
+    <EmbeddedResource Include="TimeRecords\Templates\TimeRecord.xlsx" />
   </ItemGroup>
 
 </Project>
