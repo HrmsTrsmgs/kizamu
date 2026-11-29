@@ -9,6 +9,7 @@ import { TimeRecorderView } from '../../../../../src/frontends/react/src/compone
 import { useProjectTabs } from '../../../../../src/frontends/react/src/presentation/projects/useProjectTabs'
 import { useTimeRecorder } from '../../../../../src/frontends/react/src/presentation/timeRecords/useTimeRecorder'
 import { createTimeRecordGatewayStub } from '../../test/createTimeRecordGatewayStub'
+import { createProjectGatewayStub } from '../../test/createProjectGatewayStub'
 
 vi.mock('../../../../../src/frontends/react/src/components/projects/ProjectRegistrationDialog', () => ({ default: vi.fn(() => null) }))
 vi.mock('../../../../../src/frontends/react/src/components/projects/ProjectTabs', () => ({ default: vi.fn(() => null) }))
@@ -42,7 +43,7 @@ describe('AuthenticatedTimeRecordsView', () => {
   it('渡された記録サービスを使い未指定では記録画面へ状態と操作を渡します', () => {
     const timeRecords = createTimeRecordGatewayStub()
 
-    render(<AuthenticatedTimeRecordsView timeRecords={timeRecords} onSignOut={vi.fn()} onAuthenticationRequired={vi.fn()} />)
+    render(<AuthenticatedTimeRecordsView projectGateway={createProjectGatewayStub()} timeRecords={timeRecords} onSignOut={vi.fn()} onAuthenticationRequired={vi.fn()} />)
 
     vi.mocked(useTimeRecorder).should.have.been.calledOnceWith(timeRecords)
     vi.mocked(TimeRecorderView).mock.calls.map(([props]) => props).should.toStrictEqual([recorder])
@@ -99,6 +100,6 @@ describe('AuthenticatedTimeRecordsView', () => {
   })
 
   function 記録画面を表示する(onSignOut = vi.fn()) {
-    render(<AuthenticatedTimeRecordsView timeRecords={createTimeRecordGatewayStub()} onSignOut={onSignOut} onAuthenticationRequired={vi.fn()} />)
+    render(<AuthenticatedTimeRecordsView projectGateway={createProjectGatewayStub()} timeRecords={createTimeRecordGatewayStub()} onSignOut={onSignOut} onAuthenticationRequired={vi.fn()} />)
   }
 })

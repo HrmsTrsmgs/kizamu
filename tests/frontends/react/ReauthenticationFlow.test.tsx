@@ -4,6 +4,7 @@ import { Temporal } from 'temporal-polyfill'
 import { beforeEach, describe, it, vi, type Mock } from 'vitest'
 import { should } from '../../should.mjs'
 import App from '../../../src/frontends/react/src/App'
+import { createProjectGatewayStub } from './test/createProjectGatewayStub'
 import type { RenderGoogleButton } from '../../../src/frontends/react/src/components/authentication/GoogleSignInButton'
 import { AuthenticationRequiredError } from '../../../src/frontends/react/src/presentation/authentication/authenticationRequiredError'
 import type { TimeRecordGateway } from '../../../src/frontends/react/src/presentation/timeRecords/timeRecordGateway'
@@ -119,7 +120,7 @@ describe('再ログインへの画面切替', () => {
   }
 
   function 表示する() {
-    render(<App health={{ checkHealth: async () => true }} createTimeRecords={createTimeRecords} renderGoogleButton={renderGoogleButton} />)
+    render(<App health={{ checkHealth: async () => true }} createTimeRecords={createTimeRecords} createProjects={createProjectGatewayStub} renderGoogleButton={renderGoogleButton} />)
   }
 
   function ログインする() {

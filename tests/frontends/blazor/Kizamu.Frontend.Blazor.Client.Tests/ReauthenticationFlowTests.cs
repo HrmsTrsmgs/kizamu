@@ -6,6 +6,8 @@ using Kizamu.Frontend.Blazor.Client.Health;
 using Kizamu.Frontend.Blazor.Client.TimeRecords;
 using Kizamu.Frontend.Blazor.Presentation.Authentication;
 using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
+using Kizamu.Frontend.Blazor.Presentation.Projects;
+using Kizamu.Frontend.Blazor.TestSupport;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using Moq;
@@ -27,6 +29,7 @@ public sealed class ReauthenticationFlowTests : IDisposable
     public ReauthenticationFlowTests()
     {
         context.Services.AddSingleton(google.Object);
+        context.Services.AddSingleton<Func<string, IProjectGateway>>(_ => ProjectGatewayMocks.Create());
         context.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(記録.StartedAt));
         context.Services.AddSingleton<Func<string, ITimeRecordGateway>>(token =>
         {

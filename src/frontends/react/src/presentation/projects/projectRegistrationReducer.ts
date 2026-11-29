@@ -1,3 +1,5 @@
+import type { Project } from 'kizamu-domain-typescript'
+
 export type ProjectRegistrationViewState = Readonly<{
   projectName: string
   isOpen: boolean
@@ -7,7 +9,7 @@ export type ProjectRegistrationViewAction =
   | { type: 'dialogOpened' }
   | { type: 'dialogCancelled' }
   | { type: 'projectNameChanged', name: string }
-  | { type: 'projectRegistered' }
+  | { type: 'projectRegistered', project: Project }
 
 export const initialProjectRegistrationViewState: ProjectRegistrationViewState = {
   projectName: '',

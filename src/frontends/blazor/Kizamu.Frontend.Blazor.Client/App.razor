@@ -1,7 +1,9 @@
 @using Kizamu.Frontend.Blazor.Client.Authentication
 @using Kizamu.Frontend.Blazor.Client.Projects
 @using Kizamu.Frontend.Blazor.Presentation
+@using Kizamu.Frontend.Blazor.Presentation.Projects
 @inject Func<string, ITimeRecordGateway> CreateAuthenticatedTimeRecords
+@inject Func<string, IProjectGateway> CreateAuthenticatedProjects
 
 <main>
     <header class="app-header">
@@ -28,7 +30,7 @@
         @if (tabs.Registration.IsOpen)
         {
             <ProjectRegistrationDialog @bind-ProjectName="tabs.Registration.ProjectName"
-                                       OnRegister="tabs.Registration.Register"
+                                       OnRegister="tabs.Registration.RegisterAsync"
                                        OnCancel="tabs.Registration.Cancel" />
         }
     }
@@ -45,7 +47,7 @@
     {
         if (session is not null) return;
         authenticationRequired = false;
-        session = new(CreateAuthenticatedTimeRecords(token));
+        session = new(CreateAuthenticatedTimeRecords(token), CreateAuthenticatedProjects(token));
     }
 
     void SignOut() => session = null;

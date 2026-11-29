@@ -22,7 +22,7 @@ describe('projectTabsReducer', () => {
       registration: { projectName: 'プロジェクトA', isOpen: true },
     }
 
-    const tested = projectTabsReducer(named, { type: 'projectRegistered' })
+    const tested = projectTabsReducer(named, { type: 'projectRegistered', project: new Project('プロジェクトA') })
 
     tested.should.toStrictEqual({
       projects: [new Project('プロジェクトA')],
@@ -36,7 +36,7 @@ describe('projectTabsReducer', () => {
       registration: { projectName: 'プロジェクトB', isOpen: true },
     }
 
-    const tested = projectTabsReducer(named, { type: 'projectRegistered' })
+    const tested = projectTabsReducer(named, { type: 'projectRegistered', project: new Project('プロジェクトB') })
 
     tested.projects.should.toStrictEqual([new Project('プロジェクトA'), new Project('プロジェクトB')])
   })

@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { Project } from 'kizamu-domain-typescript'
 import { beforeEach, describe, it } from 'vitest'
 import {
   initialProjectRegistrationViewState,
@@ -50,13 +51,13 @@ describe('projectRegistrationReducer', () => {
     })
 
     it('入力したプロジェクトを登録すると、追加ダイアログが閉じます', () => {
-      const tested = projectRegistrationReducer(opened, { type: 'projectRegistered' })
+      const tested = projectRegistrationReducer(opened, { type: 'projectRegistered', project: new Project('プロジェクトA') })
 
       tested.isOpen.should.equal(false)
     })
 
     it('プロジェクトを登録して追加ダイアログを開き直すと、名前の入力欄は空です', () => {
-      const registered = projectRegistrationReducer(opened, { type: 'projectRegistered' })
+      const registered = projectRegistrationReducer(opened, { type: 'projectRegistered', project: new Project('プロジェクトA') })
 
       const tested = projectRegistrationReducer(registered, { type: 'dialogOpened' })
 

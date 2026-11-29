@@ -8,7 +8,8 @@ public sealed class ProjectTabsViewModel
     readonly List<Project> projects = [];
 
     /// <summary>選択されていない空のプロジェクト一覧を用意します。</summary>
-    public ProjectTabsViewModel() => Registration = new(projects.Add);
+    /// <param name="gateway">プロジェクトの登録を行うサービス。</param>
+    public ProjectTabsViewModel(IProjectGateway gateway) => Registration = new(gateway, projects.Add);
 
     /// <summary>同じ一覧へプロジェクトを追加する登録ダイアログの状態と操作を取得します。</summary>
     public ProjectRegistrationViewModel Registration { get; }

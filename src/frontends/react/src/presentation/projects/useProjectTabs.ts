@@ -1,8 +1,9 @@
 import { useReducer, useState } from 'react'
 import type { Project } from 'kizamu-domain-typescript'
+import type { ProjectGateway } from './projectGateway'
 import { initialProjectTabsViewState, projectTabsReducer } from './projectTabsReducer'
 
-export function useProjectTabs() {
+export function useProjectTabs(gateway: ProjectGateway) {
   const [state, dispatch] = useReducer(projectTabsReducer, initialProjectTabsViewState)
   const [selectedProject, selectProject] = useState<Project>()
 
@@ -15,7 +16,10 @@ export function useProjectTabs() {
       open: () => dispatch({ type: 'dialogOpened' }),
       changeName: (name: string) => dispatch({ type: 'projectNameChanged', name }),
       cancel: () => dispatch({ type: 'dialogCancelled' }),
-      register: () => dispatch({ type: 'projectRegistered' }),
+      register: async () => {
+        const project = await gateway.registerProject(state.registration.projectName)
+        dispatch({ type: 'projectRegistered', project })
+      },
     },
   }
 }

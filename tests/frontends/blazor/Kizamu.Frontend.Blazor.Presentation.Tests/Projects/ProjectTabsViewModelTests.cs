@@ -1,12 +1,13 @@
 using AwesomeAssertions;
 using Kizamu.Domain;
 using Kizamu.Frontend.Blazor.Presentation.Projects;
+using Kizamu.Frontend.Blazor.TestSupport;
 
 namespace Kizamu.Frontend.Blazor.Presentation.Tests.Projects;
 
 public sealed class ProjectTabsViewModelTests
 {
-    readonly ProjectTabsViewModel tested = new();
+    readonly ProjectTabsViewModel tested = new(ProjectGatewayMocks.Create());
 
     [Fact]
     public void プロジェクトを選ぶとそのタブが選択され未指定タブを選ぶと選択対象は未指定に戻ります()
@@ -23,11 +24,11 @@ public sealed class ProjectTabsViewModelTests
     }
 
     [Fact]
-    public void 登録ダイアログから確定したプロジェクトがタブの一覧に加わります()
+    public async Task 登録ダイアログから確定したプロジェクトがタブの一覧に加わります()
     {
         tested.Registration.ProjectName = "プロジェクトA";
 
-        tested.Registration.Register();
+        await tested.Registration.RegisterAsync();
 
         tested.Projects.Should().ContainSingle().Which.Name.Should().Be("プロジェクトA");
     }

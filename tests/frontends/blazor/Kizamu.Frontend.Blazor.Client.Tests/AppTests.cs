@@ -7,6 +7,8 @@ using Kizamu.Frontend.Blazor.Client.Health;
 using Kizamu.Frontend.Blazor.Client.Projects;
 using Kizamu.Frontend.Blazor.Client.TimeRecords;
 using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
+using Kizamu.Frontend.Blazor.Presentation.Projects;
+using Kizamu.Frontend.Blazor.TestSupport;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Kizamu.Frontend.Blazor.Client.Tests;
@@ -39,6 +41,7 @@ public sealed class AppTests : IDisposable
         context.ComponentFactories.AddStub<TimeRecorderView>();
         context.ComponentFactories.AddStub<HealthStatusView>("<p data-testid='health-status'></p>");
         記録サービスの生成を設定する(_ => 一覧を返す記録サービスを用意する([]).Object);
+        context.Services.AddSingleton<Func<string, IProjectGateway>>(_ => ProjectGatewayMocks.Create());
     }
 
     [Fact]

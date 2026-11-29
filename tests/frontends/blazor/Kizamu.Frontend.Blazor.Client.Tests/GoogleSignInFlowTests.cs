@@ -21,6 +21,7 @@ public sealed class GoogleSignInFlowTests : IDisposable
         context.Services.AddSingleton(client);
         context.Services.AddSingleton(google.Object);
         context.Services.AddTimeRecordGatewayFactory();
+        context.Services.AddProjectGatewayFactory();
         context.ComponentFactories.AddStub<HealthStatusView>();
     }
 
