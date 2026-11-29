@@ -1,11 +1,10 @@
 using System.Collections.Immutable;
 using AwesomeAssertions;
 using Bunit;
+using Bunit.TestDoubles;
 using Kizamu.Domain;
 using Kizamu.Frontend.Blazor.Client.TimeRecords;
 using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Time.Testing;
 using Moq;
 
 namespace Kizamu.Frontend.Blazor.Client.Tests.TimeRecords;
@@ -26,77 +25,63 @@ public sealed class TimeRecorderViewTests : IDisposable
         field ??= context.Render<TimeRecorderView>(
             parameters => parameters.Add(it => it.ViewModel, new TimeRecorderViewModel(service.Object)));
 
+    CapturedParameterView<TimeRecorderPanel> 操作パネル =>
+        Tested.FindComponent<Stub<TimeRecorderPanel>>().Instance.Parameters;
+
+    IReadOnlyList<TimeRecord> 一覧の記録 =>
+        Tested.FindComponent<Stub<TimeRecordListView>>().Instance.Parameters.Get(it => it.Records);
+
     public TimeRecorderViewTests()
     {
-        context.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(終了時刻));
-        記録の開始時と終了時の応答を設定する();
+        context.ComponentFactories.AddStub<TimeRecorderPanel>();
+        context.ComponentFactories.AddStub<TimeRecordListView>();
     }
 
     [Fact]
-    public void 初回一覧の応答を待つ間は開始ボタンが無効で取得後は有効になります()
+    public void 初回取得中は操作不可を渡し取得後は操作可能を渡します()
     {
         var 応答 = new TaskCompletionSource<ImmutableArray<TimeRecord>>();
         一覧の応答を保留する(応答.Task);
 
-        Tested.Find(".record-button").HasAttribute("disabled").Should().BeTrue();
+        操作パネル.Get(it => it.CanOperate).Should().BeFalse();
 
         応答.SetResult([]);
-        Tested.WaitForAssertion(() => Tested.Find(".record-button").HasAttribute("disabled").Should().BeFalse());
+        Tested.WaitForAssertion(() => 操作パネル.Get(it => it.CanOperate).Should().BeTrue());
     }
 
     [Fact]
-    public async Task 開始ボタンを押すと確定した記録を操作欄と一覧に表示します()
-    {
-        await Tested.Find(".record-button").ClickAsync(new());
-
-        Tested.Find(".recorder-action time[aria-label='開始時刻']").TextContent.Should().Be("2026/08/01 18:00");
-        Tested.FindAll("ul[aria-label='作業記録一覧'] li").Should().ContainSingle();
-        開始要求を確認する(Times.Once());
-    }
-
-    [Fact]
-    public async Task 終了後は操作欄から記録の時刻が消え一覧には終了時刻と作業時間を表示します()
+    public async Task パネルから記録を終了すると操作対象を解除し終了した記録を一覧に渡します()
     {
         一覧の応答を設定する(service, [開始した記録]);
-        Tested.Find(".recorder-action time[aria-label='開始時刻']").TextContent.Should().Be("2026/08/01 18:00");
+        終了時の応答を設定する();
+        操作パネル.Get(it => it.ActiveRecord).Should().BeSameAs(開始した記録);
 
-        await Tested.Find(".record-button").ClickAsync(new());
+        await パネルの記録操作を呼ぶ();
 
-        Tested.FindAll(".recorder-action time").Should().BeEmpty();
-        Tested.FindAll(".recorder-action .time-record-duration-value").Should().BeEmpty();
-        var 行 = Tested.Find("ul[aria-label='作業記録一覧'] li");
-        行.TextContent.Should().Contain("2026/08/01 19:30").And.Contain("1時間30分");
-        終了要求を確認する(開始した記録, Times.Once());
+        操作パネル.Get(it => it.ActiveRecord).Should().BeNull();
+        一覧の記録.Should().ContainSingle().Which.Should().BeSameAs(終了した記録);
     }
 
     [Fact]
-    public async Task 記録操作に失敗すると警告を表示して記録操作を無効にします()
+    public void 最新状態が未確認であれば未確認と操作不可をパネルに渡します()
     {
-        開始を失敗させる();
+        初回一覧の取得を失敗させる();
 
-        await Tested.Find(".record-button").ClickAsync(new());
-
-        Tested.FindAll(".recorder-panel [role=alert]").Should().ContainSingle();
-        Tested.Find(".record-button").HasAttribute("disabled").Should().BeTrue();
+        操作パネル.Get(it => it.IsStateUnconfirmed).Should().BeTrue();
+        操作パネル.Get(it => it.CanOperate).Should().BeFalse();
     }
 
     void 一覧の応答を保留する(Task<ImmutableArray<TimeRecord>> response) =>
         service.Setup(it => it.GetTimeRecordsAsync()).Returns(response);
 
-    void 記録の開始時と終了時の応答を設定する()
-    {
-        service.Setup(it => it.StartTimeRecordAsync()).ReturnsAsync(開始した記録);
+    void 終了時の応答を設定する() =>
         service.Setup(it => it.EndTimeRecordAsync(開始した記録)).ReturnsAsync(終了した記録);
-    }
 
-    void 開始を失敗させる() =>
-        service.Setup(it => it.StartTimeRecordAsync()).ThrowsAsync(new HttpRequestException());
+    void 初回一覧の取得を失敗させる() =>
+        service.Setup(it => it.GetTimeRecordsAsync()).ThrowsAsync(new HttpRequestException());
 
-    void 開始要求を確認する(Times times) =>
-        service.Verify(it => it.StartTimeRecordAsync(), times);
-
-    void 終了要求を確認する(TimeRecord record, Times times) =>
-        service.Verify(it => it.EndTimeRecordAsync(record), times);
+    Task パネルの記録操作を呼ぶ() =>
+        Tested.InvokeAsync(() => 操作パネル.Get(it => it.OnToggleRecording).InvokeAsync());
 
     public void Dispose() => context.Dispose();
 }

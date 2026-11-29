@@ -1,9 +1,8 @@
 using AwesomeAssertions;
 using Bunit;
+using Bunit.TestDoubles;
 using Kizamu.Domain;
 using Kizamu.Frontend.Blazor.Client.TimeRecords;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Time.Testing;
 
 namespace Kizamu.Frontend.Blazor.Client.Tests.TimeRecords;
 
@@ -14,7 +13,7 @@ public sealed class TimeRecorderPanelTests : IDisposable
 
     public TimeRecorderPanelTests()
     {
-        context.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(開始時刻.AddHours(1)));
+        context.ComponentFactories.AddStub<TimeRecordTimesView>();
     }
 
     [Theory]
@@ -66,19 +65,22 @@ public sealed class TimeRecorderPanelTests : IDisposable
     }
 
     [Fact]
-    public void 記録中は進行中の記録の開始時刻を表示します()
+    public void 記録中はラベル付きの時刻表示に進行中の記録を渡します()
     {
-        var tested = パネルを描画する(activeRecord: TimeRecord.Start(開始時刻));
+        var 進行中の記録 = TimeRecord.Start(開始時刻);
+        var tested = パネルを描画する(activeRecord: 進行中の記録);
 
-        tested.Find("time[aria-label='開始時刻']").TextContent.Should().Be("2026/08/01 18:00");
+        var 時刻表示 = tested.FindComponent<Stub<TimeRecordTimesView>>().Instance.Parameters;
+        時刻表示.Get(it => it.Record).Should().BeSameAs(進行中の記録);
+        時刻表示.Get(it => it.Labelled).Should().BeTrue();
     }
 
     [Fact]
-    public void 待機中は記録の時刻も作業時間も表示しません()
+    public void 待機中は時刻表示を配置しません()
     {
         var tested = パネルを描画する();
 
-        tested.FindAll("time, .time-record-duration-value").Should().BeEmpty();
+        tested.FindComponents<Stub<TimeRecordTimesView>>().Should().BeEmpty();
     }
 
     IRenderedComponent<TimeRecorderPanel> パネルを描画する(

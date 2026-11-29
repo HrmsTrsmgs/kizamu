@@ -1,9 +1,8 @@
 using AwesomeAssertions;
 using Bunit;
+using Bunit.TestDoubles;
 using Kizamu.Domain;
 using Kizamu.Frontend.Blazor.Client.TimeRecords;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Time.Testing;
 
 namespace Kizamu.Frontend.Blazor.Client.Tests.TimeRecords;
 
@@ -14,23 +13,37 @@ public sealed class TimeRecordListViewTests : IDisposable
 
     public TimeRecordListViewTests()
     {
-        context.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(開始時刻.AddHours(2)));
+        context.ComponentFactories.AddStub<TimeRecordTimesView>();
     }
 
     [Fact]
-    public void 記録一覧には渡された順に各記録の開始時刻を表示します()
+    public void 一覧に渡された順に各記録を時刻表示へ渡します()
     {
-        var tested =
-            context.Render<TimeRecordListView>(
-                parameters => parameters.Add(
-                    it => it.Records,
-                    [TimeRecord.Start(開始時刻.AddHours(1)), TimeRecord.Start(開始時刻)]));
+        var 最初の行の記録 = TimeRecord.Start(開始時刻.AddHours(1));
+        var 次の行の記録 = TimeRecord.Start(開始時刻);
 
-        var 開始時刻の表示 =
-            from item in tested.FindAll("ul[aria-label='作業記録一覧'] li")
-            select item.QuerySelector("time")?.TextContent;
-        開始時刻の表示.Should().Equal("2026/08/01 19:00", "2026/08/01 18:00");
+        var tested = 一覧を描画する([最初の行の記録, 次の行の記録]);
+
+        var 表示する記録 =
+            from 時刻表示 in tested.FindComponents<Stub<TimeRecordTimesView>>()
+            select 時刻表示.Instance.Parameters.Get(it => it.Record);
+        表示する記録.Should().Equal(最初の行の記録, 次の行の記録);
     }
+
+    [Fact]
+    public void 一覧では進行中の記録だけに記録中の印を付けます()
+    {
+        var tested = 一覧を描画する(
+            [TimeRecord.Start(開始時刻).End(開始時刻.AddHours(1)), TimeRecord.Start(開始時刻.AddHours(1))]);
+
+        var 各行の記録中の印 =
+            from 印 in tested.FindAll(".record-status")
+            select 印.ClassList.Contains("is-active");
+        各行の記録中の印.Should().Equal(false, true);
+    }
+
+    IRenderedComponent<TimeRecordListView> 一覧を描画する(IReadOnlyList<TimeRecord> records) =>
+        context.Render<TimeRecordListView>(parameters => parameters.Add(it => it.Records, records));
 
     public void Dispose() => context.Dispose();
 }
