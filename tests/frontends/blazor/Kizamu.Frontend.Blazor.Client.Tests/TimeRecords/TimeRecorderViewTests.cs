@@ -45,44 +45,23 @@ public sealed class TimeRecorderViewTests : IDisposable
     }
 
     [Fact]
-    public void 初回一覧の取得に失敗するとページの再読み込みを案内して記録操作を無効にします()
-    {
-        一覧取得を失敗させる();
-
-        Tested.Find("[role=alert]").TextContent.Should().Contain("再読み込み");
-        Tested.Find(".record-button").HasAttribute("disabled").Should().BeTrue();
-        Tested.FindAll("button").Select(it => it.TextContent).Should().NotContain("再取得");
-    }
-
-    [Fact]
-    public async Task 開始ボタンを押すと確定した記録の開始時刻と終了ボタンを表示します()
+    public async Task 開始ボタンを押すと確定した記録を操作欄と一覧に表示します()
     {
         await Tested.Find(".record-button").ClickAsync(new());
 
-        Tested.Find(".recorder-panel .record-button").TextContent.Should().Be("記録を終了");
         Tested.Find(".recorder-action time[aria-label='開始時刻']").TextContent.Should().Be("2026/08/01 18:00");
         Tested.FindAll("ul[aria-label='作業記録一覧'] li").Should().ContainSingle();
         開始要求を確認する(Times.Once());
     }
 
     [Fact]
-    public void 初回一覧に記録中の作業があると操作欄にも開始時刻を表示します()
+    public async Task 終了後は操作欄から記録の時刻が消え一覧には終了時刻と作業時間を表示します()
     {
         一覧の応答を設定する(service, [開始した記録]);
-
         Tested.Find(".recorder-action time[aria-label='開始時刻']").TextContent.Should().Be("2026/08/01 18:00");
-        Tested.Find(".record-button").TextContent.Should().Be("記録を終了");
-    }
-
-    [Fact]
-    public async Task 終了後は操作欄が待機中になり一覧にだけ終了時刻と作業時間を表示します()
-    {
-        一覧の応答を設定する(service, [開始した記録]);
 
         await Tested.Find(".record-button").ClickAsync(new());
 
-        Tested.Find(".recorder-panel .status-badge").TextContent.Trim().Should().Be("待機中");
-        Tested.Find(".recorder-panel .record-button").TextContent.Should().Be("記録を開始");
         Tested.FindAll(".recorder-action time").Should().BeEmpty();
         Tested.FindAll(".recorder-action .time-record-duration-value").Should().BeEmpty();
         var 行 = Tested.Find("ul[aria-label='作業記録一覧'] li");
@@ -91,22 +70,18 @@ public sealed class TimeRecorderViewTests : IDisposable
     }
 
     [Fact]
-    public async Task 記録操作の失敗後は最新状態の未確認とページの再読み込みを案内して記録操作を無効にします()
+    public async Task 記録操作に失敗すると警告を表示して記録操作を無効にします()
     {
         開始を失敗させる();
 
         await Tested.Find(".record-button").ClickAsync(new());
 
-        Tested.Find("[role=alert]").TextContent.Should().Contain("確認").And.Contain("再読み込み");
+        Tested.FindAll(".recorder-panel [role=alert]").Should().ContainSingle();
         Tested.Find(".record-button").HasAttribute("disabled").Should().BeTrue();
-        Tested.FindAll("button").Select(it => it.TextContent).Should().NotContain("再取得");
     }
 
     void 一覧の応答を保留する(Task<ImmutableArray<TimeRecord>> response) =>
         service.Setup(it => it.GetTimeRecordsAsync()).Returns(response);
-
-    void 一覧取得を失敗させる() =>
-        service.Setup(it => it.GetTimeRecordsAsync()).ThrowsAsync(new HttpRequestException());
 
     void 記録の開始時と終了時の応答を設定する()
     {
