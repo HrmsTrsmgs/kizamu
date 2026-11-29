@@ -169,7 +169,7 @@ U3には現状不足している最小のプロジェクト識別・メモリ保
 
 * 識別した記録だけを終了する振る舞いはApplicationの単体テストで示し、HTTP固有の接続は既存テストで確認する。
 * 終了時刻を確定し、完了記録として返す。
-* 完了済み記録の再終了では終了時刻を更新する（D009）。存在しない記録への終了要求の扱いは引き続き確認してからテスト・実装する。
+* 完了済み記録の再終了では終了時刻を更新する。対象不在の扱いを含む確定仕様は [D009](../docs/decisions.md#d009終了対象をidで取得し再終了では終了時刻を更新する) を参照する。
 
 完了条件:
 
@@ -518,7 +518,7 @@ MVPではモックテストを主な自動検証とし、実Clockify確認は公
 
 ## 現在の次作業
 
-* CI/CDとAzure環境自動構成の整備。作業ブランチは codex/portfolio-publish、CI/CDコミットは c4c090d、統合したmainは 0fd4fff。2026-11-18の開発者指示により、今回の到達点はドラフトPRの作成と検証までとし、マージ・公開更新は保留する。手順と判断は [CI/CD](../docs/deployment.md) と [D016](../docs/decisions.md#d016azure共有デモの構成とデプロイをコード化する) を参照。
+* CI/CDとAzure環境自動構成の整備。作業ブランチは codex/portfolio-publish、CI/CDコミットは c4c090d、統合したmainは 0fd4fff。2026-11-18の開発者指示により、今回の到達点はドラフトPRの作成と検証までとし、マージ・公開更新は保留する。手順と判断は [CI/CD](../docs/deployment.md) と [D018](../docs/decisions.md#d018azure共有デモの構成とデプロイをコード化する) を参照。
 * Bicep CLI・公式Actionsは追加了承済み。既存Azure環境とGitHubのazure-demo Environmentへの初回設定を確認済み。CI用IDの対象グループContributor・レジストリAcrPush、main限定の信頼条件、3変数を確認し、初期化を繰り返しても同じIDを維持した。
 * 最新mainを統合した版で、Windowsのnpm全187テスト・.NET全186テストとlint・buildが成功。WSLの一時コンテナでReact・Nodeのビルド、画面・React自身のJavaScript配信、API healthの中継を確認し、検証用コンテナ等を削除した。Googleスクリプト追加に合わせ、配信確認が外部JavaScriptを取得しないよう検証対象を絞った。
 * npm監査は実行時依存が0件、開発用を含む全体が23件（moderate 11・high 12）。依存の更新は行っていない。PowerShell・YAMLの構文検証、Bicepコンパイル、4イメージの検証用タグ登録と既存環境のプレビューは成功済み。詳細はデプロイ文書を参照。

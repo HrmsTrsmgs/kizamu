@@ -1,10 +1,9 @@
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
-COPY src/domains/dotnet/ src/domains/dotnet/
-COPY src/frontends/blazor/ src/frontends/blazor/
+COPY src/ src/
 RUN dotnet publish src/frontends/blazor/Kizamu.Frontend.Blazor.Server -c Release -o /app/publish
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0
+FROM mcr.microsoft.com/dotnet/aspnet:11.0
 WORKDIR /app
 COPY --from=build /app/publish .
 ENV ASPNETCORE_HTTP_PORTS=8080
