@@ -1,17 +1,18 @@
 import js from '@eslint/js'
+import { defineConfig } from 'eslint/config'
 import globals from 'globals'
 import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 
-const viewImports = ['**/App', '**/App.tsx', '**/App.js', '**/main', '**/main.tsx', '**/timeRecords/**', '**/health/**']
+const viewImports = ['**/App', '**/App.tsx', '**/App.js', '**/main', '**/main.tsx', '**/components/**']
 const browserGlobals = ['fetch', 'XMLHttpRequest', 'window', 'document', 'navigator', 'self', 'globalThis']
 
-export default tseslint.config(
+export default defineConfig(
   { ignores: ['dist'] },
   {
     files: ['**/*.{ts,tsx}'],
-    extends: [js.configs.recommended, ...tseslint.configs.recommended],
+    extends: [js.configs.recommended, tseslint.configs.recommended],
     languageOptions: {
       ecmaVersion: 2020,
       globals: globals.browser,
@@ -43,7 +44,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['src/App.tsx', 'src/{timeRecords,health}/**/*.{ts,tsx}'],
+    files: ['src/App.tsx', 'src/components/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': ['error', { patterns: ['**/infrastructure/**'] }],
       'no-restricted-globals': ['error', ...browserGlobals],

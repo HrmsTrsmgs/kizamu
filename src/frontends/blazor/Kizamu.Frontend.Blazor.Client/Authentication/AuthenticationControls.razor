@@ -1,0 +1,46 @@
+@inject IGoogleSignInButtonRenderer GoogleButtonRenderer
+
+<div>
+    @if (IsSignedIn)
+    {
+        <button type="button" @onclick="SignOutAsync">ログアウト</button>
+    }
+    else
+    {
+        <div @ref="googleButton"></div>
+    }
+</div>
+
+@code {
+    ElementReference googleButton;
+    bool renderGoogleButton = true;
+
+    /// <summary>認証済みの記録画面を表示しているかどうかを取得または設定します。</summary>
+    [Parameter]
+    public bool IsSignedIn { get; set; }
+
+    /// <summary>ログインで受け取ったIDトークンの通知先を取得または設定します。</summary>
+    [Parameter, EditorRequired]
+    public EventCallback<string> OnCredential { get; set; }
+
+    /// <summary>ログアウト時に認証済みの画面を閉じる操作を取得または設定します。</summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnSignOut { get; set; }
+
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (renderGoogleButton && !IsSignedIn)
+        {
+            renderGoogleButton = false;
+            await GoogleButtonRenderer.RenderButtonAsync(
+                googleButton, token => InvokeAsync(() => OnCredential.InvokeAsync(token)));
+        }
+    }
+
+    Task SignOutAsync()
+    {
+        renderGoogleButton = true;
+        return OnSignOut.InvokeAsync();
+    }
+}

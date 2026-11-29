@@ -1,0 +1,21 @@
+{
+  "name": "kizamu-web-ui",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./render-google-button.d.ts",
+      "import": "./render-google-button.js"
+    },
+    "./app.css": "./app.css"
+  },
+  "scripts": { "lint": "eslint ." },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.7.0",
+    "globals": "17.7.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.65.0"
+  }
+}

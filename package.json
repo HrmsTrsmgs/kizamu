@@ -5,6 +5,8 @@
   "workspaces": [
     "src/domains/typescript",
     "tests/domains/typescript",
+    "src/libraries/web-ui",
+    "tests/libraries/web-ui",
     "src/frontends/react",
     "tests/frontends/react",
     "src/backends/node",

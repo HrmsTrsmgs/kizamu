@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Kizamu.TestSupport;
 using Kizamu.Frontend.Blazor.Infrastructure.TimeRecords;
 
 namespace Kizamu.Frontend.Blazor.Infrastructure.Tests;
@@ -6,10 +7,8 @@ namespace Kizamu.Frontend.Blazor.Infrastructure.Tests;
 public sealed class InfrastructureDependenciesTests
 {
     [Fact]
-    public void 通信実装は画面を参照せずPresentationとDomainに依存する()
+    public void Blazorの通信実装が参照するKizamuのアセンブリはPresentationとDomainだけです()
     {
-        typeof(TimeRecordApi).Assembly.GetReferencedAssemblies()
-            .Select(it => it.Name).Where(it => it is not null && it.StartsWith("Kizamu.", StringComparison.Ordinal))
-            .Should().BeEquivalentTo("Kizamu.Frontend.Blazor.Presentation", "Kizamu.Domain");
+        new AssemblyReferenceInspector(typeof(TimeRecordApiClient)).Kizamu.Should().BeEquivalentTo("Kizamu.Frontend.Blazor.Presentation", "Kizamu.Domain");
     }
 }

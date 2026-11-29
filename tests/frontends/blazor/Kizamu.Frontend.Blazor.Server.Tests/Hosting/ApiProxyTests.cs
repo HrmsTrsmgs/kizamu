@@ -10,55 +10,123 @@ using Yarp.ReverseProxy.Forwarder;
 
 namespace Kizamu.Frontend.Blazor.Server.Tests.Hosting;
 
-using static Kizamu.Tests.TestCancellation;
+using static Kizamu.TestSupport.TestCancellation;
 
-public sealed class ApiProxyTests
+public sealed class ApiProxyTests : IDisposable
 {
-    [Theory]
-    [InlineData("GET", "/api/time-records?project=sample&limit=2", null, HttpStatusCode.OK)]
-    [InlineData("POST", "/api/time-records/start?source=blazor", "{\"projectId\":\"sample\"}", HttpStatusCode.Created)]
-    [InlineData("GET", "/api/does-not-exist", null, HttpStatusCode.NotFound)]
-    public async Task 設定された業務APIへ要求を中継してステータスとJSONを返します(
-        string method, string path, string? body, HttpStatusCode statusCode)
+    readonly BackendRequestRecorder backend = new();
+    readonly WebApplicationFactory<global::Program> factory;
+    readonly HttpClient client;
+
+    public ApiProxyTests()
     {
-        using var backend = new RecordingBackend(statusCode);
-        using var factory = CreateFactoryWithApiBackend("http://configured-backend/", backend);
-        using var client = factory.CreateClient();
+        factory = CreateFactoryWithApiBackend("http://configured-backend/", backend);
+        client = factory.CreateClient();
+    }
+
+    [Theory]
+    [InlineData("/api/time-records?project=sample&limit=2")]
+    [InlineData("/api/time-records/start?source=blazor")]
+    [InlineData("/api/does-not-exist")]
+    public async Task 画面配信サーバーは要求のパスとクエリを保って設定先の業務APIへ中継します(string path)
+    {
+        using var response = await 要求を送る(path: path);
+
+        backend.Uri.Should().Be(new Uri($"http://configured-backend{path}"));
+    }
+
+    [Theory]
+    [InlineData("GET")]
+    [InlineData("POST")]
+    public async Task 画面配信サーバーは元のHTTPメソッドで業務APIへ要求を中継します(string method)
+    {
+        using var response = await 要求を送る(method: method);
+
+        backend.Method.Should().Be(method);
+    }
+
+    [Fact]
+    public async Task 画面配信サーバーは本文のない要求を本文なしで業務APIへ中継します()
+    {
+        using var response = await 要求を送る();
+
+        backend.Body.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task 画面配信サーバーは元の要求本文とメディアタイプを保って業務APIへ中継します()
+    {
+        const string 本文 = "{\"projectId\":\"sample\"}";
+
+        using var response = await 要求を送る(method: "POST", body: 本文);
+
+        backend.Body.Should().Be(本文);
+        backend.MediaType.Should().Be("application/json");
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.OK)]
+    [InlineData(HttpStatusCode.Created)]
+    [InlineData(HttpStatusCode.NotFound)]
+    public async Task 画面配信サーバーは業務APIの応答と同じステータスコードを返します(HttpStatusCode statusCode)
+    {
+        using var response = await 要求を送る(statusCode: statusCode);
+
+        response.StatusCode.Should().Be(statusCode);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.OK)]
+    [InlineData(HttpStatusCode.Created)]
+    [InlineData(HttpStatusCode.NotFound)]
+    public async Task 画面配信サーバーは業務APIのJSON応答本文を同じメディアタイプで返します(HttpStatusCode statusCode)
+    {
+        using var response = await 要求を送る(statusCode: statusCode);
+
+        (response.Content.Headers.ContentType?.MediaType).Should().Be("application/json");
+        (await response.Content.ReadAsStringAsync(CancellationToken)).Should().Be("{\"id\":\"backend-response\"}");
+    }
+
+    async Task<HttpResponseMessage> 要求を送る(
+        string method = "GET", string path = "/api/time-records", string? body = null, HttpStatusCode statusCode = HttpStatusCode.OK)
+    {
+        backend.StatusCode = statusCode;
         using var request = new HttpRequestMessage(new HttpMethod(method), path);
         if (body is not null)
         {
             request.Content = new StringContent(body, Encoding.UTF8, "application/json");
         }
 
-        using var response = await client.SendAsync(request, CancellationToken);
+        return await client.SendAsync(request, CancellationToken);
+    }
 
-        response.StatusCode.Should().Be(statusCode);
-        response.Content.Headers.ContentType?.MediaType.Should().Be("application/json");
-        (await response.Content.ReadAsStringAsync(CancellationToken)).Should().Be("{\"id\":\"backend-response\"}");
-        backend.Method.Should().Be(method);
-        backend.Uri.Should().Be(new Uri($"http://configured-backend{path}"));
-        backend.Body.Should().Be(body ?? "");
-        if (body is not null)
-        {
-            backend.MediaType.Should().Be("application/json");
-        }
+    public void Dispose()
+    {
+        client.Dispose();
+        factory.Dispose();
+        backend.Dispose();
     }
 
     static WebApplicationFactory<global::Program> CreateFactoryWithApiBackend(
-        string backendAddress, RecordingBackend backend) =>
-        new WebApplicationFactory<global::Program>().WithWebHostBuilder(builder =>
-        {
-            builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
-                new Dictionary<string, string?>
+        string backendAddress, BackendRequestRecorder backend) =>
+        new WebApplicationFactory<global::Program>()
+            .WithWebHostBuilder(
+                builder =>
                 {
-                    ["ReverseProxy:Clusters:backend:Destinations:backend:Address"] = backendAddress,
-                }));
-            builder.ConfigureServices(services => services.Replace(
-                ServiceDescriptor.Singleton<IForwarderHttpClientFactory>(backend)));
-        });
+                    builder.ConfigureAppConfiguration(
+                        (_, configuration) => configuration.AddInMemoryCollection(
+                            new Dictionary<string, string?>
+                            {
+                                ["ReverseProxy:Clusters:backend:Destinations:backend:Address"] = backendAddress,
+                            }));
+                    builder.ConfigureServices(
+                        services => services.Replace(
+                            ServiceDescriptor.Singleton<IForwarderHttpClientFactory>(backend)));
+                });
 
-    sealed class RecordingBackend(HttpStatusCode statusCode) : HttpMessageHandler, IForwarderHttpClientFactory
+    sealed class BackendRequestRecorder : HttpMessageHandler, IForwarderHttpClientFactory
     {
+        public HttpStatusCode StatusCode { get; set; }
         public string? Method { get; set; }
         public Uri? Uri { get; set; }
         public string? Body { get; set; }
@@ -72,7 +140,7 @@ public sealed class ApiProxyTests
             Uri = request.RequestUri;
             Body = request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellationToken);
             MediaType = request.Content?.Headers.ContentType?.MediaType;
-            return new(statusCode)
+            return new(StatusCode)
             {
                 Content = new StringContent("{\"id\":\"backend-response\"}", Encoding.UTF8, "application/json"),
             };

@@ -1,12 +1,7 @@
 {
+  "extends": "../../../tsconfig.node-next.json",
   "compilerOptions": {
     "target": "ES2023",
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
-    "strict": true,
-    "verbatimModuleSyntax": true,
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
     "sourceMap": true,
     "outDir": "dist",
     "rootDir": ".",

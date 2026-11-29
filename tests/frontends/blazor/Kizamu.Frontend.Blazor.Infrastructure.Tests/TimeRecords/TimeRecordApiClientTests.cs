@@ -1,0 +1,196 @@
+using System.Collections.Immutable;
+using System.Net;
+using System.Text.Json;
+using AwesomeAssertions;
+using Kizamu.Domain;
+using Kizamu.Frontend.Blazor.Infrastructure.TimeRecords;
+using Kizamu.Frontend.Blazor.TestSupport;
+using Moq;
+
+namespace Kizamu.Frontend.Blazor.Infrastructure.Tests.TimeRecords;
+
+public sealed class TimeRecordApiClientTests : IDisposable
+{
+    static readonly Guid 記録ID = Guid.Parse("019cde5b-4c00-7000-8000-000000000001");
+    static readonly Guid 別の記録ID = Guid.Parse("019cdeac-b600-7000-8000-000000000002");
+    static readonly DateTimeOffset 開始時刻 = DateTimeOffset.Parse("2026-08-01T09:00:00Z");
+    static readonly DateTimeOffset 終了時刻 = DateTimeOffset.Parse("2026-08-01T10:30:00Z");
+    readonly TimeRecord 終了対象の記録 = new(記録ID, 開始時刻, null);
+    readonly TimeRecordResponse 開始した記録 = new(記録ID, 開始時刻, null);
+    readonly TimeRecordResponse 終了した記録 = new(記録ID, 開始時刻, 終了時刻);
+    readonly Mock<HttpMessageHandler> handler = HttpMessageHandlerMocks.Create();
+    readonly HttpClient client;
+    readonly TimeRecordApiClient tested;
+
+    public TimeRecordApiClientTests()
+    {
+        client = new(handler.Object) { BaseAddress = new("http://localhost/") };
+        tested = new(client, "id-token");
+    }
+
+    [Fact]
+    public async Task 作業記録一覧の取得には一覧APIへGET要求を送ります()
+    {
+        handler.RespondWithJson<TimeRecordResponse[]>([]);
+
+        await tested.GetTimeRecordsAsync();
+
+        handler.VerifyRequest(HttpMethod.Get, "/api/time-records", "Bearer id-token", Times.Once());
+    }
+
+    [Fact]
+    public async Task 記録一覧を取得するとAPIの応答に並んだ順に作業記録が返ります()
+    {
+        TimeRecordResponse[] 記録 = [開始した記録, new(別の記録ID, 開始時刻, 終了時刻)];
+        handler.RespondWithJson(記録);
+
+        ImmutableArray<TimeRecord> 受信した記録 = await tested.GetTimeRecordsAsync();
+
+        受信した記録.Should().BeEquivalentTo(記録, it => it.WithStrictOrdering());
+    }
+
+    [Fact]
+    public async Task 記録一覧APIの成功応答に終了時刻がない記録があるとJsonExceptionが発生します()
+    {
+        handler.RespondWithJson(new[] { new { id = 記録ID, startedAt = 開始時刻 } });
+
+        var 操作 = () => tested.GetTimeRecordsAsync();
+
+        await 操作.Should().ThrowAsync<JsonException>();
+    }
+
+    [Fact]
+    public async Task 作業記録の開始には記録開始APIへPOST要求を送ります()
+    {
+        handler.RespondWithJson(開始した記録);
+
+        await tested.StartTimeRecordAsync();
+
+        handler.VerifyRequest(HttpMethod.Post, "/api/time-records/start", "Bearer id-token", Times.Once());
+    }
+
+    [Fact]
+    public async Task 記録開始APIの応答を作業記録へ変換します()
+    {
+        handler.RespondWithJson(開始した記録);
+
+        TimeRecord 受信した記録 = await tested.StartTimeRecordAsync();
+
+        受信した記録.Should().BeEquivalentTo(開始した記録);
+    }
+
+    [Fact]
+    public async Task 記録開始APIの成功応答に開始時刻がないとJsonExceptionが発生します()
+    {
+        handler.RespondWithJson(new { id = 記録ID, endedAt = (DateTimeOffset?)null }, HttpStatusCode.Created);
+
+        var 操作 = () => tested.StartTimeRecordAsync();
+
+        await 操作.Should().ThrowAsync<JsonException>();
+    }
+
+    [Fact]
+    public async Task 記録開始APIの成功応答に記録IDがないとJsonExceptionが発生します()
+    {
+        handler.RespondWithJson(new { startedAt = 開始時刻, endedAt = (DateTimeOffset?)null }, HttpStatusCode.Created);
+
+        var 操作 = () => tested.StartTimeRecordAsync();
+
+        await 操作.Should().ThrowAsync<JsonException>();
+    }
+
+    [Fact]
+    public async Task 記録開始APIの成功応答に終了時刻がないとJsonExceptionが発生します()
+    {
+        handler.RespondWithJson(new { id = 記録ID, startedAt = 開始時刻 }, HttpStatusCode.Created);
+
+        var 操作 = () => tested.StartTimeRecordAsync();
+
+        await 操作.Should().ThrowAsync<JsonException>();
+    }
+
+    [Fact]
+    public async Task 作業記録の終了には指定した記録IDの終了APIへPOST要求を送ります()
+    {
+        handler.RespondWithJson(終了した記録);
+
+        await tested.EndTimeRecordAsync(終了対象の記録);
+
+        handler.VerifyRequest(HttpMethod.Post, $"/api/time-records/{記録ID}/end", "Bearer id-token", Times.Once());
+    }
+
+    [Fact]
+    public async Task 記録終了APIの応答を作業記録へ変換します()
+    {
+        handler.RespondWithJson(終了した記録);
+
+        TimeRecord 受信した記録 = await tested.EndTimeRecordAsync(終了対象の記録);
+
+        受信した記録.Should().BeEquivalentTo(終了した記録);
+    }
+
+    [Fact]
+    public async Task 記録終了APIが指定と異なる記録IDを返すとInvalidDataExceptionが発生します()
+    {
+        handler.RespondWithJson(終了した記録 with { Id = 別の記録ID });
+
+        var 操作 = () => tested.EndTimeRecordAsync(終了対象の記録);
+
+        await 操作.Should().ThrowAsync<InvalidDataException>();
+    }
+
+    [Fact]
+    public async Task 記録終了APIが終了時刻にnullを返すとInvalidDataExceptionが発生します()
+    {
+        handler.RespondWithJson(開始した記録);
+
+        var 操作 = () => tested.EndTimeRecordAsync(終了対象の記録);
+
+        await 操作.Should().ThrowAsync<InvalidDataException>();
+    }
+
+    [Fact]
+    public async Task 記録終了APIの応答に終了時刻がないとJsonExceptionが発生します()
+    {
+        handler.RespondWithJson(new { id = 記録ID, startedAt = 開始時刻 });
+
+        var 操作 = () => tested.EndTimeRecordAsync(終了対象の記録);
+
+        await 操作.Should().ThrowAsync<JsonException>();
+    }
+
+    [Fact]
+    public async Task 作業記録一覧APIの応答がHTTPエラーなら本文が正常でもステータスコード付きの例外が発生します()
+    {
+        handler.RespondWithJson<TimeRecordResponse[]>([開始した記録], HttpStatusCode.InternalServerError);
+
+        var 操作 = () => tested.GetTimeRecordsAsync();
+
+        (await 操作.Should().ThrowAsync<HttpRequestException>())
+            .Which.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+    }
+
+    [Fact]
+    public async Task 記録開始APIの応答がHTTPエラーなら本文が正常でもステータスコード付きの例外が発生します()
+    {
+        handler.RespondWithJson(開始した記録, HttpStatusCode.InternalServerError);
+
+        var 操作 = () => tested.StartTimeRecordAsync();
+
+        (await 操作.Should().ThrowAsync<HttpRequestException>())
+            .Which.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+    }
+
+    [Fact]
+    public async Task 記録終了APIの応答がHTTPエラーなら本文が正常でもステータスコード付きの例外が発生します()
+    {
+        handler.RespondWithJson(終了した記録, HttpStatusCode.InternalServerError);
+
+        var 操作 = () => tested.EndTimeRecordAsync(終了対象の記録);
+
+        (await 操作.Should().ThrowAsync<HttpRequestException>())
+            .Which.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+    }
+
+    public void Dispose() => client.Dispose();
+}
