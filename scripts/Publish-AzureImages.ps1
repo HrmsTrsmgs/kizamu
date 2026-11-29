@@ -1,6 +1,7 @@
 #Requires -Version 7.0
 param(
     [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$')][string]$ImageTag,
+    [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9_.-]+\.apps\.googleusercontent\.com$')][string]$GoogleClientId,
     [string]$ConfigPath = (Join-Path $PSScriptRoot '../infra/azure/demo.json'),
     [string]$Distribution = 'Ubuntu'
 )
@@ -45,7 +46,11 @@ try {
     )
     foreach ($image in $images) {
         $target = "$registry/$($image.Repository):$ImageTag"
-        Invoke-Docker build --file "$dockerRoot/$($image.Dockerfile)" --tag $target $dockerRoot
+        $buildArguments = @('build', '--file', "$dockerRoot/$($image.Dockerfile)", '--tag', $target)
+        if ($image.Repository -in @('kizamu-web', 'kizamu-react')) {
+            $buildArguments += @('--build-arg', "GOOGLE_CLIENT_ID=$GoogleClientId")
+        }
+        Invoke-Docker @buildArguments $dockerRoot
         Invoke-Docker push $target
     }
 } finally {

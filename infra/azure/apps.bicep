@@ -2,6 +2,7 @@ targetScope = 'resourceGroup'
 
 param config object
 param images object
+param googleClientId string
 
 resource environment 'Microsoft.App/managedEnvironments@2025-01-01' existing = {
   name: config.environmentName
@@ -20,13 +21,13 @@ var definitions = [
     image: images.aspnetApi
     port: 8080
     external: false
-    env: []
+    env: [{ name: 'GOOGLE_CLIENT_ID', value: googleClientId }]
   })
   union(config.apps.nodeApi, {
     image: images.nodeApi
     port: 5213
     external: false
-    env: [{ name: 'HOST', value: '0.0.0.0' }, { name: 'PORT', value: '5213' }]
+    env: [{ name: 'HOST', value: '0.0.0.0' }, { name: 'PORT', value: '5213' }, { name: 'GOOGLE_CLIENT_ID', value: googleClientId }]
   })
   union(config.apps.blazorAspnet, {
     image: images.blazor

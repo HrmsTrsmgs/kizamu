@@ -1,6 +1,6 @@
 # Azure共有デモのCI/CD
 
-現在の4画面・2 APIをGitHub ActionsとBicepで構成する。この定義は共有メモリによるデモを対象にする。mainからGoogleログイン実装を取り込んだが、以下の公開用設定は未対応のため、PRのマージと公開更新は保留している。DBは別作業とする。
+現在の4画面・2 APIをGitHub ActionsとBicepで構成する。この定義は共有メモリによるデモを対象にする。Googleログインに使用する既存のWebクライアントIDを4画面と2 APIへ渡す。DBは別作業とする。
 
 ## 構成と更新
 
@@ -19,7 +19,7 @@
 
 環境を作り直す場合はこのJSONを変更する。レジストリ名にはAzure全体で一意の値が必要になる。別のGitHub Environment名を選ぶときは、workflowの `environment` と `concurrency.group` も合わせる。
 
-サブスクリプションID・テナントID・CI用IDはGitHub Environmentの変数として設定する。パスワードや接続文字列をJSONへ書かない。テンプレートはIncrementalモードで配置し、対象グループ内の別リソースを削除しない。
+サブスクリプションID・テナントID・CI用IDと、既存のGoogle OAuth WebクライアントIDはGitHub Environmentの変数として設定する。パスワードや接続文字列をJSONへ書かない。テンプレートはIncrementalモードで配置し、対象グループ内の別リソースを削除しない。
 
 ## 初回セットアップ
 
@@ -48,6 +48,8 @@ az bicep install --version v0.49.2
 | CI用IDのフェデレーション | このリポジトリの `azure-demo` EnvironmentのOIDC subject |
 | GitHub Environment | mainブランチのみ許可 |
 | Environment変数 | `AZURE_CLIENT_ID`、`AZURE_TENANT_ID`、`AZURE_SUBSCRIPTION_ID` |
+
+初回セットアップとは別に、同じGitHub Environmentへ `GOOGLE_CLIENT_ID` を手動で登録する。値には既存のGoogle OAuth WebクライアントIDを使う。Google側の承認済みJavaScript生成元には、`infra/azure/demo.json` の4画面に対応するHTTPSオリジンを登録する。1つのWebクライアントIDには複数のオリジンを登録できる。公開前に実際の4画面URLと登録内容を照合する。[Googleの設定手順](https://developers.google.com/identity/oauth2/web/guides/get-google-api-clientid)
 
 通常のCI用IDにはロールを付与する権限を与えない。初回セットアップを繰り返しても、同じ対象への同じロールを重複作成しない。既存Environmentに異なるブランチ規則や保護設定がある場合は、上書きする前に停止する。
 
@@ -88,13 +90,13 @@ Bicep CLI 0.49.2と公式Actionsを使用する。Actionsは確認したリリ�
 | actions/setup-dotnet | 6.1.0 |
 | Azure/login | 3.1.0 |
 
-いずれもMITライセンス。アプリの実行時パッケージは追加しない。`global.json` は.NET 10 SDKを指定し、CIのNode.jsは既存確認版24.18.0を使う。
+いずれもMITライセンス。アプリの実行時パッケージは追加しない。CIの.NET SDKは11.0.x、Node.jsは既存確認版24.18.0を使う。
 
 ## 現在の制約
 
 記録はAPIのメモリ上にある。イメージ更新やスケール停止で記録が消える。全サービスは最大1レプリカで、ASP.NET Core APIのみ最小1レプリカ、他は最小0を維持する。
 
-mainから取り込んだGoogleログイン実装には、画面用のクライアントIDと両APIの `GOOGLE_CLIENT_ID` が必要である。このデプロイ定義はまだそれらを渡さない。公開前に、クライアントIDのビルド・実行設定、Google側の4画面の承認済みJavaScript生成元、公開環境でのログインと利用者別の操作を確認する。ページ・healthの検証だけではログインの動作を保証しない。DB・カスタムドメイン・ポートフォリオのポータルサイトはこの構成の対象外である。
+Googleログインは、ReactとBlazorの公開用イメージをビルドするときにクライアントIDを含め、両APIには配置時に `GOOGLE_CLIENT_ID` を渡す。IDが未指定または形式不正なら、Azureの変更を始める前にデプロイスクリプトを停止する。公開前にGoogle側の4画面の承認済みJavaScript生成元、公開環境でのログインと利用者別の操作を確認する。ページ・healthの検証だけではログインの動作を保証しない。DB・カスタムドメイン・ポートフォリオのポータルサイトはこの構成の対象外である。
 
 ## 検証状況
 
@@ -102,4 +104,4 @@ mainから取り込んだGoogleログイン実装には、画面用のクライ�
 
 2026-11-18、mainの0fd4fffを統合した版で、WindowsのCI用スクリプトによるnpm 187件・.NET 186件のテスト、lint・buildが成功。WSLの一時コンテナでReact・Nodeのビルド、画面・ReactのJavaScript配信・API healthの中継を確認した。npm監査は実行時依存0件、開発用を含む全体で23件（moderate 11・high 12）であり、依存更新は行っていない。
 
-GitHub上のPR検証結果はPRのChecksを参照する。開発者の指示でPRのマージ・公開更新は保留する。初回の自動デプロイ、LinuxからのAzureデプロイ、空のリソースグループからの新規環境作成は未確認である。
+GitHub上のPR検証結果はPRのChecksを参照する。初回の自動デプロイ、LinuxからのAzureデプロイ、空のリソースグループからの新規環境作成は未確認である。

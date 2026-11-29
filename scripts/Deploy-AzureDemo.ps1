@@ -3,6 +3,7 @@ param(
     [ValidatePattern('^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$')][string]$ImageTag,
     [string]$ConfigPath = (Join-Path $PSScriptRoot '../infra/azure/demo.json'),
     [string]$Distribution = 'Ubuntu',
+    [string]$GoogleClientId = $env:GOOGLE_CLIENT_ID,
     [switch]$UseExistingImages,
     [switch]$Preview
 )
@@ -11,6 +12,7 @@ $ErrorActionPreference = 'Stop'
 $config = Read-AzureConfig $ConfigPath
 $infra = Join-Path $PSScriptRoot '../infra/azure'
 if (-not $Preview -and -not $ImageTag) { throw 'デプロイにはImageTagを指定してください。' }
+if ($GoogleClientId -notmatch '^[A-Za-z0-9_.-]+\.apps\.googleusercontent\.com$') { throw '有効なGoogle OAuthクライアントIDを指定してください。' }
 
 if ($UseExistingImages) {
     if (-not $ImageTag) { throw '既存イメージの指定にはImageTagが必要です。' }
@@ -37,7 +39,7 @@ if ($ImageTag) {
     }
 }
 if (-not $Preview -and -not $UseExistingImages) {
-    & (Join-Path $PSScriptRoot 'Publish-AzureImages.ps1') -ConfigPath $ConfigPath -ImageTag $ImageTag -Distribution $Distribution
+    & (Join-Path $PSScriptRoot 'Publish-AzureImages.ps1') -ConfigPath $ConfigPath -ImageTag $ImageTag -Distribution $Distribution -GoogleClientId $GoogleClientId
 }
-Invoke-AzureTemplate -Config $config -Template (Join-Path $infra 'apps.bicep') -Name 'kizamu-apps' -AdditionalParameters @{ images = $images } -Preview:$Preview
+Invoke-AzureTemplate -Config $config -Template (Join-Path $infra 'apps.bicep') -Name 'kizamu-apps' -AdditionalParameters @{ images = $images; googleClientId = $GoogleClientId } -Preview:$Preview
 if (-not $Preview) { & (Join-Path $PSScriptRoot 'Test-AzureDemo.ps1') -ConfigPath $ConfigPath }

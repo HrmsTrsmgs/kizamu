@@ -6,6 +6,8 @@ COPY src/domains/typescript/ src/domains/typescript/
 COPY src/libraries/web-ui/ src/libraries/web-ui/
 COPY src/frontends/react/ src/frontends/react/
 RUN npm ci --workspace=kizamu-frontend-react
+ARG GOOGLE_CLIENT_ID
+ENV VITE_GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID
 RUN npm run build --workspace=kizamu-frontend-react
 
 FROM node:24.18.0-bookworm-slim AS dependencies

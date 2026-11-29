@@ -2,6 +2,8 @@ FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
 COPY Directory.Build.props Directory.Packages.props ./
 COPY src/ src/
+ARG GOOGLE_CLIENT_ID
+RUN printf '{"Google":{"ClientId":"%s"}}\n' "$GOOGLE_CLIENT_ID" > src/frontends/blazor/Kizamu.Frontend.Blazor.Client/wwwroot/appsettings.json
 RUN dotnet publish src/frontends/blazor/Kizamu.Frontend.Blazor.Server -c Release -o /app/publish
 
 FROM mcr.microsoft.com/dotnet/aspnet:11.0

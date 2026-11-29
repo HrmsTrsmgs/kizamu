@@ -518,11 +518,11 @@ MVPではモックテストを主な自動検証とし、実Clockify確認は公
 
 ## 現在の次作業
 
-* CI/CDとAzure環境自動構成の整備。作業ブランチは codex/portfolio-publish、CI/CDコミットは c4c090d、統合したmainは 633f773。2026-11-18の開発者指示により、今回の到達点はドラフトPRの作成と検証までとし、マージ・公開更新は保留する。手順と判断は [CI/CD](../docs/deployment.md) と [D021](../docs/decisions.md#d021azure共有デモの構成とデプロイをコード化する) を参照。
+* CI/CDとAzure環境自動構成の整備。作業ブランチは codex/portfolio-publish、CI/CDコミットは c4c090d、統合したmainは 633f773。2026-11-18のドラフトPR作成・検証までという停止指定は、2026-11-29に開発者がマージ・公開まで進めるよう指示して解除された。手順と判断は [CI/CD](../docs/deployment.md) と [D021](../docs/decisions.md#d021azure共有デモの構成とデプロイをコード化する) を参照。
 * Bicep CLI・公式Actionsは追加了承済み。既存Azure環境とGitHubのazure-demo Environmentへの初回設定を確認済み。CI用IDの対象グループContributor・レジストリAcrPush、main限定の信頼条件、3変数を確認し、初期化を繰り返しても同じIDを維持した。
 * 2026-11-29、mainの633f773を統合した作業ツリーでCIスクリプトのlint・build・TypeScript 294件・.NET 251件とPowerShell 4ファイルが成功。WSLで4イメージをビルドし、Blazor＋ASP.NET CoreとReact＋Nodeの静的配信・API health中継を確認した。検証用コンテナ・イメージ等は削除済み。既知のBL0016警告2件は維持し、今回はカバレッジを再計測していない。検証ログはローカルの.artifacts/main-import-*にある。
 * 2026-11-29のnpm監査は実行時依存0件、開発用を含む全体22件（moderate 15・high 7）。mainの依存を保持し、独自の更新は行っていない。Azureの初期化・プレビュー等の過去の確認範囲はデプロイ文書を参照する。
 * 2026-11-18に確認した公開イメージは9a2606e（.NET）とdf1a8cd（React・Node）であり、その時点の4画面の公開経路を確認済み。今回のmain取り込みではAzureの構成・配置を更新していない。既存のローカルBlazor設定は保持し、Git・Dockerの対象から除外する。
 * mainの認証実装は保持した。認証側の実機確認と既知の制約はPR #26・bbf2fbc、記録応答と表示の修正はPR #24・#25を参照。JSONキー名など別作業の検討事項をこのPRで確定しない。
-* 次の公開作業には、GoogleクライアントIDを画面のビルドと両APIへ渡す設定、4画面の承認済みJavaScript生成元、公開環境でのログイン・利用者別操作の確認が必要。初回の自動デプロイと空のリソースグループからの作成は未確認。GitHub上のPR検証結果はPRのChecksを参照する。マージ・公開再開は開発者の指示を待つ。DBは別作業のまま。
-* GitHub Projectへの本取り込み作業の登録・状態反映は、GitHub CLIの認証401で未実施。再接続後に本取り込みとPR #49を照合する。
+* 公開作業では、既存のGoogleクライアントIDをGitHub Environmentへ登録し、4画面の承認済みJavaScript生成元、公開環境でのログイン・利用者別操作を確認する。初回の自動デプロイと空のリソースグループからの作成は未確認。GitHub上のPR検証結果はPRのChecksを参照する。DBは別作業のまま。
+* GitHub CLIの認証401は解消。公開の残作業はGitHub Project #1の「Kizamu: Google認証付きAzureデモの公開を完了する」で追跡する。Googleの既存クライアント・公開生成元と実ログインの確認は未完了。
