@@ -80,7 +80,7 @@ Kizamuを第三者がビルド、テスト、利用、レビューできるア�
 
 | 責務 | 接尾辞 | 現行の例 |
 | --- | --- | --- |
-| 業務上の一つの操作の調整・実行 | `Operation` | `TimeRecordEndOperation` |
+| 業務上の一つの操作の調整・実行 | `Operation` | 現行の記録操作は `Operations` に集約 |
 | 関連する複数の操作をまとめた公開窓口 | `Operations` | `TimeRecordOperations` |
 | 操作結果 | `Result` | `GetTimeRecordResult` |
 | オブジェクトの生成 | `Factory` | `TimeRecordOperationsFactory` |
