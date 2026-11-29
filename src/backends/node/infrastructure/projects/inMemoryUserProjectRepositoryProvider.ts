@@ -1,5 +1,4 @@
-import type { User } from 'kizamu-domain-typescript'
-import type { Project } from 'kizamu-domain-typescript'
+import type { Project, User } from 'kizamu-domain-typescript'
 import type { ProjectRepository } from '../../application/projectRepository.js'
 import type { UserProjectRepositoryProvider } from '../../application/userProjectRepositoryProvider.js'
 

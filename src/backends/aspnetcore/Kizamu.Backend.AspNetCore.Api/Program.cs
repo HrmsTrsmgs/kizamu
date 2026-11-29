@@ -14,6 +14,7 @@ static WebApplication CreateApplication(string[] args)
 {
     var builder = WebApplication.CreateBuilder(args);
     AddTimeRecordServices(builder.Services);
+    AddProjectServices(builder.Services);
     builder.Services.AddSingleton<HttpClient>(_ => new());
     builder.Services.AddSingleton(
         services => new GoogleIdTokenVerifier(
@@ -35,11 +36,15 @@ static WebApplication CreateApplication(string[] args)
     return app;
 }
 
-static void AddTimeRecordServices(IServiceCollection services)
+static void AddProjectServices(IServiceCollection services)
 {
     services.AddSingleton<IUserProjectRepositoryProvider, InMemoryUserProjectRepositoryProvider>();
     services.AddSingleton<ProjectOperationsFactory>();
     services.AddSingleton<AuthenticatedProjectOperationsProvider>();
+}
+
+static void AddTimeRecordServices(IServiceCollection services)
+{
     services.AddSingleton<TimeProvider>(TimeProvider.System);
     services.AddSingleton<IUserTimeRecordRepositoryProvider, InMemoryUserTimeRecordRepositoryProvider>();
     services.AddSingleton<TimeRecordOperationsFactory>();

@@ -46,6 +46,30 @@ describe('Googleの署名検証と実際の記録サービスをつないだア�
     response.json<{ name: string }>().name.should.equal('開発')
   })
 
+  test('認証情報なしでプロジェクト登録を要求すると HTTP Unauthorized が返ります', async () => {
+    const response = await tested.inject({
+      method: 'POST', url: '/api/projects', headers: { 'sec-fetch-site': 'same-origin' }, payload: { name: '開発' },
+    })
+
+    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
+  })
+
+  test('無効なBearer認証情報でプロジェクト登録を要求すると HTTP Unauthorized が返ります', async () => {
+    const response = await tested.inject({
+      method: 'POST', url: '/api/projects', headers: { authorization: 'Bearer invalid', 'sec-fetch-site': 'same-origin' }, payload: { name: '開発' },
+    })
+
+    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
+  })
+
+  test.each(['same-site', 'cross-site', 'none', 'unknown', undefined])('同一オリジンを示さずにプロジェクト登録を要求すると HTTP Forbidden が返ります (%s)', async (origin) => {
+    const response = await tested.inject({
+      method: 'POST', url: '/api/projects', headers: { authorization: 認証済みのヘッダー().authorization, ...(origin === undefined ? {} : { 'sec-fetch-site': origin }) }, payload: { name: '開発' },
+    })
+
+    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_FORBIDDEN)
+  })
+
   test('同じ認証済み利用者が開始と終了のAPIを呼ぶと一覧APIのJSONに終了済みの記録が残ります', async () => {
     const startResponse = await tested.inject({
       method: 'POST', url: '/api/time-records/start', headers: 認証済みのヘッダー(),
