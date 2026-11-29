@@ -35,6 +35,23 @@ public sealed class GoogleSignInFlowTests : IDisposable
             handler.VerifyRequest(HttpMethod.Get, "/api/time-records", "Bearer google-id-token", Times.Once()));
     }
 
+    [Fact]
+    public async Task ログアウト後に再ログインすると新しいIDトークンをBearer認証で送ります()
+    {
+        var tested = context.Render<Client.App>();
+        await tested.InvokeAsync(() => google.NotifyCredentialAsync("google-id-token"));
+        tested.WaitForAssertion(() =>
+            handler.VerifyRequest(HttpMethod.Get, "/api/time-records", "Bearer google-id-token", Times.Once()));
+
+        handler.Invocations.Clear();
+        tested.FindAll("button").Single(it => it.TextContent == "ログアウト").Click();
+        tested.WaitForAssertion(() => google.VerifyRendered(Times.Exactly(2)));
+        await tested.InvokeAsync(() => google.NotifyCredentialAsync("next-id-token"));
+
+        tested.WaitForAssertion(() =>
+            handler.VerifyRequest(HttpMethod.Get, "/api/time-records", "Bearer next-id-token", Times.Once()));
+    }
+
     public void Dispose()
     {
         context.Dispose();

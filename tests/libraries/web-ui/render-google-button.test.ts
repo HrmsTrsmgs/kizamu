@@ -1,13 +1,15 @@
-import { afterEach, beforeEach, describe, it, vi } from 'vitest'
-import { renderGoogleButton as tested } from 'kizamu-web-ui'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+let tested: typeof import('kizamu-web-ui').renderGoogleButton
 
 describe('Googleログインボタンの描画', () => {
   let container: HTMLDivElement
-  const initialize = vi.fn<(options: { client_id: string, callback: (response: { credential: string }) => void }) => void>()
-  const renderButton = vi.fn<(container: HTMLElement, options: { type: string }) => void>()
+  const initialize = vi.fn<(options: { client_id: string, callback: (response: { credential: string, state?: string }) => void }) => void>()
+  const renderButton = vi.fn<(container: HTMLElement, options: { type: string, state?: string }) => void>()
   const onCredential = vi.fn<(token: string) => void>()
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    vi.resetModules()
+    tested = (await import('kizamu-web-ui')).renderGoogleButton
     vi.clearAllMocks()
     vi.stubGlobal('google', { accounts: { id: { initialize, renderButton } } })
     container = document.createElement('div')
@@ -20,8 +22,34 @@ describe('Googleログインボタンの描画', () => {
 
     initialize.should.have.callCount(1)
     initialize.mock.calls[0][0].client_id.should.equal('test-client')
-    renderButton.should.have.been.calledOnceWith(container, { type: 'standard' })
+    renderButton.should.have.callCount(1)
+    expect(renderButton.mock.calls[0][0]).toBe(container)
+    renderButton.mock.calls[0][1].should.include({ type: 'standard' })
     initialize.should.have.been.calledBefore(renderButton)
+  })
+
+  it('同じページでボタンを再描画してもGoogleの初期化は一度です', () => {
+    tested(container, 'test-client', onCredential)
+    tested(document.createElement('div'), 'test-client', onCredential)
+
+    initialize.should.have.callCount(1)
+    renderButton.should.have.callCount(2)
+  })
+
+  it('再描画前の応答を新しい通知先へ渡しません', () => {
+    const 再描画後の通知先 = vi.fn<(token: string) => void>()
+    tested(container, 'test-client', onCredential)
+    tested(document.createElement('div'), 'test-client', 再描画後の通知先)
+
+    const 以前のstate = renderButton.mock.calls[0][1].state
+    const 現在のstate = renderButton.mock.calls[1][1].state
+    renderButton.mock.calls[0][1].should.have.property('state').that.is.a('string')
+    renderButton.mock.calls[1][1].should.have.property('state').that.is.a('string').and.not.equal(以前のstate)
+    initialize.mock.calls[0][0].callback({ credential: 'old-token', state: 以前のstate })
+    initialize.mock.calls[0][0].callback({ credential: 'new-token', state: 現在のstate })
+
+    onCredential.should.have.callCount(0)
+    再描画後の通知先.should.have.been.calledOnceWith('new-token')
   })
 
   describe('描画先に既存の要素があるとき', () => {
@@ -48,7 +76,7 @@ describe('Googleログインボタンの描画', () => {
   it('Googleから受け取った資格情報を通知先に渡します', () => {
     tested(container, 'test-client', onCredential)
 
-    initialize.mock.calls[0][0].callback({ credential: 'id-token' })
+    initialize.mock.calls[0][0].callback({ credential: 'id-token', state: renderButton.mock.calls[0][1].state })
 
     onCredential.should.have.been.calledOnceWith('id-token')
   })
