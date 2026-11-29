@@ -98,6 +98,55 @@ public sealed class ProjectRegistrationViewModelTests
         tested.ProjectName.Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task 登録に失敗すると入力した名前を保持します()
+    {
+        var registration = 登録に失敗する追加ダイアログを開く();
+
+        await registration.RegisterAsync();
+
+        registration.ProjectName.Should().Be("プロジェクトA");
+    }
+
+    [Fact]
+    public async Task 登録に失敗すると追加ダイアログが開いたままになります()
+    {
+        var registration = 登録に失敗する追加ダイアログを開く();
+
+        await registration.RegisterAsync();
+
+        registration.IsOpen.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task 登録に失敗すると登録先へプロジェクトを渡しません()
+    {
+        var registration = 登録に失敗する追加ダイアログを開く();
+
+        await registration.RegisterAsync();
+
+        登録されたプロジェクト.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task 登録に失敗すると失敗状態になります()
+    {
+        var registration = 登録に失敗する追加ダイアログを開く();
+
+        await registration.RegisterAsync();
+
+        registration.IsRegistrationFailed.Should().BeTrue();
+    }
+
+    ProjectRegistrationViewModel 登録に失敗する追加ダイアログを開く()
+    {
+        var gateway = new Mock<IProjectGateway>();
+        gateway.Setup(it => it.RegisterProjectAsync(It.IsAny<string>())).ThrowsAsync(new InvalidOperationException());
+        var registration = new ProjectRegistrationViewModel(gateway.Object, 登録されたプロジェクト.Add);
+        registration.Open();
+        registration.ProjectName = "プロジェクトA";
+        return registration;
+    }
     async Task プロジェクトを登録しておく(string name)
     {
         名前を入力した追加ダイアログを開く(name);

@@ -17,7 +17,13 @@ export function useProjectTabs(gateway: ProjectGateway) {
       changeName: (name: string) => dispatch({ type: 'projectNameChanged', name }),
       cancel: () => dispatch({ type: 'dialogCancelled' }),
       register: async () => {
-        const project = await gateway.registerProject(state.registration.projectName)
+        let project: Project
+        try {
+          project = await gateway.registerProject(state.registration.projectName)
+        } catch {
+          dispatch({ type: 'projectRegistrationFailed' })
+          return
+        }
         dispatch({ type: 'projectRegistered', project })
       },
     },

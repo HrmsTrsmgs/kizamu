@@ -18,6 +18,49 @@ describe('useProjectTabs', () => {
     tested.current.projects.should.toStrictEqual([登録結果])
   })
 
+  describe('登録に失敗したとき', () => {
+    function 登録に失敗する追加ダイアログを開く() {
+      const gateway = { registerProject: vi.fn().mockRejectedValue(new Error('登録失敗')) }
+      const { result: tested } = renderHook(() => useProjectTabs(gateway))
+      act(() => {
+        tested.current.registration.open()
+        tested.current.registration.changeName('プロジェクトA')
+      })
+      return tested
+    }
+
+    it('入力した名前を保持します', async () => {
+      const tested = 登録に失敗する追加ダイアログを開く()
+
+      await act(() => tested.current.registration.register())
+
+      tested.current.registration.projectName.should.equal('プロジェクトA')
+    })
+
+    it('追加ダイアログが開いたままになります', async () => {
+      const tested = 登録に失敗する追加ダイアログを開く()
+
+      await act(() => tested.current.registration.register())
+
+      tested.current.registration.isOpen.should.equal(true)
+    })
+
+    it('失敗状態になります', async () => {
+      const tested = 登録に失敗する追加ダイアログを開く()
+
+      await act(() => tested.current.registration.register())
+
+      tested.current.registration.isRegistrationFailed.should.equal(true)
+    })
+
+    it('一覧にプロジェクトを追加しません', async () => {
+      const tested = 登録に失敗する追加ダイアログを開く()
+
+      await act(() => tested.current.registration.register())
+
+      tested.current.projects.should.toStrictEqual([])
+    })
+  })
   it('新しいフックは前のフックの未登録の下書きを引き継ぎません', () => {
     const 前のタブ = renderHook(() => useProjectTabs(createProjectGatewayStub()))
     act(() => {

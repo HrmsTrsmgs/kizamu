@@ -30,7 +30,7 @@ describe('AuthenticatedTimeRecordsView', () => {
       selectedProject: undefined,
       selectProject: vi.fn(),
       registration: {
-        isOpen: false, projectName: '下書き', open: vi.fn(), changeName: vi.fn(), register: vi.fn(), cancel: vi.fn(),
+        isOpen: false, isRegistrationFailed: false, projectName: '下書き', open: vi.fn(), changeName: vi.fn(), register: vi.fn(), cancel: vi.fn(),
       },
     }
     recorder = {

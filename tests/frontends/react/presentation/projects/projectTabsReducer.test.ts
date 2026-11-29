@@ -8,7 +8,7 @@ describe('projectTabsReducer', () => {
   it('名前を入力したプロジェクトの追加をキャンセルすると一覧に追加しません', () => {
     const opened = {
       ...initialProjectTabsViewState,
-      registration: { projectName: 'プロジェクトA', isOpen: true },
+      registration: { ...initialProjectRegistrationViewState, projectName: 'プロジェクトA', isOpen: true },
     }
 
     const tested = projectTabsReducer(opened, { type: 'dialogCancelled' })
@@ -19,7 +19,7 @@ describe('projectTabsReducer', () => {
   it('登録操作でプロジェクトを一覧に追加し登録ダイアログの更新結果を反映します', () => {
     const named = {
       ...initialProjectTabsViewState,
-      registration: { projectName: 'プロジェクトA', isOpen: true },
+      registration: { ...initialProjectRegistrationViewState, projectName: 'プロジェクトA', isOpen: true },
     }
 
     const tested = projectTabsReducer(named, { type: 'projectRegistered', project: new Project('プロジェクトA') })
@@ -33,7 +33,7 @@ describe('projectTabsReducer', () => {
   it('既にプロジェクトが登録済みなら次のプロジェクトを一覧の末尾へ追加します', () => {
     const named = {
       projects: [new Project('プロジェクトA')],
-      registration: { projectName: 'プロジェクトB', isOpen: true },
+      registration: { ...initialProjectRegistrationViewState, projectName: 'プロジェクトB', isOpen: true },
     }
 
     const tested = projectTabsReducer(named, { type: 'projectRegistered', project: new Project('プロジェクトB') })

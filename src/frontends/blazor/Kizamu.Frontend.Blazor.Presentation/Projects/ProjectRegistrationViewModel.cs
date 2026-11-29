@@ -20,6 +20,9 @@ public sealed class ProjectRegistrationViewModel
     /// <summary>追加ダイアログを表示するかどうかを取得します。</summary>
     public bool IsOpen { get; private set; }
 
+    /// <summary>直前の登録操作に失敗したかどうかを取得します。</summary>
+    public bool IsRegistrationFailed { get; private set; }
+
     /// <summary>登録する名前の下書きを取得または設定します。</summary>
     public string ProjectName { get; set; } = "";
 
@@ -29,11 +32,21 @@ public sealed class ProjectRegistrationViewModel
     /// <summary>下書きを空にして追加ダイアログを閉じます。</summary>
     public void Cancel() => Close();
 
-    /// <summary>入力した名前でプロジェクトを登録し、下書きを空にしてダイアログを閉じます。</summary>
+    /// <summary>入力した名前で登録します。成功時は下書きを破棄して閉じ、失敗時は入力を保持します。</summary>
     /// <returns>登録操作の完了。</returns>
     public async Task RegisterAsync()
     {
-        addProject(await gateway.RegisterProjectAsync(ProjectName));
+        Project project;
+        try
+        {
+            project = await gateway.RegisterProjectAsync(ProjectName);
+        }
+        catch
+        {
+            IsRegistrationFailed = true;
+            return;
+        }
+        addProject(project);
         Close();
     }
 
@@ -41,6 +54,7 @@ public sealed class ProjectRegistrationViewModel
     void Close()
     {
         ProjectName = "";
+        IsRegistrationFailed = false;
         IsOpen = false;
     }
 }
