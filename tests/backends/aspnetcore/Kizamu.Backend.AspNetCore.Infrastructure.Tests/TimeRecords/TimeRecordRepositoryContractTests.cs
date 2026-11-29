@@ -6,20 +6,12 @@ using Kizamu.Domain;
 namespace Kizamu.Backend.AspNetCore.Infrastructure.Tests.TimeRecords;
 
 public abstract class TimeRecordRepositoryContractTests(Func<ITimeRecordRepository> createRepository)
-    : TimeRecordRepositoryEmptyListingContractTests(createRepository)
+    : TimeRecordRepositoryListingContractTests(createRepository)
 {
     static readonly DateTimeOffset 開始時刻 = new(2026, 8, 1, 9, 0, 0, TimeSpan.Zero);
     static readonly DateTimeOffset 次の開始時刻 = new(2026, 8, 1, 10, 30, 0, TimeSpan.Zero);
     readonly TimeRecord 最初の記録 = TimeRecord.Start(開始時刻);
     readonly TimeRecord 次の記録 = TimeRecord.Start(次の開始時刻);
-
-    [Fact]
-    public void 作業記録を一件追加すると一覧にはその記録だけが含まれます()
-    {
-        Tested.Add(最初の記録);
-
-        Tested.CopyAll().Should().Equal(最初の記録);
-    }
 
     [Fact]
     public void 作業記録を二件追加すると一覧には両方の記録が追加順に並びます()
