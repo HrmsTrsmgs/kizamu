@@ -11,13 +11,15 @@ public sealed class BlazorHostingTests(WebApplicationFactory<global::Program> fa
 {
     readonly HttpClient client = factory.CreateClient();
 
-    [Fact]
-    public async Task サーバーのルートでBlazor画面の起動HTMLを配信します()
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/projects/sample")]
+    public async Task 画面のURLからBlazor画面の起動HTMLを取得できます(string path)
     {
-        using var response = await client.GetAsync("/", CancellationToken);
+        using var response = await client.GetAsync(path, CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        response.Content.Headers.ContentType?.MediaType.Should().Be("text/html");
+        (response.Content.Headers.ContentType?.MediaType).Should().Be("text/html");
         (await response.Content.ReadAsStringAsync(CancellationToken)).Should().Contain("_framework/blazor.webassembly.js");
     }
 
@@ -31,7 +33,7 @@ public sealed class BlazorHostingTests(WebApplicationFactory<global::Program> fa
         using var response = await client.GetAsync(path, CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        response.Content.Headers.ContentType?.MediaType.Should().Be(mediaType);
+        (response.Content.Headers.ContentType?.MediaType).Should().Be(mediaType);
     }
 
     public void Dispose() => client.Dispose();

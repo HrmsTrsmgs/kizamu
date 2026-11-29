@@ -1,4 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
+    <PropertyGroup>
+        <StaticWebAssetEndpointExclusionPattern>$(StaticWebAssetEndpointExclusionPattern);appsettings*.json</StaticWebAssetEndpointExclusionPattern>
+    </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="Yarp.ReverseProxy" />
         <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" />
