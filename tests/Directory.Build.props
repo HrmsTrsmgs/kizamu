@@ -1,5 +1,27 @@
 <Project>
+    <Import Project="../Directory.Build.props" />
     <PropertyGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
-        <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+    <Choose>
+        <When Condition="'$(MSBuildProjectExtension)' == '.csproj' and $(MSBuildProjectName.EndsWith('.Tests'))">
+            <PropertyGroup>
+                <OutputType>Exe</OutputType>
+                <IsTestProject>true</IsTestProject>
+                <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
+            </PropertyGroup>
+            <ItemGroup>
+                <PackageReference Include="AwesomeAssertions" />
+                <PackageReference Include="xunit.v3.mtp-v2" />
+                <PackageReference Include="coverlet.MTP" PrivateAssets="all" />
+                <Using Include="Xunit" />
+            </ItemGroup>
+        </When>
+    </Choose>
+    <PropertyGroup Condition="'$(MSBuildProjectExtension)' == '.esproj'">
+        <JavaScriptTestRoot>.\</JavaScriptTestRoot>
+        <JavaScriptTestFramework>Vitest</JavaScriptTestFramework>
+        <TestCommand>npm run test</TestCommand>
+        <ShouldRunBuildScript>false</ShouldRunBuildScript>
     </PropertyGroup>
 </Project>

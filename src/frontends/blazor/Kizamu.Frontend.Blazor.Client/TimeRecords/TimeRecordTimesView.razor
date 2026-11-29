@@ -1,0 +1,51 @@
+@inject TimeProvider Clock
+@implements IDisposable
+
+<div class="time-record-times">
+    <div class="record-time">
+        <span>開始</span>
+        @RenderTime(Record.StartedAt, "開始時刻")
+    </div>
+    <div class="record-time">
+        <span>終了</span>
+        @if (Record.EndedAt is { } endedAt)
+        {
+            @RenderTime(endedAt, "終了時刻")
+        }
+        else
+        {
+            <span class="recording-label">記録中</span>
+        }
+    </div>
+    <div class="record-time">
+        <span>作業時間</span>
+        <span class="time-record-duration-value">@TimeRecordTimesFormatter.FormatDuration(Record.DurationAt(Record.EndedAt ?? Clock.GetUtcNow()))</span>
+    </div>
+</div>
+
+@code {
+    /// <summary>時刻と経過時間を表示する作業記録。</summary>
+    [Parameter, EditorRequired]
+    public TimeRecord Record { get; set; } = default!;
+
+    /// <summary>操作欄の時刻に開始時刻・終了時刻のアクセシブルな名前を付けます。</summary>
+    [Parameter]
+    public bool Labelled { get; set; }
+
+    TimeRecordDurationRefreshTimer? refreshTimer;
+
+    /// <summary>同じ日時点を表示用の時刻とHTMLの日時属性に対応付け、操作欄にだけ名前を付けます。</summary>
+    RenderFragment RenderTime(DateTimeOffset instant, string accessibleName) =>
+        @<time aria-label="@(Labelled ? accessibleName : null)" datetime="@instant.ToHtmlDateTimeAttribute()">
+            @TimeRecordTimesFormatter.FormatDateTime(instant)
+        </time>;
+
+    protected override void OnParametersSet()
+    {
+        refreshTimer ??= new(Clock, () => InvokeAsync(StateHasChanged));
+        refreshTimer.ScheduleRefresh(Record.IsRecording);
+    }
+
+    /// <summary>画面から取り除かれた際に、経過時間表示用のタイマーを解放します。</summary>
+    public void Dispose() => refreshTimer?.Dispose();
+}

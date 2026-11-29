@@ -1,12 +1,12 @@
 using AwesomeAssertions;
-using Kizamu.Tests;
+using Kizamu.TestSupport;
 using Kizamu.Backend.AspNetCore.Application.TimeRecords;
 
 namespace Kizamu.Backend.AspNetCore.Application.Tests;
 
 public sealed class ApplicationDependenciesTests
 {
-    readonly AssemblyReferences 参照先 = new(typeof(TimeRecordStartOperation));
+    readonly AssemblyReferenceInspector 参照先 = new(typeof(TimeRecordOperations));
 
     [Fact]
     public void Applicationが参照するKizamuの層はDomainだけです()

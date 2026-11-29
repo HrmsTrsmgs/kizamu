@@ -4,10 +4,13 @@
         <button class="project-add-button" type="button" @onclick="OnAddProject">追加</button>
     </div>
     <div class="project-tabs" role="tablist" aria-label="プロジェクト">
-        <button class="project-default project-tab" role="tab" aria-selected="@(SelectedProject is null ? "true" : "false")" type="button" @onclick="() => OnSelectProject.InvokeAsync(null)">未指定</button>
-        @foreach (var project in Projects)
+        @foreach (var project in Projects.Prepend<Project?>(null))
         {
-            <button class="project-tab" role="tab" aria-selected="@(SelectedProject == project ? "true" : "false")" type="button" @onclick="() => OnSelectProject.InvokeAsync(project)">@project.Name</button>
+            <button class="@(project is null ? "project-default project-tab" : "project-tab")"
+                    role="tab"
+                    aria-selected="@(SelectedProject == project ? "true" : "false")"
+                    type="button"
+                    @onclick="() => OnSelectProject.InvokeAsync(project)">@(project is null ? "未指定" : project.Name)</button>
         }
     </div>
 </section>

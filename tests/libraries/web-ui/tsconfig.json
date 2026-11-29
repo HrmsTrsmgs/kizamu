@@ -1,0 +1,10 @@
+{
+  "extends": "../../../tsconfig.node-next.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "noEmit": true,
+    "types": ["node"],
+    "rootDir": "../.."
+  },
+  "include": ["**/*.ts", "../../should.mts"]
+}

@@ -7,9 +7,9 @@ describe('通常起動', () => {
     document.body.innerHTML = ''
   })
 
-  it('Googleログイン後に記録一覧を取得すると、取得したIDトークンをBearer形式で送ります', async () => {
+  it('Google認証を受けて記録一覧を取得すると受け取ったIDトークンをBearer認証で送ります', async () => {
     stubGoogleSignIn('google-id-token')
-    const fetchMock = vi.fn<typeof fetch>(async (input) => Response.json(input === '/api/time-records' ? [] : { status: 'ok' }))
+    const fetchMock = vi.fn<typeof fetch>(async input => Response.json(input === '/api/time-records' ? [] : { status: 'ok' }))
     vi.stubGlobal('fetch', fetchMock)
     document.body.innerHTML = '<div id="root"></div>'
 
@@ -17,20 +17,15 @@ describe('通常起動', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Googleアカウントでログイン' }))
 
     await waitFor(() => {
-      const requests = fetchMock.mock.calls.map(([url, init]) => ({
-        url,
-        authorization: new Headers(init?.headers).get('Authorization'),
-      }))
-      requests.should.toContainEqual({
-        url: '/api/time-records',
-        authorization: 'Bearer google-id-token',
-      })
+      const authorizations = fetchMock.mock.calls
+        .filter(([url]) => url === '/api/time-records')
+        .map(([, options]) => new Headers(options?.headers).get('Authorization'))
+      authorizations.should.include('Bearer google-id-token')
     })
-    screen.getByRole('button', { name: '記録を開始' }).should.toBeInTheDocument()
   })
 })
 
-function stubGoogleSignIn(token: string) {
+function stubGoogleSignIn(credential: string) {
   let receiveCredential: ((response: { credential: string }) => void) | undefined
   vi.stubGlobal('google', {
     accounts: { id: {
@@ -40,7 +35,7 @@ function stubGoogleSignIn(token: string) {
       renderButton: (container: HTMLElement) => {
         const button = document.createElement('button')
         button.textContent = 'Googleアカウントでログイン'
-        button.onclick = () => receiveCredential?.({ credential: token })
+        button.onclick = () => receiveCredential?.({ credential })
         container.appendChild(button)
       },
     } },

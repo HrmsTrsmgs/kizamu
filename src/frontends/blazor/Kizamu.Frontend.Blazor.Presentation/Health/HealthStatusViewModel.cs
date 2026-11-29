@@ -2,7 +2,7 @@ namespace Kizamu.Frontend.Blazor.Presentation.Health;
 
 /// <summary>サーバー接続の確認結果を保持します。</summary>
 /// <param name="service">サーバーの接続を確認するサービス。</param>
-public sealed class HealthStatusViewModel(IHealthService service)
+public sealed class HealthStatusViewModel(IHealthGateway service)
 {
     /// <summary>初回の応答を待つ間はnull、確認後は直近の成否を返します。</summary>
     public bool? IsHealthy { get; private set; }

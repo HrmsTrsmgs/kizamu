@@ -1,0 +1,109 @@
+using System.Net.Http.Headers;
+using Kizamu.Backend.AspNetCore.Application.TimeRecords;
+using Kizamu.Domain;
+using Kizamu.Backend.AspNetCore.TestSupport;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
+
+namespace Kizamu.Backend.AspNetCore.Api.Tests.Endpoints.TimeRecords;
+
+using static Kizamu.TestSupport.TestCancellation;
+
+public abstract class TimeRecordEndpointTestBase : IDisposable
+{
+    protected const string 同一オリジン = "same-origin";
+    const string 既定の利用者 = GoogleIdTokenFixture.DefaultSubject;
+
+    protected static readonly DateTimeOffset 早い時刻 = new(2026, 8, 1, 9, 0, 0, TimeSpan.Zero);
+    protected static readonly DateTimeOffset 遅い時刻 = new(2026, 8, 1, 11, 0, 0, TimeSpan.Zero);
+
+    readonly SigningKeyFixture signingKey;
+    readonly HttpClient publicKeyClient;
+
+    protected FakeTimeProvider TimeProvider { get; }
+    protected WebApplicationFactory<Program> ConfiguredFactory { get; }
+    protected HttpClient Client { get; }
+
+    protected TimeRecordEndpointTestBase(WebApplicationFactory<Program> factory, SigningKeyFixture signingKey)
+    {
+        this.signingKey = signingKey;
+        publicKeyClient = signingKey.CreatePublicKeyClient();
+        TimeProvider = new FakeTimeProvider();
+        ConfiguredFactory =
+            factory.WithWebHostBuilder(
+                builder => builder.UseSetting("GOOGLE_CLIENT_ID", GoogleIdTokenFixture.ClientId)
+                    .ConfigureServices(
+                        services =>
+                        {
+                            services.AddSingleton<TimeProvider>(TimeProvider);
+                            services.AddSingleton(publicKeyClient);
+                        }));
+        Client = ConfiguredFactory.CreateClient();
+    }
+
+    public static TheoryData<string?> 同一オリジンを示さないヘッダー値 => ["same-site", "cross-site", "none", "unknown", (string?)null];
+
+    protected ITimeRecordRepository 保存先(string user = 既定の利用者) =>
+        ConfiguredFactory.Services.GetRequiredService<IUserTimeRecordRepositoryProvider>().For(new(user));
+
+    protected TimeRecord 保存済みの記録を用意する(
+        DateTimeOffset startedAt, DateTimeOffset? endedAt = null, string user = 既定の利用者)
+    {
+        var record = new TimeRecord(Guid.NewGuid(), startedAt, endedAt);
+        保存先(user).Add(record);
+        return record;
+    }
+
+    protected Task<HttpResponseMessage> 認証済みの一覧要求を送る(string user = 既定の利用者) =>
+        HTTP要求を送る(HttpMethod.Get, "/api/time-records", 認証情報を用意する(user));
+
+    protected AuthenticationHeaderValue 認証情報を用意する(string user = 既定の利用者, DateTimeOffset? expiresAt = null) =>
+        new(
+            "Bearer",
+            signingKey.CreateToken(GoogleIdTokenFixture.CreateDefaultClaims(DateTimeOffset.UtcNow, user, expiresAt)));
+
+    protected Task<HttpResponseMessage> 同一オリジンの認証済みPOST要求を送る(
+        string requestUri, string user = 既定の利用者) =>
+        HTTP要求を送る(HttpMethod.Post, requestUri, 認証情報を用意する(user), 同一オリジン);
+
+    protected async Task<HttpResponseMessage> HTTP要求を送る(
+        HttpMethod method, string requestUri, AuthenticationHeaderValue? authorization,
+        string? secFetchSite = null)
+    {
+        using var request = new HttpRequestMessage(method, requestUri);
+        request.Headers.Authorization = authorization;
+        if (secFetchSite is not null)
+            request.Headers.Add("Sec-Fetch-Site", secFetchSite);
+        return await Client.SendAsync(request, CancellationToken);
+    }
+
+    protected TimeRecord 終了対象の記録を用意する(
+        DateTimeOffset startedAt, DateTimeOffset endRequestedAt, string user = 既定の利用者)
+    {
+        var startedRecord = 保存済みの記録を用意する(startedAt, user: user);
+        TimeProvider.SetUtcNow(endRequestedAt);
+        return startedRecord;
+    }
+
+    public void Dispose()
+    {
+        Client.Dispose();
+        ConfiguredFactory.Dispose();
+        publicKeyClient.Dispose();
+        GC.SuppressFinalize(this);
+    }
+
+    public sealed class SigningKeyFixture() : GoogleIdTokenFixture("endpoint-test-key") { }
+
+    protected sealed record TimeRecordResponse(
+        Guid Id,
+        DateTimeOffset StartedAt,
+        DateTimeOffset? EndedAt);
+}
+
+// Googleのトークン検証が公開鍵をキャッシュするため、記録APIのテストクラスで同じ署名鍵を使います。
+[CollectionDefinition]
+public sealed class TimeRecordEndpointTestCollection :
+    ICollectionFixture<WebApplicationFactory<Program>>, ICollectionFixture<TimeRecordEndpointTestBase.SigningKeyFixture>;

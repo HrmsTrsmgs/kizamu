@@ -1,11 +1,11 @@
 using AwesomeAssertions;
-using Kizamu.Tests;
+using Kizamu.TestSupport;
 
 namespace Kizamu.Domain.Tests;
 
 public sealed class DomainDependenciesTests
 {
-    readonly AssemblyReferences 参照先 = new(typeof(TimeRecord));
+    readonly AssemblyReferenceInspector 参照先 = new(typeof(TimeRecord));
 
     [Fact]
     public void DomainはKizamuの他のアセンブリを参照しません()

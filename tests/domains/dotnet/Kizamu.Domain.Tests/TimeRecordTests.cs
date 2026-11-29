@@ -10,6 +10,7 @@ public sealed class TimeRecordTests
     static readonly DateTimeOffset 終了時刻 = new(2026, 8, 1, 10, 30, 0, TimeSpan.Zero);
 
     readonly TimeRecord tested = TimeRecord.Start(開始時刻);
+    readonly TimeRecord 終了済みの記録 = new(記録ID, 開始時刻, 終了時刻);
 
     public static TheoryData<DateTimeOffset?> 復元する終了時刻 => [(DateTimeOffset?)null, 終了時刻];
 
@@ -27,38 +28,34 @@ public sealed class TimeRecordTests
     [Fact]
     public void 識別子と開始時刻と終了時刻が同じ記録は等しくなります()
     {
-        var 記録 = new TimeRecord(記録ID, 開始時刻, 終了時刻);
         var 復元した記録 = new TimeRecord(記録ID, 開始時刻, 終了時刻);
 
-        (記録 == 復元した記録).Should().BeTrue();
+        (終了済みの記録 == 復元した記録).Should().BeTrue();
     }
 
     [Fact]
     public void 識別子だけが異なる記録は等しくなりません()
     {
         var 別の記録ID = Guid.Parse("019cde5b-4c00-7000-8000-000000000002");
-        var 記録 = new TimeRecord(記録ID, 開始時刻, 終了時刻);
         var 比較する記録 = new TimeRecord(別の記録ID, 開始時刻, 終了時刻);
 
-        (記録 == 比較する記録).Should().BeFalse();
+        (終了済みの記録 == 比較する記録).Should().BeFalse();
     }
 
     [Fact]
     public void 開始時刻だけが異なる記録は等しくなりません()
     {
-        var 記録 = new TimeRecord(記録ID, 開始時刻, 終了時刻);
         var 比較する記録 = new TimeRecord(記録ID, 開始時刻.AddMinutes(1), 終了時刻);
 
-        (記録 == 比較する記録).Should().BeFalse();
+        (終了済みの記録 == 比較する記録).Should().BeFalse();
     }
 
     [Fact]
     public void 終了時刻だけが異なる記録は等しくなりません()
     {
-        var 記録 = new TimeRecord(記録ID, 開始時刻, 終了時刻);
         var 比較する記録 = new TimeRecord(記録ID, 開始時刻, 終了時刻.AddMinutes(1));
 
-        (記録 == 比較する記録).Should().BeFalse();
+        (終了済みの記録 == 比較する記録).Should().BeFalse();
     }
 
     [Fact]
@@ -88,6 +85,18 @@ public sealed class TimeRecordTests
     }
 
     [Fact]
+    public void 開始した記録は記録中です()
+    {
+        tested.IsRecording.Should().BeTrue();
+    }
+
+    [Fact]
+    public void 終了した記録は記録中ではありません()
+    {
+        tested.End(終了時刻).IsRecording.Should().BeFalse();
+    }
+
+    [Fact]
     public void 記録中の経過時間は開始から指定した時刻までです()
     {
         tested.DurationAt(開始時刻.AddHours(26).AddMinutes(15)).Should().Be(new TimeSpan(26, 15, 0));
@@ -110,13 +119,14 @@ public sealed class TimeRecordTests
         tested.EndedAt.Should().BeNull();
     }
 
-    [Fact]
-    public void 終了済みの記録を再び終了すると指定時刻で終了した記録が返り元の終了時刻は保たれます()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(30)]
+    public void 終了済みの記録を再び終了すると例外が投げられ元の終了時刻は保たれます(int 終了後の分数)
     {
-        var 終了済みの記録 = new TimeRecord(記録ID, 開始時刻, 終了時刻);
-        var 再終了時刻 = 終了時刻.AddMinutes(30);
+        var 終了する = () => 終了済みの記録.End(終了時刻.AddMinutes(終了後の分数));
 
-        終了済みの記録.End(再終了時刻).Should().Be(new TimeRecord(記録ID, 開始時刻, 再終了時刻));
+        終了する.Should().ThrowExactly<TimeRecordAlreadyEndedException>();
         終了済みの記録.EndedAt.Should().Be(終了時刻);
     }
 }
