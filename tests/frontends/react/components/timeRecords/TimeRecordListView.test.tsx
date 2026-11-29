@@ -1,22 +1,37 @@
 import { render, screen, within } from '@testing-library/react'
 import { TimeRecord } from 'kizamu-domain-typescript'
-import { describe, it } from 'vitest'
-import TimeRecordListView from '../../../../../src/frontends/react/src/components/timeRecords/TimeRecordListView'
 import { Temporal } from 'temporal-polyfill'
+import { beforeEach, describe, it, vi } from 'vitest'
+import TimeRecordListView from '../../../../../src/frontends/react/src/components/timeRecords/TimeRecordListView'
+import TimeRecordTimesView from '../../../../../src/frontends/react/src/components/timeRecords/TimeRecordTimesView'
 
-const 記録 = TimeRecord.start('record', Temporal.Instant.from('2026-08-01T09:00:00Z'))
-const 終了済み記録 = 記録.end(Temporal.Instant.from('2026-08-01T10:30:00Z'))
+vi.mock('../../../../../src/frontends/react/src/components/timeRecords/TimeRecordTimesView', () => ({ default: vi.fn(() => null) }))
+
+const 進行中の記録 = TimeRecord.start('active', Temporal.Instant.from('2026-08-01T09:00:00Z'))
+const 終了済み記録 = new TimeRecord(
+  'ended', Temporal.Instant.from('2026-08-01T08:00:00Z'), Temporal.Instant.from('2026-08-01T08:30:00Z'),
+)
 
 describe('TimeRecordListView', () => {
-  it('終了済みの記録が一件あると、画面に「1件」と表示されます', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('終了済みの記録が一件あると画面に「1件」と表示します', () => {
     render(<TimeRecordListView records={[終了済み記録]} />)
 
     screen.getByText('1件').should.toBeInTheDocument()
   })
 
-  it('作業記録一覧には、進行中の記録を「記録中」として表示します', () => {
-    render(<TimeRecordListView records={[記録]} />)
+  it('一覧に渡された順に各記録を時刻表示へ渡します', () => {
+    render(<TimeRecordListView records={[進行中の記録, 終了済み記録]} />)
 
-    within(screen.getByRole('list', { name: '作業記録一覧' })).getByText('記録中').should.toBeInTheDocument()
+    vi.mocked(TimeRecordTimesView).mock.calls.map(([props]) => props.record)
+      .should.toStrictEqual([進行中の記録, 終了済み記録])
+  })
+
+  it('一覧では進行中の記録だけに記録中の印を付けます', () => {
+    render(<TimeRecordListView records={[終了済み記録, 進行中の記録]} />)
+
+    const rows = within(screen.getByRole('list', { name: '作業記録一覧' })).getAllByRole('listitem')
+    rows.map(row => row.querySelector('.record-status.is-active') !== null).should.deep.equal([false, true])
   })
 })

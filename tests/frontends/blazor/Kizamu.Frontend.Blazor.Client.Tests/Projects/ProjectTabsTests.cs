@@ -12,6 +12,7 @@ public sealed class ProjectTabsTests : IDisposable
     readonly Project 後のプロジェクトA = new("プロジェクトA");
     readonly List<Project?> 通知されたプロジェクト = [];
     readonly IRenderedComponent<ProjectTabs> tested;
+    int 追加の通知回数;
 
     public ProjectTabsTests() =>
         tested =
@@ -19,7 +20,7 @@ public sealed class ProjectTabsTests : IDisposable
                 parameters => parameters
                     .Add(it => it.Projects, [先のプロジェクトA, new("プロジェクトB"), 後のプロジェクトA])
                     .Add(it => it.SelectedProject, 後のプロジェクトA)
-                    .Add(it => it.OnAddProject, () => { })
+                    .Add(it => it.OnAddProject, () => 追加の通知回数++)
                     .Add(it => it.OnSelectProject, 通知されたプロジェクト.Add));
 
     [Fact]
@@ -55,6 +56,22 @@ public sealed class ProjectTabsTests : IDisposable
         tested.FindAll("[role=tab]").First(it => it.TextContent == "プロジェクトA").Click();
 
         通知されたプロジェクト.Should().ContainSingle().Which.Should().BeSameAs(先のプロジェクトA);
+    }
+
+    [Fact]
+    public void 未指定タブを押すと選択なしを通知します()
+    {
+        tested.FindAll("[role=tab]").Single(it => it.TextContent == "未指定").Click();
+
+        通知されたプロジェクト.Should().ContainSingle().Which.Should().BeNull();
+    }
+
+    [Fact]
+    public void 追加ボタンを押すと追加の操作を親へ通知します()
+    {
+        tested.FindAll("button").Single(it => it.TextContent == "追加").Click();
+
+        追加の通知回数.Should().Be(1);
     }
 
     public void Dispose() => context.Dispose();

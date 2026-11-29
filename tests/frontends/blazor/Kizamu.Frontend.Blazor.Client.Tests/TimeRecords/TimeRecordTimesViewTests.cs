@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Bunit;
 using Kizamu.Domain;
 using Kizamu.Frontend.Blazor.Client.TimeRecords;
+using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
@@ -30,12 +31,13 @@ public sealed class TimeRecordTimesViewTests : IDisposable
     }
 
     [Fact]
-    public void 開始時刻と終了時刻を日本時間で表示します()
+    public void 整形した開始時刻と終了時刻をそれぞれの時刻欄に表示します()
     {
         var 表示時刻 =
             from time in 終了済みの表示.FindAll("time")
             select time.TextContent;
-        表示時刻.Should().Equal("2026/08/01 18:00", "2026/08/01 19:30");
+        表示時刻.Should().Equal(
+            TimeRecordTimesFormatter.FormatDateTime(開始時刻), TimeRecordTimesFormatter.FormatDateTime(終了時刻));
     }
 
     [Fact]
@@ -82,11 +84,13 @@ public sealed class TimeRecordTimesViewTests : IDisposable
         clock.SetUtcNow(開始時刻.AddMinutes(90).AddSeconds(59));
 
         var tested = 記録中の表示;
-        tested.Find(".time-record-duration-value").TextContent.Should().Be("1時間30分");
+        tested.Find(".time-record-duration-value").TextContent.Should().Be(
+            TimeRecordTimesFormatter.FormatDuration(終了時刻 - 開始時刻));
 
         await tested.InvokeAsync(() => clock.Advance(TimeSpan.FromSeconds(1)));
 
-        tested.Find(".time-record-duration-value").TextContent.Should().Be("1時間31分");
+        tested.Find(".time-record-duration-value").TextContent.Should().Be(
+            TimeRecordTimesFormatter.FormatDuration(終了時刻 - 開始時刻 + TimeSpan.FromMinutes(1)));
     }
 
     [Fact]
@@ -94,7 +98,8 @@ public sealed class TimeRecordTimesViewTests : IDisposable
     {
         clock.AutoAdvanceAmount = TimeSpan.FromSeconds(1);
 
-        終了済みの表示.Find(".time-record-duration-value").TextContent.Should().Be("1時間30分");
+        終了済みの表示.Find(".time-record-duration-value").TextContent.Should().Be(
+            TimeRecordTimesFormatter.FormatDuration(終了時刻 - 開始時刻));
 
         clock.AutoAdvanceAmount = TimeSpan.Zero;
         clock.GetUtcNow().Should().Be(clock.Start);

@@ -83,16 +83,28 @@ public sealed class TimeRecorderPanelTests : IDisposable
         tested.FindComponents<Stub<TimeRecordTimesView>>().Should().BeEmpty();
     }
 
+    [Fact]
+    public void 記録操作ボタンを押すと渡された操作を呼びます()
+    {
+        var 呼び出し回数 = 0;
+        var tested = パネルを描画する(toggleRecording: () => 呼び出し回数++);
+
+        tested.Find("button").Click();
+
+        呼び出し回数.Should().Be(1);
+    }
+
     IRenderedComponent<TimeRecorderPanel> パネルを描画する(
         TimeRecord? activeRecord = null,
         bool canOperate = true,
-        bool isStateUnconfirmed = false) =>
+        bool isStateUnconfirmed = false,
+        Action? toggleRecording = null) =>
         context.Render<TimeRecorderPanel>(
             parameters => parameters
                 .Add(it => it.ActiveRecord, activeRecord)
                 .Add(it => it.CanOperate, canOperate)
                 .Add(it => it.IsStateUnconfirmed, isStateUnconfirmed)
-                .Add(it => it.OnToggleRecording, () => { }));
+                .Add(it => it.OnToggleRecording, toggleRecording ?? (() => { })));
 
     public void Dispose() => context.Dispose();
 }

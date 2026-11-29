@@ -1,22 +1,24 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { Project } from 'kizamu-domain-typescript'
-import { beforeEach, describe, it, vi } from 'vitest'
+import { beforeEach, describe, it, vi, type Mock } from 'vitest'
 import ProjectTabs from '../../../../../src/frontends/react/src/components/projects/ProjectTabs'
 
 describe('ProjectTabs', () => {
   let 先のプロジェクトA: Project
   let 通知されたプロジェクト: (Project | undefined)[]
+  let onAddProject: Mock<() => void>
 
   beforeEach(() => {
     先のプロジェクトA = new Project('プロジェクトA')
     const 後のプロジェクトA = new Project('プロジェクトA')
     通知されたプロジェクト = []
+    onAddProject = vi.fn()
 
     render(
       <ProjectTabs
         projects={[先のプロジェクトA, new Project('プロジェクトB'), 後のプロジェクトA]}
         selectedProject={後のプロジェクトA}
-        onAddProject={vi.fn()}
+        onAddProject={onAddProject}
         onSelectProject={project => 通知されたプロジェクト.push(project)}
       />,
     )
@@ -43,5 +45,17 @@ describe('ProjectTabs', () => {
 
     通知されたプロジェクト.should.have.length(1)
     通知されたプロジェクト.should.have.property('0', 先のプロジェクトA)
+  })
+
+  it('未指定タブを押すと選択なしを通知します', () => {
+    fireEvent.click(screen.getByRole('tab', { name: '未指定' }))
+
+    通知されたプロジェクト.should.deep.equal([undefined])
+  })
+
+  it('追加ボタンを押すと追加の操作を親へ通知します', () => {
+    fireEvent.click(screen.getByRole('button', { name: '追加' }))
+
+    onAddProject.should.have.callCount(1)
   })
 })

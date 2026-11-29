@@ -8,11 +8,8 @@ namespace Kizamu.Frontend.Blazor.Client.Tests.Projects;
 public sealed class ProjectRegistrationDialogTests : IDisposable
 {
     readonly BunitContext context = new();
-    readonly IRenderedComponent<IComponent> tested;
-
-    public ProjectRegistrationDialogTests()
-    {
-        tested =
+    IRenderedComponent<IComponent> 二つのダイアログ =>
+        field ??=
             context.Render(builder =>
             {
                 builder.OpenComponent<ProjectRegistrationDialog>(0);
@@ -23,14 +20,13 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
                 builder.AddComponentParameter(3, nameof(ProjectRegistrationDialog.ProjectName), "");
                 builder.CloseComponent();
             });
-    }
 
     [Fact]
     public void 二つの登録ダイアログはそれぞれの見出しを参照します()
     {
-        var (見出しのID, 見出しへの参照) = HeadingReferenceReader.Read(tested, "[role=dialog]");
+        var (見出しのID, 見出しへの参照) = HeadingReferenceReader.Read(二つのダイアログ, "[role=dialog]");
 
-        tested.FindAll("h2").Should().HaveCount(2);
+        二つのダイアログ.FindAll("h2").Should().HaveCount(2);
         見出しのID.Should().HaveCount(2).And.OnlyHaveUniqueItems().And.OnlyContain(it => !string.IsNullOrEmpty(it));
         見出しへの参照.Should().Equal(見出しのID);
     }
@@ -39,15 +35,61 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
     public void 二つの登録ダイアログのラベルはそれぞれの名前入力欄を参照します()
     {
         var 名前入力欄のID =
-            from input in tested.FindAll("input")
+            from input in 二つのダイアログ.FindAll("input")
             select input.Id;
         var ラベルの参照先 =
-            from label in tested.FindAll("label")
+            from label in 二つのダイアログ.FindAll("label")
             select label.GetAttribute("for");
 
         名前入力欄のID.Should().HaveCount(2).And.OnlyHaveUniqueItems();
         ラベルの参照先.Should().Equal(名前入力欄のID);
     }
+
+    [Fact]
+    public void 渡されたプロジェクト名を入力欄に表示します()
+    {
+        var tested = ダイアログを描画する(projectName: "プロジェクトA");
+
+        tested.Find("input").GetAttribute("value").Should().Be("プロジェクトA");
+    }
+
+    [Fact]
+    public void 変更したプロジェクト名を親へ通知します()
+    {
+        List<string> 名前の通知 = [];
+        var tested = ダイアログを描画する(onNameChanged: 名前の通知.Add);
+
+        tested.Find("input").Change("プロジェクトB");
+
+        名前の通知.Should().Equal("プロジェクトB");
+    }
+
+    [Theory]
+    [InlineData("登録")]
+    [InlineData("キャンセル")]
+    public void 押したボタンに対応する操作を親へ通知します(string ボタン名)
+    {
+        List<string> 操作の通知 = [];
+        var tested = ダイアログを描画する(
+            onRegister: () => 操作の通知.Add("登録"),
+            onCancel: () => 操作の通知.Add("キャンセル"));
+
+        tested.FindAll("button").Single(it => it.TextContent == ボタン名).Click();
+
+        操作の通知.Should().Equal(ボタン名);
+    }
+
+    IRenderedComponent<ProjectRegistrationDialog> ダイアログを描画する(
+        string projectName = "",
+        Action<string>? onNameChanged = null,
+        Action? onRegister = null,
+        Action? onCancel = null) =>
+        context.Render<ProjectRegistrationDialog>(
+            parameters => parameters
+                .Add(it => it.ProjectName, projectName)
+                .Add(it => it.ProjectNameChanged, onNameChanged ?? (_ => { }))
+                .Add(it => it.OnRegister, onRegister ?? (() => { }))
+                .Add(it => it.OnCancel, onCancel ?? (() => { })));
 
     public void Dispose() => context.Dispose();
 }

@@ -1,103 +1,104 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { beforeEach, describe, it } from 'vitest'
-import { createTimeRecordGatewayMock } from '../../test/createTimeRecordGatewayMock'
-import { should } from '../../../../should.mjs'
-import { deferred } from '../../test/deferred'
-import { TimeRecord } from 'kizamu-domain-typescript'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { Project, TimeRecord } from 'kizamu-domain-typescript'
 import { Temporal } from 'temporal-polyfill'
+import { beforeEach, describe, it, vi } from 'vitest'
+import ProjectRegistrationDialog from '../../../../../src/frontends/react/src/components/projects/ProjectRegistrationDialog'
+import ProjectTabs from '../../../../../src/frontends/react/src/components/projects/ProjectTabs'
 import AuthenticatedTimeRecordsView from '../../../../../src/frontends/react/src/components/timeRecords/AuthenticatedTimeRecordsView'
+import { TimeRecorderView } from '../../../../../src/frontends/react/src/components/timeRecords/TimeRecorderView'
+import { useProjectTabs } from '../../../../../src/frontends/react/src/presentation/projects/useProjectTabs'
+import { useTimeRecorder } from '../../../../../src/frontends/react/src/presentation/timeRecords/useTimeRecorder'
+import { createTimeRecordGatewayStub } from '../../test/createTimeRecordGatewayStub'
 
-const 記録ID = '019cde5b-4c00-7000-8000-000000000001'
-const 開始時刻 = Temporal.Instant.from('2026-08-01T09:00:00Z')
-const 終了時刻 = Temporal.Instant.from('2026-08-01T10:30:00Z')
-const 記録 = TimeRecord.start(記録ID, 開始時刻)
-const 終了済み記録 = 記録.end(終了時刻)
+vi.mock('../../../../../src/frontends/react/src/components/projects/ProjectRegistrationDialog', () => ({ default: vi.fn(() => null) }))
+vi.mock('../../../../../src/frontends/react/src/components/projects/ProjectTabs', () => ({ default: vi.fn(() => null) }))
+vi.mock('../../../../../src/frontends/react/src/components/timeRecords/TimeRecorderView', () => ({ TimeRecorderView: vi.fn(() => null) }))
+vi.mock('../../../../../src/frontends/react/src/presentation/projects/useProjectTabs')
+vi.mock('../../../../../src/frontends/react/src/presentation/timeRecords/useTimeRecorder')
 
-describe('AuthenticatedTimeRecordsViewの記録操作', () => {
-  let timeRecords: ReturnType<typeof createTimeRecordGatewayMock>
+describe('AuthenticatedTimeRecordsView', () => {
+  let tabs: ReturnType<typeof useProjectTabs>
+  let recorder: ReturnType<typeof useTimeRecorder>
+  const プロジェクト = new Project('プロジェクトA')
+  const 記録 = TimeRecord.start('record', Temporal.Instant.from('2026-08-01T09:00:00Z'))
 
   beforeEach(() => {
-    timeRecords = createTimeRecordGatewayMock(記録, 終了済み記録)
+    vi.clearAllMocks()
+    tabs = {
+      projects: [プロジェクト],
+      selectedProject: undefined,
+      selectProject: vi.fn(),
+      registration: {
+        isOpen: false, projectName: '下書き', open: vi.fn(), changeName: vi.fn(), register: vi.fn(), cancel: vi.fn(),
+      },
+    }
+    recorder = {
+      records: [記録], activeRecord: 記録, canOperate: true, isStateUnconfirmed: false, toggleRecording: vi.fn(),
+    }
+    vi.mocked(useProjectTabs).mockReturnValue(tabs)
+    vi.mocked(useTimeRecorder).mockReturnValue(recorder)
   })
 
-  it('初回一覧の応答を待つ間は開始ボタンが無効で取得後は有効になります', async () => {
-    const 応答 = deferred<(typeof 記録)[]>()
-    timeRecords.getTimeRecords.mockReturnValueOnce(応答.promise)
+  it('渡された記録サービスを使い未指定では記録画面へ状態と操作を渡します', () => {
+    const timeRecords = createTimeRecordGatewayStub()
+
+    render(<AuthenticatedTimeRecordsView timeRecords={timeRecords} onSignOut={vi.fn()} />)
+
+    vi.mocked(useTimeRecorder).should.have.been.calledOnceWith(timeRecords)
+    vi.mocked(TimeRecorderView).mock.calls.map(([props]) => props).should.toStrictEqual([recorder])
+  })
+
+  it('選択されたプロジェクトの関連付けが未実装であることを表示します', () => {
+    vi.mocked(useProjectTabs).mockReturnValue({ ...tabs, selectedProject: プロジェクト })
+
     記録画面を表示する()
 
-    screen.getByRole('button', { name: '記録を開始' }).should.toBeDisabled()
-
-    await act(async () => 応答.resolve([]))
-
-    screen.getByRole('button', { name: '記録を開始' }).should.toBeEnabled()
+    screen.getByText('プロジェクトへの記録の関連付けは未実装です。').should.toBeInTheDocument()
+    vi.mocked(TimeRecorderView).should.have.callCount(0)
   })
 
-  it('初回一覧の取得に失敗するとページの再読み込みを案内して記録操作を無効にします', async () => {
-    timeRecords.getTimeRecords.mockRejectedValueOnce(new Error('一覧取得失敗'))
+  it('タブへ登録済みのプロジェクトと選択状態と操作を渡します', () => {
+    vi.mocked(useProjectTabs).mockReturnValue({ ...tabs, selectedProject: プロジェクト })
+
     記録画面を表示する()
 
-    ;(await screen.findByRole('alert')).should.toHaveTextContent('再読み込み')
-    screen.getByRole('button', { name: '記録を開始' }).should.toBeDisabled()
-    should.not.exist(screen.queryByRole('button', { name: '再取得' }))
+    vi.mocked(ProjectTabs).mock.calls.map(([props]) => props).should.toStrictEqual([{
+      projects: tabs.projects,
+      selectedProject: プロジェクト,
+      onAddProject: tabs.registration.open,
+      onSelectProject: tabs.selectProject,
+    }])
   })
 
-  it('開始ボタンを押すと確定した記録の開始時刻と終了ボタンを表示します', async () => {
-    await 開始可能な画面を表示する()
-
-    fireEvent.click(screen.getByRole('button', { name: '記録を開始' }))
-
-    ;(await screen.findByRole('button', { name: '記録を終了' })).should.toBeInTheDocument()
-    timeRecords.startTimeRecord.should.have.callCount(1)
-    timeRecords.endTimeRecord.should.have.callCount(0)
-    screen.getByLabelText('開始時刻').should.toHaveTextContent('2026/08/01 18:00')
-    within(screen.getByRole('list', { name: '作業記録一覧' })).getAllByRole('listitem').should.have.length(1)
-  })
-
-  it('初回一覧に記録中の作業があると操作欄にも開始時刻を表示します', async () => {
-    timeRecords.getTimeRecords.mockResolvedValueOnce([記録])
-    記録画面を表示する()
-    await screen.findByRole('button', { name: '記録を終了' })
-
-    screen.getByLabelText('開始時刻').should.toHaveTextContent('2026/08/01 18:00')
-  })
-
-  it('終了後は操作欄が待機中になり一覧にだけ終了時刻と作業時間を表示します', async () => {
-    timeRecords.getTimeRecords.mockResolvedValueOnce([記録])
+  it('追加画面が閉じている場合は登録ダイアログを配置しません', () => {
     記録画面を表示する()
 
-    fireEvent.click(await screen.findByRole('button', { name: '記録を終了' }))
-
-    ;(await screen.findByRole('button', { name: '記録を開始' })).should.toBeEnabled()
-    timeRecords.endTimeRecord.should.have.been.calledOnceWith(記録)
-    const panel = within(screen.getByRole('region', { name: 'プロジェクト未指定' }))
-    panel.getByText('待機中').should.toBeInTheDocument()
-    should.not.exist(panel.queryByLabelText('開始時刻'))
-    should.not.exist(panel.queryByLabelText('終了時刻'))
-    should.not.exist(panel.queryByText('1時間30分'))
-    const list = within(screen.getByRole('list', { name: '作業記録一覧' }))
-    list.getByText('2026/08/01 19:30').should.toBeInTheDocument()
-    list.getByText('1時間30分').should.toBeInTheDocument()
+    vi.mocked(ProjectRegistrationDialog).should.have.callCount(0)
   })
 
-  it('記録操作の失敗後は最新状態の未確認とページの再読み込みを案内して記録操作を無効にします', async () => {
-    timeRecords.startTimeRecord.mockRejectedValueOnce(new Error('開始失敗'))
-    await 開始可能な画面を表示する()
+  it('追加画面が開いている場合は登録ダイアログへ下書きと操作を渡します', () => {
+    vi.mocked(useProjectTabs).mockReturnValue({ ...tabs, registration: { ...tabs.registration, isOpen: true } })
 
-    fireEvent.click(screen.getByRole('button', { name: '記録を開始' }))
-
-    const alert = await screen.findByRole('alert')
-    alert.should.toHaveTextContent('確認')
-    alert.should.toHaveTextContent('再読み込み')
-    screen.getByRole('button', { name: '記録を開始' }).should.toBeDisabled()
-    should.not.exist(screen.queryByRole('button', { name: '再取得' }))
-  })
-
-  function 記録画面を表示する() {
-    render(<AuthenticatedTimeRecordsView timeRecords={timeRecords} onSignOut={() => {}} />)
-  }
-
-  async function 開始可能な画面を表示する() {
     記録画面を表示する()
-    await waitFor(() => screen.getByRole('button', { name: '記録を開始' }).should.toBeEnabled())
+
+    vi.mocked(ProjectRegistrationDialog).mock.calls.map(([props]) => props).should.toStrictEqual([{
+      projectName: '下書き',
+      onProjectNameChange: tabs.registration.changeName,
+      onRegister: tabs.registration.register,
+      onCancel: tabs.registration.cancel,
+    }])
+  })
+
+  it('ログアウトボタンを押すと親から受け取った操作を呼びます', () => {
+    const onSignOut = vi.fn()
+    記録画面を表示する(onSignOut)
+
+    fireEvent.click(screen.getByRole('button', { name: 'ログアウト' }))
+
+    onSignOut.should.have.callCount(1)
+  })
+
+  function 記録画面を表示する(onSignOut = vi.fn()) {
+    render(<AuthenticatedTimeRecordsView timeRecords={createTimeRecordGatewayStub()} onSignOut={onSignOut} />)
   }
 })

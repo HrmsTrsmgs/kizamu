@@ -11,10 +11,8 @@ public sealed class HealthStatusViewTests : IDisposable
 {
     readonly BunitContext context = new();
 
-    [Theory]
-    [InlineData(true, "正常")]
-    [InlineData(false, "失敗")]
-    public async Task サーバー接続の表示は応答を待つ間は確認中で応答後は正常または失敗に切り替わります(bool 正常, string 表示)
+    [Fact]
+    public async Task 初回の接続確認の応答を受けて確認中から正常に表示を切り替えます()
     {
         var 応答 = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         context.Services.AddSingleton(new HealthStatusViewModel(HealthGatewayMocks.CreateWithResponse(応答.Task)));
@@ -22,9 +20,19 @@ public sealed class HealthStatusViewTests : IDisposable
         var tested = context.Render<HealthStatusView>();
 
         tested.Find("p[aria-live='polite']").TextContent.Should().Be("サーバー接続: 確認中");
-        応答.SetResult(正常);
+        応答.SetResult(true);
         await tested.WaitForAssertionAsync(
-            () => tested.Find("p[aria-live='polite']").TextContent.Should().Be($"サーバー接続: {表示}"));
+            () => tested.Find("p[aria-live='polite']").TextContent.Should().Be("サーバー接続: 正常"));
+    }
+
+    [Fact]
+    public void 接続の確認結果が失敗なら通知欄に失敗と表示します()
+    {
+        context.Services.AddSingleton(new HealthStatusViewModel(HealthGatewayMocks.CreateWithResponse(Task.FromResult(false))));
+
+        var tested = context.Render<HealthStatusView>();
+
+        tested.Find("p[aria-live='polite']").TextContent.Should().Be("サーバー接続: 失敗");
     }
 
     public void Dispose() => context.Dispose();

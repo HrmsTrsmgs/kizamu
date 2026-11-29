@@ -1,21 +1,22 @@
 import { render, screen } from '@testing-library/react'
-import { describe, it } from 'vitest'
+import { describe, it, vi } from 'vitest'
 import HealthStatusView from '../../../../../src/frontends/react/src/components/health/HealthStatusView'
+import { useHealthStatus } from '../../../../../src/frontends/react/src/presentation/health/useHealthStatus'
+
+vi.mock('../../../../../src/frontends/react/src/presentation/health/useHealthStatus')
 
 describe('HealthStatusView', () => {
-  it('サーバーの応答を待つ間、通知領域には「サーバー接続: 確認中」と表示されます', () => {
-    render(<HealthStatusView health={{ checkHealth: () => new Promise(() => {}) }} />)
-
-    screen.getByText('サーバー接続: 確認中').should.toHaveAttribute('aria-live', 'polite')
-  })
-
   it.each([
+    { isHealthy: null, status: '確認中' },
     { isHealthy: true, status: '正常' },
     { isHealthy: false, status: '失敗' },
-  ])('接続確認の結果を「サーバー接続: $status」と表示します', async ({ isHealthy, status }) => {
-    render(<HealthStatusView health={{ checkHealth: async () => isHealthy }} />)
+  ])('接続状態に応じて通知欄に「サーバー接続: $status」と表示します', ({ isHealthy, status }) => {
+    vi.mocked(useHealthStatus).mockClear().mockReturnValue(isHealthy)
+    const health = { checkHealth: vi.fn() }
 
-    const connectionStatus = await screen.findByText(`サーバー接続: ${status}`)
-    connectionStatus.should.toBeInTheDocument()
+    render(<HealthStatusView health={health} />)
+
+    vi.mocked(useHealthStatus).should.have.been.calledOnceWith(health)
+    screen.getByText(`サーバー接続: ${status}`).should.toHaveAttribute('aria-live', 'polite')
   })
 })

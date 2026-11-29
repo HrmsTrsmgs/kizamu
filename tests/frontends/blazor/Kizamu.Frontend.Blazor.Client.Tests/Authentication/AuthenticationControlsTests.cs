@@ -1,23 +1,75 @@
+using AwesomeAssertions;
 using Bunit;
 using Kizamu.Frontend.Blazor.Client.Authentication;
-using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 
 namespace Kizamu.Frontend.Blazor.Client.Tests.Authentication;
 
-public sealed class AuthenticationControlsTests
+public sealed class AuthenticationControlsTests : IDisposable
 {
+    readonly BunitContext context = new();
+    readonly GoogleSignInButtonMock google = new();
+
+    public AuthenticationControlsTests()
+    {
+        context.Services.AddSingleton(google.Object);
+    }
+
     [Fact]
     public void 未認証の表示を繰り返し描画してもGoogleボタンは一度だけ初期化します()
     {
-        using var context = new BunitContext();
-        var google = new Mock<IGoogleSignInButtonRenderer>();
-        context.Services.AddSingleton(google.Object);
-        var tested = context.Render<AuthenticationControls>(parameters => parameters.Add(it => it.OnCredential, _ => { }));
+        var tested = 認証欄を描画する();
 
         tested.Render();
 
-        google.Verify(it => it.RenderButtonAsync(It.IsAny<ElementReference>(), It.IsAny<Func<string, Task>>()), Times.Once());
+        google.VerifyRendered(Times.Once());
     }
+
+    [Fact]
+    public async Task Googleボタンから受け取った認証結果を親へ通知します()
+    {
+        List<string> 受け取ったトークン = [];
+        var tested = 認証欄を描画する(onCredential: 受け取ったトークン.Add);
+
+        await tested.InvokeAsync(() => google.NotifyCredentialAsync("google-id-token"));
+
+        受け取ったトークン.Should().Equal("google-id-token");
+    }
+
+    [Fact]
+    public void 認証済みになるとGoogleボタンの場所にログアウトボタンを表示します()
+    {
+        var tested = 認証欄を描画する();
+        tested.FindAll("div > div").Should().ContainSingle();
+
+        tested.Render(parameters => parameters.Add(it => it.IsSignedIn, true));
+
+        tested.Find("div > button").TextContent.Should().Be("ログアウト");
+        tested.FindAll("div > div").Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ログアウトを親へ通知し未認証に戻るとGoogleボタンを描画し直します()
+    {
+        var 通知回数 = 0;
+        var tested = 認証欄を描画する(onSignOut: () => 通知回数++);
+        tested.Render(parameters => parameters.Add(it => it.IsSignedIn, true));
+
+        tested.Find("button").Click();
+        tested.Render(parameters => parameters.Add(it => it.IsSignedIn, false));
+
+        通知回数.Should().Be(1);
+        google.VerifyRendered(Times.Exactly(2));
+    }
+
+    IRenderedComponent<AuthenticationControls> 認証欄を描画する(
+        Action<string>? onCredential = null,
+        Action? onSignOut = null) =>
+        context.Render<AuthenticationControls>(
+            parameters => parameters
+                .Add(it => it.OnCredential, onCredential ?? (_ => { }))
+                .Add(it => it.OnSignOut, onSignOut ?? (() => { })));
+
+    public void Dispose() => context.Dispose();
 }
