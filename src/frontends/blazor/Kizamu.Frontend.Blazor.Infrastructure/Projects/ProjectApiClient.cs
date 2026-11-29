@@ -1,0 +1,25 @@
+using System.Net.Http.Json;
+using Kizamu.Domain;
+using Kizamu.Frontend.Blazor.Infrastructure.Authentication;
+
+namespace Kizamu.Frontend.Blazor.Infrastructure.Projects;
+
+/// <summary>プロジェクトのHTTP APIを呼び出します。HttpClientの所有権は呼び出し側にあります。</summary>
+/// <param name="client">APIと同じオリジンを基底URIとするHTTPクライアント。</param>
+/// <param name="token">APIへ送信する認証トークン。</param>
+public sealed class ProjectApiClient(HttpClient client, string token)
+{
+    /// <summary>指定した名前のプロジェクトを登録します。</summary>
+    /// <param name="name">プロジェクトの名前。</param>
+    /// <returns>サーバーが登録したプロジェクト。</returns>
+    public async Task<Project> RegisterProjectAsync(string name)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, "api/projects")
+        {
+            Content = JsonContent.Create(new ProjectResponse(name), ApiResponseJsonContext.Default.ProjectResponse)
+        };
+        var response = await AuthenticatedJsonApiClient.SendAsync(
+            client, token, request, ApiResponseJsonContext.Default.ProjectResponse);
+        return new(response.Name);
+    }
+}

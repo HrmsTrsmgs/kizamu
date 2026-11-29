@@ -1,10 +1,8 @@
 using System.Collections.Immutable;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using Kizamu.Domain;
-using Kizamu.Frontend.Blazor.Presentation.Authentication;
+using Kizamu.Frontend.Blazor.Infrastructure.Authentication;
 using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 
 namespace Kizamu.Frontend.Blazor.Infrastructure.TimeRecords;
@@ -57,11 +55,6 @@ public sealed class TimeRecordApiClient(HttpClient client, string token) : ITime
     async Task<T?> RequestJsonAsync<T>(HttpMethod method, string endpoint, JsonTypeInfo<T> jsonTypeInfo)
     {
         using var request = new HttpRequestMessage(method, endpoint);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        using var response = await client.SendAsync(request);
-        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
-            throw new AuthenticationRequiredException();
-        response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync(jsonTypeInfo);
+        return await AuthenticatedJsonApiClient.SendAsync(client, token, request, jsonTypeInfo);
     }
 }
