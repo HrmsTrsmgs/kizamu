@@ -2,8 +2,10 @@ import { AuthenticationRequiredError } from '../../presentation/authentication/a
 
 const unauthorizedStatus = 401
 
-export async function requestAuthenticatedJson(path: string, options: RequestInit): Promise<unknown> {
-  const response = await fetch(path, options)
+export async function requestAuthenticatedJson(path: string, token: string, options: RequestInit = {}): Promise<unknown> {
+  const headers = new Headers(options.headers)
+  headers.set('Authorization', `Bearer ${token}`)
+  const response = await fetch(path, { ...options, headers })
   if (response.status === unauthorizedStatus) {
     throw new AuthenticationRequiredError()
   }

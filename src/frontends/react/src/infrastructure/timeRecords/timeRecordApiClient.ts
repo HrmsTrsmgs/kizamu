@@ -3,17 +3,16 @@ import type { TimeRecordGateway } from '../../presentation/timeRecords/timeRecor
 import { readTimeRecordListResponse, readTimeRecordResponse } from './timeRecordResponse'
 
 export function createTimeRecordApiClient(token: string): TimeRecordGateway {
-  const headers = { Authorization: `Bearer ${token}` }
   return {
     async getTimeRecords() {
-      const body = await requestAuthenticatedJson('/api/time-records', { headers })
+      const body = await requestAuthenticatedJson('/api/time-records', token)
       return readTimeRecordListResponse(body)
     },
     startTimeRecord() {
-      return postTimeRecord('/api/time-records/start', headers)
+      return postTimeRecord('/api/time-records/start', token)
     },
     async endTimeRecord(target) {
-      const record = await postTimeRecord(`/api/time-records/${target.id}/end`, headers)
+      const record = await postTimeRecord(`/api/time-records/${target.id}/end`, token)
       if (record.id !== target.id || record.isRecording) {
         throw new Error()
       }
@@ -22,7 +21,7 @@ export function createTimeRecordApiClient(token: string): TimeRecordGateway {
   }
 }
 
-async function postTimeRecord(path: string, headers: Record<string, string>) {
-  const body = await requestAuthenticatedJson(path, { method: 'POST', headers })
+async function postTimeRecord(path: string, token: string) {
+  const body = await requestAuthenticatedJson(path, token, { method: 'POST' })
   return readTimeRecordResponse(body)
 }

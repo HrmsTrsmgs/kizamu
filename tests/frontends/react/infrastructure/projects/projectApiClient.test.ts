@@ -16,7 +16,7 @@ describe('projectApiClient', () => {
 
   afterEach(() => vi.unstubAllGlobals())
 
-  it('プロジェクト登録APIへ名前を送ります', async () => {
+  it('プロジェクト登録APIへ名前をJSONで送ります', async () => {
     await tested.registerProject('開発')
 
     fetchMock.should.have.callCount(1)
@@ -25,11 +25,13 @@ describe('projectApiClient', () => {
       url,
       method: init?.method,
       authorization: new Headers(init?.headers).get('Authorization'),
+      contentType: new Headers(init?.headers).get('Content-Type'),
       body: init?.body,
     }).should.deep.equal({
       url: '/api/projects',
       method: 'POST',
       authorization: 'Bearer id-token',
+      contentType: 'application/json',
       body: JSON.stringify({ name: '開発' }),
     })
   })

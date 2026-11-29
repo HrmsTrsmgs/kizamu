@@ -4,9 +4,9 @@ import { requestAuthenticatedJson } from '../authentication/authenticatedJsonApi
 export function createProjectApiClient(token: string) {
   return {
     async registerProject(name: string): Promise<Project> {
-      const body = await requestAuthenticatedJson('/api/projects', {
+      const body = await requestAuthenticatedJson('/api/projects', token, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name }),
       })
       if (typeof body !== 'object' || body === null || !('name' in body) || typeof body.name !== 'string') {

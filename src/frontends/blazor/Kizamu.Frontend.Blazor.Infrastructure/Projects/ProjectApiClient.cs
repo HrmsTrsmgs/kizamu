@@ -16,10 +16,10 @@ public sealed class ProjectApiClient(HttpClient client, string token)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, "api/projects")
         {
-            Content = JsonContent.Create(new ProjectResponse(name), ApiResponseJsonContext.Default.ProjectResponse)
+            Content = JsonContent.Create(new ProjectRegistrationRequest(name), ApiJsonContext.Default.ProjectRegistrationRequest)
         };
         var response = await AuthenticatedJsonApiClient.SendAsync(
-            client, token, request, ApiResponseJsonContext.Default.ProjectResponse);
+            client, token, request, ApiJsonContext.Default.ProjectResponse);
         return new(response.Name);
     }
 }

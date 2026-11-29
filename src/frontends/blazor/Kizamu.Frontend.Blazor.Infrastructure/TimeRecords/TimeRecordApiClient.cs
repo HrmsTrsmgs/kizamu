@@ -20,7 +20,7 @@ public sealed class TimeRecordApiClient(HttpClient client, string token) : ITime
         var responseRecords =
             await RequestJsonAsync(
                 HttpMethod.Get, "api/time-records",
-                ApiResponseJsonContext.Default.ImmutableArrayTimeRecordResponse);
+                ApiJsonContext.Default.ImmutableArrayTimeRecordResponse);
 
         return
             [.. from record in responseRecords
@@ -34,7 +34,7 @@ public sealed class TimeRecordApiClient(HttpClient client, string token) : ITime
         TimeRecordResponseMapper.ToDomain(
             await RequestJsonAsync(
                 HttpMethod.Post, "api/time-records/start",
-                ApiResponseJsonContext.Default.TimeRecordResponse));
+                ApiJsonContext.Default.TimeRecordResponse));
 
     /// <summary>指定した記録を終了します。</summary>
     /// <param name="record">終了する作業記録。</param>
@@ -46,7 +46,7 @@ public sealed class TimeRecordApiClient(HttpClient client, string token) : ITime
         var response =
             await RequestJsonAsync(
                 HttpMethod.Post, $"api/time-records/{record.Id}/end",
-                ApiResponseJsonContext.Default.TimeRecordResponse);
+                ApiJsonContext.Default.TimeRecordResponse);
         if (response.Id != record.Id || response.EndedAt is null)
             throw new InvalidDataException("終了応答に指定した記録の終了時刻が含まれていません。");
         return TimeRecordResponseMapper.ToDomain(response);

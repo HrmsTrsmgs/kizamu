@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using AwesomeAssertions;
 using Kizamu.Domain;
 using Kizamu.Frontend.Blazor.Infrastructure.Projects;
@@ -25,21 +24,16 @@ public sealed class ProjectApiClientTests : IDisposable
     }
 
     [Fact]
-    public async Task プロジェクト登録APIへ名前を送ります()
+    public async Task プロジェクト登録APIへ名前をJSONで送ります()
     {
-        string? body = null;
-        handler.Protected()
-            .Setup<Task<HttpResponseMessage>>("SendAsync", ItExpr.IsAny<HttpRequestMessage>(), ItExpr.IsAny<CancellationToken>())
-            .Returns(async (HttpRequestMessage request, CancellationToken cancellationToken) =>
-            {
-                body = await request.Content!.ReadAsStringAsync(cancellationToken);
-                return new(HttpStatusCode.Created) { Content = JsonContent.Create(new { name = "開発" }) };
-            });
+        var request = CaptureRegistrationRequest();
 
         await tested.RegisterProjectAsync("開発");
 
         handler.VerifyRequest(HttpMethod.Post, "/api/projects", "Bearer id-token", Times.Once());
-        JsonNode.Parse(body!)!["name"]!.GetValue<string>().Should().Be("開発");
+        var (mediaType, body) = await request;
+        mediaType.Should().Be("application/json");
+        JsonSerializer.Deserialize<Dictionary<string, string>>(body).Should().Contain("name", "開発");
     }
 
     [Fact]
@@ -71,4 +65,19 @@ public sealed class ProjectApiClientTests : IDisposable
     }
 
     public void Dispose() => client.Dispose();
+
+    Task<(string? MediaType, string Body)> CaptureRegistrationRequest()
+    {
+        var captured = new TaskCompletionSource<(string?, string)>();
+        handler.Protected()
+            .Setup<Task<HttpResponseMessage>>("SendAsync", ItExpr.IsAny<HttpRequestMessage>(), ItExpr.IsAny<CancellationToken>())
+            .Returns(
+                async (HttpRequestMessage request, CancellationToken cancellationToken) =>
+                {
+                    var content = request.Content ?? throw new InvalidOperationException("Registration requires request content.");
+                    captured.SetResult((content.Headers.ContentType?.MediaType, await content.ReadAsStringAsync(cancellationToken)));
+                    return new(HttpStatusCode.Created) { Content = JsonContent.Create(new { name = "開発" }) };
+                });
+        return captured.Task;
+    }
 }

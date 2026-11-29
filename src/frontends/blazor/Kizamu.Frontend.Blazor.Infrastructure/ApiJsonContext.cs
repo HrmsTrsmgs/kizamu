@@ -6,12 +6,13 @@ using Kizamu.Frontend.Blazor.Infrastructure.TimeRecords;
 
 namespace Kizamu.Frontend.Blazor.Infrastructure;
 
-/// <summary>公開時のコード縮小後もHTTP応答の読み取りに必要な型情報を保持します。</summary>
+/// <summary>公開時のコード縮小後もHTTP JSONの生成と読み取りに必要な型情報を保持します。</summary>
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     GenerationMode = JsonSourceGenerationMode.Metadata)]
 [JsonSerializable(typeof(HealthResponse))]
 [JsonSerializable(typeof(ImmutableArray<TimeRecordResponse>))]
 [JsonSerializable(typeof(TimeRecordResponse))]
+[JsonSerializable(typeof(ProjectRegistrationRequest))]
 [JsonSerializable(typeof(ProjectResponse))]
-sealed partial class ApiResponseJsonContext : JsonSerializerContext;
+sealed partial class ApiJsonContext : JsonSerializerContext;
