@@ -1,7 +1,9 @@
 using AwesomeAssertions;
 using Bunit;
 using Kizamu.Frontend.Blazor.Client.Authentication;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
 using Moq;
 
 namespace Kizamu.Frontend.Blazor.Client.Tests.Authentication;
@@ -73,6 +75,19 @@ public sealed class AuthenticationControlsTests : IDisposable
 
         google.VerifyRendered(Times.Exactly(2));
     }
+    [Fact]
+    public void Googleログインボタンの描画に失敗すると失敗とページ再読み込みを案内します()
+    {
+        var renderer = new Mock<IGoogleSignInButtonRenderer>();
+        renderer.Setup(it => it.RenderButtonAsync(It.IsAny<ElementReference>(), It.IsAny<Func<string, Task>>()))
+            .ThrowsAsync(new JSException("Google SDK unavailable"));
+        context.Services.AddSingleton(renderer.Object);
+
+        var tested = 認証欄を描画する();
+
+        tested.Find("[role='alert']").TextContent.Should().Be("Googleのログインが利用できません。ページを再読み込みしてください。");
+    }
+
     IRenderedComponent<AuthenticationControls> 認証欄を描画する(
         Action<string>? onCredential = null,
         Action? onSignOut = null) =>

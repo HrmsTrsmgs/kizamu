@@ -1,3 +1,4 @@
+@using Microsoft.JSInterop
 @inject IGoogleSignInButtonRenderer GoogleButtonRenderer
 
 <div>
@@ -7,6 +8,10 @@
     }
     else
     {
+        @if (renderFailed)
+        {
+            <p role="alert">Googleのログインが利用できません。ページを再読み込みしてください。</p>
+        }
         <div @ref="googleButton"></div>
     }
 </div>
@@ -14,6 +19,7 @@
 @code {
     ElementReference googleButton;
     bool renderGoogleButton = true;
+    bool renderFailed;
 
     /// <summary>認証済みの記録画面を表示しているかどうかを取得または設定します。</summary>
     [Parameter]
@@ -41,8 +47,16 @@
             if (renderGoogleButton)
             {
                 renderGoogleButton = false;
-                await GoogleButtonRenderer.RenderButtonAsync(
-                    googleButton, token => InvokeAsync(() => OnCredential.InvokeAsync(token)));
+                try
+                {
+                    await GoogleButtonRenderer.RenderButtonAsync(
+                        googleButton, token => InvokeAsync(() => OnCredential.InvokeAsync(token)));
+                }
+                catch (JSException)
+                {
+                    renderFailed = true;
+                    StateHasChanged();
+                }
             }
         }
     }
