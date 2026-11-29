@@ -17,7 +17,7 @@ public sealed class DatabaseTimeRecordRepositoryTests
         書き込み側.Add(new TimeRecord(記録ID, 開始時刻, null));
 
         var 読み取り側 = new DatabaseTimeRecordRepository(保存先);
-        var 復元された記録 = 読み取り側.CopyAll().Should().ContainSingle().Which;
+        var 復元された記録 = 読み取り側.All.Should().ContainSingle().Which;
         復元された記録.Id.Should().Be(記録ID);
         復元された記録.StartedAt.Should().Be(開始時刻);
         復元された記録.EndedAt.Should().BeNull();

@@ -46,7 +46,7 @@ public sealed class TimeRecordOperationsFactoryTests
     void 一覧を返す保存先を設定する(User user, TimeRecord record)
     {
         var repository = new Mock<ITimeRecordRepository>(MockBehavior.Strict);
-        repository.Setup(it => it.CopyAll()).Returns([record]);
+        repository.SetupGet(it => it.All).Returns([record]);
         repositories.Setup(it => it.For(user)).Returns(repository.Object);
     }
 }

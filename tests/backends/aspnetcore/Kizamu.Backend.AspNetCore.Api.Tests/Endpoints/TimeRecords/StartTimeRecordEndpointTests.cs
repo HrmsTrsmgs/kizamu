@@ -22,7 +22,7 @@ public sealed class StartTimeRecordEndpointTests(
                 HttpMethod.Post, "/api/time-records/start", authorization: null, secFetchSite: 同一オリジン);
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        保存先().CopyAll().Should().BeEmpty();
+        保存先().All.Should().BeEmpty();
     }
 
     [Fact]
@@ -54,6 +54,6 @@ public sealed class StartTimeRecordEndpointTests(
                 HttpMethod.Post, "/api/time-records/start", 認証情報を用意する(), secFetchSite);
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        保存先().CopyAll().Should().BeEmpty();
+        保存先().All.Should().BeEmpty();
     }
 }

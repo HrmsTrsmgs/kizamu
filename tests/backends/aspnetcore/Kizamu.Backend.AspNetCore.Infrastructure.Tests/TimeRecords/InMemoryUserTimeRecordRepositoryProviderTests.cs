@@ -16,7 +16,7 @@ public sealed class InMemoryUserTimeRecordRepositoryProviderTests
     [Fact]
     public void 記録のない利用者の保存先を取得すると空の一覧が得られます()
     {
-        tested.For(本人).CopyAll().Should().BeEmpty();
+        tested.For(本人).All.Should().BeEmpty();
     }
 
     [Fact]
@@ -24,7 +24,7 @@ public sealed class InMemoryUserTimeRecordRepositoryProviderTests
     {
         tested.For(本人).Add(本人の記録);
 
-        tested.For(new(本人.Id)).CopyAll().Should().Equal(本人の記録);
+        tested.For(new(本人.Id)).All.Should().Equal(本人の記録);
     }
 
     [Fact]
@@ -32,8 +32,8 @@ public sealed class InMemoryUserTimeRecordRepositoryProviderTests
     {
         二人の記録を保存する();
 
-        tested.For(本人).CopyAll().Should().Equal(本人の記録);
-        tested.For(別の利用者).CopyAll().Should().Equal(別の利用者の記録);
+        tested.For(本人).All.Should().Equal(本人の記録);
+        tested.For(別の利用者).All.Should().Equal(別の利用者の記録);
     }
 
     [Fact]
@@ -46,8 +46,8 @@ public sealed class InMemoryUserTimeRecordRepositoryProviderTests
             tested.For(別の利用者).Update(本人の記録.Id, it => it.End(終了時刻));
 
         他人の記録を更新する.Should().ThrowExactly<TimeRecordNotFoundException>();
-        tested.For(本人).CopyAll().Should().Equal(本人の記録);
-        tested.For(別の利用者).CopyAll().Should().Equal(別の利用者の記録);
+        tested.For(本人).All.Should().Equal(本人の記録);
+        tested.For(別の利用者).All.Should().Equal(別の利用者の記録);
     }
 
     [Fact]
@@ -59,7 +59,7 @@ public sealed class InMemoryUserTimeRecordRepositoryProviderTests
 
         Parallel.ForEach(記録, record => tested.For(new("same-user")).Add(record));
 
-        tested.For(new("same-user")).CopyAll().Should().BeEquivalentTo(記録);
+        tested.For(new("same-user")).All.Should().BeEquivalentTo(記録);
     }
 
     void 二人の記録を保存する()

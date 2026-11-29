@@ -1,8 +1,6 @@
-using System.Globalization;
 using Kizamu.Backend.AspNetCore.Application.TimeRecords;
 using Kizamu.Domain;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords;
 
@@ -30,10 +28,10 @@ public sealed class DatabaseTimeRecordRepository : ITimeRecordRepository, IDispo
     }
 
     /// <inheritdoc />
-    public TimeRecord[] CopyAll() =>
-        [.. database.TimeRecords
-            .OrderBy(it => it.Sequence)
-            .Select(it => new TimeRecord(it.Id, it.StartedAt, it.EndedAt))];
+    /// <remarks>SQLiteでの保存順は未実装です。</remarks>
+    public IEnumerable<TimeRecord> All =>
+        from record in database.TimeRecords.AsEnumerable()
+        select new TimeRecord(record.Id, record.StartedAt, record.EndedAt);
 
     /// <summary>保存先への接続を解放します。</summary>
     public void Dispose() => database.Dispose();
@@ -48,25 +46,15 @@ public sealed class DatabaseTimeRecordRepository : ITimeRecordRepository, IDispo
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             var record = modelBuilder.Entity<StoredTimeRecord>();
-            record.HasKey(it => it.Sequence);
-            record.Property(it => it.Sequence).ValueGeneratedOnAdd();
-            record.Property(it => it.StartedAt).HasConversion(CreateDateTimeOffsetConverter());
-            record.Property(it => it.EndedAt).HasConversion(CreateNullableDateTimeOffsetConverter());
+            record.HasKey(it => it.Id);
+            record.Property(it => it.StartedAt);
+            record.Property(it => it.EndedAt);
         }
-
-        static ValueConverter<DateTimeOffset, string> CreateDateTimeOffsetConverter() =>
-            new(it => it.ToString("O", CultureInfo.InvariantCulture), it => DateTimeOffset.Parse(it, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind));
-
-        static ValueConverter<DateTimeOffset?, string?> CreateNullableDateTimeOffsetConverter() =>
-            new(it => it.HasValue ? it.Value.ToString("O", CultureInfo.InvariantCulture) : null,
-                it => it == null ? null : DateTimeOffset.Parse(it, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind));
     }
 
     sealed class StoredTimeRecord(Guid id, DateTimeOffset startedAt, DateTimeOffset? endedAt)
     {
         private StoredTimeRecord() : this(Guid.Empty, default, null) { }
-
-        public long Sequence { get; private set; }
 
         public Guid Id { get; } = id;
 

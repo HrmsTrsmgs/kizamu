@@ -93,7 +93,7 @@ public sealed class TimeRecordOperationsTests
     [Fact]
     public void 保存した記録がなければ記録一覧は空です()
     {
-        repository.Setup(it => it.CopyAll()).Returns([]);
+        記録一覧を用意する([]);
 
         tested.GetRecords().Should().BeEmpty();
     }
@@ -102,7 +102,7 @@ public sealed class TimeRecordOperationsTests
     public void 記録一覧では記録中と終了済みの各記録の識別子と時刻を保存順に取得できます()
     {
         var 終了時刻 = 中間の時刻.AddHours(1);
-        repository.Setup(it => it.CopyAll()).Returns([次の記録.End(終了時刻), 最初の記録]);
+        記録一覧を用意する([次の記録.End(終了時刻), 最初の記録]);
 
         tested.GetRecords().Should().Equal(
             new GetTimeRecordResult(次の記録.Id, 中間の時刻, 終了時刻),
@@ -112,9 +112,7 @@ public sealed class TimeRecordOperationsTests
     [Fact]
     public void 保存先の一覧が変わっても取得済みの読取結果は取得時点の記録を含みます()
     {
-        repository.SetupSequence(it => it.CopyAll())
-            .Returns([最初の記録])
-            .Returns([最初の記録, 次の記録]);
+        取得する記録一覧を順に用意する([最初の記録], [最初の記録, 次の記録]);
 
         var 一覧 = tested.GetRecords();
         var 次の一覧 = tested.GetRecords();
@@ -124,6 +122,12 @@ public sealed class TimeRecordOperationsTests
             new GetTimeRecordResult(最初の記録.Id, 早い時刻, null),
             new GetTimeRecordResult(次の記録.Id, 中間の時刻, null));
     }
+
+    void 記録一覧を用意する(IEnumerable<TimeRecord> records) =>
+        repository.SetupGet(it => it.All).Returns(records);
+
+    void 取得する記録一覧を順に用意する(IEnumerable<TimeRecord> first, IEnumerable<TimeRecord> second) =>
+        repository.SetupSequence(it => it.All).Returns(first).Returns(second);
 
     void 記録の追加を受け付ける() =>
         repository.Setup(it => it.Add(It.IsAny<TimeRecord>()))

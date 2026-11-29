@@ -11,7 +11,7 @@ public abstract class TimeRecordRepositoryListingContractTests(Func<ITimeRecordR
     [Fact]
     public void 作業記録を追加していない場合は空の一覧を取得できます()
     {
-        Tested.CopyAll().Should().BeEmpty();
+        Tested.All.Should().BeEmpty();
     }
 
     [Fact]
@@ -20,7 +20,7 @@ public abstract class TimeRecordRepositoryListingContractTests(Func<ITimeRecordR
         var 記録 = TimeRecord.Start(new DateTimeOffset(2026, 8, 1, 9, 0, 0, TimeSpan.Zero));
         Tested.Add(記録);
 
-        Tested.CopyAll().Should().Equal([記録]);
+        Tested.All.Should().Equal([記録]);
     }
 
     public void Dispose()

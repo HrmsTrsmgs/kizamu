@@ -30,7 +30,7 @@ public sealed class EndTimeRecordEndpointTests(
                 HttpMethod.Post, $"/api/time-records/{startedRecord.Id}/end", authorization, secFetchSite: 同一オリジン);
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        保存先().CopyAll().Should().Equal(startedRecord);
+        保存先().All.Should().Equal(startedRecord);
     }
 
     [Fact]
@@ -43,7 +43,7 @@ public sealed class EndTimeRecordEndpointTests(
                 $"/api/time-records/{startedRecord.Id}/end", user: "second-user");
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        保存先("first-user").CopyAll().Should().Equal(startedRecord);
+        保存先("first-user").All.Should().Equal(startedRecord);
     }
 
     [Fact]
@@ -79,7 +79,7 @@ public sealed class EndTimeRecordEndpointTests(
         using var response = await 同一オリジンの認証済みPOST要求を送る($"/api/time-records/{終了済みの記録.Id}/end");
 
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        保存先().CopyAll().Should().Equal(終了済みの記録, 別の記録);
+        保存先().All.Should().Equal(終了済みの記録, 別の記録);
     }
 
     [Fact]
@@ -92,6 +92,6 @@ public sealed class EndTimeRecordEndpointTests(
                 HttpMethod.Post, $"/api/time-records/{startedRecord.Id}/end", 認証情報を用意する(), "cross-site");
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        保存先().CopyAll().Should().Equal(startedRecord);
+        保存先().All.Should().Equal(startedRecord);
     }
 }
