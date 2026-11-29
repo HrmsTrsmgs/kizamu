@@ -26,7 +26,7 @@
 @code {
     /// <summary>時刻と経過時間を表示する作業記録。</summary>
     [Parameter, EditorRequired]
-    public required TimeRecord Record { get; set; }
+    public TimeRecord Record { get; set; } = default!;
 
     /// <summary>操作欄の時刻に開始時刻・終了時刻のアクセシブルな名前を付けます。</summary>
     [Parameter]

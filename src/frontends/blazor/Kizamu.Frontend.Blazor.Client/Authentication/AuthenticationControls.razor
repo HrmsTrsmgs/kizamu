@@ -21,7 +21,7 @@
 
     /// <summary>ログインで受け取ったIDトークンの通知先を取得または設定します。</summary>
     [Parameter, EditorRequired]
-    public required Action<string> OnCredential { get; set; }
+    public Action<string> OnCredential { get; set; } = default!;
 
     /// <summary>ログアウト時に認証済みの画面を閉じる操作を取得または設定します。</summary>
     [Parameter, EditorRequired]

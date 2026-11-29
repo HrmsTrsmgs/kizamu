@@ -16,7 +16,7 @@
 @code {
     /// <summary>記録画面が表示と操作に使うViewModelを取得または設定します。</summary>
     [Parameter, EditorRequired]
-    public required TimeRecorderViewModel ViewModel { get; set; }
+    public TimeRecorderViewModel ViewModel { get; set; } = default!;
 
     /// <summary>選択したプロジェクトを取得または設定します。<see langword="null"/> はプロジェクト未指定です。</summary>
     [Parameter]

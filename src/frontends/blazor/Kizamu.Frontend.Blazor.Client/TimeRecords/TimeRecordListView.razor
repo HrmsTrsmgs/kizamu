@@ -20,5 +20,5 @@
 
     /// <summary>一覧に表示する記録を取得または設定します。渡された順序で表示します。</summary>
     [Parameter, EditorRequired]
-    public required IReadOnlyList<TimeRecord> Records { get; set; }
+    public IReadOnlyList<TimeRecord> Records { get; set; } = [];
 }
