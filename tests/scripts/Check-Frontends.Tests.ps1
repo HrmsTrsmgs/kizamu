@@ -111,7 +111,19 @@ function Invoke-CheckFixture {
         'frontend' { $Frontend.Name }
     }
     $frontendHealth = "http://localhost:$($Frontend.Port)/api/health"
-    $fixtureState = @{
+    $fixtureState = New-FrontendCheckState
+
+    try {
+        $check = Copy-FrontendCheckFixture -Root $fixture -Frontend $Frontend -Scenario $Scenario
+        $execution = Invoke-FrontendCheckScript -Check $check -FixtureState $fixtureState
+        Get-FrontendCheckResult -Root $fixture -FixtureState $fixtureState -Execution $execution
+    } finally {
+        Remove-FrontendCheckFixture -Root $fixture -FixtureState $fixtureState
+    }
+}
+
+function New-FrontendCheckState {
+    @{
         CheckedPorts = @()
         Builds = [System.Collections.Generic.List[string]]::new()
         TargetPathQueries = [System.Collections.Generic.List[string]]::new()
@@ -124,51 +136,65 @@ function Invoke-CheckFixture {
         ExitCode = $null
         ExitError = $null
     }
-    $diagnostics = [System.Collections.Generic.List[string]]::new()
-    try {
-        $check = Copy-FrontendCheckFixture -Root $fixture -Frontend $Frontend -Scenario $Scenario
-        $failure = $null
-        try {
-            & $check *>&1 | ForEach-Object {
-                if ($fixtureState.CheckLogs -and (Test-Path -LiteralPath $fixtureState.CheckLogs) -and
-                    ($fixtureState.Children.Count -eq 0 -or -not $fixtureState.Children[0].HasExited)) {
-                    $diagnostics.Add([string]$_)
-                }
-            }
-        } catch {
-            $failure = $_.Exception.Message
-        }
+}
 
-        @{
-            Root = $fixture.FullName
-            CheckedPorts = $fixtureState.CheckedPorts
-            Builds = $fixtureState.Builds
-            TargetPathQueries = $fixtureState.TargetPathQueries
-            Started = $fixtureState.Started
-            HealthUris = $fixtureState.HealthUris
-            ChildIds = @($fixtureState.Children | ForEach-Object Id)
-            Running = @($fixtureState.Children | Where-Object { -not $_.HasExited }).Count
-            TreeStops = $fixtureState.TreeStops
-            ShownUri = $fixtureState.ShownUri
-            LogDirectory = $fixtureState.CheckLogs
-            LogsRemain = $fixtureState.CheckLogs -and (Test-Path -LiteralPath $fixtureState.CheckLogs)
-            ExitCode = $fixtureState.ExitCode
-            ExitError = $fixtureState.ExitError
-            Failure = $failure
-            Diagnostics = $diagnostics -join [Environment]::NewLine
+function Invoke-FrontendCheckScript {
+    param([string]$Check, [hashtable]$FixtureState)
+
+    $diagnostics = [System.Collections.Generic.List[string]]::new()
+    $failure = $null
+    try {
+        & $Check *>&1 | ForEach-Object {
+            if ($FixtureState.CheckLogs -and (Test-Path -LiteralPath $FixtureState.CheckLogs) -and
+                ($FixtureState.Children.Count -eq 0 -or -not $FixtureState.Children[0].HasExited)) {
+                $diagnostics.Add([string]$_)
+            }
         }
-    } finally {
-        foreach ($child in $fixtureState.Children) {
-            if (-not $child.HasExited) { $child.Kill(); $child.WaitForExit() }
-            $child.Dispose()
-        }
-        if ($fixtureState.CheckLogs -and (Test-Path -LiteralPath $fixtureState.CheckLogs)) {
-            [IO.Directory]::Delete($fixtureState.CheckLogs, $true)
-        }
-        $fixture.Delete($true)
+    } catch {
+        $failure = $_.Exception.Message
+    }
+
+    @{
+        Failure = $failure
+        Diagnostics = $diagnostics -join [Environment]::NewLine
     }
 }
 
+function Get-FrontendCheckResult {
+    param([System.IO.DirectoryInfo]$Root, [hashtable]$FixtureState, [hashtable]$Execution)
+
+    @{
+        Root = $Root.FullName
+        CheckedPorts = $FixtureState.CheckedPorts
+        Builds = $FixtureState.Builds
+        TargetPathQueries = $FixtureState.TargetPathQueries
+        Started = $FixtureState.Started
+        HealthUris = $FixtureState.HealthUris
+        ChildIds = @($FixtureState.Children | ForEach-Object Id)
+        Running = @($FixtureState.Children | Where-Object { -not $_.HasExited }).Count
+        TreeStops = $FixtureState.TreeStops
+        ShownUri = $FixtureState.ShownUri
+        LogDirectory = $FixtureState.CheckLogs
+        LogsRemain = $FixtureState.CheckLogs -and (Test-Path -LiteralPath $FixtureState.CheckLogs)
+        ExitCode = $FixtureState.ExitCode
+        ExitError = $FixtureState.ExitError
+        Failure = $Execution.Failure
+        Diagnostics = $Execution.Diagnostics
+    }
+}
+
+function Remove-FrontendCheckFixture {
+    param([System.IO.DirectoryInfo]$Root, [hashtable]$FixtureState)
+
+    foreach ($child in $FixtureState.Children) {
+        if (-not $child.HasExited) { $child.Kill(); $child.WaitForExit() }
+        $child.Dispose()
+    }
+    if ($FixtureState.CheckLogs -and (Test-Path -LiteralPath $FixtureState.CheckLogs)) {
+        [IO.Directory]::Delete($FixtureState.CheckLogs, $true)
+    }
+    $Root.Delete($true)
+}
 
 function Assert-StartupAttempts {
     param([hashtable]$Tested, [hashtable]$Frontend, [hashtable]$Scenario, [string]$CaseName, [string]$FrontendUri)
