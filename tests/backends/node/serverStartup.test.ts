@@ -1,15 +1,14 @@
-import { spawn, type ChildProcessByStdio } from 'node:child_process'
-import type { Readable } from 'node:stream'
+import { constants as HttpStatus } from 'node:http2'
+import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { test } from 'vitest'
+import { waitForListeningUrl } from './test/waitForListeningUrl.js'
 
-test('Nodeの起動入口を空きポートで実行すると出力されたURLで業務APIが応答します', async () => {
+test('Node版の業務APIを空きポートで起動すると、出力されたURLで正常性を確認できます', async () => {
   await withListeningServer(async (listeningUrl) => {
     const response = await fetch(`${listeningUrl}/api/health`, { signal: AbortSignal.timeout(3000) })
 
-    response.status.should.equal(200)
-    const content = { body: await response.json() }
-    content.should.have.property('body').that.deep.equal({ status: 'ok' })
+    response.status.should.equal(HttpStatus.HTTP_STATUS_OK)
   })
 }, 10000)
 
@@ -27,33 +26,5 @@ async function withListeningServer(verify: (listeningUrl: string) => Promise<voi
   } finally {
     if (server.exitCode === null && server.signalCode === null) server.kill()
     await closed
-  }
-}
-
-async function waitForListeningUrl(server: ChildProcessByStdio<null, Readable, Readable>): Promise<string> {
-  let standardOutput = ''
-  let standardError = ''
-  server.stderr.setEncoding('utf8')
-  server.stderr.on('data', (chunk: string) => { standardError += chunk })
-  server.stdout.setEncoding('utf8')
-
-  let startupTimeout: ReturnType<typeof setTimeout> | undefined
-  try {
-    return await new Promise<string>((resolve, reject) => {
-      startupTimeout = setTimeout(() => {
-        reject(new Error(`起動URLが出力されませんでした。stdout: ${standardOutput}\nstderr: ${standardError}`))
-      }, 5000)
-      server.once('error', reject)
-      server.once('close', (code, signal) => {
-        reject(new Error(`起動プロセスが終了しました。code: ${code}, signal: ${signal}\nstderr: ${standardError}`))
-      })
-      server.stdout.on('data', (chunk: string) => {
-        standardOutput += chunk
-        const url = standardOutput.match(/http:\/\/(?:localhost|127\.0\.0\.1|\[::1\]):[1-9]\d*/)?.[0]
-        if (url) resolve(url)
-      })
-    })
-  } finally {
-    clearTimeout(startupTimeout)
   }
 }

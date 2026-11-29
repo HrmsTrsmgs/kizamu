@@ -1,11 +1,13 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
-import { healthService } from './infrastructure/healthService'
-import { timeRecordService } from './infrastructure/timeRecordService'
+import 'kizamu-web-ui/app.css'
+import { healthApiClient } from './infrastructure/health/healthApiClient'
+import { createTimeRecordApiClient } from './infrastructure/timeRecords/timeRecordApiClient'
+import { renderGoogleButton } from './infrastructure/authentication/googleSignInButtonRenderer'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App health={healthService} timeRecords={timeRecordService} />
+    <App health={healthApiClient} createTimeRecords={createTimeRecordApiClient} renderGoogleButton={renderGoogleButton} />
   </StrictMode>,
 )

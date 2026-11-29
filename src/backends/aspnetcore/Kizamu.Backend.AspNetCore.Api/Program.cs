@@ -1,3 +1,4 @@
+using Kizamu.Backend.AspNetCore.Infrastructure.Authentication;
 using Kizamu.Backend.AspNetCore.Application.TimeRecords;
 using Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords;
 using Kizamu.Backend.AspNetCore.Api.Endpoints.Health;
@@ -10,15 +11,21 @@ static WebApplication CreateApplication(string[] args)
 {
     var builder = WebApplication.CreateBuilder(args);
     AddTimeRecordServices(builder.Services);
+    builder.Services.AddSingleton<HttpClient>(_ => new());
+    builder.Services.AddSingleton(
+        services => new GoogleIdTokenVerifier(
+            builder.Configuration["GOOGLE_CLIENT_ID"] ?? "",
+            services.GetRequiredService<HttpClient>()));
 
     var app = builder.Build();
     app.MapHealthEndpoint();
 
-    var sameOriginEndpoints = app.MapGroup("").AddEndpointFilter(RequireSameOrigin);
+    var timeRecordEndpoints = app.MapGroup("/api/time-records");
+    var sameOriginEndpoints = timeRecordEndpoints.MapGroup("").AddEndpointFilter(RequireSameOrigin);
     sameOriginEndpoints.MapStartTimeRecordEndpoint();
     sameOriginEndpoints.MapEndTimeRecordEndpoint();
 
-    app.MapGetTimeRecordsEndpoint();
+    timeRecordEndpoints.MapGetTimeRecordsEndpoint();
 
     return app;
 }
@@ -26,10 +33,9 @@ static WebApplication CreateApplication(string[] args)
 static void AddTimeRecordServices(IServiceCollection services)
 {
     services.AddSingleton<TimeProvider>(TimeProvider.System);
-    services.AddSingleton<TimeRecordStartOperation>();
-    services.AddSingleton<TimeRecordEndOperation>();
-    services.AddSingleton<TimeRecordReader>();
-    services.AddSingleton<ITimeRecordState, InMemoryTimeRecordState>();
+    services.AddSingleton<IUserTimeRecordRepositoryProvider, InMemoryUserTimeRecordRepositoryProvider>();
+    services.AddSingleton<TimeRecordOperationsFactory>();
+    services.AddSingleton<AuthenticatedTimeRecordOperationsProvider>();
 }
 
 static async ValueTask<object?> RequireSameOrigin(EndpointFilterInvocationContext context, EndpointFilterDelegate next)

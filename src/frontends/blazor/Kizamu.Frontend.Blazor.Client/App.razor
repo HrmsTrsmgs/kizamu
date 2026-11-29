@@ -1,39 +1,44 @@
-@inject ProjectTabsViewModel ViewModel
+@using Kizamu.Frontend.Blazor.Client.Authentication
+@using Kizamu.Frontend.Blazor.Client.Projects
+@using Kizamu.Frontend.Blazor.Presentation
+@inject Func<string, ITimeRecordGateway> CreateAuthenticatedTimeRecords
 
 <main>
     <header class="app-header">
         <h1>Kizamu</h1>
         <p class="app-description">作業時間を記録します。</p>
     </header>
-    <section class="project-toolbar" aria-labelledby="projects-title">
-        <div class="project-toolbar-heading">
-            <h2 id="projects-title">プロジェクト</h2>
-            <button class="project-add-button" type="button" @onclick="ViewModel.OpenProjectDialog">追加</button>
-        </div>
-        <div class="project-tabs" role="tablist" aria-label="プロジェクト">
-            <span class="project-default" aria-selected="@(ViewModel.SelectedProject is null ? "true" : "false")">未指定</span>
-            @foreach (var project in ViewModel.Projects)
-            {
-                <button class="project-tab" role="tab" aria-selected="@(ViewModel.SelectedProject == project ? "true" : "false")" type="button" @onclick="() => ViewModel.SelectProject(project)">@project.Name</button>
-            }
-        </div>
-    </section>
-    <TimeRecorder SelectedProject="ViewModel.SelectedProject" />
-    @if (ViewModel.ShowProjectDialog)
+    <AuthenticationControls IsSignedIn="@(session is not null)"
+                            OnCredential="SignIn"
+                            OnSignOut="SignOut" />
+    @if (session is { } currentSession)
     {
-        <div class="project-dialog-overlay">
-            <div class="project-dialog" role="dialog" aria-labelledby="project-dialog-title">
-                <h2 id="project-dialog-title">プロジェクトを追加</h2>
-                <label for="project-name">プロジェクト名</label>
-                <input id="project-name" @bind="ViewModel.ProjectName" />
-                <div class="project-dialog-actions">
-                    <button class="project-cancel-button" type="button" @onclick="ViewModel.CancelProjectDialog">キャンセル</button>
-                    <button class="project-register-button" type="button" @onclick="ViewModel.RegisterProject">登録</button>
-                </div>
-            </div>
-        </div>
+        var tabs = currentSession.ProjectTabs;
+        <ProjectTabs Projects="tabs.Projects"
+                     SelectedProject="tabs.SelectedProject"
+                     OnAddProject="tabs.Registration.Open"
+                     OnSelectProject="tabs.SelectProject" />
+        <TimeRecorderView ViewModel="currentSession.Recorder" SelectedProject="tabs.SelectedProject" />
+        @if (tabs.Registration.IsOpen)
+        {
+            <ProjectRegistrationDialog @bind-ProjectName="tabs.Registration.ProjectName"
+                                       OnRegister="tabs.Registration.Register"
+                                       OnCancel="tabs.Registration.Cancel" />
+        }
     }
     <footer class="app-footer">
-        <HealthStatus />
+        <HealthStatusView />
     </footer>
 </main>
+
+@code {
+    RecordingViewSession? session;
+
+    void SignIn(string token)
+    {
+        if (session is not null) return;
+        session = new(CreateAuthenticatedTimeRecords(token));
+    }
+
+    void SignOut() => session = null;
+}

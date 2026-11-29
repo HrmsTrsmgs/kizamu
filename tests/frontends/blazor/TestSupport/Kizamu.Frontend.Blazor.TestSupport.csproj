@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <IsTestProject>false</IsTestProject>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="Moq" />
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="../../../../src/domains/dotnet/Kizamu.Domain/Kizamu.Domain.csproj" />
+        <ProjectReference Include="../../../../src/frontends/blazor/Kizamu.Frontend.Blazor.Presentation/Kizamu.Frontend.Blazor.Presentation.csproj" />
+    </ItemGroup>
+</Project>

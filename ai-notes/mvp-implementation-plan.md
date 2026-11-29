@@ -29,7 +29,7 @@ Clockifyは外部連携先であり、Kizamuの内部モデル、保存形式、
 ## 全体の依存関係
 
 ```text
-登録・認証方式と利用者の保存
+Google認証方式と利用者の識別（当面はメモリ保持）
   └─ ログインと利用者ごとのデータ分離
       └─ 最小のプロジェクト識別と記録の所有者
           └─ プロジェクト単位の複数同時記録
@@ -61,12 +61,12 @@ Clockifyは外部連携先であり、Kizamuの内部モデル、保存形式、
 
 ## 優先工程U: 公開サービス向けのユーザー管理
 
-2026-11-12に、誰でも登録できるWebサービスとして公開し、ユーザー管理をMVPの最優先にする方針が確定した。判断理由と旧方針からの変更は [D013](../docs/decisions.md#d013公開サービス向けユーザー管理をmvpで優先する) を参照する。以下の作業分割は計画案であり、個々のAPI、型、認証製品、保存方式を確定するものではない。今回は計画のみを作成し、テスト・製品実装には着手しない。
+2026-11-12に、誰でも登録できるWebサービスとして公開し、ユーザー管理をMVPの最優先にする方針が確定した。判断理由と旧方針からの変更は [D013](../docs/decisions.md#d013公開サービス向けユーザー管理をmvpで優先する)、当面のベータ版の認証方針は [D014](../docs/decisions.md#d014ベータ版はgoogleのidトークンで本人を識別する) を参照する。以下の作業分割は計画案であり、個々のAPI、型、依存パッケージ、保存方式を確定するものではない。最初のトークン検証器はGreen完了・開発者が差分のコミットを了承。記録API・画面の認証接続は未着手。
 
 ### 現在の実装と依存
 
-* 基準は45a53ad。両業務APIに認証や所有者の概念はなく、時間記録はアプリ単位の共有メモリにある。一覧は全件、終了は記録IDで検索する。
-* プロジェクトの登録一覧と対象別の記録中IDは画面内の状態だけであり、サーバーへ保存されない。利用者別の分離には、最小のプロジェクト保存と記録との関連付けも必要になる。
+* 調査基準は23b4932（2026-11-12のGitHub mainとorigin/mainが一致することを確認）。両業務APIに認証や所有者の概念はなく、時間記録はアプリ単位の共有メモリにある。一覧は全件、終了は記録IDで検索する。
+* プロジェクトの登録一覧と選択は画面内の状態だけであり、サーバーへ保存されない。正式な関連付けまでは記録操作と一覧は未指定のみで行い、仮の割り当てを行わない。最小のプロジェクト保存と記録との関連付けをU3で扱う。
 * 画面配信・API中継と業務APIの独立性、ASP.NET Core／NodeとBlazor／Reactを組として扱う方針を維持する。中継を含む認証情報の伝達を確認し、単なる利用者IDヘッダーを本人確認の代わりにしない。
 
 ### ベータ版の表示
@@ -79,26 +79,32 @@ Clockifyは外部連携先であり、Kizamuの内部モデル、保存形式、
 
 ### U0: 実装前に決める事項
 
-* 認証方式：メールアドレス・パスワードを扱う方式と、外部アカウントを用いる方式を比較する。自己登録、本人確認、復旧、両バックエンドで同じ利用者を扱えること、運用費・メール配信・ライセンスを比較し、実装方式と必要な依存を提案する。認証処理は実績ある基盤を利用する。
-* 認証を行う場所とセッション：配信・中継と業務APIの間で誰が本人確認し、何を検証して利用者を特定するか、期限切れとログアウト後の無効化を決める。
-* 保存方式：利用者の安定した識別、認証基盤との対応、データ所有者をサーバー側で永続化する方法を決める。既存のフェーズ4と一緒に検討し、別々の保存仕様を増やさない。メールアドレスや外部認証の値を業務データの所有者と直結させるかは設計時に検討する。
-* アカウントの範囲：最小の登録情報、重複登録、本人確認、ログインできない場合の復旧、停止・退会と保存データの扱いを決める。チーム共有や細かな管理権限は今回の必須範囲として追加しない。
+* 認証方式と境界：D014で合意した方式に対応する検証ライブラリを比較する。両バックエンドの検証条件、Google公開鍵の更新、期限切れと再ログイン、画面から中継を通る認証情報の伝達を確認する。以下の公式ライブラリ2つの採用・追加は了承済み。
+* 所有者の識別：検証済みのGoogle識別子と記録の持ち主をどう対応付けるかを決める。当面は既存のサーバーメモリ保持で利用者別に分離する。永続化・保存方式はフェーズ4へ分け、今回の認証作業の先行条件にしない。
+* アカウントの範囲：初回Googleログインで利用開始し、独自の登録フォームやプロフィール・パスワード管理は設けない。Googleでログインできない場合の案内、停止・退会と保存データの扱いは未決。チーム共有や細かな管理権限は今回の必須範囲として追加しない。
 * 互換性：所有者のない既存データの扱い、ログアウト時の記録継続、未認証と権限不足のHTTP応答を決める。既存データを勝手に削除・割り当てしない。
 
 比較の参照先：[ASP.NET Core Identityの機能と認証基盤との違い](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/identity?view=aspnetcore-10.0)、[OWASP Authentication](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html)、[OWASP Authorization](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)。技術・サービスの採用と依存追加は、この計画への合意とは分けて決める。
+
+確認済みの作業範囲（2026-11-12）：当面はメモリ構成のまま認証・利用者別分離を進め、保存方法は別途検討する。公開先で永続ディスクを使えることは確認済みだが、今回のDB導入や構成変更の了承とは扱わない（D014）。
+
+2026-11-12の依存と検討状況:
+
+* 検証ライブラリはGoogle公式の.NET `Google.Apis.Auth 1.78.0` とNode `google-auth-library 11.3.4`（ともにApache-2.0）の採用・追加は了承済み。.NETは既存Infrastructure、Nodeは既存バックエンドパッケージへ実行時依存として追加し、推移依存も配布物へ加わる。Nodeの対象版は22以上を要求し、手元の24.18.0はこの条件を満たす。両製品の公開鍵取得・更新には外部通信が必要となる。復元・ビルド・差し替えHTTPを使う自動テストは成功。実Google通信は未確認。代案は.NETの `Microsoft.AspNetCore.Authentication.JwtBearer` とNodeの汎用JWTライブラリ。公式ライブラリはGoogleの検証処理を利用でき、汎用方式はフレームワークへの接続や他の発行元への対応に利点がある。参照：[.NETの検証API](https://docs.cloud.google.com/dotnet/docs/reference/Google.Apis/latest/Google.Apis.Auth.GoogleJsonWebSignature)、[.NETの対象版](https://www.nuget.org/packages/Google.Apis.Auth/1.78.0)、[Nodeの対象版ソース](https://github.com/googleapis/google-cloud-node/tree/google-auth-library-v11.3.4/core/packages/google-auth-library-nodejs)。
+* 所有者は認証元とGoogleのsubで識別できるため、独立した利用者台帳を作らず記録へ所有者キーを保存する案がある。Kizamu独自の利用者IDへ対応付ける案との比較は未決。氏名・メールアドレスやトークン本体を記録保存の必須項目にしない。
 
 ### 実装の順序案
 
 | 単位 | 利用者から見た到達点 | 主な確認 |
 | --- | --- | --- |
-| U1: 利用者の登録 | 選定した方式で自分のアカウントを作れ、再起動後も同じ利用者として扱われる | 登録成功・拒否、本人確認、重複登録、保存失敗。認証方式に応じて細分化する |
-| U2: ログインとログアウト | 本人としてログインし、ログアウトと期限切れで保護された操作が拒否される | 現在の利用者、セッションの有効・無効、未ログインでのデータアクセス拒否 |
+| U1: 本人識別と利用開始 | 初回Googleログインで利用開始でき、次回も同じ利用者として識別される | 検証済み識別子の安定性、不正な認証情報の拒否。再起動後の記録復元は別工程 |
+| U2: ログインとログアウト | 本人としてログインし、ログアウト後の画面では保護操作を行えず、期限切れトークンはAPIで拒否される | トークンの欠落・不正・期限切れ、画面からのトークン消去。コピー済みの有効トークンはD014の制約どおり即時失効させない |
 | U3: 利用者ごとのデータ分離 | 自分のプロジェクトと時間記録だけを一覧・開始・終了できる | 他人のIDを指定しても参照・更新できない。同じ未指定対象でも別利用者の記録は干渉しない |
 | U4: 両画面への接続 | 登録・ログイン・ログアウトと既存の記録操作をBlazor／Reactで利用できる | 表示と操作の委譲、期限切れ、ログアウト後の状態消去、古い通信応答で別利用者の状態が復活しないこと |
-| U5: アカウントの復旧と終了 | ログインできない場合に復旧し、U0で合意した停止・退会を行える | 独自パスワード方式なら確認メール・再設定と期限／再利用の扱い。外部認証方式ならその基盤とKizamuの責務に沿う |
-| U6: 再起動と公開経路の確認 | 利用者別の記録を復元し、公開構成でも本人のデータだけを操作できる | フェーズ4の記録保存、配信・中継を通した認証、2利用者での拒否確認、公開用の起動・設定 |
+| U5: 利用できない場合と利用終了 | Googleでログインできない場合の案内と、U0で合意した停止・退会を扱う | GoogleとKizamuの責務の区別、保存データの扱い。具体的な範囲は未決 |
+| U6: 公開経路と後続の保存確認 | 公開構成でも本人のデータだけを操作でき、永続化導入後には記録を復元できる | 配信・中継を通した認証、2利用者での拒否確認、公開用の起動・設定。復元の確認はフェーズ4で保存方式を決めた後に行う |
 
-U3には現状不足している最小のプロジェクト識別・保存と記録の関連付けを含める。名前変更・アーカイブ等の管理機能は既存フェーズ5に残す。U6で必要な永続化・公開確認はフェーズ4・6・8の該当作業を前倒しし、同じ実装や検証を二重に行わない。将来のClockify接続情報も利用者ごとの所有対象として扱う。
+U3には現状不足している最小のプロジェクト識別・メモリ保持と記録の関連付けを含める。名前変更・アーカイブ等の管理機能は既存フェーズ5に残す。当面はメモリ構成でU1〜U4を進め、永続化はフェーズ4で別途検討する。U6は認証の公開経路確認と、永続化後の復元確認を分け、フェーズ4・6・8と同じ検証を二重に行わない。将来のClockify接続情報も利用者ごとの所有対象として扱う。
 
 各行を一度に実装・コミットせず、登録成功、未認証拒否、他人の記録の終了拒否など、一つの観測可能な振る舞いへさらに分ける。一つの振る舞いについて対応する実装とテストを揃え、小さなPRで区切る。ログインだけを追加した段階を、公開可能な状態とは扱わない。
 
@@ -163,7 +169,7 @@ U3には現状不足している最小のプロジェクト識別・保存と記
 
 * 識別した記録だけを終了する振る舞いはApplicationの単体テストで示し、HTTP固有の接続は既存テストで確認する。
 * 終了時刻を確定し、完了記録として返す。
-* 完了済み記録の再終了では終了時刻を更新する（D009）。存在しない記録への終了要求の扱いは引き続き確認してからテスト・実装する。
+* 完了済み記録の再終了は異常な状態遷移として拒否し、終了時刻を変更しない。確定仕様は [D019](../docs/decisions.md#d019mvpの記録操作と保存契約を必要な範囲に絞る)、対象不在は [D009](../docs/decisions.md#d009終了対象をidで取得し再終了では終了時刻を更新する) を参照する。
 
 完了条件:
 
@@ -251,7 +257,7 @@ U3には現状不足している最小のプロジェクト識別・保存と記
 
 ## フェーズ4: Kizamu独自の永続化
 
-公開サービスでは利用者とデータ所有者をサーバー側で保持する。認証方式に必要な保存は優先工程Uで先に決定し、時間記録の永続化も公開前に完了する。以下のローカル保存候補は従来計画の比較材料として残し、Webサービスの運用条件を含めて選び直す。
+MVPではデータ所有者と時間記録をサーバー側で永続化する。当面の優先工程Uは既存のメモリ構成で進め、このフェーズの保存方式選定を認証実装の先行条件にしない。以下のローカル保存候補は従来計画の比較材料として残し、着手時にWebサービスの運用条件を含めて選び直す。
 
 ### 4.1 保存方式の決定
 
@@ -512,8 +518,177 @@ MVPではモックテストを主な自動検証とし、実Clockify確認は公
 
 ## 現在の次作業
 
-* レビュー対応ブランチはcodex/recover-time-record-state、基準HEADはe131668（ツリーはPR #23マージ時のmainと一致）。ログイン・ユーザー管理は別作業で進行中のため、このブランチでは扱わない。
-* 元の全体レビューにあったHTMLのdatetime属性について、BlazorとReactの小数秒を最大3桁に整えるGreenまで実施した。元の日時の小数第4位以降を切り捨て、日付や秒を繰り上げない。API・Domainの精度と日本語表示は変更しない。開発者が差分のコミットを了承。
-* 両画面に回帰テストを先に追加し、7桁出力による意図した失敗を確認。Refactor最終版は.NET全162件・npm全154件、両ビルド・npm lint・C# format・SARIF成功。日付境界は自動テストで確認済み。実ブラウザー操作は未確認。コントラスト変更後のBlazor Client build・React build/lintは成功し、表示色は実ブラウザー未確認。
-* 日時属性のGreenはda16155、Refactorは4f94176に保存済み。全体レビューの次項目として、両画面の時刻ラベルの文字色を既存の #53615a に変更した。背景 #f7f9f8 とのコントラスト比は約6.16:1（従来は約3.69:1）。CSS2ファイルと本記録を開発者の指示で本コミットに保存する。
-* 全体レビューの重複key警告は3b9c226、Domain型import検査は86c6b35、ReactのApp.js依存検査はb518dd8で対応済み。ASP.NET開始応答の生JSON検証は9425145に保存したが、テストの粒度と可読性について開発者から指摘があり、開始・終了・一覧を型付き検証へ戻した。テストはb518dd8時点と一致し、API 18件・ASP.NET build・format成功。テストと本記録を開発者の指示で本コミットに保存する。開発者との確認により、ライブラリのnull出力をこの振る舞いテストで重ねて検証しない。JSONキー名の扱いは別途検討する。コミット案は「test: 記録応答の値を型付きで検証する」。
+### MVPの不要なエッジケースと対応テストを削減する
+
+* 2026-11-28、`codex/readability-second-pass`、基準 `ea6bf98`。[C004の調査](development-candidates.md#c004mvpで扱うエッジケースの必要性を再評価する) と [D019の決定](../docs/decisions.md#d019mvpの記録操作と保存契約を必要な範囲に絞る) に沿い、12種類の不要な処理と対応テストを両言語・両画面で整理した。正式なプロジェクトと記録の関連付けはU3に残した。
+* 実装・検証完了。2026-11-28に開発者がコミットを了承し、製品・テスト・文書をこのコミットに保存する。欠けていた必要な振る舞いはテスト先行で確認し、最終精査で未使用の初回取得ガード、不要なnull判定、JSONコンバーターの未使用書き込み実装を除いた。起動前失敗、実際のStrictMode通信寿命、リソース破棄、DomainのProject等のテストを補った。
+* 最終検証：.NET全229件、TypeScript Domain 32件・Web UI 4件・React 135件・Node 80件、PowerShellの全3テストスクリプト成功。全ビルド・アナライザー・変更C#41ファイルのformat・npm全Lint・差分検査成功。Node起動テストの一時的な5秒タイムアウトは単一ワーカーで全件再実行して成功（タイムアウト条件は変更していない）。既存の非増分ビルド時のBL0016は未変更。
+* 製品カバレッジ：.NET 468/477行・106/106分岐（未計測9行はWASM起動のProgram.csのみ）。実際のChromeでローカルのASP.NET CoreとBlazorを起動し、Google SDKをテスト用代役に置き換えてWASM起動・ヘルス確認・JS通知接続を別途検証済み。実Googleログインは再実行していない。TypeScript/Web UIは236/236行・132/132分岐。Nodeマッパーの関数未計測2件は生成JSとTSの同一宣言の重複計上であり、実行済みの対応宣言と照合した。宣言・生成コードとPowerShellは実際の利用・テスト経路を照合した。計測成果は無視対象の `.artifacts/edge-simplification-*-final*` と browser-smoke ディレクトリ。
+* [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) の「Kizamu: 不要なエッジケースと対応テストを削減する」に対応する。取り込み前なので進行中。次は対象ブランチへの取り込み。push未実施。
+
+### Presentationの重複テストと不要な分岐を整理する
+
+* 2026-11-28、codex/readability-second-pass、基準0b774dc。開発者からテスト削減前後の分岐カバレッジと仕様を念入りに照合し、到達不能な処理は除く指示。BlazorとReactのPresentationテストと関連画面接続テストを確認し、別担当2名による削減候補の精査・最終差分レビューを実施した。初回一覧取得と記録操作の直列化など外部仕様変更は未合意のため今回含めない。
+* Blazor: 同一の手動取得失敗4ケース→1、初回失敗2→1、プロジェクト切替2→1、同名別プロジェクトの検証は終了対象Trackerの直接テストと代表接続へ集約、手動取得成功6→2（両条件を維持）、通信中状態は重複取得テストの最初の要求直後に移設、古い初回一覧後の終了対象の要求検証は記録状態を確認する同一操作テストへ移設。12実行ケースを削減。例外同一性・元のAssert・操作の観測時点を維持。
+* React: 再取得成功時の元のエラー検証2件は同一Assertを含む復旧テストに集約、最新ISO表記と遅延開始応答の一覧更新のAssertを同一操作テストへ移設、空一覧と旧表示の組合せは空一覧開始・終了の接続テストと再開始時の旧表示置換を確認するテストで保証。5ケースを削減。recordsLoadedアクションは全製品呼び出し元（TimeRecorderViewModel.load）で更新履歴の配列を必ず渡すことを確認し、その型を必須に変更。二重の省略時処理を削除し、直接テストで更新がなければ空配列を明示した。HTTP・画面契約は変更しない。
+* 最終検証: .NET全387→375件（Presentation158→146）、React214→209件、失敗・Skipなし。非増分.NETビルド、変更C#のformat、React製品・テストのbuild・lint、差分検査成功。既知BL0016のみ。.NET製品の行941/1000、分岐212/242、Presentationの行252/253、分岐62/62は削減前後で一致。変更テストは709/709行・26/26分岐。JSONの型・メソッド・IL分岐位置単位で同一経路すべてを比較した。
+* ReactはVitestと同一版のV8計測ツールを無視対象領域だけに一時導入し、全製品の行255/255→254/254、分岐184/188→180/184（Presentation105/108→101/104）。ソース位置単位で消えたのは2つの省略演算の4分岐のみ、残存分岐に新たな未網羅なし。既存未網羅はHealthの旧失敗応答、記録モデルの未接続と旧接続の回復失敗、画面のGoogleボタンの参照不在側であり、未網羅だけを理由に削除しない。生データ・比較結果は無視対象 .artifacts/test-reduction-before-20261128、test-reduction-dotnet-final-20261128、test-reduction-react-before-20261128、test-reduction-react-reviewed-20261128、test-reduction-comparison-20261128.jsonl。製品依存の定義は変更しない。
+* [Kizamuの規約](../docs/ai-instructions/kizamu.md#domain画面テストの責務) にテスト削減前後の分岐と外部仕様の照合を明記。2026-11-28に開発者が了承し、このコミットに保存する。独立した依存とFactoryの責務、内部契約の必須化も規約に補足した。[GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) の該当項目は統合待ち。push未実施。
+
+### 独立した責務の混在を全コードで再精査する
+
+* 2026-11-27、codex/readability-second-pass、基準c9fcc20。直前の記録画面の責務分離を含む作業ツリーで、製品・テスト・スクリプトの全242ファイル・12,938行（着手時点）を通読。名称だけではなく、状態・操作・変更理由・呼び出し側の契約を照合した。命名と責務分離の既存規約（kizamu.md）を適用し、重複する規約の追加は不要と判断した。
+* Node: TimeRecordIdAndTimeProviderを独立したtimeRecordIdProviderとtimeProviderへ分離。TimeRecordOperationsFactoryは利用者に対応する操作の生成に限定し、利用者別の保存先の遅延生成と保持はInMemoryUserTimeRecordRepositoryProviderへ、保存先の契約はtimeRecordRepository / userTimeRecordRepositoryProviderへ移した。保存先の取得にはDomainのUserを渡す。HTTPの開始・終了・一覧の契約と保存時刻・識別子の生成方法は変更しない。
+* React: projectRegistrationReducerで追加ダイアログの下書きと開閉を管理し、projectTabsReducerは一覧への反映とログアウト時の破棄を協調させる。TimeRecordLoadTrackerに一覧取得の有効性を集約し、TimeRecorderViewModelは別個のloadVersionを持たない。Blazor: TimeRecorderOperationViewModelへ処理中・未確認・失敗通知と操作可否の判断を移し、TimeRecorderViewModelは通信結果と各モデルの協調を担う。NodeのserverStartup.test.tsは起動確認に限定し、URLの出力待ちとその直接テストをtest/waitForListeningUrlへ分けた。既存の下位責務に対応する直接テストと代表的な接続テストを維持した。
+* Domain、ASP.NET Coreの既存RepositoryProvider・Factory、通信アダプター、画面の組み立て、PowerShellの起動手順には今回の観点で追加分割を要する箇所を認めなかった。短さだけを理由にクラスを増やさず、既存の画面操作の挙動の差（別タブへ切り替えた後の開始応答の表示）も変えない。
+* 最終検証: .NET非増分ビルドと追加テスト後のビルド、全387テスト（失敗・Skipなし）、変更C#のformat、npm全ワークスペースbuild・lint、全331テスト（Domain31、Web UI4、React214、Node82）、PowerShell3本18項目に成功。Nodeの新しい直接テストの共通準備を調整後もNodeテストの型検査・全82テスト・lint成功。旧Providerの無視対象生成物2ファイルを除いてもNodeのビルドと全82テスト成功。プロジェクトReducerの分割前後では長さ0〜6の137,257操作系列で一覧・登録順・下書き・開閉状態が一致した。SARIFは変更外の既存BL0016のみ。
+* Coverlet: 前の変更を含むBlazorの責務別4製品型で実行行178/179、分岐50/50。未実行はProjectTabKeyの自動生成getterのみ。今回抽出したTimeRecorderOperationViewModelは16/16行・6/6分岐。再取得中に直接LoadAsyncを呼ぶ既存の未網羅側は公開操作によるTheoryで確認した。対応する4テスト型の904/904行・28/28分岐を実行。TSの数値カバレッジはプラグイン未導入なので未測定だが、保存先の生成・再利用・不在・利用者別の分離、各登録操作、一覧取得の無効化と終了、起動待ちの成功・失敗・終了・タイムアウトを既存・直接テストと照合した。計測成果は無視対象 .artifacts/responsibility-review-final-20261127。
+* 今回の変更は製品18ファイル（移動元の削除を含む）、テスト・補助17ファイル、再開記録1ファイル。2026-11-28に開発者がコミットを了承。Nodeの記録操作は f764fc8、起動テスト補助は b067164、Presentationの変更はこのコミットに保存する。[GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) の該当項目に成果を反映する。pushは未実施。
+* 再検討候補（2026-11-28、未合意）: 初回一覧取得と記録操作の並行許可、複数取得の一般化、重複IDの扱い、成功後の失敗通知の保持、プロジェクト未保存の記録の自動割り当て。Blazorの選択中プロジェクトの保持も一元化の余地がある。確定仕様の変更や処理の削減は今回のコミットに含めない。
+
+### 記録画面のモデルを責務で命名する
+
+* 2026-11-27、codex/readability-second-pass、基準c9fcc20。開発者からViewModelとViewStateで状態と動作を区別する必要性、長い型名に直交する概念が並ぶ責務過多を指摘された。旧BlazorのTimeRecorderViewStateの単なる改名では解消できないため、一覧の更新をTimeRecordListViewModel、プロジェクトごとの終了対象の割り当てをTimeRecordEndTargetTrackerへ分離し、TimeRecorderViewModelは通信制御と各責務への結果の反映を担う。操作欄の表示対象はViewModelに残した。ReactもtimeRecordListReducer・timeRecordEndTargetTrackerと画面全体のtimeRecorderReducerに整理した。前回からの他のReducerファイル名の統一も維持する。[命名規約](../docs/ai-instructions/kizamu.md#クラス型モジュールの命名と接尾辞)を更新し、状態と動作の一体化と、直交する責務を並べた名前は設計を見直す兆候であることを明記した。
+* 製品の公開API・既存の振る舞いを維持。一覧の直接テストを移し、終了対象を独立して検証し、記録画面との接続テストを残した。Reactは基準版と30,000件の遷移を照合し、一覧・選択・表示・終了対象の値と参照がすべて一致。別タブへ切り替えた後に開始応答が届いたときの表示（Blazorは開始結果を表示、Reactは前の表示を維持）は既存の実装間差であり、今回の挙動維持の整理では変更しない。
+* 非増分.NETビルド、全379テスト、変更C#のformat、npm全318テスト、build成功。移設したテストの未使用型importをLintで検出し削除後、Reactテストの型検査、npm全Lint、対象3ファイル33テストを再実行して成功。SARIFは変更外の既存BL0016警告のみ。
+* Coverletで変更C#製品3型の166/167実行行・49/50分岐を確認。一覧の型20/20行、終了対象の型42/42行・20/20分岐、未網羅は既存のProjectTabKeyの未使用の自動生成getterとLoadAsyncの回復中の早期終了側のみ。新設した直接テスト98/98行・2/2分岐。計測対象の新しい処理の実行を確認。TSの数値カバレッジはプラグイン未導入のため未測定。計測結果は無視対象 .artifacts/viewmodel-separation-20261127。
+* 2026-11-28に開発者がコミットを了承。全体精査のPresentationの変更と併せてこのコミットに保存する。[GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) の該当項目に成果を反映する。
+
+### 追跡・表示・保存先提供などのクラス名の再精査
+
+* 2026-11-27、codex/readability-second-pass、基準2597f91。全製品の型・画面部品・TypeScriptの宣言とテスト補助の役割を再照合した。PendingTimeRecordLoads は両言語で TimeRecordLoadTracker へ変更し、C#の一回の取得の型を LoadScope にした。Reactの TimeRecorderSession は TimeRecorderViewModel に揃え、接続情報は TimeRecordGatewayBinding、画面専用の状態・操作・表示データは ViewState / ViewAction / ViewData を明示した。TimeRecordRefreshTimer は TimeRecordDurationRefreshTimer、TimeRecorderNotice は TimeRecorderViewNotice、ProjectKey は ProjectTabKey にした。Blazorの画面 TimeRecorder は TimeRecorderView、両UIの HealthStatus は HealthStatusView。GoogleSignIn はボタン描画・通知を担当する GoogleSignInButtonRenderer、RecordingServices は DI の RecordingServiceCollectionExtensions とした。JavaScriptの連携関数名は変更しない。
+* バックエンドでは UserTimeRecordStore は利用者の Repository を返す UserTimeRecordRepositoryProvider、TimeRecordReader は TimeRecordListOperation、TimeRecordSources は TimeRecordIdAndTimeProvider、TimeRecordAuthentication は TimeRecordEndpointAuthentication とした。Nodeのメモリ実装のファイル名も InMemoryTimeRecordRepository に合わせた。テスト補助の AssemblyReferenceInspector、HeadingReferenceReader、BackendRequestRecorder、SigningKeyFixture と画面ログインのFlowTestsも実際の役割が分かる名前にした。Domain、Response、Mapper、既に明確なDialog・Panel・Tabsなどは維持する。既存の[命名規約](../docs/ai-instructions/kizamu.md#開発環境と文書) に追跡・提供・表示等の例を補った。
+* ソース・テスト41ファイルを改名し、合計90ファイルについて基準との差が確認済みの名前・責務コメント・必要な改行だけであることを照合した。文書の改名前のファイルへのリンク残りなし。HTTP契約・実装の振る舞い・既存テストの期待値は変更していない。
+* 非増分.NETビルド、全367テスト（失敗・Skipなし）、npm全305テスト（Domain31、Web UI4、React196、Node74）、build、lint、差分・改行検査成功。Nodeの旧生成ファイルを除いた状態でビルドした。既知BL0016は名前を変えたGoogleSignInButtonRenderer.cs のJS呼び出しに残る（変更前と同じ行・処理）。これを含むformatは終了2、既知の診断だけを除いた変更C#のformatは成功。他の診断なし。
+* Coverletの116ファイルを前回の結果と改名・改行位置対応で照合した。共通する3,594行・352分岐の実行状況に差がなく、ファクトリーの引数の改行で増えた計測2行も実行済み（最終3,536/3,596行、314/352分岐）。変更製品の実行行37/39、分岐18/18、変更テスト等を含む行76/78、分岐24/24。未網羅は既存のWebAssembly起動時のDI登録行と、ProjectTabKeyの未使用の自動生成Project getter。直接テストと接続テスト、辞書キーを通じた画面状態テストは成功。実WASM起動や未使用getterだけのためにテストは追加していない。TSは計測プラグイン未導入のため数値未測定。新しい経路は増えていない。計測成果は無視対象 .artifacts/role-naming-followup-20261127。
+* 開発者の了承を受け、このコミットに保存する。[GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) に登録。
+
+### レイヤーごとの役割が分かる命名
+
+* 2026-11-27、codex/readability-second-pass、基準2476ba0。DomainのTimeRecord、Project、Userは維持し、合意した責務名に揃えた。保存先はRepository、利用者ごとの操作生成はOperationsFactory、フロントの契約はGateway、HTTP実装はApiClient、画面状態はViewState、表示用データはViewData、画面セッションはRecordingViewSession、一覧と時刻部品はViewを付ける。曖昧なAuthenticatedTimeRecordsもバックエンドのOperationsProviderとReactのViewで区別し、ヘルスの契約・実装名も両フロントで統一した。対応する型・モジュール・テスト・参照・文書リンクを変更。HTTP形式、Domain、振る舞い、テストの検証内容は変更していない。[命名規約](../docs/ai-instructions/kizamu.md#開発環境と文書) を追記した。
+* ソースとテスト45ファイルを改名し、その他の参照先と文書を同期した。旧名称の製品・テスト参照残りなし。最終.NETビルド（既知のBL0016警告のみ）、全367テスト、変更C#のformat、npm全305テスト・build・lintと、ヘルス改名後のReact196件・build・lint、差分検査成功。Coverletを以前の実行結果と改名対応で照合し、116ファイルの各実行行・分岐状態に差なし（3534/3594行、314/352分岐）。命名変更で新しい経路は増えていない。TS数値カバレッジはプラグイン未導入のため未計測。開発者の了承を受け、このコミットに保存する。[GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) に登録。
+
+### JSONオブジェクト判定の条件テスト
+
+* 2026-11-27、codex/readability-second-pass、基準41507b4。TypeScript・JavaScriptの製品コード全体で外部JSONのオブジェクト型判定を探し、hasHealthyStatus、isTimeRecordResponse、一覧の配列・要素判定の条件と対応テストを照合した。ヘルスの4条件、一覧の配列と要素の拒否、記録のプロパティの存在・型・終了時刻の文字列/nullは既存で検証されていた。記録応答の非オブジェクト・nullだけが不足していたため、timeRecordResponse.test.ts に文字列とnullの2ケースを追加した。外部の識別子の文字列型判定も既存テストで確認した。実装・契約変更なし。
+* 対象3ファイル33件、npm全ワークスペース305件（React196、Node74、Domain31、Web UI4）、build、lint、差分検査成功。判定条件の到達はコード・テストの照合で確認し、Vitest用カバレッジプラグインが未導入のため数値は未計測。既存規約を適用し新規規約は不要。開発者の了承を受け、このコミットに保存する。[GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) に登録。
+
+### C#の複数行の代入式・メソッド呼び出しの改行
+
+* 2026-11-27、Kizamu の codex/readability-second-pass（基準 9728c75）と共通規約の正本 codex-workflows の master（基準 f27c526）。開発者の指示により、代入の右辺が複数行になるときはメソッド呼び出し等も含めて = の直後で改行し、引数列を複数行にする呼び出しは ( の直後で改行する規則を明記した。一行で読める場合の例外と既存の入れ子・初期化子の規則は維持した。
+* [共通規約の参照版](../docs/ai-instructions/csharp.md#記述と命名) と正本の該当二項目の一致、Skillの形式検証、差分検査に成功。文書のみの変更のため製品のビルド・テストは未実施。共通規約の正本は c32146a にコミット済み。開発者の了承を受け、Kizamuの参照版もこの作業のコミットに保存する。導入済みSkillの全体再配布は未実施。[GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) に登録。
+
+### 全一時変数の可読性の精査
+
+* 2026-11-27、codex/readability-second-pass、基準9728c75。追跡対象のC#・Razor117ファイル（6,970行）、TypeScript・JavaScript112ファイル（5,009行）、PowerShell7ファイル（519行）を担当範囲ごとに全行通読した。論理的に独立した処理、意味のある前提・期待値、再利用、評価順序・回数、寿命を担う変数は残し、単なる受け渡し・定型変換の中間変数16箇所（C#3、TS13）を除いた。C#の複数行代入と引数のインデントも合意済み規約に合わせた。製品・テストの計23ファイルを変更、スクリプトには変更なし。外部契約と既存のテスト検証は維持した。
+* 共通規約の [参照版](../docs/ai-instructions/common.md#作業開始と既存コード) と codex-workflows の正本に、式の論理的な構造と読みやすさを優先し機械的に一時変数を削らない方針を明記した。既存C#規約と矛盾しない。導入済み共通指示・Skillの再配布は別工程。
+* 検証：非増分.NETビルド、静的検査（変更外の既知BL0016のみ）、変更C#15ファイルのformat、全.NET367件、Vitest303件（Domain31、Web UI4、React194、Node74）、npm全ワークスペースbuild・lint、PowerShell3本（18項目）、差分検査すべて成功。Roslyn構文木で全C#を照合し、複数行の右辺と同一行の = は0箇所。引数列の改行を抑えた7箇所は既存規約の単一ブロックラムダの例外。
+* 変更したC#メンバー全体のCoverlet集計は205/206行、23/24分岐（各レポートの最大値合成）、製品コード67/67行・10/10分岐。変更差分の実行行は108/109・13/14分岐。未実行行はProjectTabsTestsの追加用の空コールバック（画面の接続はAppTestsの追加ボタンテストで確認済み）。GoogleIdTokenFixtureのtypeの分岐はAPIとVerifierの別テストアセンブリで各1/2、呼び出し元が省略時とJWT指定をそれぞれ通すことを確認した。TSのカバレッジプラグインは未導入で数値未測定だが、更新IDの置換と追加順のReducerテスト、変更したNode・Reactテストの実行を確認した。新しい仕様や網羅率のためだけの追加テストは作っていない。計測成果は無視対象の .artifacts/temporary-variable-refactor-20261127。
+* 開発者の了承を受け、コード差分と検証結果をこのコミットに保存する。[GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) に登録。全一時変数の精査・修正は完了。次の作業は未選定。
+
+### Blazor のテストダブルを一件ずつ見直す
+
+* 2026-11-27、作業ブランチは `codex/readability-review-fixes`、基準は `4e443ce`。Blazor Client.Tests の `StubTimeRecordService` を既存の Moq で置き換えた。一覧応答の設定はテストプロジェクト内で共用し、一覧、取得回数、開始時の例外を利用箇所に明示した。開発者の了承を受け、差分をコミット済み。Presentation.Tests の同スタブは、Moq の依存追加を伴うため使用を継続する。
+* Blazor Client.Tests の非増分ビルド成功（既存 BL0016 が1件）、全71件合格（失敗・Skip 0）、変更ファイルの書式と差分検査に成功。`862c0af` を `codex/readability-second-pass` の `3a7da62` に取り込み済み。GitHub Project は認証エラーで照合できていない。
+* `3a7da62` を基準に `GoogleSignInTests` の `StubGoogleSignIn` を Moq に変更。認証コールバックの通知と再描画待ちを保ち、期待する描画回数を本文に示した。非増分ビルド（既存 BL0016 が1件）、全71テスト（失敗・Skip 0）、変更ファイルの書式と差分検査に成功。`5c1e0ac` を `codex/readability-second-pass` に取り込み済み。
+* `5c1e0ac` を基準に、作業記録の一覧取得・認証ヘッダーのテストと Google 認証の共通準備で空の一覧応答を明示した。共有 HTTP ハンドラーの暗黙の成功応答を廃止し、未設定の要求は例外にする。Blazor ソリューションの非増分ビルド（既存 BL0016 が1件）、全367テスト（失敗・Skip 0）、変更ファイルの書式と差分検査に成功。開発者の了承を受け、差分をこのコミットに保存する。`5fbbd80` にコミット済み。終了 API の整理と合わせて統合先へ取り込む。
+* 2026-11-27、開発者了承のもと `1203b59` を基準に ASP.NET Core Application.Tests のみに Moq を追加。共通設定の 4.21.0 を参照し、推移依存は Castle.Core 5.2.1。開始・終了の `StubTimeRecordState` を削除し、検索結果と保存要求の件数・内容をテスト本文に示した。ASP.NET Core ソリューションの復元、非増分ビルド（警告・エラー0）、全108テスト（失敗・Skip 0）、変更ファイルの書式・差分検査に成功。`83ae0a5` にコミット済み。終了 API の整理と合わせて統合先へ取り込む。
+* `83ae0a5` を基準に終了 API の404テストを整理した。通常の保存先を使って利用者の記録を作成し、同じ利用者で未登録の ID を指定して、保存先の中にその記録がない場合を再現する。専用の代役・API ホストと共通準備のクライアント差し替え用引数を削除した。ASP.NET Core の非増分ビルド（警告・エラー0）、全108テスト（失敗・Skip 0）、変更ファイルの書式・差分検査に成功。`d45a6ae` にコミットし、HTTP テストと Application.Tests の変更も含め `codex/readability-second-pass` の `145106c` に取り込み済み。統合版でも367テスト合格。
+* 開発者了承のもと、`145106c` を基準に Blazor のテスト用 TestSupport に Moq 4.21.0 を追加。共有の `TestHttpMessageHandler` を削除して4テストクラスを Moq に置き換えた。各要求に新しい応答を返し、メソッド・パス・認証ヘッダーと総送信回数の検証を維持した。依存は Client・Infrastructure・Presentation のテストに推移する。Blazor ソリューションの復元、非増分ビルド（既存 BL0016 1件）、全367テスト（失敗・Skip 0）、変更ファイルの書式・差分検査に成功。`9974be0` にコミットし、`codex/readability-second-pass` の `d41f647` に取り込み済み。
+* `d41f647` を基準に Client.Tests と Presentation.Tests の `StubHealthService` を既存の Moq に置き換えて削除した。正常・失敗・待機中のタスク・例外を呼び出し側で指定する。パッケージ参照追加なし。Blazor ソリューションの非増分ビルド（既存 BL0016 1件）、全367テスト（失敗・Skip 0）、変更ファイルの書式・差分検査に成功。`2d4286d` にコミットし、統合先の `dbfe161` に取り込み済み。
+* `2d4286d` を基準に `RecordingSessionTests` の2件で、呼び出しを設定しない Moq の記録サービスに変更した。応答完了の順序・要求履歴を扱う `TimeRecorderViewModelTests` は既存スタブを使い、同じディレクトリの内部型へ移した。今回の方針で見直す代役はここまで。Blazor ソリューション非増分ビルド（既存 BL0016 1件）、全367テスト（失敗・Skip 0）、変更ファイルの書式・差分検査に成功。`1845adb` にコミットし、統合先の `dbfe161` に取り込み済み。
+
+### React の接続確認 API の応答テスト
+
+* 2026-11-27、`codex/readability-review-fixes` の `1845adb` を基準に、HTTP 成功時の JSON 本文が文字列または `null` なら接続確認が `false` を返す2ケースを既存テストに追加。製品コードは既存の判定を維持。統合後の `dbfe161` でも React テストの型チェック、Lint、全194テストと差分検査に成功。開発者の了承を受け、このコミットに保存して統合先へ取り込む。
+
+### C# の長い型宣言の改行
+
+* 2026-11-27、`codex/readability-review-fixes` の `1845adb` を基準に、属性付きまたは長い型宣言を1パラメーター1行に整えた。先行変更のDTOを含む9ファイルで空白以外の差分なし。共通 `csharp-conventions` の正本（`codex-workflows` の `4a4fb69` 基準）と Kizamu の参照版を同期。非増分ビルドと全367テスト、差分検査に成功。書式検査は既存 BL0016 を確認し、その診断を除外した検査は成功。Skill の検証スクリプトは Python を起動できず、正本のメタデータと既存本文が同一であることを確認した。共通Skillは `f27c526` にコミット。Kizamuの整形は `728dad5` にコミットし、統合先の `dbfe161` に取り込み済み。
+
+### 作業記録 API のテストを操作別に分ける
+
+* 2026-11-26、基準は統合済みの `b351af3`、レビュー修正ブランチは `codex/readability-review-fixes`、取り込み先は `codex/readability-second-pass`。ASP.NET Core と Node のテストを一覧・開始・終了・共通認証に分け、各言語のテスト準備を一箇所で共用する。
+* 分割の前後で ASP.NET Core の対象24件、Node の対象28件に成功。最終版では ASP.NET Core 非増分ビルド（警告・エラー0）、全108テスト、format、静的解析と npm build・lint・全282テストが成功。差分検査も成功。
+* 開発者の了承を受け、分割を `5879de7` に保存した。取り込み先は `codex/readability-second-pass`。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。
+
+### プロジェクト追加・キャンセルボタンの配色（DRY検証の項目26）
+
+* 2026-11-27、codex/readability-second-pass、基準7acad19。項目25はコミット済み。
+* 共通CSSで追加・キャンセルの枠線色・背景色・文字色・ホバー背景を集約した。ボタン固有のアイコンと配置、最小幅、フォーカス規則、両フロントのマークアップは変更しない。
+* Chromeの一時プロファイルで両フロントと同じクラス・構造のマークアップを使い、1024px・360pxで2種類のボタンの通常・ホバー・Tabフォーカス時の全計算済みスタイル、疑似要素、矩形を比較し完全一致。各アプリの実起動・目視は未実施。Reactの192件とWeb UIの4件のテスト、対象ビルド・Lint成功。Blazorソリューションの367件のテストと静的検査付きビルド成功（変更対象外のGoogleSignIn.csのBL0016警告1件、エラー0）。CSSの差分に対応する状態はブラウザー比較で検証済み。既存の共用とDRY規約で扱えるため新規規約は不要。
+* 開発者の了承を受け、このコミットに保存する。Blazorの別作業取り込み後（d41f647）にもビルドと367件のテストが成功した。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。DRY検証の全26項目の修正完了。次の作業は未選定。
+
+### Blazor の作業記録応答で endedAt を必須にする
+
+* 2026-11-26、このチャットのレビュー修正用ブランチ `codex/readability-review-fixes`、統合先は `codex/readability-second-pass`。既存の27コミットをそこへファストフォワードし、結果の `c5e0d24` がこの修正の基準。一覧・開始の成功応答で `endedAt` 欠落をエラーにする仕様を了承済み。 [判断 D018](../docs/decisions.md#d018作業記録の応答には-endedat-を必須とする)
+* Red：追加した一覧・開始の2ケースは、旧実装が応答を受理したため失敗。Green：一覧・開始のJSON読み取りでキーを必須にし、既存の終了応答の例外契約を維持した。
+* 最終版の Blazor 非増分ビルドはエラー0、既存のBL0016が1件。全357テスト成功、失敗・Skip 0。変更ファイルの書式検査と差分検査は成功。全体の書式検査は既存BL0016で終了1。
+* 開発者の了承を受け、修正を `74f40f8` に保存し、`codex/readability-second-pass` の `84b0810` へマージする。統合版の Blazor 非増分ビルドはエラー0、既存BL0016が1件。全359テスト（失敗・Skip 0）と変更ファイルの書式検査に成功した。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。
+
+### HTTP テスト名のステータス表記
+
+* 2026-11-26、基準 `5a98937`、作業ブランチ `codex/react-feature-directories`。ASP.NET Core・Node・React・PowerShell のテスト名とラベルで、HTTPの数値を標準ステータス名に変更した。対象は8ファイル32箇所。
+* ASP.NET Core 非増分ビルド（警告・エラー0）、108テスト、書式・静的検査に成功。APIテストの検出件数は31件。npmのビルド・lint・276テスト、PowerShellの5ケース・構文検査、差分検査も成功。PSScriptAnalyzer は未導入のため未実行。
+* 開発者の了承を受け、テスト名の変更をこのコミットに保存する。検証後に取り込まれた `ea2503f` のコード差分は Blazor の Presentation と対応テストで、今回の検証対象への変更はない。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。
+
+### Blazorの一覧取得中に届いた更新の合成（DRY検証の項目6）
+
+* 2026-11-26、基準は `5a98937`。IDごとの最後の更新を初出順で一度求め、応答内の置換と応答にない記録の追記に共用した。応答の順序、初出順と最新値を保持する。
+* 既存テストに加え、初回一覧取得中にAを開始、Bを開始、Aを終了するケース1件を追加した。.NET全355テスト、非増分ビルド、変更C#のformat、差分検査成功。既存BL0016警告1件。TypeScriptには変更なし。
+* `ea2503f` にコミット済み。[GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) で完了。
+
+
+### Blazorのタブ別終了対象の共通管理（DRY検証の項目5）
+
+* 2026-11-26、基準は `abdac83`。プロジェクト未指定も内部の値型キーで表し、終了対象の取得・割当・解除・一覧取得後の選択を一つの辞書で行う。未割当のキーを削除し、プロジェクトの同一性と一覧の順序を維持した。
+* 既存のタブ切替・終了・一覧の再取得のテストと、同名の別プロジェクトを区別するテスト1件で確認した。.NET全354テスト、非増分ビルド、変更C#のformat成功。既存BL0016警告1件。TypeScriptには変更なし。
+* `5a98937` にコミット済み。[GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) で完了。
+
+
+### Reactの記録操作可否の共通化（DRY検証の項目4）
+
+* 2026-11-26、基準は `3b87dcd`。セッションの開始・終了・手動再取得の入口が画面と同じcontrolsを参照するよう整理した。初回取得は独立の経路として維持し、操作中と未確認の扱いは既存のまま。
+* React全183テスト、製品・テストのビルドとLint、差分検査に成功。既存のReducer・セッション・フックのテストで許可・禁止・再取得・初回一覧との並行の各経路を確認した。
+* `abdac83` にコミット済み。[GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) で完了。
+
+
+### 記録中の判定の共通化（DRY検証の項目3）
+
+* 2026-11-26、基準は `4e9a37d`。両言語のDomainのTimeRecordへ記録中判定を集約し、一覧、状態管理、タイマー、Reactの終了応答確認に使用した。HTTP DTOへのマッピング対象は従来の3項目のままにした。
+* Domainに開始済み・終了済みの直接テストを各2件追加した。.NET全353テストとTypeScript全276テスト、ビルド、変更C#のformat、npm lintは成功。既存のGoogleSignIn.csのBL0016警告1件があり、全範囲のformatでは同警告が検出される。
+* `3b87dcd` にコミット済み。[GitHub Project の作業項目](https://github.com/users/HrmsTrsmgs/projects/1)。
+
+
+### 作業記録 API の認証とテストの重複整理
+
+* 2026-11-26、作業ブランチは `codex/react-feature-directories`、基準は `5ff5d64`。両業務 API で、一覧・開始・終了に共通する認証と401応答を API 層に集約した。各操作のルートと応答、更新前の同一オリジン判定を維持した。
+* [HTTP要求の共通準備](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api.Tests/Endpoints/TimeRecords/TimeRecordEndpointTestBase.cs) と、[認証情報なし・期限切れの終了テスト](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api.Tests/Endpoints/TimeRecords/EndTimeRecordEndpointTests.cs) を整理した。変更前後とも検出24ケース。
+* 製品とテストの両差分を含む版で、ASP.NET Core の非増分ビルドは警告・エラー0、106テスト成功、format・静的解析成功。npm 全ワークスペースのビルド・lint・274テスト、差分検査は成功。共通認証の成功・拒否経路を両実装で計測した。
+* 製品コードは `a53c6bf` にコミット済み。テスト差分は開発者の了承を受け、`0e5c667` を基準に ASP.NET Core のビルド（警告・エラー0）、全106テスト、書式検査を再確認し、このコミットに保存する。作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。
+
+### .NETテストの時計
+
+* `d5dc5be` のBlazor Client.Testsの時計と規約の変更を `codex/react-feature-directories` に取り込んだ。画面のテストは既存の依存登録を使い、終了済みの記録では表示後もテスト時計が進んでいないことを確認する。 [C#の作業指示](../docs/ai-instructions/csharp.md#テストの構成) · [ポートフォリオの作業項目](https://github.com/users/HrmsTrsmgs/projects/1/views/3)
+* 合流先の作業ツリーで `Kizamu.slnx` の非増分ビルド、全.NETテスト351件（失敗・Skip 0）、変更C#の書式検査と差分検査に成功。製品側の既存警告BL0016が1件。
+* 2026-11-26、基準 `d5dc5be`。ASP.NET Core Infrastructure.Testsに既存のAPI・Application.Testsと同じ `Microsoft.Extensions.TimeProvider.Testing` 11.0.0 を追加し、Google IDトークンの期限境界テストの固定時計を置き換えた。有効期限の1 tick前・一致・1 tick後の検証を維持した。
+* 認証テストの差分を `codex/react-feature-directories` に取り込んだ。取り込み先の `Kizamu.AspNetCore.slnx` で非増分ビルド（警告・エラー0）、全106テスト（失敗・Skip 0）、formatのinfoレベル、SARIFの診断0件、差分検査を確認した。
+
+### Node の記録一覧取得メソッド名
+
+* 2026-11-25、作業ブランチは `codex/react-feature-directories`、基準は `0a8cc9e`。Node の `TimeRecordOperations.list()` を `getRecords()` に改名し、API と既存テストの呼び出しを更新した。ASP.NET Core の `GetRecords()` への改名は `eccd839` を参照。
+* 基準にメソッド名変更を適用した版で npm 全ワークスペースのビルド・lint・テスト269件成功、失敗・Skip 0、差分検査成功。.NET のビルド・テストは Node のメソッド名を参照しないため未実行。
+* 開発者の了承を受け、Node のメソッド名変更をこのコミットに保存する。対応する作業項目は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照。次は Application 層のコードレビューを続ける。
+
+### Google ログインの引き継ぎ
+
+* 作業ブランチはcodex/google-login-plan。実機確認の基準は327e58b。実機記録のコミットはbbf2fbc。mainのd28c367を統合。Googleログイン接続、ログアウト、表示条件のRefactorとローカル設定手順はコミット済み。
+* mainの記録ID欠落拒否、古い一覧応答の制御、表示・テスト整理を取り込み、Reactの認証付き画面とReducer内のプロジェクト名参照を両立させる。統合版は.NETテスト186件、npmテスト180件、全体ビルド・npm lint・C# formatが成功。非増分ビルドの警告・エラー0、16件のSARIFの診断0を確認した。統合版の実Googleログイン操作は再実行していない。main側の記録ID欠落修正の経緯はPR #25とd28c367以前の履歴を参照。JSONキー名の扱いは引き続き検討事項。
+* 2026-11-17に、指定アカウントの既存WebクライアントIDをBlazorのwwwroot/appsettings.jsonとReactの.env.localへ設定した。両ファイルのID一致とGit除外を確認済み。実値は出力・追跡対象へ保存せず、業務APIには起動プロセスの環境変数で渡した。Windowsの永続的なユーザー環境変数は設定していない。
+* このマシンのWindows・Chrome・localhostで、Blazor＋ASP.NET Core、React＋ASP.NET Core、React＋Nodeの実Googleログイン、認証付き一覧取得、記録開始・終了、ログアウトを確認した。Blazor＋ASP.NET Coreではログアウト後の再ログインも確認した。実際のGoogle署名検証を含むローカル確認であり、別マシンへのクローン、IDE起動、公開環境、別利用者との分離の実機確認ではない。
+* Blazor＋Nodeはブラウザー操作のタイムアウトにより確認を完了できなかった。成功・アプリケーションの不具合とは判定していない。
+* ASP.NET Core API・Blazor Serverのビルド（警告0・エラー0）、Node APIビルド、Reactの本番ビルドが成功。製品コードの変更はなく、既済の単体テストと静的解析は再実行していない。ローカル設定への最初の受け渡しは形式検査で停止し、Google Cloudのコピー操作から取得し直してからファイルを作成した。
+* 認証済み状態を直接注入する既存のテスト経路ではログアウト後も認証済み表示が残る。実起動はこの値を注入していない。BlazorのGoogleボタン再描画では旧DotNetObjectReferenceを破棄せず上書きする。いずれも未修正で、今回の実ログイン成功は参照解放の保証ではない。
+* 確認用のASP.NET Core、Node、Blazor Server、Viteを停止し、ポート5213・5214・5173に待受が残っていないことを確認した。テスト記録はAPIのメモリ保持だけで、停止により失われる。確認画面の画像はリポジトリ外のローカル成果物として保存した。
+* 実機確認の記録はbbf2fbcとして保存済み。mainとの競合を解消し、Google認証・利用者別記録・画面接続・ローカル設定手順をPRの対象とする。次の確認対象は未完了のBlazor＋Nodeと既知のログアウト関連課題。
+* Google Cloudは既存クライアントとlocalhost、localhost:5214、localhost:5173のJavaScript生成元を読み取り確認し、設定は変更していない。以前に指定と異なるアカウントへ誤作成したプロジェクトは、開発者の了承で2026-11-13にシャットダウンし、その時点で削除保留・2026-12-13以降の削除予定を確認した。指定アカウント側のプロジェクトとクライアントを使用した。テストユーザー登録が常に必須との過去の説明は誤りで、[Google公式](https://support.google.com/cloud/answer/15549945)はGoogleログインのみの場合を例外としている。

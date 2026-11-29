@@ -8,6 +8,7 @@
     <Project Path="src/frontends/blazor/Kizamu.Frontend.Blazor.Server/Kizamu.Frontend.Blazor.Server.csproj" />
     <Project Path="tests/frontends/blazor/Kizamu.Frontend.Blazor.Server.Tests/Kizamu.Frontend.Blazor.Server.Tests.csproj" />
     <Project Path="tests/frontends/blazor/Kizamu.Frontend.Blazor.Client.Tests/Kizamu.Frontend.Blazor.Client.Tests.csproj" />
+    <Project Path="tests/frontends/blazor/TestSupport/Kizamu.Frontend.Blazor.TestSupport.csproj" />
   </Folder>
   <Folder Name="/Backends/ASP.NET Core/">
     <Project Path="src/backends/aspnetcore/Kizamu.Backend.AspNetCore.Application/Kizamu.Backend.AspNetCore.Application.csproj" />
@@ -16,9 +17,13 @@
     <Project Path="tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Application.Tests/Kizamu.Backend.AspNetCore.Application.Tests.csproj" />
     <Project Path="tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure.Tests/Kizamu.Backend.AspNetCore.Infrastructure.Tests.csproj" />
     <Project Path="tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api.Tests/Kizamu.Backend.AspNetCore.Api.Tests.csproj" />
+    <Project Path="tests/backends/aspnetcore/TestSupport/Kizamu.Backend.AspNetCore.TestSupport.csproj" />
   </Folder>
   <Folder Name="/Domains/.NET/">
     <Project Path="src/domains/dotnet/Kizamu.Domain/Kizamu.Domain.csproj" />
     <Project Path="tests/domains/dotnet/Kizamu.Domain.Tests/Kizamu.Domain.Tests.csproj" />
+  </Folder>
+  <Folder Name="/TestSupport/">
+    <Project Path="tests/TestSupport/Kizamu.TestSupport.csproj" />
   </Folder>
 </Solution>

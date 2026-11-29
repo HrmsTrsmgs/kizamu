@@ -1,4 +1,4 @@
-using Kizamu.Backend.AspNetCore.Application.TimeRecords;
+using Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords;
 
 namespace Kizamu.Backend.AspNetCore.Api.Endpoints.TimeRecords;
 
@@ -7,19 +7,22 @@ namespace Kizamu.Backend.AspNetCore.Api.Endpoints.TimeRecords;
 /// </summary>
 static class GetTimeRecordsEndpoint
 {
-    extension(WebApplication self)
+    extension(RouteGroupBuilder self)
     {
         /// <summary>
-        /// 作業記録一覧APIをアプリケーションへ登録します。
+        /// 作業記録一覧APIをグループへ登録します。
         /// </summary>
         internal void MapGetTimeRecordsEndpoint()
         {
             self.MapGet(
-                "/api/time-records",
-                (TimeRecordReader timeRecordReader) =>
-                    Results.Ok(
-                        timeRecordReader.Execute().Select(it =>
-                            new TimeRecordResponse(it))));
+                "",
+                (HttpRequest request, AuthenticatedTimeRecordOperationsProvider authentication) =>
+                    TimeRecordEndpointAuthentication.WithAuthenticatedRecordsAsync(
+                        request, authentication,
+                        operations =>
+                            Results.Ok(
+                                from record in operations.GetRecords()
+                                select TimeRecordResponseMapper.ToResponse(record))));
         }
     }
 }

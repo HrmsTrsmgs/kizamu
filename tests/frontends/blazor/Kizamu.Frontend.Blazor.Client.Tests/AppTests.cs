@@ -1,176 +1,218 @@
 using AwesomeAssertions;
 using Bunit;
+using Bunit.TestDoubles;
 using Kizamu.Domain;
-using Kizamu.Frontend.Blazor.Presentation.Health;
-using Kizamu.Frontend.Blazor.Presentation.Projects;
+using Kizamu.Frontend.Blazor.Client.Authentication;
+using Kizamu.Frontend.Blazor.Client.Health;
+using Kizamu.Frontend.Blazor.Client.Projects;
+using Kizamu.Frontend.Blazor.Client.TimeRecords;
 using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
-using Kizamu.Frontend.Blazor.TestSupport;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Kizamu.Frontend.Blazor.Client.Tests;
 
+using static TimeRecords.TimeRecordGatewayMocks;
+
 public sealed class AppTests : IDisposable
 {
-    static readonly TimeRecord 一つ目の記録 = new(Guid.Parse("019cde5b-4c00-7000-8000-000000000001"), DateTimeOffset.Parse("2026-08-01T09:00:00Z"), null);
     readonly BunitContext context = new();
-    readonly ProjectTabsViewModel projectTabs = new();
-    readonly TimeRecorderViewModel timeRecorder = new(new StubTimeRecordService(一つ目の記録, 一つ目の記録));
+
+    IRenderedComponent<Client.App> Tested => field ??= context.Render<Client.App>();
+
+    CapturedParameterView<AuthenticationControls> 認証欄 =>
+        Tested.FindComponent<Stub<AuthenticationControls>>().Instance.Parameters;
+
+    CapturedParameterView<ProjectTabs> プロジェクトタブ =>
+        Tested.FindComponent<Stub<ProjectTabs>>().Instance.Parameters;
+
+    CapturedParameterView<ProjectRegistrationDialog> 登録ダイアログ =>
+        Tested.FindComponent<Stub<ProjectRegistrationDialog>>().Instance.Parameters;
+
+    CapturedParameterView<TimeRecorderView> 記録画面 =>
+        Tested.FindComponent<Stub<TimeRecorderView>>().Instance.Parameters;
 
     public AppTests()
     {
-        context.Services.AddSingleton(new HealthStatusViewModel(new StubHealthService()));
-        context.Services.AddSingleton<ITimeRecorderViewModel>(timeRecorder);
-        context.Services.AddSingleton(projectTabs);
-        context.Services.AddSingleton(TimeProvider.System);
+        context.ComponentFactories.AddStub<AuthenticationControls>();
+        context.ComponentFactories.AddStub<ProjectTabs>();
+        context.ComponentFactories.AddStub<ProjectRegistrationDialog>();
+        context.ComponentFactories.AddStub<TimeRecorderView>();
+        context.ComponentFactories.AddStub<HealthStatusView>("<p data-testid='health-status'></p>");
+        記録サービスの生成を設定する(_ => 一覧を返す記録サービスを用意する([]).Object);
     }
 
     [Fact]
-    public void 全体の画面にアプリ名と記録操作と接続状態を表示します()
+    public void 未ログイン時は認証欄へ未認証を渡し記録画面を配置しません()
     {
-        var tested = context.Render<Client.App>();
-
-        tested.Find("h1").TextContent.Should().Be("Kizamu");
-        tested.Find(".recorder-panel button").TextContent.Should().Be("記録を開始");
-        tested.Find("footer").TextContent.Should().Contain("サーバー接続: 正常");
+        認証欄.Get(it => it.IsSignedIn).Should().BeFalse();
+        Tested.FindComponents<Stub<TimeRecorderView>>().Should().BeEmpty();
     }
 
     [Fact]
-    public void 追加ボタンを押すとプロジェクト追加ポップアップを表示します()
+    public async Task ログインすると記録画面を配置し認証欄へ認証済みを渡します()
     {
-        var tested = context.Render<Client.App>();
+        await ログインする();
 
-        tested.FindAll("button").Single(it => it.TextContent == "追加").Click();
-
-        tested.FindAll("[role=dialog]").Should().ContainSingle();
+        Tested.FindComponents<Stub<TimeRecorderView>>().Should().ContainSingle();
+        認証欄.Get(it => it.IsSignedIn).Should().BeTrue();
     }
 
     [Fact]
-    public void プロジェクト追加ポップアップでプロジェクト名を入力できます()
+    public async Task 認証欄から受け取ったIDトークンを記録サービスの生成へ渡します()
     {
-        var tested = 追加ダイアログを表示する();
+        List<string> 受け取ったトークン = [];
+        記録サービスの生成を設定する(token =>
+        {
+            受け取ったトークン.Add(token);
+            return 一覧を返す記録サービスを用意する([]).Object;
+        });
 
-        tested.Find("[role=dialog] input").Change("プロジェクトA");
+        await ログインする("first-id-token");
+        await ログアウトする();
+        await ログインする("next-id-token");
 
-        tested.Find("[role=dialog] input").GetAttribute("value").Should().Be("プロジェクトA");
-        projectTabs.ProjectName.Should().Be("プロジェクトA");
+        受け取ったトークン.Should().Equal("first-id-token", "next-id-token");
     }
 
     [Fact]
-    public void プロジェクトの追加をキャンセルするとポップアップを閉じます()
+    public async Task 認証済みの間に届いた認証通知では記録画面のセッションを作り直しません()
     {
-        var tested = 追加ダイアログを表示する("プロジェクトA");
+        await ログインする();
+        var 最初のViewModel = 記録画面.Get(it => it.ViewModel);
 
-        tested.FindAll("[role=dialog] button").Single(it => it.TextContent == "キャンセル").Click();
+        await ログインする("second-notification");
 
-        tested.FindAll("[role=dialog]").Should().BeEmpty();
+        記録画面.Get(it => it.ViewModel).Should().BeSameAs(最初のViewModel);
     }
 
     [Fact]
-    public void 入力したプロジェクト名を登録するとタブを表示します()
+    public async Task ログアウトすると記録画面を外して認証欄へ未認証を渡します()
     {
-        var tested = 追加ダイアログを表示する("プロジェクトA");
+        await ログインする();
 
-        tested.FindAll("[role=dialog] button").Single(it => it.TextContent == "登録").Click();
+        await ログアウトする();
 
-        tested.FindAll("[role=tab]").Select(it => it.TextContent).Should().Contain("プロジェクトA");
+        Tested.FindComponents<Stub<TimeRecorderView>>().Should().BeEmpty();
+        認証欄.Get(it => it.IsSignedIn).Should().BeFalse();
     }
 
     [Fact]
-    public void 登録済みプロジェクトを選ぶと記録欄にプロジェクト名を表示します()
+    public async Task 再ログインすると新しい記録画面のViewModelを渡します()
     {
-        var tested = 登録済みプロジェクトのある画面を表示する("プロジェクトA");
+        await ログインする();
+        var 前のViewModel = 記録画面.Get(it => it.ViewModel);
 
-        プロジェクトを選ぶ(tested, "プロジェクトA");
+        await ログアウトする();
+        await ログインする();
 
-        tested.Find(".recorder-panel h2").TextContent.Should().Be("プロジェクトA");
+        記録画面.Get(it => it.ViewModel).Should().NotBeSameAs(前のViewModel);
     }
 
     [Fact]
-    public void 登録済みプロジェクトを選ぶと選択中の表示が未指定からそのタブに移ります()
+    public async Task 再ログインして開いた登録ダイアログには以前の下書きを渡しません()
     {
-        var tested = 登録済みプロジェクトのある画面を表示する("プロジェクトA");
+        await ログインする();
+        await 追加ダイアログを開く();
+        await プロジェクト名を入力する("プロジェクトA");
+        登録ダイアログ.Get(it => it.ProjectName).Should().Be("プロジェクトA");
 
-        プロジェクトを選ぶ(tested, "プロジェクトA");
+        await ログアウトする();
+        await ログインする();
+        await 追加ダイアログを開く();
 
-        tested.FindAll("[role=tab]").Single(it => it.TextContent == "プロジェクトA").GetAttribute("aria-selected").Should().Be("true");
-        tested.Find(".project-default").GetAttribute("aria-selected").Should().Be("false");
+        登録ダイアログ.Get(it => it.ProjectName).Should().BeEmpty();
     }
 
     [Fact]
-    public void プロジェクトを指定せずに記録を開始すると終了操作を表示します()
+    public async Task 再ログイン後のタブには以前のプロジェクト一覧と選択を引き継ぎません()
     {
-        var tested = context.Render<Client.App>();
+        await ログインする();
+        await 追加ダイアログを開く();
+        await プロジェクト名を入力する("プロジェクトA");
+        await Tested.InvokeAsync(() => 登録ダイアログ.Get(it => it.OnRegister).InvokeAsync());
+        await プロジェクトを選ぶ(プロジェクトタブ.Get(it => it.Projects).Single());
 
-        tested.FindAll("button").Single(it => it.TextContent == "記録を開始").Click();
+        await ログアウトする();
+        await ログインする();
 
-        tested.FindAll("button").Select(it => it.TextContent).Should().Contain("記録を終了");
+        プロジェクトタブ.Get(it => it.Projects).Should().BeEmpty();
+        プロジェクトタブ.Get(it => it.SelectedProject).Should().BeNull();
     }
 
     [Fact]
-    public void プロジェクトを指定せずに記録を開始すると一覧に記録を表示します()
+    public void 画面の見出しにアプリ名を表示します()
     {
-        var tested = context.Render<Client.App>();
-
-        tested.FindAll("button").Single(it => it.TextContent == "記録を開始").Click();
-
-        tested.FindAll("ul[aria-label='作業記録一覧'] li").Should().ContainSingle();
+        Tested.Find("h1").TextContent.Should().Be("Kizamu");
     }
 
     [Fact]
-    public async Task 記録していないプロジェクトへタブを切り替えると開始操作を表示します()
+    public void 画面のフッターにサーバー接続状態のコンポーネントを配置します()
     {
-        var (tested, _) = await プロジェクトAで記録中の画面を表示する();
-
-        プロジェクトを選ぶ(tested, "プロジェクトB");
-
-        tested.FindAll("button").Select(it => it.TextContent).Should().Contain("記録を開始");
+        Tested.FindAll("footer [data-testid='health-status']").Should().ContainSingle();
     }
 
     [Fact]
-    public async Task タブを切り替えて戻ると記録中の対象には終了操作を表示します()
+    public async Task プロジェクト追加の操作を受けるとダイアログを配置します()
     {
-        var (tested, プロジェクトB) = await プロジェクトAで記録中の画面を表示する();
-        projectTabs.SelectProject(プロジェクトB);
-        tested.Render();
+        await ログインする();
 
-        プロジェクトを選ぶ(tested, "プロジェクトA");
+        await 追加ダイアログを開く();
 
-        tested.FindAll("button").Select(it => it.TextContent).Should().NotContain("記録を開始").And.Contain("記録を終了");
+        Tested.FindComponents<Stub<ProjectRegistrationDialog>>().Should().ContainSingle();
     }
 
-    IRenderedComponent<Client.App> 追加ダイアログを表示する(string プロジェクト名 = "")
+    [Fact]
+    public async Task キャンセルの操作を受けるとダイアログを外します()
     {
-        projectTabs.OpenProjectDialog();
-        projectTabs.ProjectName = プロジェクト名;
-        return context.Render<Client.App>();
+        await ログインする();
+        await 追加ダイアログを開く();
+
+        await Tested.InvokeAsync(() => 登録ダイアログ.Get(it => it.OnCancel).InvokeAsync());
+
+        Tested.FindComponents<Stub<ProjectRegistrationDialog>>().Should().BeEmpty();
     }
 
-    IRenderedComponent<Client.App> 登録済みプロジェクトのある画面を表示する(string プロジェクト名)
+    [Fact]
+    public async Task ダイアログから登録すると入力した名前のプロジェクトをタブへ渡します()
     {
-        プロジェクトを登録する(プロジェクト名);
-        return context.Render<Client.App>();
+        await ログインする();
+        await 追加ダイアログを開く();
+        await プロジェクト名を入力する("プロジェクトA");
+
+        await Tested.InvokeAsync(() => 登録ダイアログ.Get(it => it.OnRegister).InvokeAsync());
+
+        プロジェクトタブ.Get(it => it.Projects).Should().ContainSingle().Which.Name.Should().Be("プロジェクトA");
     }
 
-    async Task<(IRenderedComponent<Client.App> 画面, Project プロジェクトB)> プロジェクトAで記録中の画面を表示する()
+    [Fact]
+    public async Task タブで選んだプロジェクトをタブと記録画面の両方へ渡します()
     {
-        var プロジェクトA = プロジェクトを登録する("プロジェクトA");
-        var プロジェクトB = プロジェクトを登録する("プロジェクトB");
-        projectTabs.SelectProject(プロジェクトA);
-        var tested = context.Render<Client.App>();
-        await timeRecorder.StartTimeRecordAsync();
-        tested.Render();
-        return (tested, プロジェクトB);
+        await ログインする();
+        var 選ぶプロジェクト = new Project("プロジェクトA");
+
+        await プロジェクトを選ぶ(選ぶプロジェクト);
+
+        プロジェクトタブ.Get(it => it.SelectedProject).Should().BeSameAs(選ぶプロジェクト);
+        記録画面.Get(it => it.SelectedProject).Should().BeSameAs(選ぶプロジェクト);
     }
 
-    Project プロジェクトを登録する(string name)
-    {
-        projectTabs.ProjectName = name;
-        projectTabs.RegisterProject();
-        return projectTabs.Projects[^1];
-    }
+    Task ログインする(string token = "google-id-token") =>
+        Tested.InvokeAsync(() => 認証欄.Get(it => it.OnCredential).InvokeAsync(token));
 
-    static void プロジェクトを選ぶ(IRenderedComponent<Client.App> tested, string name) =>
-        tested.FindAll("[role=tab]").Single(it => it.TextContent == name).Click();
+    Task ログアウトする() =>
+        Tested.InvokeAsync(() => 認証欄.Get(it => it.OnSignOut).InvokeAsync());
+
+    Task 追加ダイアログを開く() =>
+        Tested.InvokeAsync(() => プロジェクトタブ.Get(it => it.OnAddProject).InvokeAsync());
+
+    Task プロジェクト名を入力する(string name) =>
+        Tested.InvokeAsync(() => 登録ダイアログ.Get(it => it.ProjectNameChanged).InvokeAsync(name));
+
+    Task プロジェクトを選ぶ(Project? project) =>
+        Tested.InvokeAsync(() => プロジェクトタブ.Get(it => it.OnSelectProject).InvokeAsync(project));
+
+    void 記録サービスの生成を設定する(Func<string, ITimeRecordGateway> create) =>
+        context.Services.AddSingleton(create);
 
     public void Dispose() => context.Dispose();
 }
