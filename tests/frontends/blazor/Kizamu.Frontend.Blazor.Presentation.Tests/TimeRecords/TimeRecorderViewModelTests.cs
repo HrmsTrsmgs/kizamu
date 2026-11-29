@@ -70,7 +70,7 @@ public sealed class TimeRecorderViewModelTests
     [Fact]
     public async Task 初回一覧に記録中の作業があると操作欄にその記録を表示します()
     {
-        await 初回一覧を読み込む(記録中: true);
+        await 初回一覧を読み込む([過去の記録, service.StartedRecord]);
 
         tested.ActiveRecord.Should().Be(service.StartedRecord);
         tested.CanOperate.Should().BeTrue();
@@ -79,7 +79,7 @@ public sealed class TimeRecorderViewModelTests
     [Fact]
     public async Task 記録を開始すると確定した記録を一覧の末尾と操作欄に反映します()
     {
-        await 初回一覧を読み込む(記録中: false);
+        await 初回一覧を読み込む([過去の記録]);
 
         await tested.ToggleRecordingAsync();
 
@@ -104,7 +104,7 @@ public sealed class TimeRecorderViewModelTests
     [Fact]
     public async Task この画面で開始した記録を終了すると操作欄は待機中になり次の記録を開始できます()
     {
-        await 初回一覧を読み込む(記録中: false);
+        await 初回一覧を読み込む([過去の記録]);
         await tested.ToggleRecordingAsync();
 
         await tested.ToggleRecordingAsync();
@@ -119,62 +119,77 @@ public sealed class TimeRecorderViewModelTests
         tested.ActiveRecord.Should().Be(service.StartedRecord);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task 記録操作の通信中は追加の要求を送らず応答後に操作を許可します(bool 終了操作)
+    [Fact]
+    public async Task 記録開始の通信中は追加要求を送らず応答後に操作を許可します()
     {
-        await 初回一覧を読み込む(記録中: 終了操作);
-        var 応答 = 終了操作 ? service.DelayEndResponse() : service.DelayStartResponse();
+        await 初回一覧を読み込む([過去の記録]);
+        var 応答 = service.DelayStartResponse();
 
         var 操作 = tested.ToggleRecordingAsync();
         tested.CanOperate.Should().BeFalse();
         await tested.ToggleRecordingAsync();
 
-        記録操作の要求回数を確認する(終了操作, 1);
-        応答.SetResult(終了操作 ? service.EndedRecord : service.StartedRecord);
+        service.StartCount.Should().Be(1);
+        service.EndRequests.Should().BeEmpty();
+        応答.SetResult(service.StartedRecord);
         await 操作;
         tested.CanOperate.Should().BeTrue();
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task 記録操作に失敗すると再取得せず確定した一覧を保持して記録操作を止めます(bool 終了操作)
+    [Fact]
+    public async Task 記録終了の通信中は追加要求を送らず応答後に操作を許可します()
     {
-        await 初回一覧を読み込む(記録中: 終了操作);
-        var 確定した一覧 = service.Records;
-        記録操作を失敗させる(終了操作);
+        await 初回一覧を読み込む([過去の記録, service.StartedRecord]);
+        var 応答 = service.DelayEndResponse();
+
+        var 操作 = tested.ToggleRecordingAsync();
+        tested.CanOperate.Should().BeFalse();
+        await tested.ToggleRecordingAsync();
+
+        service.StartCount.Should().Be(0);
+        service.EndRequests.Should().HaveCount(1);
+        応答.SetResult(service.EndedRecord);
+        await 操作;
+        tested.CanOperate.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task 記録開始に失敗すると再取得せず確定した一覧を保持して記録操作を止めます()
+    {
+        await 初回一覧を読み込む([過去の記録]);
+        service.StartResponse = Task.FromException<TimeRecord>(new HttpRequestException());
 
         await tested.ToggleRecordingAsync();
 
         service.ListCount.Should().Be(1);
-        tested.Records.Should().Equal(確定した一覧);
+        tested.Records.Should().Equal(過去の記録);
         tested.IsStateUnconfirmed.Should().BeTrue();
         tested.CanOperate.Should().BeFalse();
+        await tested.ToggleRecordingAsync();
+        service.StartCount.Should().Be(1);
+        service.EndRequests.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task 記録終了に失敗すると再取得せず確定した一覧を保持して記録操作を止めます()
+    {
+        await 初回一覧を読み込む([過去の記録, service.StartedRecord]);
+        service.EndResponse = Task.FromException<TimeRecord>(new HttpRequestException());
 
         await tested.ToggleRecordingAsync();
-        記録操作の要求回数を確認する(終了操作, 1);
+
+        service.ListCount.Should().Be(1);
+        tested.Records.Should().Equal(過去の記録, service.StartedRecord);
+        tested.IsStateUnconfirmed.Should().BeTrue();
+        tested.CanOperate.Should().BeFalse();
+        await tested.ToggleRecordingAsync();
+        service.StartCount.Should().Be(0);
+        service.EndRequests.Should().HaveCount(1);
     }
 
-    async Task 初回一覧を読み込む(bool 記録中)
+    async Task 初回一覧を読み込む(ImmutableArray<TimeRecord> records)
     {
-        service.Records = 記録中 ? [過去の記録, service.StartedRecord] : [過去の記録];
+        service.Records = records;
         await tested.LoadAsync();
-    }
-
-    void 記録操作を失敗させる(bool 終了操作)
-    {
-        var 応答 = Task.FromException<TimeRecord>(new HttpRequestException());
-        if (終了操作)
-            service.EndResponse = 応答;
-        else
-            service.StartResponse = 応答;
-    }
-
-    void 記録操作の要求回数を確認する(bool 終了操作, int 回数)
-    {
-        service.StartCount.Should().Be(終了操作 ? 0 : 回数);
-        service.EndRequests.Should().HaveCount(終了操作 ? 回数 : 0);
     }
 }

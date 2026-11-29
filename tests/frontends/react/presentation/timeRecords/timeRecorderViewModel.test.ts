@@ -63,14 +63,14 @@ describe('TimeRecorderViewModel', () => {
   })
 
   it('初回一覧に記録中の作業があると操作欄にその記録を表示します', async () => {
-    await 初回一覧を読み込む(true)
+    await 初回一覧を読み込む([過去の記録, 記録])
 
     tested.getSnapshot().should.have.property('activeRecord', 記録)
     tested.getSnapshot().canOperate.should.equal(true)
   })
 
   it('記録を開始すると確定した記録を一覧の末尾と操作欄に反映します', async () => {
-    await 初回一覧を読み込む(false)
+    await 初回一覧を読み込む([過去の記録])
 
     await tested.toggleRecording()
 
@@ -91,7 +91,7 @@ describe('TimeRecorderViewModel', () => {
   })
 
   it('この画面で開始した記録を終了すると操作欄は待機中になり次の記録を開始できます', async () => {
-    await 初回一覧を読み込む(false)
+    await 初回一覧を読み込む([過去の記録])
     await tested.toggleRecording()
 
     await tested.toggleRecording()
@@ -108,52 +108,46 @@ describe('TimeRecorderViewModel', () => {
   })
 
   describe.each([
-    { name: '開始', isRecording: false, response: 記録 },
-    { name: '終了', isRecording: true, response: 終了済み記録 },
-  ])('記録の$name', ({ isRecording, response }) => {
+    { name: '開始', records: [過去の記録], operation: 'startTimeRecord' as const, response: 記録, startCount: 1, endCount: 0 },
+    { name: '終了', records: [過去の記録, 記録], operation: 'endTimeRecord' as const, response: 終了済み記録, startCount: 0, endCount: 1 },
+  ])('記録の$name', ({ records, operation, response, startCount, endCount }) => {
     beforeEach(async () => {
-      await 初回一覧を読み込む(isRecording)
+      await 初回一覧を読み込む(records)
     })
 
     it('通信中は追加の要求を送らず応答後に操作を許可します', async () => {
       const 応答 = deferred<typeof 記録>()
-      const gateway = isRecording ? service.endTimeRecord : service.startTimeRecord
-      gateway.mockReturnValueOnce(応答.promise)
+      service[operation].mockReturnValueOnce(応答.promise)
 
       const 操作 = tested.toggleRecording()
       tested.getSnapshot().canOperate.should.equal(false)
       await tested.toggleRecording()
 
-      記録操作の要求回数を確認する(isRecording, 1)
+      service.startTimeRecord.should.have.callCount(startCount)
+      service.endTimeRecord.should.have.callCount(endCount)
       応答.resolve(response)
       await 操作
       tested.getSnapshot().canOperate.should.equal(true)
     })
 
     it('失敗すると再取得せず確定した一覧を保持して記録操作を止めます', async () => {
-      const 確定した一覧 = tested.getSnapshot().records
-      const gateway = isRecording ? service.endTimeRecord : service.startTimeRecord
-      gateway.mockRejectedValueOnce(new Error('記録操作失敗'))
+      service[operation].mockRejectedValueOnce(new Error('記録操作失敗'))
 
       await tested.toggleRecording()
 
       service.getTimeRecords.should.have.callCount(1)
-      tested.getSnapshot().records.should.toStrictEqual(確定した一覧)
+      tested.getSnapshot().records.should.toStrictEqual(records)
       tested.getSnapshot().isStateUnconfirmed.should.equal(true)
       tested.getSnapshot().canOperate.should.equal(false)
 
       await tested.toggleRecording()
-      記録操作の要求回数を確認する(isRecording, 1)
+      service.startTimeRecord.should.have.callCount(startCount)
+      service.endTimeRecord.should.have.callCount(endCount)
     })
   })
 
-  async function 初回一覧を読み込む(記録中: boolean) {
-    service.getTimeRecords.mockResolvedValueOnce(記録中 ? [過去の記録, 記録] : [過去の記録])
+  async function 初回一覧を読み込む(records: TimeRecord[]) {
+    service.getTimeRecords.mockResolvedValueOnce(records)
     await tested.loadTimeRecords()
-  }
-
-  function 記録操作の要求回数を確認する(終了操作: boolean, 回数: number) {
-    service.startTimeRecord.should.have.callCount(終了操作 ? 0 : 回数)
-    service.endTimeRecord.should.have.callCount(終了操作 ? 回数 : 0)
   }
 })
