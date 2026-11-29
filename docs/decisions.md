@@ -232,3 +232,8 @@
 * 決定：ユーザー管理と並行してサーバー側DBによる永続化を進める。製品、ライブラリ、スキーマ、対象範囲や公開条件はこの指示だけでは確定しない。
 * 理由・根拠：開発者がDB利用の優先順位を上げ、並行して進めるよう指示したため。ベータ版のデータ消失表示とメモリ保存に関する既存判断は自動的に撤回しない。
 * 記録番号：2026-11-29にmainとの統合でD015の重複を避けD021へ移した後、PR #27のAzure判断とD021が重複したためD022へ変更した。判断内容は変更していない。
+
+* 2026-11-29の確定：SQLiteを先行し、自分用の実運用先をSQL Serverとする。公開デモはSQLiteファイル保存、通常の保存契約テストはSQLiteインメモリ、当面のCIはSQLiteファイルによる復元・マイグレーション検証とする。SQL Server実装・移行・CI追加は後続予定へ分ける。理由は、開発者が実運用へ進むまではSQLiteで進め、SQL Server移行を予定として残すよう指示したため。
+* 同日のライブラリ追加了承：.NETはMicrosoft.EntityFrameworkCore・SQLiteプロバイダー・Designとローカルツールdotnet-efの11.0.0、NodeはTypeORM 1.1.3とbetter-sqlite3 12.11.1。通常とファイル保存で同じ保存契約を検証し、マイグレーションを管理できる方式として提案し了承された。Nodeの保存APIと利用側・テストの非同期対応も了承済み。依存追加は必要な作業単位ごとに行い、Domain/ApplicationへORM依存を持ち込まない。TypeORMの対応範囲に合わせSQLiteドライバーは12系を使う。
+* 比較した候補：PostgreSQL、SQL Server、SQLiteとCosmos DBの費用・接続・保守を比較した。PostgreSQLやCosmos DBの採用は確定せず、今回は上記の開発者指示によるSQLite先行を採用する。Cosmos DB for NoSQLはRDB用ORMの接続先変更では扱えず、保存形式の移行も別方式になることを確認した。
+* 残る設計事項：公開デモのSQLiteファイルの永続領域、バックアップ、両API間のデータ共有は未決定。現在のContainer Apps定義に永続ボリュームはなく、ネットワーク共有上のSQLiteを動作確認だけで採用しない。今回の選定・依存了承は、クラウドリソース作成や公開構成変更への了承とは扱わない。作業状況とSQL Server移行予定は[GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1)で管理する。
