@@ -14,3 +14,24 @@ it('StrictModeでGoogleログインボタンを取り付け直すと、取り外
 
   onCredential.should.have.been.calledOnceWith('current-token')
 })
+
+it('同じプロパティで再描画してもGoogleログインボタンを描画し直しません', () => {
+  const renderGoogleButton = vi.fn<RenderGoogleButton>()
+  const onCredential = vi.fn<(token: string) => void>()
+  const { rerender } = render(<GoogleSignInButton renderGoogleButton={renderGoogleButton} onCredential={onCredential} />)
+
+  rerender(<GoogleSignInButton renderGoogleButton={renderGoogleButton} onCredential={onCredential} />)
+
+  renderGoogleButton.should.have.callCount(1)
+})
+
+it('Googleログインボタンを取り外すと描画先の子要素を削除します', () => {
+  const renderGoogleButton = vi.fn<RenderGoogleButton>(container => {
+    container.append(document.createElement('button'))
+  })
+  const { unmount } = render(<GoogleSignInButton renderGoogleButton={renderGoogleButton} onCredential={() => {}} />)
+
+  unmount()
+
+  renderGoogleButton.mock.calls[0][0].children.should.have.length(0)
+})

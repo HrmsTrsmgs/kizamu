@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useCallback } from 'react'
 
 export type RenderGoogleButton = (container: HTMLElement, onCredential: (token: string) => void) => void
 
@@ -8,11 +8,8 @@ type GoogleSignInButtonProps = {
 }
 
 export default function GoogleSignInButton({ renderGoogleButton, onCredential }: GoogleSignInButtonProps) {
-  const containerRef = useRef<HTMLDivElement>(null)
-
-  useLayoutEffect(() => {
-    // このeffectはdivがDOMに接続された後に実行されます。
-    const container = containerRef.current!
+  const attachGoogleButton = useCallback((container: HTMLDivElement | null) => {
+    if (!container) return
     let attached = true
     renderGoogleButton(container, token => {
       if (attached) onCredential(token)
@@ -23,5 +20,5 @@ export default function GoogleSignInButton({ renderGoogleButton, onCredential }:
     }
   }, [renderGoogleButton, onCredential])
 
-  return <div ref={containerRef} />
+  return <div ref={attachGoogleButton} />
 }
