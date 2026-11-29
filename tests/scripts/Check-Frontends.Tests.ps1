@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 
 function Copy-FrontendCheckFixture {
-    param([System.IO.DirectoryInfo]$Root, [hashtable]$Frontend)
+    param([System.IO.DirectoryInfo]$Root, [hashtable]$Frontend, [hashtable]$Scenario)
 
     $scripts = $Root.CreateSubdirectory('scripts')
     Copy-Item (Join-Path $sourceScripts $Frontend.Script) $scripts.FullName
@@ -22,10 +22,10 @@ function Show-FrontendForManualCheck {
     if ($Frontend.File -eq 'node') {
         $vite = $Root.CreateSubdirectory('node_modules/vite/bin')
         $typescript = $Root.CreateSubdirectory('node_modules/typescript/bin')
-        if ($kind -ne 'missing-vite') {
+        if ($Scenario.Kind -ne 'missing-vite') {
             New-Item -ItemType File -Path (Join-Path $vite.FullName 'vite.js') | Out-Null
         }
-        if ($kind -ne 'missing-tsc') {
+        if ($Scenario.Kind -ne 'missing-tsc') {
             New-Item -ItemType File -Path (Join-Path $typescript.FullName 'tsc') | Out-Null
         }
     }
@@ -117,7 +117,7 @@ function Invoke-CheckFixture {
     }
     $diagnostics = [System.Collections.Generic.List[string]]::new()
     try {
-        $check = Copy-FrontendCheckFixture -Root $fixture -Frontend $Frontend
+        $check = Copy-FrontendCheckFixture -Root $fixture -Frontend $Frontend -Scenario $Scenario
         $failure = $null
         try {
             & $check *>&1 | ForEach-Object {
@@ -160,6 +160,83 @@ function Invoke-CheckFixture {
 }
 
 
+function Assert-StartupAttempts {
+    param([hashtable]$Tested, [hashtable]$Frontend, [hashtable]$Scenario, [string]$CaseName, [string]$FrontendUri)
+
+    $expectedHealth = @('http://localhost:5213/api/health') * $Scenario.ApiChecks + @("$FrontendUri/api/health") * $Scenario.FrontendChecks
+    if (($Tested.CheckedPorts -join ',') -ne "5213,$($Frontend.Port)") { throw "$CaseName - ポート確認先が異なります。" }
+    if ($Tested.Started.Count -ne $Scenario.Starts) { throw "$CaseName - 起動対象数が異なります。$($Tested.Failure)" }
+    if (($Tested.HealthUris -join '|') -ne ($expectedHealth -join '|')) { throw "$CaseName - ヘルス確認先または順序が異なります。" }
+    if ($Scenario.ContainsKey('Builds') -and $Tested.Builds.Count -ne $Scenario.Builds) {
+        throw "$CaseName - ビルド失敗後に処理を継続しました。"
+    }
+}
+
+function Assert-StartupCleanup {
+    param([hashtable]$Tested, [hashtable]$Frontend, [hashtable]$Scenario, [string]$CaseName)
+
+    if ($Tested.ChildIds.Count -ne $Scenario.Children -or $Tested.Running) { throw "$CaseName - 起動した子プロセスの終了状態が異なります。" }
+    $expectedTreeStops = if ($Frontend.Tree) { $Tested.ChildIds } else { @() }
+    if (($Tested.TreeStops -join ',') -ne ($expectedTreeStops -join ',')) { throw "$CaseName - 子プロセスツリーの停止対象が異なります。" }
+    if ($Scenario.Starts -gt 0) {
+        if (-not $Tested.LogDirectory -or $Tested.LogsRemain) { throw "$CaseName - 一時ログが片付けられていません。" }
+    } elseif ($Tested.LogDirectory -or $Tested.LogsRemain) { throw "$CaseName - 起動前に一時ログが作成されました。" }
+}
+
+function Assert-StartupSucceeded {
+    param([hashtable]$Tested, [hashtable]$Frontend, [string]$CaseName, [string]$FrontendUri)
+
+    if ($Tested.Failure -or $Tested.ShownUri -ne $FrontendUri) { throw "$CaseName - 画面を確認できません。$($Tested.Failure)" }
+
+    $apiDirectory = Join-Path $Tested.Root 'src/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api'
+    $apiDll = Join-Path $apiDirectory 'bin/Debug/net11.0/Kizamu.Backend.AspNetCore.Api.dll'
+    $apiArgs = "`"$apiDll`" --urls http://localhost:5213 --environment Development"
+    $apiStart = $Tested.Started[0]
+    if ($apiStart.Name -cne $Frontend.ApiName -or $apiStart.File -ne 'dotnet' -or $apiStart.Dir -ne $apiDirectory -or $apiStart.Args -ne $apiArgs) {
+        throw "$CaseName - APIの起動設定が異なります。"
+    }
+
+    $frontendDirectory = Join-Path $Tested.Root $Frontend.Directory
+    if ($Frontend.File -eq 'node') {
+        $expectedBuilds = @("dotnet build $apiDirectory --nologo", "node $(Join-Path $Tested.Root 'node_modules/typescript/bin/tsc') --project $(Join-Path $Tested.Root 'src/domains/typescript/tsconfig.json')")
+        $frontendArgs = "`"$(Join-Path $Tested.Root 'node_modules/vite/bin/vite.js')`" --strictPort"
+    } else {
+        $expectedBuilds = @("dotnet build $apiDirectory --nologo", "dotnet build $frontendDirectory --nologo")
+        $frontendArgs = "`"$(Join-Path $frontendDirectory 'bin/Debug/net11.0/Kizamu.Frontend.Blazor.Server.dll')`" --urls $FrontendUri --environment Development"
+    }
+    if (($Tested.Builds -join '|') -ne ($expectedBuilds -join '|')) { throw "$CaseName - ビルド対象が異なります。" }
+    $startedFrontend = $Tested.Started[1]
+    if ($startedFrontend.Name -cne $Frontend.Name -or $startedFrontend.File -ne $Frontend.File -or $startedFrontend.Dir -ne $frontendDirectory -or $startedFrontend.Args -ne $frontendArgs) {
+        throw "$CaseName - 画面側の起動設定が異なります。"
+    }
+}
+
+function Assert-ExitDiagnostics {
+    param([hashtable]$Tested, [hashtable]$Frontend, [string]$CaseName, [string]$FailedServer)
+
+    if ($Tested.ExitCode -ne $exitCode -or $Tested.ExitError -cne $startupError) { throw "$CaseName - 代役の診断が異なります。" }
+    if ($Tested.Diagnostics -notlike "*$startupError*") { throw "$CaseName - 後始末前に標準エラーが表示されません。" }
+    if ($Frontend.Tree) {
+        if ($Tested.Diagnostics -notmatch "\b$FailedServer\b" -or $Tested.Diagnostics -notmatch "\b$exitCode\b" -or $Tested.Diagnostics -like "*$startupOutput*") {
+            throw "$CaseName - Reactの診断（プロセス名、終了コード、標準エラー）が維持されていません。"
+        }
+    } elseif ($Tested.Diagnostics -notlike "*$startupOutput*") { throw "$CaseName - Blazorの標準出力が表示されません。" }
+}
+
+function Assert-StartupFailed {
+    param([hashtable]$Tested, [hashtable]$Frontend, [hashtable]$Scenario, [string]$CaseName)
+
+    if (-not $Tested.Failure -or $Tested.ShownUri) { throw "$CaseName - 起動失敗が伝わらないか画面を開こうとしました。" }
+    $failedServer = if ($Scenario.Target -eq 'api') { $Frontend.ApiName } else { $Frontend.Name }
+    $failureMessage = if ($Frontend.File -eq 'node' -and $Scenario.ContainsKey('ReactFailure')) { $Scenario.ReactFailure } else { $Scenario.Failure }
+    $expectedFailure = $failureMessage -f $failedServer
+    if ($Tested.Failure -notlike "*$expectedFailure*") { throw "$CaseName - 失敗の内容が異なります。" }
+
+    if ($Scenario.Kind -eq 'exit') {
+        Assert-ExitDiagnostics -Tested $Tested -Frontend $Frontend -CaseName $CaseName -FailedServer $failedServer
+    }
+}
+
 $sourceScripts = Join-Path $PSScriptRoot '../../scripts'
 $startupOutput = 'Startup output.'
 $startupError = 'The frontend startup configuration is invalid.'
@@ -169,17 +246,52 @@ $frontends = @(
     @{ Script = 'Check-Blazor.ps1'; ApiName = 'api'; Name = 'frontend'; Port = 5214; File = 'dotnet'; Directory = 'src/frontends/blazor/Kizamu.Frontend.Blazor.Server'; Tree = $false }
 )
 $scenarios = @(
-    @{ Name = '正常に起動'; Kind = 'success'; Target = ''; Starts = 2; ApiChecks = 1; FrontendChecks = 1; Children = 2 },
-    @{ Name = '画面側が起動直後に終了'; Kind = 'exit'; Target = 'frontend'; Starts = 2; ApiChecks = 1; FrontendChecks = 0; Children = 1 },
-    @{ Name = 'APIが起動直後に終了'; Kind = 'exit'; Target = 'api'; Starts = 1; ApiChecks = 0; FrontendChecks = 0; Children = 0 },
-    @{ Name = '画面側のヘルス確認が失敗'; Kind = 'health'; Target = 'frontend'; Starts = 2; ApiChecks = 1; FrontendChecks = 60; Children = 2 },
-    @{ Name = '画面側の起動時に例外'; Kind = 'start'; Target = 'frontend'; Starts = 2; ApiChecks = 1; FrontendChecks = 0; Children = 1 },
-    @{ Name = 'APIのビルドに失敗'; Kind = 'api-build'; Target = 'api'; Starts = 0; ApiChecks = 0; FrontendChecks = 0; Children = 0; Builds = 1 },
-    @{ Name = '画面または共有Domainのビルドに失敗'; Kind = 'frontend-build'; Target = 'frontend'; Starts = 0; ApiChecks = 0; FrontendChecks = 0; Children = 0; Builds = 2 }
+    @{
+        Name = '正常に起動'; Kind = 'success'; Target = ''
+        Starts = 2; ApiChecks = 1; FrontendChecks = 1; Children = 2
+    },
+    @{
+        Name = '画面側が起動直後に終了'; Kind = 'exit'; Target = 'frontend'
+        Failure = '{0} を起動できませんでした。'
+        Starts = 2; ApiChecks = 1; FrontendChecks = 0; Children = 1
+    },
+    @{
+        Name = 'APIが起動直後に終了'; Kind = 'exit'; Target = 'api'
+        Failure = '{0} を起動できませんでした。'
+        Starts = 1; ApiChecks = 0; FrontendChecks = 0; Children = 0
+    },
+    @{
+        Name = '画面側のヘルス確認が失敗'; Kind = 'health'; Target = 'frontend'
+        Failure = '{0} を起動できませんでした。'
+        Starts = 2; ApiChecks = 1; FrontendChecks = 60; Children = 2
+    },
+    @{
+        Name = '画面側の起動時に例外'; Kind = 'start'; Target = 'frontend'
+        Failure = $startupError
+        Starts = 2; ApiChecks = 1; FrontendChecks = 0; Children = 1
+    },
+    @{
+        Name = 'APIのビルドに失敗'; Kind = 'api-build'; Target = 'api'
+        Failure = 'ビルドに失敗しました:'; ReactFailure = '業務APIのビルドに失敗しました。'
+        Starts = 0; ApiChecks = 0; FrontendChecks = 0; Children = 0; Builds = 1
+    },
+    @{
+        Name = '画面または共有Domainのビルドに失敗'; Kind = 'frontend-build'; Target = 'frontend'
+        Failure = 'ビルドに失敗しました:'; ReactFailure = '共有Domainのビルドに失敗しました。'
+        Starts = 0; ApiChecks = 0; FrontendChecks = 0; Children = 0; Builds = 2
+    }
 )
 $reactPreflightScenarios = @(
-    @{ Name = 'Viteが未導入'; Kind = 'missing-vite'; Target = ''; Starts = 0; ApiChecks = 0; FrontendChecks = 0; Children = 0; Builds = 0 },
-    @{ Name = 'TypeScriptが未導入'; Kind = 'missing-tsc'; Target = ''; Starts = 0; ApiChecks = 0; FrontendChecks = 0; Children = 0; Builds = 0 }
+    @{
+        Name = 'Viteが未導入'; Kind = 'missing-vite'; Target = ''
+        Failure = 'npm依存関係が見つかりません。'
+        Starts = 0; ApiChecks = 0; FrontendChecks = 0; Children = 0; Builds = 0
+    },
+    @{
+        Name = 'TypeScriptが未導入'; Kind = 'missing-tsc'; Target = ''
+        Failure = 'npm依存関係が見つかりません。'
+        Starts = 0; ApiChecks = 0; FrontendChecks = 0; Children = 0; Builds = 0
+    }
 )
 
 foreach ($frontend in $frontends) {
@@ -188,64 +300,13 @@ foreach ($frontend in $frontends) {
         $tested = Invoke-CheckFixture -Frontend $frontend -Scenario $scenario
         $caseName = "$($frontend.Script): $($scenario.Name)"
         $frontendUri = "http://localhost:$($frontend.Port)"
-        $expectedHealth = @('http://localhost:5213/api/health') * $scenario.ApiChecks + @("$frontendUri/api/health") * $scenario.FrontendChecks
 
-        if (($tested.CheckedPorts -join ',') -ne "5213,$($frontend.Port)") { throw "$caseName - ポート確認先が異なります。" }
-        if ($tested.Started.Count -ne $scenario.Starts) { throw "$caseName - 起動対象数が異なります。$($tested.Failure)" }
-        if (($tested.HealthUris -join '|') -ne ($expectedHealth -join '|')) { throw "$caseName - ヘルス確認先または順序が異なります。" }
-        if ($tested.ChildIds.Count -ne $scenario.Children -or $tested.Running) { throw "$caseName - 起動した子プロセスの終了状態が異なります。" }
-        $expectedTreeStops = if ($frontend.Tree) { $tested.ChildIds } else { @() }
-        if (($tested.TreeStops -join ',') -ne ($expectedTreeStops -join ',')) { throw "$caseName - 子プロセスツリーの停止対象が異なります。" }
-        if ($scenario.Starts -gt 0) {
-            if (-not $tested.LogDirectory -or $tested.LogsRemain) { throw "$caseName - 一時ログが片付けられていません。" }
-        } elseif ($tested.LogDirectory -or $tested.LogsRemain) { throw "$caseName - 起動前に一時ログが作成されました。" }
-        if ($scenario.ContainsKey('Builds') -and $tested.Builds.Count -ne $scenario.Builds) {
-            throw "$caseName - ビルド失敗後に処理を継続しました。"
-        }
-
+        Assert-StartupAttempts -Tested $tested -Frontend $frontend -Scenario $scenario -CaseName $caseName -FrontendUri $frontendUri
+        Assert-StartupCleanup -Tested $tested -Frontend $frontend -Scenario $scenario -CaseName $caseName
         if ($scenario.Kind -eq 'success') {
-            if ($tested.Failure -or $tested.ShownUri -ne $frontendUri) { throw "$caseName - 画面を確認できません。$($tested.Failure)" }
-            $apiDirectory = Join-Path $tested.Root 'src/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api'
-            $apiDll = Join-Path $apiDirectory 'bin/Debug/net11.0/Kizamu.Backend.AspNetCore.Api.dll'
-            $apiArgs = "`"$apiDll`" --urls http://localhost:5213 --environment Development"
-            $apiStart = $tested.Started[0]
-            if ($apiStart.Name -cne $frontend.ApiName -or $apiStart.File -ne 'dotnet' -or $apiStart.Dir -ne $apiDirectory -or $apiStart.Args -ne $apiArgs) {
-                throw "$caseName - APIの起動設定が異なります。"
-            }
-            $frontendDirectory = Join-Path $tested.Root $frontend.Directory
-            if ($frontend.File -eq 'node') {
-                $expectedBuilds = @("dotnet build $apiDirectory --nologo", "node $(Join-Path $tested.Root 'node_modules/typescript/bin/tsc') --project $(Join-Path $tested.Root 'src/domains/typescript/tsconfig.json')")
-                $frontendArgs = "`"$(Join-Path $tested.Root 'node_modules/vite/bin/vite.js')`" --strictPort"
-            } else {
-                $expectedBuilds = @("dotnet build $apiDirectory --nologo", "dotnet build $frontendDirectory --nologo")
-                $frontendArgs = "`"$(Join-Path $frontendDirectory 'bin/Debug/net11.0/Kizamu.Frontend.Blazor.Server.dll')`" --urls $frontendUri --environment Development"
-            }
-            if (($tested.Builds -join '|') -ne ($expectedBuilds -join '|')) { throw "$caseName - ビルド対象が異なります。" }
-            $startedFrontend = $tested.Started[1]
-            if ($startedFrontend.Name -cne $frontend.Name -or $startedFrontend.File -ne $frontend.File -or $startedFrontend.Dir -ne $frontendDirectory -or $startedFrontend.Args -ne $frontendArgs) {
-                throw "$caseName - 画面側の起動設定が異なります。"
-            }
+            Assert-StartupSucceeded -Tested $tested -Frontend $frontend -CaseName $caseName -FrontendUri $frontendUri
         } else {
-            if (-not $tested.Failure -or $tested.ShownUri) { throw "$caseName - 起動失敗が伝わらないか画面を開こうとしました。" }
-            $failedServer = if ($scenario.Target -eq 'api') { $frontend.ApiName } else { $frontend.Name }
-            $expectedFailure = switch ($scenario.Kind) {
-                'start' { $startupError }
-                'missing-vite' { 'npm依存関係が見つかりません。' }
-                'missing-tsc' { 'npm依存関係が見つかりません。' }
-                'api-build' { if ($frontend.Tree) { '業務APIのビルドに失敗しました。' } else { 'ビルドに失敗しました:' } }
-                'frontend-build' { if ($frontend.Tree) { '共有Domainのビルドに失敗しました。' } else { 'ビルドに失敗しました:' } }
-                default { "$failedServer を起動できませんでした。" }
-            }
-            if ($tested.Failure -notlike "*$expectedFailure*") { throw "$caseName - 失敗の内容が異なります。" }
-            if ($scenario.Kind -eq 'exit') {
-                if ($tested.ExitCode -ne $exitCode -or $tested.ExitError -cne $startupError) { throw "$caseName - 代役の診断が異なります。" }
-                if ($tested.Diagnostics -notlike "*$startupError*") { throw "$caseName - 後始末前に標準エラーが表示されません。" }
-                if ($frontend.Tree) {
-                    if ($tested.Diagnostics -notmatch "\b$failedServer\b" -or $tested.Diagnostics -notmatch "\b$exitCode\b" -or $tested.Diagnostics -like "*$startupOutput*") {
-                        throw "$caseName - Reactの診断（プロセス名、終了コード、標準エラー）が維持されていません。"
-                    }
-                } elseif ($tested.Diagnostics -notlike "*$startupOutput*") { throw "$caseName - Blazorの標準出力が表示されません。" }
-            }
+            Assert-StartupFailed -Tested $tested -Frontend $frontend -Scenario $scenario -CaseName $caseName
         }
         Write-Output "$caseName - 成功"
     }
