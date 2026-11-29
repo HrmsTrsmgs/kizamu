@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using AwesomeAssertions;
 using Kizamu.Domain;
+using Kizamu.Frontend.Blazor.Presentation.Authentication;
 using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 
 namespace Kizamu.Frontend.Blazor.Presentation.Tests.TimeRecords;
@@ -52,6 +53,7 @@ public sealed class TimeRecorderViewModelTests
         await tested.LoadAsync();
 
         tested.IsStateUnconfirmed.Should().BeTrue();
+        tested.IsAuthenticationRequired.Should().BeFalse();
         tested.CanOperate.Should().BeFalse();
         await tested.ToggleRecordingAsync();
         service.StartCount.Should().Be(0);
@@ -164,6 +166,7 @@ public sealed class TimeRecorderViewModelTests
         service.ListCount.Should().Be(1);
         tested.Records.Should().Equal(過去の記録);
         tested.IsStateUnconfirmed.Should().BeTrue();
+        tested.IsAuthenticationRequired.Should().BeFalse();
         tested.CanOperate.Should().BeFalse();
         await tested.ToggleRecordingAsync();
         service.StartCount.Should().Be(1);
@@ -181,10 +184,77 @@ public sealed class TimeRecorderViewModelTests
         service.ListCount.Should().Be(1);
         tested.Records.Should().Equal(過去の記録, service.StartedRecord);
         tested.IsStateUnconfirmed.Should().BeTrue();
+        tested.IsAuthenticationRequired.Should().BeFalse();
         tested.CanOperate.Should().BeFalse();
         await tested.ToggleRecordingAsync();
         service.StartCount.Should().Be(0);
         service.EndRequests.Should().HaveCount(1);
+    }
+
+    [Fact]
+    public async Task 認証エラーを受け取る前は再ログインが必要な状態ではありません()
+    {
+        tested.IsAuthenticationRequired.Should().BeFalse();
+
+        await 初回一覧を読み込む([過去の記録]);
+        await tested.ToggleRecordingAsync();
+
+        tested.IsAuthenticationRequired.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task 初回一覧で認証エラーを受け取ると再ログインが必要になり記録操作を止めます()
+    {
+        service.ListResponse = Task.FromException<ImmutableArray<TimeRecord>>(new AuthenticationRequiredException());
+
+        await tested.LoadAsync();
+        await tested.ToggleRecordingAsync();
+
+        service.ListCount.Should().Be(1);
+        service.StartCount.Should().Be(0);
+        service.EndRequests.Should().BeEmpty();
+        tested.CanOperate.Should().BeFalse();
+        tested.Records.Should().BeEmpty();
+        tested.IsAuthenticationRequired.Should().BeTrue();
+        tested.IsStateUnconfirmed.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task 記録開始で認証エラーを受け取ると一覧を保持して再ログインが必要になり記録操作を止めます()
+    {
+        await 初回一覧を読み込む([過去の記録]);
+        service.StartResponse = Task.FromException<TimeRecord>(new AuthenticationRequiredException());
+
+        await tested.ToggleRecordingAsync();
+        await tested.ToggleRecordingAsync();
+
+        service.ListCount.Should().Be(1);
+        service.StartCount.Should().Be(1);
+        service.EndRequests.Should().BeEmpty();
+        tested.Records.Should().Equal(過去の記録);
+        tested.ActiveRecord.Should().BeNull();
+        tested.CanOperate.Should().BeFalse();
+        tested.IsAuthenticationRequired.Should().BeTrue();
+        tested.IsStateUnconfirmed.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task 記録終了で認証エラーを受け取ると一覧を保持して再ログインが必要になり記録操作を止めます()
+    {
+        await 初回一覧を読み込む([過去の記録, service.StartedRecord]);
+        service.EndResponse = Task.FromException<TimeRecord>(new AuthenticationRequiredException());
+
+        await tested.ToggleRecordingAsync();
+        await tested.ToggleRecordingAsync();
+
+        service.ListCount.Should().Be(1);
+        service.StartCount.Should().Be(0);
+        service.EndRequests.Should().Equal(service.StartedRecord);
+        tested.Records.Should().Equal(過去の記録, service.StartedRecord);
+        tested.ActiveRecord.Should().Be(service.StartedRecord);
+        tested.CanOperate.Should().BeFalse();
+        tested.IsAuthenticationRequired.Should().BeTrue();
+        tested.IsStateUnconfirmed.Should().BeFalse();
     }
 
     async Task 初回一覧を読み込む(ImmutableArray<TimeRecord> records)
