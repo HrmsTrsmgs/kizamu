@@ -14,6 +14,8 @@ public sealed class GoogleSignInButtonRenderer(
     Func<string, Task>? onCredential;
 
     /// <inheritdoc />
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "BL0016",
+        Justification = "WebAssembly専用の描画処理です。描画に失敗した場合はBlazorの描画境界へ例外を伝えます。")]
     public async Task RenderButtonAsync(ElementReference container, Func<string, Task> onCredential)
     {
         this.onCredential = onCredential;
