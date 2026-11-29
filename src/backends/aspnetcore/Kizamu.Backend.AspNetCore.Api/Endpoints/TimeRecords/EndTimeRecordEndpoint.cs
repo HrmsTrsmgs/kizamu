@@ -1,3 +1,4 @@
+using Kizamu.Backend.AspNetCore.Api.Endpoints.Authentication;
 using Kizamu.Backend.AspNetCore.Application.TimeRecords;
 using Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords;
 
@@ -18,8 +19,8 @@ static class EndTimeRecordEndpoint
             self.MapPost(
                 "/{id:guid}/end",
                 (Guid id, HttpRequest request, AuthenticatedTimeRecordOperationsProvider authentication) =>
-                    TimeRecordEndpointAuthentication.WithAuthenticatedRecordsAsync(
-                        request, authentication,
+                    EndpointAuthentication.WithAuthenticatedOperationsAsync(
+                        request, authentication.ForTokenAsync,
                         operations => EndRecord(operations, id)));
         }
     }
