@@ -37,6 +37,15 @@ describe('Googleの署名検証と実際の記録サービスをつないだア�
     }
   })
 
+  test('認証済み利用者がプロジェクトを登録すると HTTP Created とプロジェクト名のJSONが返されます', async () => {
+    const response = await tested.inject({
+      method: 'POST', url: '/api/projects', headers: 認証済みのヘッダー(), payload: { name: '開発' },
+    })
+
+    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_CREATED)
+    response.json<{ name: string }>().name.should.equal('開発')
+  })
+
   test('同じ認証済み利用者が開始と終了のAPIを呼ぶと一覧APIのJSONに終了済みの記録が残ります', async () => {
     const startResponse = await tested.inject({
       method: 'POST', url: '/api/time-records/start', headers: 認証済みのヘッダー(),

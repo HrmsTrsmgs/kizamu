@@ -1,8 +1,11 @@
 using Kizamu.Backend.AspNetCore.Infrastructure.Authentication;
 using Kizamu.Backend.AspNetCore.Application.TimeRecords;
+using Kizamu.Backend.AspNetCore.Application.Projects;
 using Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords;
+using Kizamu.Backend.AspNetCore.Infrastructure.Projects;
 using Kizamu.Backend.AspNetCore.Api.Endpoints.Health;
 using Kizamu.Backend.AspNetCore.Api.Endpoints.TimeRecords;
+using Kizamu.Backend.AspNetCore.Api.Endpoints.Projects;
 
 var app = CreateApplication(args);
 app.Run();
@@ -20,6 +23,8 @@ static WebApplication CreateApplication(string[] args)
     var app = builder.Build();
     app.MapHealthEndpoint();
 
+    app.MapGroup("/api/projects").AddEndpointFilter(RequireSameOrigin).MapRegisterProjectEndpoint();
+
     var timeRecordEndpoints = app.MapGroup("/api/time-records");
     var sameOriginEndpoints = timeRecordEndpoints.MapGroup("").AddEndpointFilter(RequireSameOrigin);
     sameOriginEndpoints.MapStartTimeRecordEndpoint();
@@ -32,6 +37,9 @@ static WebApplication CreateApplication(string[] args)
 
 static void AddTimeRecordServices(IServiceCollection services)
 {
+    services.AddSingleton<IUserProjectRepositoryProvider, InMemoryUserProjectRepositoryProvider>();
+    services.AddSingleton<ProjectOperationsFactory>();
+    services.AddSingleton<AuthenticatedProjectOperationsProvider>();
     services.AddSingleton<TimeProvider>(TimeProvider.System);
     services.AddSingleton<IUserTimeRecordRepositoryProvider, InMemoryUserTimeRecordRepositoryProvider>();
     services.AddSingleton<TimeRecordOperationsFactory>();

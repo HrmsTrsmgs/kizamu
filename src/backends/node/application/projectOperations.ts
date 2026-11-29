@@ -1,0 +1,12 @@
+import { Project } from 'kizamu-domain-typescript'
+import type { ProjectRepository } from './projectRepository.js'
+
+export class ProjectOperations {
+  constructor(private readonly repository: ProjectRepository) {}
+
+  register(name: string): Project {
+    const project = new Project(name)
+    this.repository.add(project)
+    return project
+  }
+}
