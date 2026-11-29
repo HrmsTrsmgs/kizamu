@@ -21,16 +21,18 @@ public sealed class ProjectRegistrationViewModel
     public void Open() => IsOpen = true;
 
     /// <summary>下書きを空にして追加ダイアログを閉じます。</summary>
-    public void Cancel()
-    {
-        ProjectName = "";
-        IsOpen = false;
-    }
+    public void Cancel() => Close();
 
     /// <summary>入力した名前でプロジェクトを登録し、下書きを空にしてダイアログを閉じます。</summary>
     public void Register()
     {
         addProject(new(ProjectName));
+        Close();
+    }
+
+    // ダイアログを閉じる際は下書きを破棄します。
+    void Close()
+    {
         ProjectName = "";
         IsOpen = false;
     }
