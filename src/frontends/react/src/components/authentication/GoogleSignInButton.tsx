@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 
 export type RenderGoogleButton = (container: HTMLElement, onCredential: (token: string) => void) => void
 
@@ -8,17 +8,27 @@ type GoogleSignInButtonProps = {
 }
 
 export default function GoogleSignInButton({ renderGoogleButton, onCredential }: GoogleSignInButtonProps) {
+  const [renderFailed, setRenderFailed] = useState(false)
   const attachGoogleButton = useCallback((container: HTMLDivElement | null) => {
     if (!container) return
     let attached = true
-    renderGoogleButton(container, token => {
-      if (attached) onCredential(token)
-    })
+    try {
+      renderGoogleButton(container, token => {
+        if (attached) onCredential(token)
+      })
+    } catch {
+      setRenderFailed(true)
+    }
     return () => {
       attached = false
       container.replaceChildren()
     }
   }, [renderGoogleButton, onCredential])
 
-  return <div ref={attachGoogleButton} />
+  return (
+    <>
+      {renderFailed && <p role="alert">Googleのログインが利用できません。ページを再読み込みしてください。</p>}
+      <div ref={attachGoogleButton} />
+    </>
+  )
 }
