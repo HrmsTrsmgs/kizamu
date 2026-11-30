@@ -7,7 +7,7 @@ import { createProjectGatewayStub } from '../../test/createProjectGatewayStub'
 import { deferred } from '../../test/deferred'
 
 describe('useProjectTabs', () => {
-  it('01-状態-01 サーバーから取得したプロジェクトが順序どおり一覧に反映されます', async () => {
+  it('サーバーから取得したプロジェクトが順序どおり一覧に反映されます', async () => {
     const 一覧 = [new Project('調査'), new Project('開発')]
     const gateway = { ...createProjectGatewayStub(), getProjects: async () => 一覧 }
 
@@ -16,16 +16,22 @@ describe('useProjectTabs', () => {
     await waitFor(() => tested.current.projects.should.toStrictEqual(一覧))
   })
 
-  // 01-状態-03 一覧の反映とは別に検証するため、再描画による重複取得を確認する工程で解除します。
-  it.skip('01-状態-03 プロジェクト一覧の応答待ちに再描画されても要求は一度だけ送ります', async () => {
+  function 一覧の応答を保留した状態で表示する() {
     const 応答 = deferred<readonly Project[]>()
-    const gateway = { ...createProjectGatewayStub(), getProjects: vi.fn(() => 応答.promise) }
-    const { rerender } = renderHook(() => useProjectTabs(gateway))
+    const 一覧を取得する = vi.fn(() => 応答.promise)
+    const gateway = { ...createProjectGatewayStub(), getProjects: 一覧を取得する }
+    const { rerender: 再描画する } = renderHook(() => useProjectTabs(gateway))
+    const 応答を返す = () => act(async () => 応答.resolve([]))
+    return { 再描画する, 応答を返す, 一覧を取得する }
+  }
 
-    rerender()
-    await act(async () => 応答.resolve([]))
+  it('プロジェクト一覧の応答待ちに再描画されても要求は一度だけ送ります', async () => {
+    const { 再描画する, 応答を返す, 一覧を取得する } = 一覧の応答を保留した状態で表示する()
 
-    gateway.getProjects.should.have.callCount(1)
+    再描画する()
+    await 応答を返す()
+
+    一覧を取得する.should.have.callCount(1)
   })
 
   it('サーバーが登録したプロジェクトを一覧に追加します', async () => {

@@ -24,7 +24,7 @@ public sealed class ProjectTabsViewModelTests
         tested.Projects.Should().Equal(プロジェクト);
     }
 
-    [Fact] // 01-状態-02
+    [Fact]
     public async Task プロジェクト一覧の応答待ちに再度取得を求めても要求は一度だけ送ります()
     {
         var 応答 = new TaskCompletionSource<ImmutableArray<Project>>(TaskCreationOptions.RunContinuationsAsynchronously);
