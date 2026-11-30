@@ -24,7 +24,7 @@ export class TimeRecord {
 
   end(endedAt: Temporal.Instant): TimeRecord {
     if (!this.isRecording) throw new TimeRecordAlreadyEndedError()
-    return new TimeRecord(this.id, this.startedAt, endedAt)
+    return new TimeRecord(this.id, this.startedAt, endedAt, this.project)
   }
 }
 

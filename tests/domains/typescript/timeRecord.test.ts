@@ -16,6 +16,13 @@ describe('TimeRecord', () => {
     tested.should.have.property('project', 開発)
   })
 
+  it('02-Domain-04 プロジェクトの記録を終了しても所属は変わりません', () => {
+    const 開発 = new Project('開発')
+    const tested = new TimeRecord(記録ID, 開始時刻, null, 開発)
+
+    tested.end(終了時刻).should.have.property('project', 開発)
+  })
+
   it('記録を開始すると、指定した識別子と開始時刻を持つ、終了時刻が未設定の記録が得られます', () => {
     TimeRecord.start(記録ID, 開始時刻).should.toStrictEqual(new TimeRecord(記録ID, 開始時刻, null))
   })
