@@ -14,17 +14,6 @@ public abstract class TimeRecordRepositoryContractTests(Func<ITimeRecordReposito
     readonly TimeRecord 次の記録 = TimeRecord.Start(次の開始時刻);
 
     [Fact]
-    public void 作業記録を終了済みに更新すると一覧での位置は変わらず終了時刻が反映されます()
-    {
-        Tested.Add(最初の記録);
-        Tested.Add(次の記録);
-        var 終了した記録 = 最初の記録.End(次の開始時刻);
-
-        Tested.Update(最初の記録.Id, it => it.End(次の開始時刻)).Should().Be(終了した記録);
-        Tested.All.Should().Equal([終了した記録, 次の記録]);
-    }
-
-    [Fact]
     public void 更新処理が失敗しても保存済みの記録と一覧の順序は変わりません()
     {
         var 終了済みの記録 = new TimeRecord(最初の記録.Id, 開始時刻, 次の開始時刻);
