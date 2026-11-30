@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using AwesomeAssertions;
 using Kizamu.Domain;
 using Kizamu.Frontend.Blazor.Presentation.Projects;
@@ -23,6 +24,21 @@ public sealed class ProjectTabsViewModelTests
         tested.Projects.Should().Equal(プロジェクト);
     }
 
+    [Fact] // 01-状態-02
+    public async Task プロジェクト一覧の応答待ちに再度取得を求めても要求は一度だけ送ります()
+    {
+        var 応答 = new TaskCompletionSource<ImmutableArray<Project>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var gateway = 一覧の応答を保留する(応答.Task);
+        var tested = new ProjectTabsViewModel(gateway.Object);
+
+        var 最初の取得 = tested.LoadAsync();
+        var 重ねた取得 = tested.LoadAsync();
+        応答.SetResult([new("開発")]);
+        await Task.WhenAll(最初の取得, 重ねた取得);
+
+        一覧要求の回数を確認する(gateway, Times.Once());
+    }
+
     [Fact]
     public void プロジェクトを選ぶとそのタブが選択され未指定タブを選ぶと選択対象は未指定に戻ります()
     {
@@ -46,4 +62,14 @@ public sealed class ProjectTabsViewModelTests
 
         tested.Projects.Should().ContainSingle().Which.Name.Should().Be("プロジェクトA");
     }
+
+    static Mock<IProjectGateway> 一覧の応答を保留する(Task<ImmutableArray<Project>> response)
+    {
+        var gateway = new Mock<IProjectGateway>();
+        gateway.Setup(it => it.GetProjectsAsync()).Returns(response);
+        return gateway;
+    }
+
+    static void 一覧要求の回数を確認する(Mock<IProjectGateway> gateway, Times times) =>
+        gateway.Verify(it => it.GetProjectsAsync(), times);
 }

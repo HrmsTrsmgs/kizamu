@@ -7,6 +7,7 @@ public sealed class ProjectTabsViewModel
 {
     readonly List<Project> projects = [];
     readonly IProjectGateway gateway;
+    Task? projectLoad;
 
     /// <summary>選択されていない空のプロジェクト一覧を用意します。</summary>
     /// <param name="gateway">プロジェクトの取得と登録を行うサービス。</param>
@@ -25,9 +26,15 @@ public sealed class ProjectTabsViewModel
     /// <summary>選択したプロジェクトを取得します。</summary>
     public Project? SelectedProject { get; private set; }
 
-    /// <summary>プロジェクト一覧を取得します。</summary>
+    /// <summary>プロジェクト一覧を取得します。取得中の場合はその応答を待ちます。</summary>
     /// <returns>一覧の取得と反映の完了。</returns>
-    public async Task LoadAsync() => projects.AddRange(await gateway.GetProjectsAsync());
+    public Task LoadAsync()
+    {
+        if (projectLoad is { IsCompleted: false }) return projectLoad;
+        return projectLoad = LoadProjectsAsync();
+    }
+
+    async Task LoadProjectsAsync() => projects.AddRange(await gateway.GetProjectsAsync());
 
     /// <summary>表示するプロジェクトを選択します。</summary>
     /// <param name="project">選択するプロジェクト。未指定の場合はnull。</param>
