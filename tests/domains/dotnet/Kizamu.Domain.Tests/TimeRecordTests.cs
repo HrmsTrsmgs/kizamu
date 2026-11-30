@@ -12,6 +12,16 @@ public sealed class TimeRecordTests
     readonly TimeRecord tested = TimeRecord.Start(開始時刻);
     readonly TimeRecord 終了済みの記録 = new(記録ID, 開始時刻, 終了時刻);
 
+    [Fact]
+    public void プロジェクト付きの記録を復元すると指定された所属を取得できます()
+    {
+        var 開発 = new Project("開発");
+
+        var tested = new TimeRecord(記録ID, 開始時刻, null, 開発);
+
+        tested.Project.Should().Be(開発);
+    }
+
     public static TheoryData<DateTimeOffset?> 復元する終了時刻 => [(DateTimeOffset?)null, 終了時刻];
 
     [Theory]
