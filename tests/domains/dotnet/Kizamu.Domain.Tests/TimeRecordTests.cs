@@ -22,6 +22,15 @@ public sealed class TimeRecordTests
         tested.Project.Should().Be(開発);
     }
 
+    [Fact]
+    public void プロジェクトの記録を終了しても所属は変わりません()
+    {
+        var 開発 = new Project("開発");
+        var tested = new TimeRecord(記録ID, 開始時刻, null, 開発);
+
+        tested.End(終了時刻).Project.Should().Be(開発);
+    }
+
     public static TheoryData<DateTimeOffset?> 復元する終了時刻 => [(DateTimeOffset?)null, 終了時刻];
 
     [Theory]
