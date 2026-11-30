@@ -120,7 +120,10 @@ npm ci
 npm run lint
 npm test
 npm run build
+npm run coverage
 ```
+
+`npm run coverage` は4つのVitestテスト群を実行し、`.artifacts/coverage/` にNode、共有Domain、React、共通UIのHTMLレポートを出力します。各レポートには対応する製品コードだけが載り、テストから読み込まれなかった実行可能なコードも集計対象です。通常のテストだけを実行する場合は `npm test` を使います。
 
 .NETのカバレッジを出力する例です。
 
