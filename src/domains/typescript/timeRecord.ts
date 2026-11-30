@@ -1,10 +1,12 @@
 import type { Temporal } from 'temporal-polyfill'
+import type { Project } from './project.js'
 
 export class TimeRecord {
   constructor(
     readonly id: string,
     readonly startedAt: Temporal.Instant,
     readonly endedAt: Temporal.Instant | null,
+    readonly project?: Project,
   ) {}
 
   /** 作業記録が記録中かどうかを取得します。 */
