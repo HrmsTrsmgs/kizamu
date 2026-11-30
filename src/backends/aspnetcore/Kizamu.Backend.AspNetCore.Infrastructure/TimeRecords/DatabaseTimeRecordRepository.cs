@@ -30,8 +30,8 @@ public sealed class DatabaseTimeRecordRepository : ITimeRecordRepository, IDispo
     /// <inheritdoc />
     /// <remarks>SQLiteでの保存順は未実装です。</remarks>
     public IEnumerable<TimeRecord> All =>
-        from record in database.TimeRecords.AsEnumerable()
-        select new TimeRecord(record.Id, record.StartedAt, record.EndedAt);
+        from record in database.TimeRecords.AsNoTracking().AsEnumerable()
+        select ToTimeRecord(record);
 
     /// <summary>保存先への接続を解放します。</summary>
     public void Dispose() => database.Dispose();
@@ -39,13 +39,16 @@ public sealed class DatabaseTimeRecordRepository : ITimeRecordRepository, IDispo
     /// <inheritdoc />
     public TimeRecord Update(Guid id, Func<TimeRecord, TimeRecord> update)
     {
-        if (!database.TimeRecords.Any(record => record.Id == id))
-        {
-            throw new TimeRecordNotFoundException();
-        }
+        var record = database.TimeRecords.SingleOrDefault(record => record.Id == id)
+            ?? throw new TimeRecordNotFoundException();
 
-        throw new NotImplementedException();
+        var updated = update(ToTimeRecord(record));
+        database.Entry(record).CurrentValues.SetValues(updated);
+        database.SaveChanges();
+        return updated;
     }
+
+    static TimeRecord ToTimeRecord(StoredTimeRecord record) => new(record.Id, record.StartedAt, record.EndedAt);
 
     sealed class TimeRecordDatabase(DbContextOptions<TimeRecordDatabase> options) : DbContext(options)
     {

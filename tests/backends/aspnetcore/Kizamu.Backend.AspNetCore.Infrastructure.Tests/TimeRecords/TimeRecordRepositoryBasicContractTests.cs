@@ -36,6 +36,18 @@ public abstract class TimeRecordRepositoryBasicContractTests(Func<ITimeRecordRep
     }
 
     [Fact]
+    public void 保存した作業記録を終了すると更新結果と再取得した記録に終了時刻が反映されます()
+    {
+        var 記録 = TimeRecord.Start(new DateTimeOffset(2026, 8, 1, 9, 0, 0, TimeSpan.Zero));
+        Tested.Add(記録);
+        var 終了時刻 = 記録.StartedAt.AddMinutes(90);
+        var 終了した記録 = new TimeRecord(記録.Id, 記録.StartedAt, 終了時刻);
+
+        Tested.Update(記録.Id, it => it.End(終了時刻)).Should().Be(終了した記録);
+        Tested.All.Should().Equal([終了した記録]);
+    }
+
+    [Fact]
     public void 空の保存先で記録を更新するとTimeRecordNotFoundExceptionが投げられます()
     {
         var 未保存の記録 = TimeRecord.Start(new DateTimeOffset(2026, 8, 1, 9, 0, 0, TimeSpan.Zero));
