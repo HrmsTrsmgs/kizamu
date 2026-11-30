@@ -16,6 +16,18 @@ describe('useProjectTabs', () => {
     await waitFor(() => tested.current.projects.should.toStrictEqual(一覧))
   })
 
+  // 01-状態-03 一覧の反映とは別に検証するため、再描画による重複取得を確認する工程で解除します。
+  it.skip('01-状態-03 プロジェクト一覧の応答待ちに再描画されても要求は一度だけ送ります', async () => {
+    const 応答 = deferred<readonly Project[]>()
+    const gateway = { ...createProjectGatewayStub(), getProjects: vi.fn(() => 応答.promise) }
+    const { rerender } = renderHook(() => useProjectTabs(gateway))
+
+    rerender()
+    await act(async () => 応答.resolve([]))
+
+    gateway.getProjects.should.have.callCount(1)
+  })
+
   it('サーバーが登録したプロジェクトを一覧に追加します', async () => {
     const 登録結果 = new Project('登録済み')
     const gateway = { ...createProjectGatewayStub(), registerProject: vi.fn(async () => 登録結果) }
