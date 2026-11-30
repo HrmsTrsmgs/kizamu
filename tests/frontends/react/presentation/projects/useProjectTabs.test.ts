@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { Project } from 'kizamu-domain-typescript'
 import { describe, it, vi } from 'vitest'
 import { useProjectTabs } from '../../../../../src/frontends/react/src/presentation/projects/useProjectTabs'
@@ -7,6 +7,15 @@ import { createProjectGatewayStub } from '../../test/createProjectGatewayStub'
 import { deferred } from '../../test/deferred'
 
 describe('useProjectTabs', () => {
+  it('01-状態-01 サーバーから取得したプロジェクトが順序どおり一覧に反映されます', async () => {
+    const 一覧 = [new Project('調査'), new Project('開発')]
+    const gateway = { ...createProjectGatewayStub(), getProjects: async () => 一覧 }
+
+    const { result: tested } = renderHook(() => useProjectTabs(gateway))
+
+    await waitFor(() => tested.current.projects.should.toStrictEqual(一覧))
+  })
+
   it('サーバーが登録したプロジェクトを一覧に追加します', async () => {
     const 登録結果 = new Project('登録済み')
     const gateway = { ...createProjectGatewayStub(), registerProject: vi.fn(async () => 登録結果) }

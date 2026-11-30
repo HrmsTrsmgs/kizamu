@@ -1,4 +1,4 @@
-import { useReducer, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useReducer, useRef, useState } from 'react'
 import type { Project } from 'kizamu-domain-typescript'
 import { AuthenticationRequiredError } from '../authentication/authenticationRequiredError'
 import type { ProjectGateway } from './projectGateway'
@@ -8,6 +8,17 @@ export function useProjectTabs(gateway: ProjectGateway) {
   const [state, dispatch] = useReducer(projectTabsReducer, initialProjectTabsViewState)
   const [selectedProject, selectProject] = useState<Project>()
   const isRegistering = useRef(false)
+
+  const loadProjects = useEffectEvent(() => {
+    void gateway.getProjects().then(
+      projects => dispatch({ type: 'projectsLoaded', projects }),
+      () => { /* 一覧の取得に失敗した場合は現在の一覧を保ちます。 */ },
+    )
+  })
+
+  useEffect(() => {
+    loadProjects()
+  }, [])
 
   return {
     projects: state.projects,
