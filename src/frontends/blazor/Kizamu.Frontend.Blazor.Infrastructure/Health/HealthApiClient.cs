@@ -17,6 +17,6 @@ public sealed class HealthApiClient(HttpClient client) : IHealthGateway
             return false;
         }
 
-        return (await response.Content.ReadFromJsonAsync(ApiResponseJsonContext.Default.HealthResponse))?.Status == "ok";
+        return (await response.Content.ReadFromJsonAsync(ApiJsonContext.Default.HealthResponse))?.Status == "ok";
     }
 }

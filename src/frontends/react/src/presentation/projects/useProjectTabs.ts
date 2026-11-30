@@ -1,10 +1,13 @@
-import { useReducer, useState } from 'react'
+import { useReducer, useRef, useState } from 'react'
 import type { Project } from 'kizamu-domain-typescript'
+import { AuthenticationRequiredError } from '../authentication/authenticationRequiredError'
+import type { ProjectGateway } from './projectGateway'
 import { initialProjectTabsViewState, projectTabsReducer } from './projectTabsReducer'
 
-export function useProjectTabs() {
+export function useProjectTabs(gateway: ProjectGateway) {
   const [state, dispatch] = useReducer(projectTabsReducer, initialProjectTabsViewState)
   const [selectedProject, selectProject] = useState<Project>()
+  const isRegistering = useRef(false)
 
   return {
     projects: state.projects,
@@ -15,7 +18,20 @@ export function useProjectTabs() {
       open: () => dispatch({ type: 'dialogOpened' }),
       changeName: (name: string) => dispatch({ type: 'projectNameChanged', name }),
       cancel: () => dispatch({ type: 'dialogCancelled' }),
-      register: () => dispatch({ type: 'projectRegistered' }),
+      register: async () => {
+        if (isRegistering.current) return
+        isRegistering.current = true
+        let project: Project
+        try {
+          project = await gateway.registerProject(state.registration.projectName)
+        } catch (error) {
+          dispatch({ type: error instanceof AuthenticationRequiredError ? 'projectAuthenticationRequired' : 'projectRegistrationFailed' })
+          return
+        } finally {
+          isRegistering.current = false
+        }
+        dispatch({ type: 'projectRegistered', project })
+      },
     },
   }
 }

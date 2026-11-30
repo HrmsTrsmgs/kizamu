@@ -1,4 +1,6 @@
+using Kizamu.Frontend.Blazor.Infrastructure.Projects;
 using Kizamu.Frontend.Blazor.Infrastructure.TimeRecords;
+using Kizamu.Frontend.Blazor.Presentation.Projects;
 using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 
 namespace Kizamu.Frontend.Blazor.Client;
@@ -15,6 +17,15 @@ public static class RecordingServiceCollectionExtensions
                 {
                     var client = provider.GetRequiredService<HttpClient>();
                     return token => new TimeRecordApiClient(client, token);
+                });
+
+        /// <summary>認証情報を使ってプロジェクトを操作するサービスのファクトリを登録します。</summary>
+        public IServiceCollection AddProjectGatewayFactory() =>
+            self.AddScoped<Func<string, IProjectGateway>>(
+                provider =>
+                {
+                    var client = provider.GetRequiredService<HttpClient>();
+                    return token => new ProjectApiClient(client, token);
                 });
     }
 }

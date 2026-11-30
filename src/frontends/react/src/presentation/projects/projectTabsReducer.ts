@@ -1,4 +1,4 @@
-import { Project } from 'kizamu-domain-typescript'
+import type { Project } from 'kizamu-domain-typescript'
 import {
   initialProjectRegistrationViewState,
   projectRegistrationReducer,
@@ -20,7 +20,7 @@ export const initialProjectTabsViewState: ProjectTabsViewState = {
 export function projectTabsReducer(state: ProjectTabsViewState, action: ProjectRegistrationViewAction): ProjectTabsViewState {
   return {
     projects: action.type === 'projectRegistered'
-      ? [...state.projects, new Project(state.registration.projectName)]
+      ? [...state.projects, action.project]
       : state.projects,
     registration: projectRegistrationReducer(state.registration, action),
   }
