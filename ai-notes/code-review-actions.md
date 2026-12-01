@@ -2,7 +2,7 @@
 
 対象は `codex/readability-second-pass` の `9b0a5fd`。直前のテスト命名規約を含むこの版で、製品・テスト・テスト補助・自作スクリプトをファイルの先頭から末尾まで読んだ。行番号はこのコミットのもの。指摘は精査時点のもの。
 
-**最初に01と02を別々に直す。** どちらもプロジェクトを取り違えるが、01は終了応答、02は一覧応答が引き金になる。片方を直しても他方は残る。03は未指定タブへ戻るための画面操作であり、01・02の修正や再現に先行する必要はない。
+01と02はどちらもプロジェクトを取り違えるが、01は終了応答、02は一覧応答が引き金になる。片方を直しても他方は残る。03は未指定タブへ戻るための画面操作であり、01・02の修正や再現に先行する必要はない。
 
 | 範囲 | ファイル | 行 | 主な対象 |
 | --- | ---: | ---: | --- |
@@ -31,16 +31,12 @@ AとBを記録中にしてAの終了応答を保留し、Bへ切り替えてか�
 - **修正**　Blazorは開始処理と同様に要求時のプロジェクトを保持し、応答時はそのプロジェクトに `SetCurrentId` を適用する。Reactは `endTimeRecord` から `recordEnded` に要求元を渡し、表示中のプロジェクトと異なる場合は要求元の保存済みIDだけを解除する。共有一覧のAを終了済みに更新する。
 - **完了条件**　ViewModel／hookに遅延応答を渡す。応答直後にBで終了を要求すれば引数はBのID、Aへ戻ったときは終了を要求できない。Aの一覧行の開始・終了はどちらもAの応答値になる。同じタブで終了した既存ケースも通す。 [TimeRecorderViewModel.cs 164行](../src/frontends/blazor/Kizamu.Frontend.Blazor.Presentation/TimeRecords/TimeRecorderViewModel.cs#L164) · [useTimeRecorder.ts 87行](https://github.com/HrmsTrsmgs/kizamu/blob/9b0a5fd4d8b184882ca13da911ba2dac474b8bfa/src/frontends/react/src/presentation/useTimeRecorder.ts#L87) · [timeRecorderState.ts 60行](https://github.com/HrmsTrsmgs/kizamu/blob/9b0a5fd4d8b184882ca13da911ba2dac474b8bfa/src/frontends/react/src/presentation/timeRecorderState.ts#L60) · [TimeRecorderViewModelTests.cs 201行](../tests/frontends/blazor/Kizamu.Frontend.Blazor.Presentation.Tests/TimeRecords/TimeRecorderViewModelTests.cs#L201) · [useTimeRecorder.test.ts 30行](https://github.com/HrmsTrsmgs/kizamu/blob/9b0a5fd4d8b184882ca13da911ba2dac474b8bfa/tests/frontends/react/presentation/useTimeRecorder.test.ts#L30)
 
-2026-11-20の作業状況。基準コミットは `7005c13`。BlazorとReactで再現テストが期待どおり失敗することを確認後、終了要求時のプロジェクトに応答を反映するよう変更した。変更後は両方の再現テストと既存テストを含む.NET 326件・TypeScript 239件が成功し、両方のビルドと静的検査も成功した。Greenは `b2e7957` に記録済み。テスト配置の整理ではBlazor、ASP.NET Core、Nodeのテスト7ファイルを対応する階層へ移動し、全565テストと両技術のビルド・静的検査が成功した。次は項目02に着手する。
-
 ### 02　初回一覧が遅れても、Aで開始した記録をBの終了対象にしない
 
 初回GETを保留し、Aで開始に成功して未開始のBへ移った後、GETに空配列を返す。両実装が合成済み一覧の先頭にあるAをBの終了対象にする。Blazorの公開ViewModelでは、続くBの終了要求がAのIDを送ることも確認した。
 
 - **修正**　一覧へ確定済みの操作を合成する処理と、選択中の終了対象を復元する処理を分ける。終了対象候補から、クライアントが他プロジェクトの進行中IDとして保持するものを除く。未指定も一つのプロジェクトとして扱う。所属情報のないサーバー記録に対する既存の先頭未終了フォールバックは維持する。
 - **完了条件**　両実装で上記の順序を再現し、Bは開始可能、Bから終了要求は0回、Aへ戻るとAを終了可能、共有一覧にはAが一件と確認する。既存の復旧テストにある「操作中の対象を優先」「該当がなければ先頭の未終了」も実行する。 [TimeRecorderViewModel.cs 84行](../src/frontends/blazor/Kizamu.Frontend.Blazor.Presentation/TimeRecords/TimeRecorderViewModel.cs#L84) · [timeRecorderState.ts 39行](https://github.com/HrmsTrsmgs/kizamu/blob/9b0a5fd4d8b184882ca13da911ba2dac474b8bfa/src/frontends/react/src/presentation/timeRecorderState.ts#L39) · [pendingTimeRecordLoads.ts 6行](https://github.com/HrmsTrsmgs/kizamu/blob/9b0a5fd4d8b184882ca13da911ba2dac474b8bfa/src/frontends/react/src/presentation/pendingTimeRecordLoads.ts#L6) · [TimeRecorderViewModelTests.cs 813行](../tests/frontends/blazor/Kizamu.Frontend.Blazor.Presentation.Tests/TimeRecords/TimeRecorderViewModelTests.cs#L813) · [timeRecorderState.test.ts 134行](https://github.com/HrmsTrsmgs/kizamu/blob/9b0a5fd4d8b184882ca13da911ba2dac474b8bfa/tests/frontends/react/presentation/timeRecorderState.test.ts#L134)
-
-修正02の基準は `b4f7911`。BlazorとReactで再現テストが期待どおり失敗することを確認し、別プロジェクトに割当済みの記録を終了対象の候補から外した。.NET 327件・TypeScript 240件の全テストと、両方のビルド・静的検査が成功した。Greenは `3ba1bae` に記録済み。Refactorを確認し、追加変更なし。
 
 ### 03　「未指定」を選び直せるタブにする
 
@@ -49,16 +45,12 @@ AとBを記録中にしてAの終了応答を保留し、Bへ切り替えてか�
 - **修正**　両画面の未指定を他のタブと同じく選べる `button`（`role="tab"`）にする。BlazorのタブViewModelは `SelectProject(Project?)` で `null` を受け、Reactは既存の `projectSelected` に `undefined` を渡す。
 - **完了条件**　画面ではA登録後に未指定が選択済みでAは未選択と確かめ、未指定→A→未指定の順に選び、各時点の両タブの選択表示と記録欄の見出しを確認する。BlazorのタブViewModelではA選択後に未指定へ戻せることを直接確認する。プロジェクト別の記録状態の全組合せは既存の内側のテストで確認する。 [App.razor 34行](../src/frontends/blazor/Kizamu.Frontend.Blazor.Client/App.razor#L34) · [ProjectTabsViewModel.cs 17行](../src/frontends/blazor/Kizamu.Frontend.Blazor.Presentation/Projects/ProjectTabsViewModel.cs#L17) · [App.tsx 55行](https://github.com/HrmsTrsmgs/kizamu/blob/9b0a5fd4d8b184882ca13da911ba2dac474b8bfa/src/frontends/react/src/App.tsx#L55) · [projectTabsState.ts 35行](https://github.com/HrmsTrsmgs/kizamu/blob/9b0a5fd4d8b184882ca13da911ba2dac474b8bfa/src/frontends/react/src/presentation/projectTabsState.ts#L35) · [AppTests.cs 199行](../tests/frontends/blazor/Kizamu.Frontend.Blazor.Client.Tests/AppTests.cs#L199) · [App.test.tsx 122行](https://github.com/HrmsTrsmgs/kizamu/blob/9b0a5fd4d8b184882ca13da911ba2dac474b8bfa/tests/frontends/react/App.test.tsx#L122)
 
-修正03の基準は `3ba1bae`。BlazorとReactの画面テストで、Aを選んだ後に「未指定」のタブが見つからない失敗を再現した。「未指定」を選べるボタンに変更し、選択状態と記録の見出しが切り替わることを確認した。.NET 328件・TypeScript 241件の全テストと両方のビルド・静的検査が成功した。Greenは `8e22096` に記録済み。Refactorを確認し、追加変更なし。
-
 ### 04　認証状態を初期注入した場合にもログアウトを反映する
 
 Blazorの表示条件は `IsAuthenticated || timeRecorder is not null`、Reactはサービスを消すと初期propsへフォールバックする。初期認証済みの入口ではログアウト後も保護された画面が残る。実Googleログインの通常起動とは入口が異なる。
 
 - **修正**　注入値は認証状態の初期化時に一度だけ読む。以後の表示、ログイン成功、ログアウトが同一の状態を参照・更新するようにする。Blazorの注入済み記録ViewModelの初回表示も維持する。既知の作業記録の重複起票は不要。
 - **完了条件**　初期認証済みで開き、ログアウトすると記録一覧が消え、ログイン入口が表示される。通常の認証経路でもログアウト・再ログインでき、旧プロジェクトを引き継がないことを既存テストと併せて確認する。 [App.razor 68行](../src/frontends/blazor/Kizamu.Frontend.Blazor.Client/App.razor#L68) · [App.tsx 21行](https://github.com/HrmsTrsmgs/kizamu/blob/9b0a5fd4d8b184882ca13da911ba2dac474b8bfa/src/frontends/react/src/App.tsx#L21) · [AppTests.cs 83行](../tests/frontends/blazor/Kizamu.Frontend.Blazor.Client.Tests/AppTests.cs#L83) · [App.test.tsx 79行](https://github.com/HrmsTrsmgs/kizamu/blob/9b0a5fd4d8b184882ca13da911ba2dac474b8bfa/tests/frontends/react/App.test.tsx#L79)
-
-修正04の基準は `8e22096`。BlazorとReactの画面テストで、初期認証済みで開くとログアウト後も一覧が残る問題を再現した。ログアウトで初期認証状態を解除するよう変更し、一覧が消えてGoogleログインボタンが戻ることを確認した。.NET 329件・TypeScript 242件の全テストと両方のビルド・静的検査が成功した。Greenは `0b30b39` に記録済み。Refactorを確認し、追加変更なし。
 
 ### 05　Googleログインボタンの再描画でBlazorのコールバック参照を蓄積しない
 
@@ -67,18 +59,12 @@ Blazorの表示条件は `IsAuthenticated || timeRecorder is not null`、React�
 - **修正**　同じ `GoogleSignIn` の存続中はJSへ渡す参照を再利用し、受け取った通知先だけを差し替える。破棄時に参照を解放し、通知先もクリアする。
 - **完了条件**　実際の `GoogleSignIn` に記録用のJSランタイムを渡し、二度のボタン表示で同一の参照を受け取ること、二回目以降の通知は最新のコールバックに一度だけ届くこと、破棄後に古い通知先を呼ばないことを確認する。 [GoogleSignIn.cs 13行](../src/frontends/blazor/Kizamu.Frontend.Blazor.Client/GoogleSignInButtonRenderer.cs#L13) · [App.razor 71行](../src/frontends/blazor/Kizamu.Frontend.Blazor.Client/App.razor#L71) · [GoogleSignInTests.cs 14行](../tests/frontends/blazor/Kizamu.Frontend.Blazor.Client.Tests/GoogleSignInFlowTests.cs#L14)
 
-修正05の基準は `0b30b39`。GoogleSignInの再描画で参照が増えることと、破棄後に旧通知先が呼ばれることを再現した。同一インスタンスで参照を再利用し、破棄時に通知先を解除するよう変更した。.NETの全333テスト、ビルド、静的検査が成功した。Greenは `032fac7` に記録済み。Refactorを確認し、追加変更なし。
-
 ### 06　壊れた記録応答をDomainへ渡す前に検出する
 
 Reactは `id === undefined` だけを判定するため、JSONの `null` と数値も記録IDになり得る。BlazorのDTOは `Id` だけ必須で、`startedAt` の欠落が `DateTimeOffset` の既定値になる。実在しない開始時刻が画面に届く。
 
 - **修正**　技術ごとに独立して直す。Reactは変換境界でIDが文字列かを判定する。Blazorは `StartedAt` をJSONの必須プロパティとする。終了時刻が省略された場合の扱いはAPIが返す明示的な `null` と区別する（項目10参照）。
 - **完了条件**　既存の開始応答のテストに、Reactでは欠落・null・数値ID、Blazorでは開始時刻の欠落を与え、変換失敗を観測する。正常な未終了・終了済み応答の復元は両方で確認する。ID文字列の形式に新条件を設ける必要はない。 [timeRecordService.ts 45行](https://github.com/HrmsTrsmgs/kizamu/blob/9b0a5fd4d8b184882ca13da911ba2dac474b8bfa/src/frontends/react/src/infrastructure/timeRecordService.ts#L45) · [TimeRecordResponse.cs 10行](../src/frontends/blazor/Kizamu.Frontend.Blazor.Infrastructure/TimeRecords/TimeRecordResponse.cs#L10) · [timeRecordService.test.ts 64行](https://github.com/HrmsTrsmgs/kizamu/blob/9b0a5fd4d8b184882ca13da911ba2dac474b8bfa/tests/frontends/react/infrastructure/timeRecordService.test.ts#L64) · [TimeRecordApiTests.cs 1行](../tests/frontends/blazor/Kizamu.Frontend.Blazor.Infrastructure.Tests/TimeRecords/TimeRecordApiClientTests.cs#L1)
-
-修正06のReact側の基準は `032fac7`。成功応答のIDがnullまたは数値の場合に記録が復元されることを再現し、通信サービスの変換時にIDの型を検証するよう修正した。TypeScriptの全244テスト、ビルド、静的検査が成功した。Greenは `99a94ee` に記録済み。Refactorを確認し、追加変更なし。
-
-修正06のBlazor側の基準は `550f954`。HTTP 201の応答に開始時刻がないときに例外が発生しないことを再現し、開始時刻を必須にした。.NETの全334テスト、ビルド、静的検査が成功した。Greenは `fdb7fab` に記録済み。Refactorを確認し、追加変更なし。
 
 ### 07　両APIでBearer認証方式名の大文字小文字を同じように扱う
 
@@ -87,16 +73,12 @@ Nodeは先頭の `Bearer ` を大小文字まで固定して照合し、ASP.NET 
 - **修正**　Nodeでは方式名だけを大小文字を区別せず判定し、資格情報そのものは元の文字列のまま既存の検証器に渡す。
 - **完了条件**　両APIでテスト用の有効な資格情報を用い、小文字の方式名による一覧取得が200となることを確認する。既存の未指定・別方式の拒否も実行する。 [timeRecordEndpoints.ts 35行](https://github.com/HrmsTrsmgs/kizamu/blob/9b0a5fd4d8b184882ca13da911ba2dac474b8bfa/src/backends/node/api/timeRecordEndpoints.ts#L35) · [TimeRecordAuthentication.cs 10行](../src/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api/Endpoints/TimeRecords/TimeRecordEndpointAuthentication.cs#L10) · [timeRecordEndpoints.test.ts 40行](https://github.com/HrmsTrsmgs/kizamu/blob/9b0a5fd4d8b184882ca13da911ba2dac474b8bfa/tests/backends/node/timeRecordEndpoints.test.ts#L40) · [ASP.NET CoreのBasic認証テスト](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api.Tests/Endpoints/TimeRecords/TimeRecordEndpointAuthenticationTests.cs#L14)
 
-修正07の基準は `fdb7fab`。小文字の認証方式名を使った一覧取得が401になることをテストで再現し、方式名を大小文字を区別せず判定するよう修正した。TypeScriptの全245テスト、lint、ビルドが成功した。委任ツールを使用できないため、この工程は同じ担当者がRed・Greenを実施した。Greenは `1672e12` に記録済み。Refactorを確認し、追加変更なし。
-
 ### 08　Nodeの公開鍵取得に有効期限を適用する
 
 Nodeの検証器は有効な公開鍵を取得した直後でも、次の記録操作で全鍵を再取得・再変換する。鍵配信への往復が毎回必要で、一時的な通信失敗がその間の記録操作にも及ぶ。
 
 - **修正**　既に導入している `google-auth-library` の `getFederatedSignonCertsAsync()` に公開鍵取得と有効期限処理を任せる。テストでは既存の偽通信をライブラリの通信境界へ移す。署名、発行元、利用先、期限、本人識別の判定条件と、鍵取得失敗を上位に伝える動作を保つ。
 - **完了条件**　固定時計とキャッシュ期限付きの偽応答で、有効期間内の連続二件は鍵取得一回、期限後の検証は再取得することを確認する。既存の正常・拒否ケースも通し、実Googleへの通信を必要としない。 [googleIdTokenVerifier.ts 18行](https://github.com/HrmsTrsmgs/kizamu/blob/9b0a5fd4d8b184882ca13da911ba2dac474b8bfa/src/backends/node/infrastructure/googleIdTokenVerifier.ts#L18) · [googleIdTokenVerifier.test.ts 5行](https://github.com/HrmsTrsmgs/kizamu/blob/9b0a5fd4d8b184882ca13da911ba2dac474b8bfa/tests/backends/node/googleIdTokenVerifier.test.ts#L5)
-
-修正08の基準は `0478118`。公開鍵の有効期間内でも毎回取得することを再現し、採用済みライブラリの公開鍵取得と有効期限キャッシュを利用するよう変更した。テスト用の鍵応答をPEM形式に合わせた。TypeScriptの全246テスト、lint、ビルドが成功した。Greenは `1eebe8e` に記録済み。Refactorを確認し、追加変更なし。
 
 ## テストが見逃している箇所
 
@@ -106,9 +88,7 @@ Nodeの検証器は有効な公開鍵を取得した直後でも、次の記録�
 
 `Execute` の後で `state.Find(timeRecord.Id).Should().Be(timeRecord)` とする。取得できること、元のID・開始時刻・未設定の終了時刻を同時に確かめられる。精査時点では未知IDに対する戻り値や例外の契約を保留していた。 [TimeRecordEndOperationTests.cs 99行](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Application.Tests/TimeRecords/TimeRecordEndOperationTests.cs#L99)
 
-修正09の基準は `1eebe8e`。未知IDでの終了後に保存先から元の記録を取得し、値全体が元のままか確認するようテストを変更した。.NETの全334テスト、ビルド、静的検査が成功した。未知IDの戻り値と例外は当時未確定だった。次は修正10へ進む。
-
-2026-11-20に `d11b5d8` を基準として、[D009](../docs/decisions.md#d009終了対象をidで取得し再終了では終了時刻を更新する) の対象不在の契約を実装した。両バックエンドのApplicationとHTTPに追加した4件は実装前に失敗を確認した。実装後はASP.NET Core側84件、npm側224件がすべて成功し、ビルドと静的検査も成功した。次はRefactorの要否を確認する。
+精査後、対象不在の契約は[判断D009](../docs/decisions.md#d009終了対象をidで取得し再終了では終了時刻を更新する)に従って扱った。実装と検証の経緯はGit履歴を参照する。
 
 ### 10　記録開始のHTTP応答で、endedAtのキーとnullを確認する
 
@@ -116,15 +96,11 @@ ASP.NET側のテストはデシリアライズしたnullableプロパティを�
 
 既存の201テストで応答本文をJSONとして読み、正確なキー名 `endedAt` があり `JsonValueKind.Null` であることを確認する。現在のIDと開始時刻の検証も維持する。Nodeの対応テストは既にキーを確認している。 [ASP.NET Coreの開始応答のテスト](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api.Tests/Endpoints/TimeRecords/StartTimeRecordEndpointTests.cs#L41) · [timeRecordEndpoints.test.ts 187行](https://github.com/HrmsTrsmgs/kizamu/blob/9b0a5fd4d8b184882ca13da911ba2dac474b8bfa/tests/backends/node/timeRecordEndpoints.test.ts#L187)
 
-修正10の基準は `3adf0ca`。開始応答のJSONにendedAtキーがnullで含まれることを独立したテストで確認した。.NETの全335テスト、ビルド、静的検査が成功した。委任ツールを利用できないため統括が担当した。次は修正11へ進む。
-
 ### 11　期限切れの資格情報を記録APIが拒否する接続を確認する
 
 単体での有効期限の検証と、APIでの欠落・別方式の拒否はある。検証器が期限切れを返したときにAPIが操作を拒否する接続がテストされていない。
 
 各APIでテスト用の所有者の記録を一件開始し、同じ利用者の期限切れテスト資格情報で終了を要求する。応答が401で、その後、所有者の有効な資格情報で取得した同じ記録の終了時刻がnullであることを確認する。他の検証条件の組合せは検証器の単体テストに残す。 [ASP.NET Coreの終了認証テスト](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api.Tests/Endpoints/TimeRecords/EndTimeRecordEndpointTests.cs#L22) · [timeRecordEndpoints.test.ts 40行](https://github.com/HrmsTrsmgs/kizamu/blob/9b0a5fd4d8b184882ca13da911ba2dac474b8bfa/tests/backends/node/timeRecordEndpoints.test.ts#L40) · [GoogleIdTokenVerifierTests.cs 63行](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure.Tests/Authentication/GoogleIdTokenVerifierTests.cs#L63) · [googleIdTokenVerifier.test.ts 1行](https://github.com/HrmsTrsmgs/kizamu/blob/9b0a5fd4d8b184882ca13da911ba2dac474b8bfa/tests/backends/node/googleIdTokenVerifier.test.ts#L1)
-
-修正11の基準は `856cbf8`。両APIで所有者の記録に期限切れ資格情報で終了を要求すると401となり、有効な資格情報で再取得した記録が未終了のままであるテストを追加した。追加テストは既存実装で成功。.NET 336件・TypeScript 247件の全テスト、ビルド、静的検査が成功した。formatの初回実行ではワークスペース読み込み警告が出たが、診断出力付きの再実行では再現せず原因は未特定。次は修正12へ進む。
 
 ### 12　開始時の時計を二回の要求で読み直すことを検証する
 
@@ -132,15 +108,11 @@ Nodeの「開始するたびに…現在時刻を開始時刻とする」テス�
 
 `start()` の二回の要求の間で `now` を進め、それぞれの開始時刻と発行元が渡した識別子を確認する。開始直後の終了時刻はDomainの直接テストで保証する。 [timeRecordOperations.test.ts 38行](../tests/backends/node/application/timeRecordOperations.test.ts#L38)
 
-修正12の基準は `21bf4a6`。同じApplicationに二回開始を要求し、時計を進める前後の時刻と発行元の識別子を確認する形に整理した。差分は外部仕様から見たテスト整理に含め、`f33b9df` でコミット済み。
-
 ### 13　Nodeの起動テストでURLの行末を待つ
 
 標準出力の一回の `data` がポート番号の途中で切れると、正規表現が途中までを正しいURLとして返す。環境によってヘルスチェックの宛先が変わる。
 
 `waitForListeningUrl` は改行を受け取った完全な行からURLを読む。疑似ストリームに `http://localhost:52`、続いて `13\n` を渡し、最初の入力では未完了、次でポート5213となることを確認する。既存の実プロセス起動、早期終了、タイムアウト、後始末を維持する。 [serverStartup.test.ts 50行](../tests/backends/node/serverStartup.test.ts#L50)
-
-修正13の基準は `737b0fb`。先行ログ行の後に分割されたURLを使うテストで、途中のポート番号で完了する失敗を確認し、URLを含む行の改行まで待つよう修正した。Nodeを含むTypeScriptの全222テスト、lint、ビルドが成功。`d11b5d8` でコミット済み。
 
 ### 14　再開始の表示を同じ画面の更新として確認する
 
@@ -306,7 +278,7 @@ HTTP 200なら即成功、プロセス終了なら即失敗とし、そのどち
 | 未認証で開始した後の一覧<br>[ASP.NET Coreの未認証開始](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api.Tests/Endpoints/TimeRecords/StartTimeRecordEndpointTests.cs#L16) · [timeRecordEndpoints.test.ts 62行](https://github.com/HrmsTrsmgs/kizamu/blob/9b0a5fd4d8b184882ca13da911ba2dac474b8bfa/tests/backends/node/timeRecordEndpoints.test.ts#L62) | 未認証で記録の開始を要求した後も認証済み利用者の一覧は空です | 開始を要求した主体と、取得した一覧の所有者が異なる。読取時のテスト用利用者を明示する。 |
 | 未認証で終了した後の一覧<br>[ASP.NET Coreの未認証終了](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api.Tests/Endpoints/TimeRecords/EndTimeRecordEndpointTests.cs#L22) · [timeRecordEndpoints.test.ts 83行](https://github.com/HrmsTrsmgs/kizamu/blob/9b0a5fd4d8b184882ca13da911ba2dac474b8bfa/tests/backends/node/timeRecordEndpoints.test.ts#L83) | 未認証で終了を要求しても所有者の一覧では記録の終了時刻は未設定のままです | Nodeのケースが記録全体を比較する場合は「所有者の一覧には開始時の記録がそのまま残ります」とし、既存の全体比較を維持する。 |
 
-2026-11-24、基準 `fff9dde`。現在のテスト本文と上表を照合した。認証の有無が異なる要求と一覧の参照、Googleのトークンの引き渡し、初回一覧にない記録への終了要求を示す6件の名前を整理した。初期認証済みの画面に関する旧候補では、現在の再ログインのテストが実際にログイン操作を行い、空の一覧と開始ボタンを確認するため、現行名が条件と一致する。.NET 330件、Vitest 254件、両方のビルド、ESLint、変更C#のformat検査は成功した。.NETビルドには既存のBL0016が1件ある。[ASP.NET Coreの開始](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api.Tests/Endpoints/TimeRecords/StartTimeRecordEndpointTests.cs) · [ASP.NET Coreの終了](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api.Tests/Endpoints/TimeRecords/EndTimeRecordEndpointTests.cs)、[Nodeの開始](../tests/backends/node/api/timeRecords/startTimeRecordEndpoint.test.ts) · [Nodeの終了](../tests/backends/node/api/timeRecords/endTimeRecordEndpoint.test.ts)、[React](https://github.com/HrmsTrsmgs/kizamu/blob/6a34eef5ae57aea3d4f29a3c5664c3562b1c9e9f/tests/frontends/react/App.test.tsx)、[Blazor ViewModel](../tests/frontends/blazor/Kizamu.Frontend.Blazor.Presentation.Tests/TimeRecords/TimeRecorderViewModelTests.cs)
+2026-11-24に `fff9dde` のテスト本文と上表を照合した。初期認証済み画面に関する旧候補では、再ログインのテストはログイン操作を実行し、空の一覧と開始ボタンを確認していた。認証の有無、トークン転送、初回一覧にない記録への終了要求を示すテスト名を整理した。
 
 ## 外部仕様から見たテストの重複と結合
 
@@ -803,7 +775,7 @@ Reactでは記録通信のJSONをunknownから検証し、Nodeでは外部の本
 
 `codex/react-feature-directories` の `5ff5d64` と、並行作業中の `TimeRecordEndpointTests.cs` を対象にした。`src/` 136ファイル、`tests/` 123ファイル、`scripts/` 4ファイルの計263ファイル・12,734行を通読し、ルートのビルド・起動設定も照合した。生成物・依存パッケージ・ロックファイルは対象外。以下の件数は同じ理由で変更する単位で数えた。
 
-製品コード10件、テスト10件、スクリプト・設定・スタイル6件に集約候補がある。保存先の代役（項目11）では製品実装との食い違いを確認した。認証（項目1）と記録操作の可否（項目4）も複数の入口がそれぞれ判断している。別に、HTTP契約の重複1件は既存計画で扱う。各項目は調査時点の候補である。着手・完了の状態は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1)、直近の作業は [現在の次作業](mvp-implementation-plan.md#現在の次作業) を参照する。
+製品コード10件、テスト10件、スクリプト・設定・スタイル6件に集約候補がある。保存先の代役（項目11）では製品実装との食い違いを確認した。認証（項目1）と記録操作の可否（項目4）も複数の入口がそれぞれ判断している。別に、HTTP契約の重複1件は既存計画で扱う。各項目は調査時点の候補である。着手・完了の状態は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) を参照する。
 
 ### 製品コード
 

@@ -4,11 +4,11 @@ import { Temporal } from 'temporal-polyfill'
 import { beforeEach, describe, it, vi, type Mock } from 'vitest'
 import { should } from '../../should.mjs'
 import App from '../../../src/frontends/react/src/App'
+import { createProjectGatewayStub } from './test/createProjectGatewayStub'
 import type { RenderGoogleButton } from '../../../src/frontends/react/src/components/authentication/GoogleSignInButton'
 import { AuthenticationRequiredError } from '../../../src/frontends/react/src/presentation/authentication/authenticationRequiredError'
 import type { TimeRecordGateway } from '../../../src/frontends/react/src/presentation/timeRecords/timeRecordGateway'
 import { createTimeRecordGatewayMock } from './test/createTimeRecordGatewayMock'
-import { deferred } from './test/deferred'
 
 const 記録 = TimeRecord.start('previous-record', Temporal.Instant.from('2026-08-01T09:00:00Z'))
 const 案内 = '認証を確認できませんでした。もう一度Googleでログインしてください。'
@@ -97,7 +97,7 @@ describe('再ログインへの画面切替', () => {
   })
 
   it('前の画面の一覧が後から認証エラーになっても再ログインした記録画面を閉じません', async () => {
-    const 前の一覧応答 = deferred<readonly TimeRecord[]>()
+    const 前の一覧応答 = Promise.withResolvers<readonly TimeRecord[]>()
     service.getTimeRecords.mockReturnValueOnce(前の一覧応答.promise)
     表示する()
     ログインする()
@@ -119,7 +119,7 @@ describe('再ログインへの画面切替', () => {
   }
 
   function 表示する() {
-    render(<App health={{ checkHealth: async () => true }} createTimeRecords={createTimeRecords} renderGoogleButton={renderGoogleButton} />)
+    render(<App health={{ checkHealth: async () => true }} createTimeRecords={createTimeRecords} createProjects={createProjectGatewayStub} renderGoogleButton={renderGoogleButton} />)
   }
 
   function ログインする() {

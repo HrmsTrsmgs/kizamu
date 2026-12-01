@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { checkHealthStatus } from './checkHealthStatus'
 import type { HealthGateway } from './healthGateway'
 
 export function useHealthStatus(health: HealthGateway) {
@@ -7,16 +8,12 @@ export function useHealthStatus(health: HealthGateway) {
   useEffect(() => {
     let active = true
 
-    async function checkHealth() {
-      try {
-        const result = await health.checkHealth()
-        if (active) setIsHealthy(result)
-      } catch {
-        if (active) setIsHealthy(false)
-      }
+    async function refreshHealthStatus() {
+      const result = await checkHealthStatus(health)
+      if (active) setIsHealthy(result)
     }
 
-    void checkHealth()
+    void refreshHealthStatus()
     return () => { active = false }
   }, [health])
 

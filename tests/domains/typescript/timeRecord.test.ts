@@ -1,6 +1,6 @@
 import { Temporal } from 'temporal-polyfill'
 import { beforeEach, describe, it } from 'vitest'
-import { TimeRecord, TimeRecordAlreadyEndedError } from 'kizamu-domain-typescript'
+import { Project, TimeRecord, TimeRecordAlreadyEndedError } from 'kizamu-domain-typescript'
 
 const 記録ID = '019cde5b-4c00-7000-8000-000000000001'
 const 開始時刻 = Temporal.Instant.from('2026-08-01T09:00:00Z')
@@ -8,6 +8,26 @@ const 終了時刻 = Temporal.Instant.from('2026-08-01T10:30:00Z')
 const 次の終了時刻 = Temporal.Instant.from('2026-08-01T11:00:00Z')
 
 describe('TimeRecord', () => {
+  describe('プロジェクト付きの記録', () => {
+    let 開発: Project
+
+    beforeEach(() => {
+      開発 = new Project('開発')
+    })
+
+    it('プロジェクト付きの記録を復元すると指定された所属を取得できます', () => {
+      const tested = new TimeRecord(記録ID, 開始時刻, null, 開発)
+
+      tested.should.have.property('project', 開発)
+    })
+
+    it('プロジェクトの記録を終了しても所属は変わりません', () => {
+      const tested = new TimeRecord(記録ID, 開始時刻, null, 開発)
+
+      tested.end(終了時刻).should.have.property('project', 開発)
+    })
+  })
+
   it('記録を開始すると、指定した識別子と開始時刻を持つ、終了時刻が未設定の記録が得られます', () => {
     TimeRecord.start(記録ID, 開始時刻).should.toStrictEqual(new TimeRecord(記録ID, 開始時刻, null))
   })

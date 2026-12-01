@@ -86,7 +86,7 @@ public sealed class TimeRecorderViewTests : IDisposable
 
         操作パネル.Get(it => it.ActiveRecord).Should().BeSameAs(開始した記録);
         一覧の記録.Should().ContainSingle().Which.Should().BeSameAs(開始した記録);
-        一覧取得の回数を確認する(service, Times.Once());
+        service.ShouldHaveReceivedListRequest(Times.Once());
     }
 
     void 一覧の応答を保留する(Task<ImmutableArray<TimeRecord>> response) =>

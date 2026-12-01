@@ -26,15 +26,8 @@ public sealed class GetTimeRecordsEndpointTests(
     [Fact]
     public async Task GoogleクライアントIDが設定されていなくても未認証の記録一覧要求にはHTTPUnauthorizedが返ります()
     {
-        await using var unconfiguredFactory =
-            ConfiguredFactory.WithWebHostBuilder(
-                builder => builder.ConfigureAppConfiguration(
-                    (_, configuration) => configuration.AddInMemoryCollection(
-                        new Dictionary<string, string?>
-                        {
-                            ["GOOGLE_CLIENT_ID"] = null
-                        })));
-        using var apiClient = unconfiguredFactory.CreateClient();
+        await using var factoryWithoutClientId = クライアントID未設定のFactoryを用意する();
+        using var apiClient = factoryWithoutClientId.CreateClient();
 
         using var response = await apiClient.GetAsync("/api/time-records", CancellationToken);
 
@@ -88,4 +81,13 @@ public sealed class GetTimeRecordsEndpointTests(
         (await response.Content.ReadFromJsonAsync<TimeRecordResponse[]>(CancellationToken)).Should().Equal(
             new TimeRecordResponse(startedRecord.Id, startedRecord.StartedAt, 遅い時刻));
     }
+
+    WebApplicationFactory<Program> クライアントID未設定のFactoryを用意する() =>
+        ConfiguredFactory.WithWebHostBuilder(
+            builder => builder.ConfigureAppConfiguration(
+                (_, configuration) => configuration.AddInMemoryCollection(
+                    new Dictionary<string, string?>
+                    {
+                        ["GOOGLE_CLIENT_ID"] = null
+                    })));
 }

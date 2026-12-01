@@ -3,9 +3,9 @@ import type { Project } from 'kizamu-domain-typescript'
 
 type ProjectTabsProps = {
   projects: readonly Project[]
-  selectedProject: Project | undefined
+  selectedProject: Project | null
   onAddProject: () => void
-  onSelectProject: (project: Project | undefined) => void
+  onSelectProject: (project: Project | null) => void
 }
 
 export default function ProjectTabs({ projects, selectedProject, onAddProject, onSelectProject }: ProjectTabsProps) {
@@ -18,7 +18,7 @@ export default function ProjectTabs({ projects, selectedProject, onAddProject, o
         <button className="project-add-button" type="button" onClick={onAddProject}>追加</button>
       </div>
       <div className="project-tabs" role="tablist" aria-label="プロジェクト">
-        {[undefined, ...projects].map((project, index) => (
+        {[null, ...projects].map((project, index) => (
           <button
             className={project ? 'project-tab' : 'project-default project-tab'}
             role="tab"

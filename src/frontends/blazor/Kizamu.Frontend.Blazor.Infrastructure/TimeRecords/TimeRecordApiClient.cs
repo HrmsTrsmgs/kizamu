@@ -1,10 +1,8 @@
 using System.Collections.Immutable;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using Kizamu.Domain;
-using Kizamu.Frontend.Blazor.Presentation.Authentication;
+using Kizamu.Frontend.Blazor.Infrastructure.Authentication;
 using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 
 namespace Kizamu.Frontend.Blazor.Infrastructure.TimeRecords;
@@ -22,7 +20,7 @@ public sealed class TimeRecordApiClient(HttpClient client, string token) : ITime
         var responseRecords =
             await RequestJsonAsync(
                 HttpMethod.Get, "api/time-records",
-                ApiResponseJsonContext.Default.ImmutableArrayTimeRecordResponse);
+                ApiJsonContext.Default.ImmutableArrayTimeRecordResponse);
 
         return
             [.. from record in responseRecords
@@ -36,7 +34,7 @@ public sealed class TimeRecordApiClient(HttpClient client, string token) : ITime
         TimeRecordResponseMapper.ToDomain(
             await RequestJsonAsync(
                 HttpMethod.Post, "api/time-records/start",
-                ApiResponseJsonContext.Default.TimeRecordResponse));
+                ApiJsonContext.Default.TimeRecordResponse));
 
     /// <summary>指定した記録を終了します。</summary>
     /// <param name="record">終了する作業記録。</param>
@@ -48,7 +46,7 @@ public sealed class TimeRecordApiClient(HttpClient client, string token) : ITime
         var response =
             await RequestJsonAsync(
                 HttpMethod.Post, $"api/time-records/{record.Id}/end",
-                ApiResponseJsonContext.Default.TimeRecordResponse);
+                ApiJsonContext.Default.TimeRecordResponse);
         if (response.Id != record.Id || response.EndedAt is null)
             throw new InvalidDataException("終了応答に指定した記録の終了時刻が含まれていません。");
         return TimeRecordResponseMapper.ToDomain(response);
@@ -57,11 +55,6 @@ public sealed class TimeRecordApiClient(HttpClient client, string token) : ITime
     async Task<T?> RequestJsonAsync<T>(HttpMethod method, string endpoint, JsonTypeInfo<T> jsonTypeInfo)
     {
         using var request = new HttpRequestMessage(method, endpoint);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        using var response = await client.SendAsync(request);
-        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
-            throw new AuthenticationRequiredException();
-        response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync(jsonTypeInfo);
+        return await AuthenticatedJsonApiClient.SendAsync(client, token, request, jsonTypeInfo);
     }
 }
