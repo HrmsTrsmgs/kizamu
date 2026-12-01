@@ -28,7 +28,7 @@ public sealed class ClockifyApiClientTests : IDisposable
         tested = new(httpClient, ApiKey);
     }
 
-    [Fact(Skip = "Clockify 1。登録処理が未実装のため、作成応答のIDを返す動作のRedに着手するときに解除する")]
+    [Fact]
     public async Task 終了済みの区間をClockifyに登録すると作成応答のJSONのIDが返ります()
     {
         const string 作成された記録ID = "created-entry-id";
