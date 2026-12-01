@@ -40,8 +40,7 @@ describe('プロジェクトタブと記録表示領域', () => {
     panel.should.toHaveAccessibleName('未指定')
   })
 
-  // F03-02: 初期表示を先に検証するため保留し、その契約が成立した後に選択変更の検証を有効にします。
-  it.skip('登録済みのタブを選ぶと記録表示領域は選択したタブを名前として参照します', () => {
+  it('登録済みのタブを選ぶと記録表示領域は選択したタブを名前として参照します', () => {
     fireEvent.click(screen.getByRole('button', { name: '追加' }))
     fireEvent.change(screen.getByRole('textbox', { name: 'プロジェクト名' }), { target: { value: 'プロジェクトA' } })
     fireEvent.click(screen.getByRole('button', { name: '登録' }))
