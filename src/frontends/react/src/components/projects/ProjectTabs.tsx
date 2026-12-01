@@ -1,6 +1,6 @@
 import { useId, type KeyboardEvent } from 'react'
 import type { Project } from 'kizamu-domain-typescript'
-import { projectTabPanelId } from './projectTabPanelId'
+import { projectTabId, projectTabPanelId } from './projectTabPanelId'
 
 type ProjectTabsProps = {
   projects: readonly Project[]
@@ -46,6 +46,7 @@ export default function ProjectTabs({ projects, selectedProject, onAddProject, o
             <button
               className={project ? 'project-tab' : 'project-default project-tab'}
               role="tab"
+              id={isSelected ? projectTabId : undefined}
               aria-selected={isSelected}
               aria-controls={isSelected ? projectTabPanelId : undefined}
               tabIndex={isSelected ? 0 : -1}
