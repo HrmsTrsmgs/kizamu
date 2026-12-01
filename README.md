@@ -440,7 +440,7 @@ npm test
 npm run build
 ```
 
-再起動後の復元テストは通常実行から分けています。現時点では永続化が未実装のためSkipされます。結合テストだけを実行するには、バックエンドのビルド後に次を使います。MTPのフィルターは[xUnitの公式説明](https://xunit.net/docs/getting-started/v3/microsoft-testing-platform)を参照してください。
+作業記録の復元テストは通常実行から分けています。.NETのInfrastructure結合テストでは、SQLiteファイルを閉じて開き直すと未終了の記録を復元できることを確認します。API再起動後の復元テストは.NET・NodeともにSkipしています。結合テストだけを実行するには、バックエンドのビルド後に次を使います。MTPのフィルターは[xUnitの公式説明](https://xunit.net/docs/getting-started/v3/microsoft-testing-platform)を参照してください。
 
 ```powershell
 dotnet test --project tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api.Tests --no-build --no-restore --filter-trait "Category=Integration"
