@@ -14,7 +14,7 @@ export default function ProjectTabs({ projects, selectedProject, onAddProject, o
   function selectNextTab(event: KeyboardEvent<HTMLButtonElement>) {
     if (event.key !== 'ArrowRight') return
 
-    const nextTab = event.currentTarget.nextElementSibling
+    const nextTab = event.currentTarget.nextElementSibling ?? event.currentTarget.parentElement?.firstElementChild
     if (!(nextTab instanceof HTMLButtonElement)) return
 
     event.preventDefault()

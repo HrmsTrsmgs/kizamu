@@ -54,8 +54,7 @@ describe('ProjectTabs', () => {
     通知されたプロジェクト.should.deep.equal([undefined])
   })
 
-  // F03 React タブ操作 2: 右端から先頭への循環に着手するときに解除します。
-  it.skip('最後のタブで右矢印を押すと未指定へフォーカスと選択を移します', () => {
+  it('最後のタブで右矢印を押すと未指定へフォーカスと選択を移します', () => {
     const tabs = screen.getAllByRole('tab')
     tabs[3].focus()
 
