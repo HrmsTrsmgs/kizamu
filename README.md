@@ -131,13 +131,24 @@ npm run coverage
 dotnet test --project tests/domains/dotnet/Kizamu.Domain.Tests --coverlet --coverlet-output-format cobertura --results-directory TestResults
 ```
 
-作業記録の復元テストは通常実行から分けています。.NETのInfrastructure結合テストでは、SQLiteファイルを閉じて開き直すと未終了の記録を復元できることを確認します。API再起動後の復元テストは.NET・Nodeともにスキップされます。
+SQLiteファイルを使うテストは通常実行から分けています。.NETのInfrastructure結合テストでは、初期マイグレーションを適用したファイルに記録を保存できることと、ファイルを開き直して未終了の記録を復元できることを確認します。API再起動後の復元テストは.NET・Nodeともにスキップされます。
 
 ```powershell
 dotnet test --project tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api.Tests --no-build --no-restore --filter-trait "Category=Integration"
 dotnet test --project tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure.Tests --no-build --no-restore --filter-trait "Category=Integration"
 npm run test:integration
 ```
+
+### SQLiteファイルの初期化
+
+作業記録の保存先を新しく作る場合は、空のSQLiteファイルにEF Coreの初期マイグレーションを適用できます。リポジトリのルートで、作成先を指すSQLite接続文字列をPowerShellの `$connectionString` に設定して実行します。
+
+```powershell
+dotnet tool restore
+dotnet ef database update --project src/backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure --connection $connectionString
+```
+
+この手順は新しいファイル、またはEF Coreのマイグレーション履歴を持つファイル向けです。従来の `EnsureCreated` で作ったファイルには、その履歴がありません。
 
 ## 実装とリリースの方針
 
