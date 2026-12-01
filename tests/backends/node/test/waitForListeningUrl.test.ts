@@ -62,8 +62,7 @@ test('起動URLを受信できず待機時間を過ぎると、それまでの�
   }
 })
 
-// E01は保留中。各ケースは、その購読先の解除に着手するときに1件ずつ有効にする。
-test.skip('起動URLを受信すると標準出力には呼び出し元の購読だけが残ります', async () => {
+test('起動URLを受信すると標準出力には呼び出し元の購読だけが残ります', async () => {
   const onOutput = vi.fn()
   server.stdout.on('data', onOutput)
   const listeningUrl = tested(server)
@@ -74,6 +73,7 @@ test.skip('起動URLを受信すると標準出力には呼び出し元の購読
   server.stdout.listeners('data').should.deep.equal([onOutput])
 })
 
+// E01の残り3件は対応待ち。各購読先の解除に着手するときに1件ずつ有効にする。
 test.skip('起動前にプロセスが終了すると標準エラーには呼び出し元の購読だけが残ります', async () => {
   const onDiagnostic = vi.fn()
   server.stderr.on('data', onDiagnostic)
