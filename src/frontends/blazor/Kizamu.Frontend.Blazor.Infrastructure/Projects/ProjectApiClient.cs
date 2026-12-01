@@ -32,7 +32,7 @@ public sealed class ProjectApiClient(HttpClient client, string token) : IProject
         };
         var response = await AuthenticatedJsonApiClient.SendAsync(
             client, token, request, ApiJsonContext.Default.ProjectResponse);
-        return ToDomain(response);
+        return new(response.Name, response.Id);
     }
 
     static Project ToDomain(ProjectResponse response) => new(response.Name);
