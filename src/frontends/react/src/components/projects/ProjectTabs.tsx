@@ -39,18 +39,21 @@ export default function ProjectTabs({ projects, selectedProject, onAddProject, o
         <button className="project-add-button" type="button" onClick={onAddProject}>追加</button>
       </div>
       <div className="project-tabs" role="tablist" aria-label="プロジェクト">
-        {[undefined, ...projects].map((project, index) => (
-          <button
-            className={project ? 'project-tab' : 'project-default project-tab'}
-            role="tab"
-            aria-selected={selectedProject === project}
-            tabIndex={selectedProject === project ? 0 : -1}
-            type="button"
-            key={index}
-            onClick={() => onSelectProject(project)}
-            onKeyDown={selectTabWithArrow}
-          >{project ? project.name : '未指定'}</button>
-        ))}
+        {[undefined, ...projects].map((project, index) => {
+          const isSelected = selectedProject === project
+          return (
+            <button
+              className={project ? 'project-tab' : 'project-default project-tab'}
+              role="tab"
+              aria-selected={isSelected}
+              tabIndex={isSelected ? 0 : -1}
+              type="button"
+              key={index}
+              onClick={() => onSelectProject(project)}
+              onKeyDown={selectTabWithArrow}
+            >{project ? project.name : '未指定'}</button>
+          )
+        })}
       </div>
     </section>
   )
