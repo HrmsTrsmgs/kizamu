@@ -18,8 +18,7 @@ describe('プロジェクトタブと記録表示領域', () => {
     within(panel).getByRole('list', { name: '作業記録一覧' }).should.toBeInTheDocument()
   })
 
-  // F03 React 表示領域 2: 未指定タブを先に検証するため保留。登録済みタブの関連付けを扱うときに解除する。
-  it.skip('登録済みのタブを選ぶとそのタブはプロジェクトの案内を含む表示領域を参照します', () => {
+  it('登録済みのタブを選ぶとそのタブはプロジェクトの案内を含む表示領域を参照します', () => {
     fireEvent.click(screen.getByRole('button', { name: '追加' }))
     fireEvent.change(screen.getByRole('textbox', { name: 'プロジェクト名' }), { target: { value: 'プロジェクトA' } })
     fireEvent.click(screen.getByRole('button', { name: '登録' }))
