@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using Kizamu.Backend.AspNetCore.Api.Endpoints.Authentication;
+using Kizamu.Backend.AspNetCore.Application.TimeRecords;
 using Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords;
 using Microsoft.AspNetCore.Http.Features;
 
@@ -29,9 +30,16 @@ static class StartTimeRecordEndpoint
                             var startRequest = hasBody
                                 ? await request.ReadFromJsonAsync<StartTimeRecordRequest>(request.HttpContext.RequestAborted)
                                 : null;
-                            return Results.Json(
-                                StartTimeRecordResponseMapper.ToResponse(operations.Start(startRequest?.ProjectId)),
-                                statusCode: StatusCodes.Status201Created);
+                            try
+                            {
+                                return Results.Json(
+                                    StartTimeRecordResponseMapper.ToResponse(operations.Start(startRequest?.ProjectId)),
+                                    statusCode: StatusCodes.Status201Created);
+                            }
+                            catch (ProjectNotFoundException)
+                            {
+                                return Results.NotFound();
+                            }
                         }));
         }
     }

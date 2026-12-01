@@ -52,13 +52,24 @@ public sealed class StartTimeRecordEndpointTests(
     [Fact]
     public async Task 本人のプロジェクトを指定して開始すると記録の所属をJSONで返します()
     {
-        var projectId = 本人のプロジェクトを用意する("開発");
+        var projectId = プロジェクトを用意する("開発");
 
         using var response = await プロジェクトを指定した開始要求を送る(projectId);
 
         response.StatusCode.Should().Be(HttpStatusCode.Created);
         var json = await response.Content.ReadFromJsonAsync<JsonObject>(CancellationToken);
         (json?["projectId"]?.GetValue<string>()).Should().Be(projectId);
+    }
+
+    /// <summary>他の利用者のプロジェクトを指定した記録開始が404になることを確認します。</summary>
+    [Fact]
+    public async Task 他の利用者のプロジェクトを指定して開始するとHTTPNotFoundを返します()
+    {
+        var projectId = プロジェクトを用意する("開発", "another-user");
+
+        using var response = await プロジェクトを指定した開始要求を送る(projectId);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     [Theory]
@@ -73,10 +84,10 @@ public sealed class StartTimeRecordEndpointTests(
         保存先().All.Should().BeEmpty();
     }
 
-    /// <summary>認証済み要求と同じ利用者の保存先にプロジェクトを登録します。</summary>
-    string 本人のプロジェクトを用意する(string name) =>
+    /// <summary>指定した利用者の保存先にプロジェクトを登録します。</summary>
+    string プロジェクトを用意する(string name, string user = GoogleIdTokenFixture.DefaultSubject) =>
         ConfiguredFactory.Services.GetRequiredService<ProjectOperationsFactory>()
-            .For(new(GoogleIdTokenFixture.DefaultSubject)).Register(name).Id;
+            .For(new(user)).Register(name).Id;
 
     /// <summary>指定されたプロジェクトを記録先とする認証済みの開始要求を送ります。</summary>
     async Task<HttpResponseMessage> プロジェクトを指定した開始要求を送る(string projectId)

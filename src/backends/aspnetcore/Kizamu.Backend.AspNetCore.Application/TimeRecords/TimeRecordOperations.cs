@@ -15,12 +15,16 @@ public sealed class TimeRecordOperations(
     /// <summary>利用者の保存先に新しい記録を追加します。</summary>
     /// <param name="projectId">記録先のプロジェクト識別子。省略時は未指定の記録を開始します。</param>
     /// <returns>開始した作業記録。</returns>
+    /// <exception cref="ProjectNotFoundException">この利用者のプロジェクト保存先に指定したプロジェクトがない場合。</exception>
     public StartTimeRecordResult Start(string? projectId = null)
     {
         var startedAt = timeProvider.GetUtcNow();
         var timeRecord = projectId is null
             ? TimeRecord.Start(startedAt)
-            : TimeRecord.Start(startedAt, projects.CopyAll().Single(project => project.Id == projectId));
+            : TimeRecord.Start(
+                startedAt,
+                projects.CopyAll().SingleOrDefault(project => project.Id == projectId)
+                    ?? throw new ProjectNotFoundException());
         repository.Add(timeRecord);
         return TimeRecordResultMapper.ToStartResult(timeRecord);
     }
