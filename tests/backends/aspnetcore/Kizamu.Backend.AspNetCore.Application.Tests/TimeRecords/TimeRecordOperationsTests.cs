@@ -126,11 +126,11 @@ public sealed class TimeRecordOperationsTests
     void 保存先に記録がない状態を用意する(Guid id) =>
         repository.Setup(it => it.Update(id, It.IsAny<Func<TimeRecord, TimeRecord>>())).Throws<TimeRecordNotFoundException>();
 
-    void 保存済みの一覧を用意する(TimeRecord[] records) =>
-        repository.Setup(it => it.CopyAll()).Returns(records);
+    void 保存済みの一覧を用意する(IEnumerable<TimeRecord> records) =>
+        repository.SetupGet(it => it.All).Returns(records);
 
-    void 保存先の一覧の変化を用意する(TimeRecord[] before, TimeRecord[] after) =>
-        repository.SetupSequence(it => it.CopyAll()).Returns(before).Returns(after);
+    void 保存先の一覧の変化を用意する(IEnumerable<TimeRecord> before, IEnumerable<TimeRecord> after) =>
+        repository.SetupSequence(it => it.All).Returns(before).Returns(after);
 
     void 記録の追加を受け付ける() =>
         repository.Setup(it => it.Add(It.IsAny<TimeRecord>()))

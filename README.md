@@ -131,7 +131,7 @@ npm run coverage
 dotnet test --project tests/domains/dotnet/Kizamu.Domain.Tests --coverlet --coverlet-output-format cobertura --results-directory TestResults
 ```
 
-再起動後の復元は結合テストの対象です。現在は永続化が未実装のため、そのテストはスキップされます。
+作業記録の復元テストは通常実行から分けています。.NETのInfrastructure結合テストでは、SQLiteファイルを閉じて開き直すと未終了の記録を復元できることを確認します。API再起動後の復元テストは.NET・Nodeともにスキップされます。
 
 ```powershell
 dotnet test --project tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api.Tests --no-build --no-restore --filter-trait "Category=Integration"
