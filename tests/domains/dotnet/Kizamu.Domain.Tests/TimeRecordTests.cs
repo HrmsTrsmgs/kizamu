@@ -3,17 +3,50 @@ using Kizamu.Domain;
 
 namespace Kizamu.Domain.Tests;
 
+/// <summary>記録の復元、等価性、開始・終了の状態遷移と経過時間の計算を検証します。</summary>
 public sealed class TimeRecordTests
 {
+    /// <summary>開始時と終了時の応答が同じ作業を指すか比較するための固定識別子です。</summary>
     static readonly Guid 記録ID = Guid.Parse("019cde5b-4c00-7000-8000-000000000001");
+    /// <summary>記録の開始、時刻表示、経過時間の期待値をそろえる固定の基準時刻です。</summary>
     static readonly DateTimeOffset 開始時刻 = new(2026, 8, 1, 9, 0, 0, TimeSpan.Zero);
+    /// <summary>記録の終了結果や経過時間の期待値に使う固定の時刻です。</summary>
     static readonly DateTimeOffset 終了時刻 = new(2026, 8, 1, 10, 30, 0, TimeSpan.Zero);
 
+    /// <summary>固定の時刻に開始し、終了や経過時間の取得に使う進行中の記録です。</summary>
     readonly TimeRecord tested = TimeRecord.Start(開始時刻);
+    /// <summary>同じ値で復元した記録との比較や、再終了で元の時刻が保たれることの確認に使います。</summary>
     readonly TimeRecord 終了済みの記録 = new(記録ID, 開始時刻, 終了時刻);
 
+    /// <summary>所属先を指定して復元した記録で、終了操作をまたいで同じプロジェクトを参照できることを検証します。</summary>
+    public sealed class WithProjectTests
+    {
+        /// <summary>復元前後と終了後の所属を同じインスタンスで検証するプロジェクトです。</summary>
+        readonly Project 開発 = new("開発");
+
+        /// <summary>プロジェクト付きの記録を復元すると指定された所属を取得できます。</summary>
+        [Fact]
+        public void プロジェクト付きの記録を復元すると指定された所属を取得できます()
+        {
+            var tested = new TimeRecord(記録ID, 開始時刻, null, 開発);
+
+            tested.Project.Should().Be(開発);
+        }
+
+        /// <summary>プロジェクトの記録を終了しても所属は変わりません。</summary>
+        [Fact]
+        public void プロジェクトの記録を終了しても所属は変わりません()
+        {
+            var tested = new TimeRecord(記録ID, 開始時刻, null, 開発);
+
+            tested.End(終了時刻).Project.Should().Be(開発);
+        }
+    }
+
+    /// <summary>記録中を表すnullと終了済みの時刻の両方で復元を検証します。</summary>
     public static TheoryData<DateTimeOffset?> 復元する終了時刻 => [(DateTimeOffset?)null, 終了時刻];
 
+    /// <summary>記録を復元すると識別子と開始時刻と終了時刻が指定した値のまま保たれます。</summary>
     [Theory]
     [MemberData(nameof(復元する終了時刻))]
     public void 記録を復元すると識別子と開始時刻と終了時刻が指定した値のまま保たれます(DateTimeOffset? endedAt)
@@ -25,6 +58,7 @@ public sealed class TimeRecordTests
         復元した記録.EndedAt.Should().Be(endedAt);
     }
 
+    /// <summary>プロジェクト未指定の記録を同じ識別子・開始時刻・終了時刻で復元したとき、二つの記録が値として等しいことを確かめます。</summary>
     [Fact]
     public void 識別子と開始時刻と終了時刻が同じ記録は等しくなります()
     {
@@ -33,6 +67,7 @@ public sealed class TimeRecordTests
         (終了済みの記録 == 復元した記録).Should().BeTrue();
     }
 
+    /// <summary>識別子だけが異なる記録は等しくなりません。</summary>
     [Fact]
     public void 識別子だけが異なる記録は等しくなりません()
     {
@@ -42,6 +77,7 @@ public sealed class TimeRecordTests
         (終了済みの記録 == 比較する記録).Should().BeFalse();
     }
 
+    /// <summary>開始時刻だけが異なる記録は等しくなりません。</summary>
     [Fact]
     public void 開始時刻だけが異なる記録は等しくなりません()
     {
@@ -50,6 +86,7 @@ public sealed class TimeRecordTests
         (終了済みの記録 == 比較する記録).Should().BeFalse();
     }
 
+    /// <summary>終了時刻だけが異なる記録は等しくなりません。</summary>
     [Fact]
     public void 終了時刻だけが異なる記録は等しくなりません()
     {
@@ -58,12 +95,14 @@ public sealed class TimeRecordTests
         (終了済みの記録 == 比較する記録).Should().BeFalse();
     }
 
+    /// <summary>記録を開始すると空でない識別子が割り当てられます。</summary>
     [Fact]
     public void 記録を開始すると空でない識別子が割り当てられます()
     {
         tested.Id.Should().NotBeEmpty();
     }
 
+    /// <summary>同じ時刻に開始した二つの記録には異なる識別子が割り当てられます。</summary>
     [Fact]
     public void 同じ時刻に開始した二つの記録には異なる識別子が割り当てられます()
     {
@@ -72,42 +111,49 @@ public sealed class TimeRecordTests
         二つ目の記録.Id.Should().NotBe(tested.Id);
     }
 
+    /// <summary>記録を開始すると指定した時刻が開始時刻になります。</summary>
     [Fact]
     public void 記録を開始すると指定した時刻が開始時刻になります()
     {
         tested.StartedAt.Should().Be(開始時刻);
     }
 
+    /// <summary>記録の開始直後は終了時刻が未設定です。</summary>
     [Fact]
     public void 記録の開始直後は終了時刻が未設定です()
     {
         tested.EndedAt.Should().BeNull();
     }
 
+    /// <summary>開始直後の記録では IsRecording が真になることを確かめます。</summary>
     [Fact]
     public void 開始した記録は記録中です()
     {
         tested.IsRecording.Should().BeTrue();
     }
 
+    /// <summary>終了操作が返した記録では IsRecording が偽になることを確かめます。</summary>
     [Fact]
     public void 終了した記録は記録中ではありません()
     {
         tested.End(終了時刻).IsRecording.Should().BeFalse();
     }
 
+    /// <summary>記録中の経過時間は開始から指定した時刻までです。</summary>
     [Fact]
     public void 記録中の経過時間は開始から指定した時刻までです()
     {
         tested.DurationAt(開始時刻.AddHours(26).AddMinutes(15)).Should().Be(new TimeSpan(26, 15, 0));
     }
 
+    /// <summary>終了済みの記録の経過時間は指定した時刻にかかわらず開始から終了までです。</summary>
     [Fact]
     public void 終了済みの記録の経過時間は指定した時刻にかかわらず開始から終了までです()
     {
         tested.End(終了時刻).DurationAt(終了時刻.AddDays(1)).Should().Be(TimeSpan.FromMinutes(90));
     }
 
+    /// <summary>記録を終了すると指定した時刻で終了した記録が返り元の記録の終了時刻は未設定のままです。</summary>
     [Fact]
     public void 記録を終了すると指定した時刻で終了した記録が返り元の記録の終了時刻は未設定のままです()
     {
@@ -119,6 +165,7 @@ public sealed class TimeRecordTests
         tested.EndedAt.Should().BeNull();
     }
 
+    /// <summary>終了済みの記録を再び終了すると例外が投げられ元の終了時刻は保たれます。</summary>
     [Theory]
     [InlineData(0)]
     [InlineData(30)]

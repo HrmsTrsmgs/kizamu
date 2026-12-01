@@ -6,21 +6,34 @@ using Moq;
 
 namespace Kizamu.Backend.AspNetCore.Application.Tests.TimeRecords;
 
+/// <summary>開始・終了・一覧取得に伴う保存操作と、結果に含まれる識別子・時刻・失敗理由を検証します。</summary>
 public sealed class TimeRecordOperationsTests
 {
+    /// <summary>最も早い記録の開始に使用する基準時刻です。</summary>
     static readonly DateTimeOffset 早い時刻 = new(2026, 8, 1, 9, 0, 0, TimeSpan.Zero);
+    /// <summary>最初の開始時刻とは別の開始や終了要求を識別する中間の時刻です。</summary>
     static readonly DateTimeOffset 中間の時刻 = new(2026, 8, 1, 10, 30, 0, TimeSpan.Zero);
+    /// <summary>中間の開始時刻より後の終了要求を表す基準時刻です。</summary>
     static readonly DateTimeOffset 遅い時刻 = new(2026, 8, 1, 11, 0, 0, TimeSpan.Zero);
+    /// <summary>各操作が参照する現在時刻をテストから制御します。</summary>
     readonly FakeTimeProvider timeProvider = new();
+    /// <summary>指定した保存操作だけを受け付け、受け渡された記録の内容を観測する保存先です。</summary>
     readonly Mock<ITimeRecordRepository> repository = new(MockBehavior.Strict);
+    /// <summary>制御可能な時計と保存先に対する作業記録操作です。</summary>
     readonly TimeRecordOperations tested;
+    /// <summary>更新関数を保存済み記録に適用した結果を、呼び出し側への戻り値と照合するために保持します。</summary>
     readonly List<TimeRecord> 更新後の記録 = [];
+    /// <summary>作業の開始時に保存先へ追加された記録を呼び出し順に保持します。</summary>
     readonly List<TimeRecord> 追加された記録 = [];
+    /// <summary>二件の一覧を用意するときに使う、開始時刻が早い記録です。</summary>
     readonly TimeRecord 最初の記録 = TimeRecord.Start(早い時刻);
+    /// <summary>最初の記録とは異なる識別子と開始時刻を持つ、二件目の記録です。</summary>
     readonly TimeRecord 次の記録 = TimeRecord.Start(中間の時刻);
 
+    /// <summary>テストごとの時計と保存先を組み合わせて記録操作を構成します。</summary>
     public TimeRecordOperationsTests() => tested = new(timeProvider, repository.Object);
 
+    /// <summary>二回の開始要求の間で時計を進めると、それぞれの要求時点の時刻が結果に入ることを確かめます。</summary>
     [Fact]
     public void 記録を二回開始するとそれぞれの開始時点の現在時刻が返ります()
     {
@@ -32,6 +45,7 @@ public sealed class TimeRecordOperationsTests
         tested.Start().StartedAt.Should().Be(中間の時刻);
     }
 
+    /// <summary>各開始結果の識別子・開始時刻が保存された記録と一致し、終了時刻は未設定であることを確かめます。</summary>
     [Fact]
     public void 記録を開始するたびに返した識別子と開始時刻を持つ終了時刻未設定の記録を保存します()
     {
@@ -47,12 +61,16 @@ public sealed class TimeRecordOperationsTests
             new TimeRecord(second.Id, second.StartedAt, null));
     }
 
+    /// <summary>記録の開始とそれより後の終了要求を表す二組の時刻です。</summary>
     public static TheoryData<DateTimeOffset, DateTimeOffset> 記録中の開始時刻と要求時刻 =>
     [
         (早い時刻, 中間の時刻),
         (中間の時刻, 遅い時刻),
     ];
 
+    /// <summary>終了時に一度だけ対象が更新され、識別子と開始時刻を保って指定した終了時刻が保存・返却されることを確かめます。</summary>
+    /// <param name="startedAt">保存済み記録の開始時刻。</param>
+    /// <param name="requestedAt">終了要求時の時計が返す時刻。</param>
     [Theory]
     [MemberData(nameof(記録中の開始時刻と要求時刻))]
     public void 先に保存した記録を終了するとその識別子と開始時刻と今回の終了時刻が返ります(
@@ -63,10 +81,11 @@ public sealed class TimeRecordOperationsTests
         timeProvider.SetUtcNow(requestedAt);
 
         tested.End(記録.Id).Should().Be(new EndTimeRecordResult(記録.Id, startedAt, requestedAt));
-        repository.Verify(it => it.Update(記録.Id, It.IsAny<Func<TimeRecord, TimeRecord>>()), Times.Once());
+        repository.ShouldHaveReceivedUpdateRequest(記録.Id, Times.Once());
         更新後の記録.Should().Equal(new TimeRecord(記録.Id, startedAt, requestedAt));
     }
 
+    /// <summary>終了済みの記録を再び終了しようとしたとき、Application の終了済み例外で通知することを確かめます。</summary>
     [Fact]
     public void 終了済みの記録の終了を要求すると終了済みの例外が投げられます()
     {
@@ -79,42 +98,44 @@ public sealed class TimeRecordOperationsTests
         終了する.Should().ThrowExactly<Kizamu.Backend.AspNetCore.Application.TimeRecords.TimeRecordAlreadyEndedException>();
     }
 
+    /// <summary>終了要求の識別子が見つからない場合、記録の不在を示す例外が呼び出し側へ届くことを確かめます。</summary>
     [Fact]
     public void 保存先にない記録の終了を要求するとTimeRecordNotFoundExceptionが投げられます()
     {
         var id = Guid.NewGuid();
-        repository.Setup(it => it.Update(id, It.IsAny<Func<TimeRecord, TimeRecord>>())).Throws<TimeRecordNotFoundException>();
+        保存先に記録がない状態を用意する(id);
 
         var 終了する = () => tested.End(id);
 
         終了する.Should().ThrowExactly<TimeRecordNotFoundException>();
     }
 
+    /// <summary>保存先の一覧が空なら、取得結果も空になることを確かめます。</summary>
     [Fact]
     public void 保存した記録がなければ記録一覧は空です()
     {
-        repository.Setup(it => it.CopyAll()).Returns([]);
+        保存済みの一覧を用意する([]);
 
         tested.GetRecords().Should().BeEmpty();
     }
 
+    /// <summary>未終了と終了済みの記録を混在させ、識別子と各時刻が保存順で返ることを確かめます。</summary>
     [Fact]
     public void 記録一覧では記録中と終了済みの各記録の識別子と時刻を保存順に取得できます()
     {
         var 終了時刻 = 中間の時刻.AddHours(1);
-        repository.Setup(it => it.CopyAll()).Returns([次の記録.End(終了時刻), 最初の記録]);
+        保存済みの一覧を用意する([次の記録.End(終了時刻), 最初の記録]);
 
         tested.GetRecords().Should().Equal(
             new GetTimeRecordResult(次の記録.Id, 中間の時刻, 終了時刻),
             new GetTimeRecordResult(最初の記録.Id, 早い時刻, null));
     }
 
+    /// <summary>保存先の件数が増えても、取得済みの一覧は取得時点の内容を保つことを確かめます。</summary>
     [Fact]
     public void 保存先の一覧が変わっても取得済みの読取結果は取得時点の記録を含みます()
     {
-        repository.SetupSequence(it => it.CopyAll())
-            .Returns([最初の記録])
-            .Returns([最初の記録, 次の記録]);
+        保存先の一覧の変化を用意する([最初の記録], [最初の記録, 次の記録]);
 
         var 一覧 = tested.GetRecords();
         var 次の一覧 = tested.GetRecords();
@@ -125,10 +146,24 @@ public sealed class TimeRecordOperationsTests
             new GetTimeRecordResult(次の記録.Id, 中間の時刻, null));
     }
 
+    /// <summary>指定した識別子への更新が不在の例外を返す状態にします。</summary>
+    void 保存先に記録がない状態を用意する(Guid id) =>
+        repository.Setup(it => it.Update(id, It.IsAny<Func<TimeRecord, TimeRecord>>())).Throws<TimeRecordNotFoundException>();
+
+    /// <summary>一覧の読み取りに対し、指定順の保存済み記録を返すようにします。</summary>
+    void 保存済みの一覧を用意する(IEnumerable<TimeRecord> records) =>
+        repository.SetupGet(it => it.All).Returns(records);
+
+    /// <summary>一覧を続けて読むと異なる記録集合が返る状態を用意します。</summary>
+    void 保存先の一覧の変化を用意する(IEnumerable<TimeRecord> before, IEnumerable<TimeRecord> after) =>
+        repository.SetupSequence(it => it.All).Returns(before).Returns(after);
+
+    /// <summary>追加を受け付け、そのとき渡された記録を後から照合できるようにします。</summary>
     void 記録の追加を受け付ける() =>
         repository.Setup(it => it.Add(It.IsAny<TimeRecord>()))
             .Callback<TimeRecord>(追加された記録.Add);
 
+    /// <summary>指定した記録に実際の更新関数を適用し、保存先が受け取る新しい記録を捕捉します。</summary>
     void 保存済みの記録を用意する(TimeRecord record) =>
         repository.Setup(it => it.Update(record.Id, It.IsAny<Func<TimeRecord, TimeRecord>>()))
             .Returns((Guid _, Func<TimeRecord, TimeRecord> update) =>
@@ -137,4 +172,16 @@ public sealed class TimeRecordOperationsTests
                 更新後の記録.Add(updated);
                 return updated;
             });
+}
+
+/// <summary>作業記録操作が保存先へ依頼した更新を確認するためのテスト専用の検証です。</summary>
+file static class TimeRecordRepositoryAssertions
+{
+    /// <summary>保存先のモック上で、識別子ごとの更新回数を確認します。</summary>
+    extension(Mock<ITimeRecordRepository> self)
+    {
+        /// <summary>指定した記録への更新要求の回数を検証します。</summary>
+        public void ShouldHaveReceivedUpdateRequest(Guid recordId, Times times) =>
+            self.Verify(it => it.Update(recordId, It.IsAny<Func<TimeRecord, TimeRecord>>()), times);
+    }
 }

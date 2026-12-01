@@ -1,18 +1,48 @@
 using Kizamu.Domain;
+using Kizamu.Frontend.Blazor.Presentation.Authentication;
 
 namespace Kizamu.Frontend.Blazor.Presentation.Projects;
 
 /// <summary>プロジェクト追加ダイアログの下書きと登録操作を管理します。</summary>
 public sealed class ProjectRegistrationViewModel
 {
+    /// <summary>登録ダイアログに次に表示する通知の種類です。</summary>
+    enum RegistrationResult
+    {
+        /// <summary>登録失敗と認証切れのどちらの通知も表示しません。</summary>
+        None,
+        /// <summary>登録結果を確認できず、入力を残して再試行できる状態です。</summary>
+        Failed,
+        /// <summary>現在の認証では操作を続行できず、再ログインが必要です。</summary>
+        AuthenticationRequired,
+    }
+
+    /// <summary>直前の登録結果。通常の失敗と再認証要求を区別して画面に伝えます。</summary>
+    RegistrationResult result;
+    /// <summary>応答待ちの間に同じ登録要求を重ねて送ることを防ぎます。</summary>
+    bool isRegistering;
+    /// <summary>このログインに対応するプロジェクトサービスです。</summary>
+    readonly IProjectGateway gateway;
+    /// <summary>サーバーで登録が確定したプロジェクトを一覧に追加する通知先です。</summary>
     readonly Action<Project> addProject;
 
     /// <summary>登録が確定したプロジェクトを一覧へ渡す操作を受け取ります。</summary>
+    /// <param name="gateway">プロジェクトの登録を行うサービス。</param>
     /// <param name="addProject">登録先の一覧に追加する操作。</param>
-    internal ProjectRegistrationViewModel(Action<Project> addProject) => this.addProject = addProject;
+    internal ProjectRegistrationViewModel(IProjectGateway gateway, Action<Project> addProject)
+    {
+        this.gateway = gateway;
+        this.addProject = addProject;
+    }
 
     /// <summary>追加ダイアログを表示するかどうかを取得します。</summary>
     public bool IsOpen { get; private set; }
+
+    /// <summary>直前の登録操作に失敗したかどうかを取得します。</summary>
+    public bool IsRegistrationFailed => result == RegistrationResult.Failed;
+
+    /// <summary>登録を続けるために再ログインが必要かどうかを取得します。</summary>
+    public bool IsAuthenticationRequired => result == RegistrationResult.AuthenticationRequired;
 
     /// <summary>登録する名前の下書きを取得または設定します。</summary>
     public string ProjectName { get; set; } = "";
@@ -23,17 +53,40 @@ public sealed class ProjectRegistrationViewModel
     /// <summary>下書きを空にして追加ダイアログを閉じます。</summary>
     public void Cancel() => Close();
 
-    /// <summary>入力した名前でプロジェクトを登録し、下書きを空にしてダイアログを閉じます。</summary>
-    public void Register()
+    /// <summary>入力した名前で登録します。登録中の重複した操作は無視し、成功時は下書きを破棄して閉じ、失敗時は入力を保持します。</summary>
+    /// <returns>登録操作の完了。</returns>
+    public async Task RegisterAsync()
     {
-        addProject(new(ProjectName));
+        if (isRegistering) return;
+        isRegistering = true;
+        Project project;
+        try
+        {
+            project = await gateway.RegisterProjectAsync(ProjectName);
+        }
+        catch (AuthenticationRequiredException)
+        {
+            result = RegistrationResult.AuthenticationRequired;
+            return;
+        }
+        catch
+        {
+            result = RegistrationResult.Failed;
+            return;
+        }
+        finally
+        {
+            isRegistering = false;
+        }
+        addProject(project);
         Close();
     }
 
-    // ダイアログを閉じる際は下書きを破棄します。
+    /// <summary>ダイアログを閉じ、次回に備えて下書きと登録結果を初期化します。</summary>
     void Close()
     {
         ProjectName = "";
+        result = RegistrationResult.None;
         IsOpen = false;
     }
 }

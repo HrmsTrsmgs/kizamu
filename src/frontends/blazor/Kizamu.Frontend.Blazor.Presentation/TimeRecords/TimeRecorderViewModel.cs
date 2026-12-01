@@ -7,19 +7,31 @@ namespace Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 /// <param name="service">確定した作業記録を取得する操作境界。</param>
 public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
 {
+    /// <summary>記録操作を受け付けるかと、通信失敗後の案内を決める画面状態です。</summary>
     enum State
     {
+        /// <summary>初回の読み込み前または操作中のため、新しい記録操作を受け付けません。</summary>
         Busy,
+        /// <summary>確定した一覧を表示し、記録の開始または終了を受け付けます。</summary>
         Ready,
+        /// <summary>通信結果を確認できず、直前の一覧を保って操作を停止します。</summary>
         Unconfirmed,
+        /// <summary>現在の認証では操作を続行できず、再ログインが必要です。</summary>
         AuthenticationRequired,
     }
 
+    /// <summary>初回の一覧取得が完了してから、次の記録操作を許可します。</summary>
     State state = State.Busy;
+    /// <summary>確定した記録を表示順で保持し、終了時は元の位置で応答の記録に差し替えます。</summary>
     List<TimeRecord> records = [];
 
     /// <summary>取得した順序に、新たに開始した記録を追加した一覧を取得します。</summary>
     public IReadOnlyList<TimeRecord> Records => records;
+
+    /// <summary>指定したプロジェクトに属する記録を取得します。</summary>
+    /// <param name="project">対象のプロジェクト。未指定の記録を取得する場合はnull。</param>
+    /// <returns>対象の記録。</returns>
+    public IReadOnlyList<TimeRecord> RecordsFor(Project? project) => [.. records.Where(it => it.Project?.Id == project?.Id)];
 
     /// <summary>一覧に含まれる記録中の作業を取得します。</summary>
     public TimeRecord? ActiveRecord => records.FirstOrDefault(it => it.IsRecording);
@@ -42,7 +54,7 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
     public Task ToggleRecordingAsync() =>
         CanOperate ? RunOperationAsync(ChangeRecordingAsync) : Task.CompletedTask;
 
-    // 終了した記録は一覧の元の位置で更新し、新規記録は末尾に追加します。
+    /// <summary>進行中なら終了結果を一覧の元の位置に反映し、待機中なら新たな開始結果を末尾に加えます。</summary>
     async Task ChangeRecordingAsync()
     {
         if (ActiveRecord is { } active)
@@ -56,6 +68,7 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
         }
     }
 
+    /// <summary>操作中は次の要求を止め、結果に応じて操作可能、再認証、未確認の各状態に移ります。</summary>
     async Task RunOperationAsync(Func<Task> operation)
     {
         state = State.Busy;

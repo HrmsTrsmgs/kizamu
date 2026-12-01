@@ -4,12 +4,20 @@ import type { UserTimeRecordRepositoryProvider } from './userTimeRecordRepositor
 
 /** 認証済みの利用者に、その人の記録操作を提供します。 */
 export class TimeRecordOperationsFactory {
+  /** 本人の保存先と操作用の時計・識別子発行元を組み合わせます。 */
   constructor(
+    /** 認証された利用者に対応する保存先を選びます。 */
     private readonly repositoryProvider: UserTimeRecordRepositoryProvider,
+    /** 作成する各操作で使う記録 ID の発行元。 */
     private readonly idProvider: TimeRecordIdProvider,
+    /** 作成する各操作で使う開始・終了時刻の取得元。 */
     private readonly timeProvider: TimeProvider,
   ) {}
 
+  /**
+   * 指定した利用者の保存先に限定した記録操作を返します。
+   * @param user 操作対象の保存先を決める利用者。
+   */
   for(user: User): TimeRecordOperations {
     return new TimeRecordOperations(this.repositoryProvider.for(user), this.idProvider, this.timeProvider)
   }

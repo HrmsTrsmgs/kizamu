@@ -4,20 +4,24 @@ using Kizamu.Domain;
 
 namespace Kizamu.Backend.AspNetCore.Infrastructure.Tests.TimeRecords;
 
+/// <summary>SQLiteを使う作業記録リポジトリの永続化を検証します。</summary>
 public sealed class DatabaseTimeRecordRepositoryTests
 {
+    /// <summary>ファイルを再度開くと、未終了の作業記録が元の識別子と開始時刻を持ち、終了時刻は null のままになることを確かめます。</summary>
     [Trait("Category", "Integration")]
-    [Fact(Skip = "保存先の接続方法とテスト領域の隔離・破棄を整え、DB実装のRedに着手するときに解除する")]
-    public void 未終了の記録を保存すると同じ保存先を使う別のインスタンスから復元できます()
+    [Fact]
+    public void 未終了の記録を保存したSQLiteファイルを開き直すと同じ記録を復元できます()
     {
-        const string 保存先 = "test-storage";
         var 記録ID = Guid.Parse("019cde5b-4c00-7000-8000-000000000001");
         var 開始時刻 = new DateTimeOffset(2026, 8, 1, 9, 0, 0, TimeSpan.Zero);
-        var 書き込み側 = new DatabaseTimeRecordRepository(保存先);
-        書き込み側.Add(new TimeRecord(記録ID, 開始時刻, null));
+        using var ファイル = new TemporarySqliteDatabaseFile();
+        using (var 書き込み側 = new DatabaseTimeRecordRepository(ファイル.ConnectionString))
+        {
+            書き込み側.Add(new TimeRecord(記録ID, 開始時刻, null));
+        }
 
-        var 読み取り側 = new DatabaseTimeRecordRepository(保存先);
-        var 復元された記録 = 読み取り側.CopyAll().Should().ContainSingle().Which;
+        using var 読み取り側 = new DatabaseTimeRecordRepository(ファイル.ConnectionString);
+        var 復元された記録 = 読み取り側.All.Should().ContainSingle().Which;
         復元された記録.Id.Should().Be(記録ID);
         復元された記録.StartedAt.Should().Be(開始時刻);
         復元された記録.EndedAt.Should().BeNull();

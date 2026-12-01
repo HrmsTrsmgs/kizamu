@@ -8,9 +8,13 @@ import { useTimeRecordTimes } from '../../../../../src/frontends/react/src/prese
 vi.mock('../../../../../src/frontends/react/src/presentation/timeRecords/useTimeRecordTimes')
 
 describe('TimeRecordTimesView', () => {
+  /** UTC への変換を確かめるための日本時間の開始日時。 */
   const 開始時刻 = '2026-08-01T18:00:00+09:00'
+  /** 開始と区別して datetime 属性を検証する日本時間の終了日時。 */
   const 終了時刻 = '2026-08-01T19:30:00+09:00'
+  /** 終了時刻の代わりに記録中と表示する例。 */
   const 記録中の記録 = TimeRecord.start('記録', Temporal.Instant.from(開始時刻))
+  /** 開始・終了両方の時刻要素を表示する例。 */
   const 終了済み記録 = 記録中の記録.end(Temporal.Instant.from(終了時刻))
 
   beforeEach(() => {
@@ -39,12 +43,16 @@ describe('TimeRecordTimesView', () => {
   })
 
   it('操作欄以外では開始・終了時刻にアクセシブルな名前を付けません', () => {
+    /** アクセシブル名を省略した一覧表示の時刻要素を調べる描画先。 */
     const { container } = render(<TimeRecordTimesView record={終了済み記録} />)
 
-    Array.from(container.querySelectorAll('time'), time => time.getAttribute('aria-label')).should.deep.equal([null, null])
+    Array.from(container.querySelectorAll('time'),
+      /** @param time アクセシブルな名前を確認する time 要素。 */
+      time => time.getAttribute('aria-label')).should.deep.equal([null, null])
   })
 
   it('記録中は開始時刻だけを日時要素で表示し終了時刻の代わりに「記録中」と表示します', () => {
+    /** 記録中に存在する時刻要素の数を調べる描画先。 */
     const { container } = render(<TimeRecordTimesView record={記録中の記録} labelled />)
 
     screen.getByLabelText('開始時刻').should.toBeInTheDocument()

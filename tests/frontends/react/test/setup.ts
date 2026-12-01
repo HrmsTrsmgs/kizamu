@@ -3,7 +3,7 @@ import '../../../should.mjs'
 import { cleanup } from '@testing-library/react'
 import { afterEach } from 'vitest'
 
-// JSDOM nodes do not inherit from the test worker's Object.prototype.
+// JSDOM のノードはテストワーカーの Object.prototype を継承しないため、ノード側にも should を設定する。
 if (typeof Node !== 'undefined') {
   Object.defineProperty(
     Node.prototype,

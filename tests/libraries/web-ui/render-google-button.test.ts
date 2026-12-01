@@ -2,16 +2,46 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 let tested: typeof import('kizamu-web-ui').renderGoogleButton
 
 describe('Googleログインボタンの描画', () => {
+  /** 各ケースのボタン描画先。既存の子要素が描画時に残るかもここで確かめます。 */
   let container: HTMLDivElement
-  const initialize = vi.fn<(options: { client_id: string, callback: (response: { credential: string, state?: string }) => void }) => void>()
-  const renderButton = vi.fn<(container: HTMLElement, options: { type: string, state?: string }) => void>()
-  const onCredential = vi.fn<(token: string) => void>()
+  /** Googleに渡したクライアントIDと、資格情報を受け取るコールバックを記録します。 */
+  const initialize = vi.fn<(/** クライアント ID と認証結果の通知先を含む初期化設定。 */ options: {
+    /** Googleに登録済みのアプリを指定するクライアントID。 */
+    client_id: string,
+    /** 初期化時に受け取り、テストからログインの成功を通知する関数。 */
+    callback: (/** Google の初期化時に登録した通知先へ渡される認証応答。 */ response: {
+      /** 通知先にそのまま渡すことを検証するIDトークン。 */
+      credential: string
+      /** 認証結果が対応するボタンの状態値。 */
+      state?: string
+    }) => void
+  }) => void>()
+  /** ボタン描画の引数、初期化との順序、描画時点の子要素を確かめる代役。 */
+  const renderButton = vi.fn<(/** Google のログインボタンを取り付ける DOM 要素。 */ container: HTMLElement, /** ボタンの種類を指定する描画設定。 */ options: {
+    /** 標準ボタンが指定されたことを照合する描画形式。 */
+    type: string
+    /** 描画したボタンと認証結果を対応付ける状態値。 */
+    state?: string
+  }) => void>()
+  /** Googleから届いたIDトークンが呼び出し元へ渡ることを確かめる通知先。 */
+  const onCredential = vi.fn<(/** 認証結果として Google から受け取る ID トークン。 */ token: string) => void>()
 
   beforeEach(async () => {
     vi.resetModules()
     tested = (await import('kizamu-web-ui')).renderGoogleButton
     vi.clearAllMocks()
-    vi.stubGlobal('google', { accounts: { id: { initialize, renderButton } } })
+    vi.stubGlobal('google', {
+      /** テストで用意する Google Identity Services の API。 */
+      accounts: {
+        /** 初期化とボタン描画を提供する Google の ID API。 */
+        id: {
+          /** 認証結果の通知先を受け取る Google API の代役。 */
+          initialize,
+          /** 指定要素への Google ログインボタン描画を再現する。 */
+          renderButton
+        }
+      }
+    })
     container = document.createElement('div')
   })
 
@@ -58,11 +88,29 @@ describe('Googleログインボタンの描画', () => {
     })
 
     it.each([
-      { name: '既定では既存要素を残して描画します', options: undefined, 残る要素数: 1 },
-      { name: '既存要素の消去を指定すると描画前に削除します', options: { clearExisting: true }, 残る要素数: 0 },
+      {
+        /** テスト結果に表示する条件または操作の名前。 */
+        name: '既定では既存要素を残して描画します',
+        /** ボタン描画時に渡す既存要素の扱いの指定。 */
+        options: undefined,
+        /** 描画処理が始まるときに残る既存の子要素の数。 */
+        残る要素数: 1
+      },
+      {
+        /** テスト結果に表示する条件または操作の名前。 */
+        name: '既存要素の消去を指定すると描画前に削除します',
+        /** ボタン描画時に渡す既存要素の扱いの指定。 */
+        options: {
+          /** 再描画する前にコンテナーの既存要素を取り除くときに真。 */
+          clearExisting: true
+        },
+        /** 描画処理が始まるときに残る既存の子要素の数。 */
+        残る要素数: 0
+      },
     ])('$name', ({ options, 残る要素数 }) => {
+      /** 描画を依頼された瞬間の子要素数。既存要素の消去が描画より先だったかを判定します。 */
       const 描画時の要素数: number[] = []
-      renderButton.mockImplementationOnce(element => {
+      renderButton.mockImplementationOnce(/** @param element Google のボタン描画時に子要素を確認するコンテナー。 */ element => {
         描画時の要素数.push(element.children.length)
       })
 

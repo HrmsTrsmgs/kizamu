@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react'
 import { beforeEach, describe, it, vi, type Mock } from 'vitest'
 import { should } from '../../should.mjs'
 import App from '../../../src/frontends/react/src/App'
+import { createProjectGatewayStub } from './test/createProjectGatewayStub'
 import GoogleSignInButton, { type RenderGoogleButton } from '../../../src/frontends/react/src/components/authentication/GoogleSignInButton'
 import HealthStatusView from '../../../src/frontends/react/src/components/health/HealthStatusView'
 import AuthenticatedTimeRecordsView from '../../../src/frontends/react/src/components/timeRecords/AuthenticatedTimeRecordsView'
@@ -10,24 +11,30 @@ import type { TimeRecordGateway } from '../../../src/frontends/react/src/present
 import { createTimeRecordGatewayStub } from './test/createTimeRecordGatewayStub'
 
 vi.mock('../../../src/frontends/react/src/components/authentication/GoogleSignInButton', () => ({
+  /** 画面からの利用を観測するため、既定エクスポートを差し替えるコンポーネント。 */
   default: vi.fn(() => <div data-testid="login-controls" />),
 }))
 vi.mock('../../../src/frontends/react/src/components/health/HealthStatusView', () => ({
+  /** 画面からの利用を観測するため、既定エクスポートを差し替えるコンポーネント。 */
   default: vi.fn(() => <p data-testid="health-status" />),
 }))
 vi.mock('../../../src/frontends/react/src/components/timeRecords/AuthenticatedTimeRecordsView', () => ({
+  /** 画面からの利用を観測するため、既定エクスポートを差し替えるコンポーネント。 */
   default: vi.fn(() => <div data-testid="authenticated-view" />),
 }))
 
 describe('App', () => {
-  let createTimeRecords: Mock<(token: string) => TimeRecordGateway>
+  /** ログインごとに使う記録サービスの生成引数と回数を記録するモック。 */
+  let createTimeRecords: Mock<(/** 認証結果として Google から受け取る ID トークン。 */ token: string) => TimeRecordGateway>
+  /** フッターに引き渡される正常性確認の接続先。 */
   const health: HealthGateway = { checkHealth: vi.fn() }
+  /** ログイン欄へ渡す描画処理を識別するためのモック。 */
   const renderGoogleButton = vi.fn<RenderGoogleButton>()
 
   beforeEach(() => {
     vi.clearAllMocks()
     createTimeRecords = vi.fn(() => createTimeRecordGatewayStub())
-    render(<App health={health} renderGoogleButton={renderGoogleButton} createTimeRecords={createTimeRecords} />)
+    render(<App health={health} renderGoogleButton={renderGoogleButton} createTimeRecords={createTimeRecords} createProjects={createProjectGatewayStub} />)
   })
 
   it('ログイン前はGoogleのログイン欄を配置して描画処理を渡します', () => {
@@ -38,6 +45,7 @@ describe('App', () => {
   })
 
   it('認証結果で記録サービスを作りそのサービスを記録画面に渡します', () => {
+    /** 受け取ったトークンに対応して記録画面へ渡されるサービス。 */
     const 記録サービス = createTimeRecordGatewayStub()
     createTimeRecords.mockReturnValueOnce(記録サービス)
 
@@ -50,6 +58,7 @@ describe('App', () => {
   })
 
   it('認証済みの画面をログイン欄があった位置に配置します', () => {
+    /** ログイン前の欄が main の子要素のどこにあるかを示す基準。 */
     const loginPosition = 認証欄の位置(screen.getByTestId('login-controls'))
     loginPosition.should.be.at.least(0)
 
@@ -68,7 +77,9 @@ describe('App', () => {
   })
 
   it('再ログイン時の認証結果で新しい記録サービスを作り記録画面に渡します', () => {
+    /** 最初のトークンに対応付ける接続先。 */
     const 最初のサービス = createTimeRecordGatewayStub()
+    /** 再ログイン後のトークンに対応付ける別の接続先。 */
     const 次のサービス = createTimeRecordGatewayStub()
     createTimeRecords.mockReturnValueOnce(最初のサービス).mockReturnValueOnce(次のサービス)
     ログインする()
@@ -96,18 +107,31 @@ describe('App', () => {
   })
 })
 
+/**
+ * 直近に表示されたログイン欄を通して、指定した認証結果を親へ通知します。
+ * @param token 認証結果として Google から受け取る ID トークン。
+ */
 function ログインする(token = 'google-id-token') {
+  /** 現在のログイン欄が親から受け取った通知先。 */
   const props = vi.mocked(GoogleSignInButton).mock.lastCall?.[0]
   if (!props) throw new Error('ログイン欄が表示されていません')
   act(() => props.onCredential(token))
 }
 
+/** 最後に表示した記録画面からログアウト操作を通知します。 */
 function ログアウトする() {
+  /** 記録画面に渡されたログアウトの通知先。 */
   const props = vi.mocked(AuthenticatedTimeRecordsView).mock.lastCall?.[0]
   if (!props) throw new Error('ログイン後の画面が表示されていません')
   act(() => props.onSignOut())
 }
 
+/**
+ * 指定した表示が main のどの子要素に含まれるかを返します。
+ * @param component 画面内での位置を調べる認証関連の要素。
+ */
 function 認証欄の位置(component: HTMLElement) {
-  return Array.from(screen.getByRole('main').children).findIndex(child => child.contains(component))
+  return Array.from(screen.getByRole('main').children).findIndex(
+    /** @param child 認証欄を含むか調べる main の直下の要素。 */
+    child => child.contains(component))
 }
