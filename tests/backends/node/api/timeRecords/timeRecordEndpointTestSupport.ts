@@ -5,6 +5,8 @@ import { afterEach, beforeEach, vi, type Mock } from 'vitest'
 import type { IdTokenVerifier } from '../../../../../src/backends/node/api/authentication/bearerAuthentication.js'
 import { registerTimeRecordEndpoints } from '../../../../../src/backends/node/api/timeRecords/timeRecordEndpoints.js'
 import { TimeRecordOperationsFactory } from '../../../../../src/backends/node/application/timeRecordOperationsFactory.js'
+import { ProjectOperationsFactory } from '../../../../../src/backends/node/application/projectOperationsFactory.js'
+import { InMemoryUserProjectRepositoryProvider } from '../../../../../src/backends/node/infrastructure/projects/inMemoryUserProjectRepositoryProvider.js'
 import { InMemoryUserTimeRecordRepositoryProvider } from '../../../../../src/backends/node/infrastructure/timeRecords/inMemoryUserTimeRecordRepositoryProvider.js'
 import { timeProvider } from '../../../../../src/backends/node/infrastructure/timeRecords/timeProvider.js'
 
@@ -37,7 +39,7 @@ export function setupTimeRecordEndpointTests() {
     verifyToken = vi.fn(async token => new User(token))
     app = Fastify()
     const operations = new TimeRecordOperationsFactory(repositories, () => 記録ID, timeProvider)
-    registerTimeRecordEndpoints(app, operations, { verify: verifyToken })
+    registerTimeRecordEndpoints(app, operations, new ProjectOperationsFactory(new InMemoryUserProjectRepositoryProvider()), { verify: verifyToken })
   })
 
   afterEach(async () => {

@@ -1,4 +1,5 @@
 import { TimeRecord, TimeRecordAlreadyEndedError as DomainTimeRecordAlreadyEndedError } from 'kizamu-domain-typescript'
+import type { Project } from 'kizamu-domain-typescript'
 import type { Temporal } from 'temporal-polyfill'
 import type { TimeRecordRepository } from './timeRecordRepository.js'
 
@@ -13,8 +14,8 @@ export class TimeRecordOperations {
     private readonly timeProvider: TimeProvider,
   ) {}
 
-  start(): TimeRecord {
-    const record = TimeRecord.start(this.idProvider(), this.timeProvider())
+  start(project?: Project): TimeRecord {
+    const record = new TimeRecord(this.idProvider(), this.timeProvider(), null, project)
     this.repository.add(record)
     return record
   }

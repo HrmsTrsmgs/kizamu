@@ -86,6 +86,17 @@ describe('Googleの署名検証と実際の記録サービスをつないだア�
     response.statusCode.should.equal(HttpStatus.HTTP_STATUS_FORBIDDEN)
   })
 
+  test('本人のプロジェクトを指定して開始すると記録の所属をJSONで返します', async () => {
+    const projectId = await プロジェクトを登録する(googleIdTokenDefaults.subject, '開発')
+
+    const response = await tested.inject({
+      method: 'POST', url: '/api/time-records/start', headers: 認証済みのヘッダー(), payload: { projectId },
+    })
+
+    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_CREATED)
+    expect(response.json<{ projectId?: unknown }>().projectId).to.equal(projectId)
+  })
+
   test('同じ認証済み利用者が開始と終了のAPIを呼ぶと一覧APIのJSONに終了済みの記録が残ります', async () => {
     const startResponse = await tested.inject({
       method: 'POST', url: '/api/time-records/start', headers: 認証済みのヘッダー(),
@@ -129,11 +140,15 @@ describe('Googleの署名検証と実際の記録サービスをつないだア�
     return createApp(verifier)
   }
 
+  /** 利用者のプロジェクトを登録して識別子を返します。 */
   async function プロジェクトを登録する(subject: string, name: string) {
     const response = await tested.inject({
       method: 'POST', url: '/api/projects', headers: 認証済みのヘッダー(subject), payload: { name },
     })
     response.statusCode.should.equal(HttpStatus.HTTP_STATUS_CREATED)
+    const projectId = response.json<{ id: unknown }>().id
+    if (typeof projectId !== 'string' || !/\S/.test(projectId)) throw new Error('プロジェクト登録応答に識別子がありません。')
+    return projectId
   }
 
   function 認証済みのヘッダー(subject: string = googleIdTokenDefaults.subject) {

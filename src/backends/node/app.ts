@@ -17,7 +17,7 @@ export function createApp(verifier = new GoogleIdTokenVerifier(process.env.GOOGL
   const projects = new ProjectOperationsFactory(new InMemoryUserProjectRepositoryProvider())
 
   registerHealthEndpoint(app)
-  registerTimeRecordEndpoints(app, timeRecords, verifier)
+  registerTimeRecordEndpoints(app, timeRecords, projects, verifier)
   registerProjectEndpoints(app, projects, verifier)
   return app
 }
