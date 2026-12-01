@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Bunit;
 using Kizamu.Domain;
 using Kizamu.Frontend.Blazor.Client.Projects;
+using Microsoft.AspNetCore.Components.Web;
 
 namespace Kizamu.Frontend.Blazor.Client.Tests.Projects;
 
@@ -56,6 +57,20 @@ public sealed class ProjectTabsTests : IDisposable
         tested.FindAll("[role=tab]").First(it => it.TextContent == "プロジェクトA").Click();
 
         通知されたプロジェクト.Should().ContainSingle().Which.Should().BeSameAs(先のプロジェクトA);
+    }
+
+    /// <summary>未指定タブから右矢印キーで次のプロジェクトを選択し、フォーカスも移します。</summary>
+    [Fact]
+    public async Task 未指定タブで右矢印キーを押すと次のプロジェクトを選択してフォーカスを移します()
+    {
+        var 次のタブ = tested.FindAll("[role=tab]").First(it => it.TextContent == "プロジェクトA");
+
+        await tested.FindAll("[role=tab]").Single(it => it.TextContent == "未指定")
+            .KeyDownAsync(new KeyboardEventArgs { Key = "ArrowRight" });
+
+        通知されたプロジェクト.Should().ContainSingle().Which.Should().BeSameAs(先のプロジェクトA);
+        context.JSInterop.VerifyFocusAsyncInvoke().Arguments[0]
+            .ShouldBeElementReferenceTo(次のタブ);
     }
 
     [Fact]
