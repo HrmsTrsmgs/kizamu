@@ -20,9 +20,22 @@ export function createProjectApiClient(token: string): ProjectGateway {
   }
 }
 
+/** APIのプロジェクト応答をプロジェクトへ変換します。 */
 function readProjectResponse(body: unknown): Project {
-  if (typeof body !== 'object' || body === null || !('name' in body) || typeof body.name !== 'string') {
+  assertProject(body)
+  return new Project(body.name, body.id)
+}
+
+/** 応答に文字列のプロジェクト名と識別子があることを確認します。 */
+function assertProject(body: unknown): asserts body is { name: string; id: string } {
+  if (
+    typeof body !== 'object' ||
+    body === null ||
+    !('name' in body) ||
+    typeof body.name !== 'string' ||
+    !('id' in body) ||
+    typeof body.id !== 'string'
+  ) {
     throw new Error()
   }
-  return new Project(body.name)
 }

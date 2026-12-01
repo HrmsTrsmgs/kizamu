@@ -24,6 +24,16 @@ public sealed class ProjectApiClientTests : IDisposable
     }
 
     [Fact]
+    public async Task プロジェクト登録APIが返した識別子をモデルから取得できます()
+    {
+        handler.RespondWithJson(new { name = "開発", id = "development" }, HttpStatusCode.Created);
+
+        var project = await tested.RegisterProjectAsync("開発");
+
+        project.Id.Should().Be("development");
+    }
+
+    [Fact]
     public async Task プロジェクト登録APIへ名前をJSONで送ります()
     {
         var request = CaptureRegistrationRequest();
@@ -62,6 +72,16 @@ public sealed class ProjectApiClientTests : IDisposable
 
         var 操作 = () => tested.RegisterProjectAsync("開発");
         await 操作.Should().ThrowAsync<JsonException>();
+    }
+
+    [Fact]
+    public async Task プロジェクト一覧APIが返した識別子を各モデルから取得できます()
+    {
+        handler.RespondWithJson(new[] { new { name = "開発", id = "development" }, new { name = "調査", id = "research" } });
+
+        var projects = await tested.GetProjectsAsync();
+
+        projects.Select(it => it.Id).Should().Equal("development", "research");
     }
 
     [Fact]

@@ -11,10 +11,18 @@ describe('projectApiClient', () => {
   beforeEach(() => {
     fetchMock = vi.fn<typeof fetch>()
     vi.stubGlobal('fetch', fetchMock)
-    fetchMock.mockImplementation(async () => Response.json({ name: '開発' }, { status: HttpStatus.HTTP_STATUS_CREATED }))
+    fetchMock.mockImplementation(async () => Response.json({ name: '開発', id: 'development' }, { status: HttpStatus.HTTP_STATUS_CREATED }))
   })
 
   afterEach(() => vi.unstubAllGlobals())
+
+  it('プロジェクト登録APIが返した識別子をモデルから取得できます', async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ name: '開発', id: 'development' }, { status: HttpStatus.HTTP_STATUS_CREATED }))
+
+    const project = await tested.registerProject('開発')
+
+    project.should.have.property('id', 'development')
+  })
 
   it('プロジェクト一覧APIへ認証情報を送ります', async () => {
     fetchMock.mockResolvedValueOnce(Response.json([]))
@@ -27,10 +35,10 @@ describe('projectApiClient', () => {
       .should.deep.equal({ url: '/api/projects', method: 'GET', authorization: 'Bearer id-token' })
   })
 
-  it('プロジェクト一覧APIの応答を順序を保ってプロジェクト一覧へ変換します', async () => {
-    fetchMock.mockResolvedValueOnce(Response.json([{ name: '開発' }, { name: '調査' }]))
+  it('プロジェクト一覧APIが返した名前と識別子を持つプロジェクトを応答順に取得できます', async () => {
+    fetchMock.mockResolvedValueOnce(Response.json([{ name: '開発', id: 'development' }, { name: '調査', id: 'research' }]))
 
-    ;(await tested.getProjects()).should.toStrictEqual([new Project('開発'), new Project('調査')])
+    ;(await tested.getProjects()).should.toStrictEqual([new Project('開発', 'development'), new Project('調査', 'research')])
   })
 
   it('プロジェクト一覧APIの空の応答は空の一覧になります', async () => {
@@ -77,15 +85,24 @@ describe('projectApiClient', () => {
     await tested.registerProject('開発').should.rejects.toThrow(AuthenticationRequiredError)
   })
 
-  it.each([null, '開発', {}, { name: 1 }])('プロジェクト登録APIの応答がプロジェクトでないとエラーを返します (%j)', async body => {
+  it.each([null, '開発', { id: 'development' }, { name: 1, id: 'development' }])('プロジェクト登録APIの応答がプロジェクトでないとエラーを返します (%j)', async body => {
     fetchMock.mockImplementation(async () => Response.json(body, { status: HttpStatus.HTTP_STATUS_CREATED }))
 
     await tested.registerProject('開発').should.rejects.toThrow()
   })
 
-  it('プロジェクト登録APIの応答をプロジェクトへ変換します', async () => {
-    fetchMock.mockImplementation(async () => Response.json({ name: '登録済み' }, { status: HttpStatus.HTTP_STATUS_CREATED }))
+  it.each([{ name: '開発' }, { name: '開発', id: null }, { name: '開発', id: 123 }])(
+    'プロジェクト登録APIの応答に文字列の識別子がないとエラーを返します (%j)',
+    async body => {
+      fetchMock.mockResolvedValueOnce(Response.json(body, { status: HttpStatus.HTTP_STATUS_CREATED }))
 
-    ;(await tested.registerProject('開発')).should.toStrictEqual(new Project('登録済み'))
+      await tested.registerProject('開発').should.rejects.toThrow()
+    },
+  )
+
+  it('プロジェクト登録APIの応答をプロジェクトへ変換します', async () => {
+    fetchMock.mockImplementation(async () => Response.json({ name: '登録済み', id: 'registered' }, { status: HttpStatus.HTTP_STATUS_CREATED }))
+
+    ;(await tested.registerProject('開発')).should.toStrictEqual(new Project('登録済み', 'registered'))
   })
 })

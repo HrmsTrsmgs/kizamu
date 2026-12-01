@@ -35,5 +35,5 @@ public sealed class ProjectApiClient(HttpClient client, string token) : IProject
         return ToDomain(response);
     }
 
-    static Project ToDomain(ProjectResponse response) => new(response.Name);
+    static Project ToDomain(ProjectResponse response) => new(response.Name, response.Id);
 }
