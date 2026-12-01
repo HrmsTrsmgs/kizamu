@@ -109,7 +109,7 @@ public sealed class ClockifyApiClientTests : IDisposable
         await 登録する.Should().ThrowAsync<JsonException>();
     }
 
-    [Fact(Skip = "Clockify 12。登録処理が未実装のため、タイムアウトを伝える動作のRedに着手するときに解除する")]
+    [Fact]
     public async Task Clockifyへの登録がタイムアウトすると原因がタイムアウトだと分かります()
     {
         handler.RespondWith(() => throw new TaskCanceledException("Simulated HTTP timeout.", new TimeoutException()));
