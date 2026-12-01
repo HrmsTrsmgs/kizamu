@@ -11,10 +11,20 @@ type ProjectTabsProps = {
 export default function ProjectTabs({ projects, selectedProject, onAddProject, onSelectProject }: ProjectTabsProps) {
   const titleId = useId()
 
-  function selectNextTab(event: KeyboardEvent<HTMLButtonElement>) {
-    if (event.key !== 'ArrowRight') return
+  function selectTabWithArrow(event: KeyboardEvent<HTMLButtonElement>) {
+    const tab = event.currentTarget
+    let nextTab: Element | null | undefined
+    switch (event.key) {
+      case 'ArrowRight':
+        nextTab = tab.nextElementSibling ?? tab.parentElement?.firstElementChild
+        break
+      case 'ArrowLeft':
+        nextTab = tab.previousElementSibling ?? tab.parentElement?.lastElementChild
+        break
+      default:
+        return
+    }
 
-    const nextTab = event.currentTarget.nextElementSibling ?? event.currentTarget.parentElement?.firstElementChild
     if (!(nextTab instanceof HTMLButtonElement)) return
 
     event.preventDefault()
@@ -37,7 +47,7 @@ export default function ProjectTabs({ projects, selectedProject, onAddProject, o
             type="button"
             key={index}
             onClick={() => onSelectProject(project)}
-            onKeyDown={selectNextTab}
+            onKeyDown={selectTabWithArrow}
           >{project ? project.name : '未指定'}</button>
         ))}
       </div>
