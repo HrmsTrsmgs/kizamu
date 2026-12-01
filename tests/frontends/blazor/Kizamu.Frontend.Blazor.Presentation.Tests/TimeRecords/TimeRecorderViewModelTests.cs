@@ -20,6 +20,7 @@ public sealed class TimeRecorderViewModelTests
         tested = new(service);
     }
 
+    /// <summary>プロジェクトの名前ではなく識別子で記録の所属を照合します。</summary>
     [Fact]
     public async Task 選んだプロジェクトと同じ識別子を持つ所属の記録だけを取得できます()
     {
