@@ -112,6 +112,18 @@ test('起動エラーが発生するとプロセスのcloseには呼び出し元
   server.listeners('close').should.deep.equal([onClose])
 })
 
+test('標準出力の購読に失敗すると、それまでの購読を解除して同じエラーを返します', async () => {
+  /** 最後の購読を追加できなかった理由。 */
+  const error = new Error('標準出力の購読失敗')
+  server.stdout.once('newListener', () => { throw error })
+
+  await tested(server).should.rejects.toBe(error)
+
+  server.stderr.listenerCount('data').should.equal(0)
+  server.listenerCount('error').should.equal(0)
+  server.listenerCount('close').should.equal(0)
+})
+
 function createServerWithWritableOutput() {
   const stdout = new PassThrough()
   const stderr = new PassThrough()
