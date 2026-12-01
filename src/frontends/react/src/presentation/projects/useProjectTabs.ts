@@ -12,7 +12,9 @@ export function useProjectTabs(gateway: ProjectGateway) {
   const loadProjects = useEffectEvent(() => {
     void gateway.getProjects().then(
       projects => dispatch({ type: 'projectsLoaded', projects }),
-      () => dispatch({ type: 'projectsLoadFailed' }),
+      error => dispatch({
+        type: error instanceof AuthenticationRequiredError ? 'projectAuthenticationRequired' : 'projectsLoadFailed',
+      }),
     )
   })
 
