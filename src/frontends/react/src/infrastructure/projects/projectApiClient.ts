@@ -7,10 +7,7 @@ export function createProjectApiClient(token: string): ProjectGateway {
     async getProjects() {
       const body = await requestAuthenticatedJson('/api/projects', token)
       if (!Array.isArray(body)) throw new Error()
-      return body.map((item: unknown) => {
-        assertProjectName(item)
-        return new Project(item.name)
-      })
+      return body.map(readProjectResponse)
     },
     async registerProject(name: string): Promise<Project> {
       const body = await requestAuthenticatedJson('/api/projects', token, {
@@ -18,16 +15,27 @@ export function createProjectApiClient(token: string): ProjectGateway {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name }),
       })
-      assertProjectName(body)
-      if (!('id' in body) || typeof body.id !== 'string') throw new Error()
-      return new Project(body.name, body.id)
+      return readProjectResponse(body)
     },
   }
 }
 
-/** 応答に文字列のプロジェクト名があることを確認します。 */
-function assertProjectName(body: unknown): asserts body is { name: string } {
-  if (typeof body !== 'object' || body === null || !('name' in body) || typeof body.name !== 'string') {
+/** APIのプロジェクト応答をプロジェクトへ変換します。 */
+function readProjectResponse(body: unknown): Project {
+  assertProject(body)
+  return new Project(body.name, body.id)
+}
+
+/** 応答に文字列のプロジェクト名と識別子があることを確認します。 */
+function assertProject(body: unknown): asserts body is { name: string; id: string } {
+  if (
+    typeof body !== 'object' ||
+    body === null ||
+    !('name' in body) ||
+    typeof body.name !== 'string' ||
+    !('id' in body) ||
+    typeof body.id !== 'string'
+  ) {
     throw new Error()
   }
 }

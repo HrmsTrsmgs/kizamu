@@ -35,10 +35,10 @@ describe('projectApiClient', () => {
       .should.deep.equal({ url: '/api/projects', method: 'GET', authorization: 'Bearer id-token' })
   })
 
-  it('プロジェクト一覧APIの応答を順序を保ってプロジェクト一覧へ変換します', async () => {
-    fetchMock.mockResolvedValueOnce(Response.json([{ name: '開発' }, { name: '調査' }]))
+  it('プロジェクト一覧APIが返した名前と識別子を持つプロジェクトを応答順に取得できます', async () => {
+    fetchMock.mockResolvedValueOnce(Response.json([{ name: '開発', id: 'development' }, { name: '調査', id: 'research' }]))
 
-    ;(await tested.getProjects()).should.toStrictEqual([new Project('開発'), new Project('調査')])
+    ;(await tested.getProjects()).should.toStrictEqual([new Project('開発', 'development'), new Project('調査', 'research')])
   })
 
   it('プロジェクト一覧APIの空の応答は空の一覧になります', async () => {
