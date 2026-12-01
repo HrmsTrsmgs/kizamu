@@ -36,6 +36,38 @@ public sealed class ProjectOperationsTests
         tested.GetProjects().Select(it => it.Name).Should().BeEquivalentTo("開発", "調査");
     }
 
+    [Fact]
+    public void 登録したプロジェクトは一覧でも同じ識別子を返します()
+    {
+        var tested = 登録を保持するサービスを用意する();
+        var 登録結果 = tested.Register("開発");
+
+        var 一覧 = tested.GetProjects();
+
+        登録結果.Id.Should().NotBeNullOrWhiteSpace();
+        一覧.Select(it => it.Id).Should().Equal(登録結果.Id);
+    }
+
+    [Fact]
+    public void 異なる二つのプロジェクトを登録すると別々の識別子を返します()
+    {
+        var tested = 登録を保持するサービスを用意する();
+        var 開発 = tested.Register("開発");
+
+        var 調査 = tested.Register("調査");
+
+        開発.Id.Should().NotBeNullOrWhiteSpace();
+        調査.Id.Should().NotBeNullOrWhiteSpace().And.NotBe(開発.Id);
+    }
+
+    ProjectOperations 登録を保持するサービスを用意する()
+    {
+        List<Project> projects = [];
+        repository.Setup(it => it.Add(It.IsAny<Project>())).Callback<Project>(projects.Add);
+        repository.Setup(it => it.CopyAll()).Returns(projects.ToArray);
+        return new(repository.Object);
+    }
+
     void 保存済みのプロジェクトを用意する(params Project[] projects) =>
         repository.Setup(it => it.CopyAll()).Returns(projects);
 }
