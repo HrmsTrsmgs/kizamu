@@ -94,9 +94,7 @@ public sealed class ClockifyApiClientTests : IDisposable
     }
 
     [Theory]
-    [InlineData(
-        "{",
-        Skip = "Clockify 10。応答JSONの検証が未実装のため、不正なJSONを受け取る例のRedに着手するときに解除する")]
+    [InlineData("{")]
     [InlineData(
         "{}",
         Skip = "Clockify 11。応答JSONの検証が未実装のため、IDが欠けている例のRedに着手するときに解除する")]
