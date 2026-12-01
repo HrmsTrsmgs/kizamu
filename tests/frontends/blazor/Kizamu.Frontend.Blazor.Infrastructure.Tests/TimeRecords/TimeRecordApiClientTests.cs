@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 using AwesomeAssertions;
 using Kizamu.Domain;
 using Kizamu.Frontend.Blazor.Infrastructure.TimeRecords;
+using Kizamu.Frontend.Blazor.Presentation.Authentication;
 using Kizamu.Frontend.Blazor.TestSupport;
 using Moq;
 
@@ -160,37 +161,73 @@ public sealed class TimeRecordApiClientTests : IDisposable
         await 操作.Should().ThrowAsync<JsonException>();
     }
 
-    [Fact]
-    public async Task 作業記録一覧APIの応答がHTTPエラーなら本文が正常でもステータスコード付きの例外が発生します()
+    [Theory]
+    [InlineData(HttpStatusCode.Forbidden)]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    public async Task 作業記録一覧APIの応答がHTTPエラーなら本文が正常でもステータスコード付きの例外が発生します(HttpStatusCode statusCode)
     {
-        handler.RespondWithJson<TimeRecordJson[]>([開始した記録], HttpStatusCode.InternalServerError);
+        handler.RespondWithJson<TimeRecordJson[]>([開始した記録], statusCode);
 
         var 操作 = () => tested.GetTimeRecordsAsync();
 
         (await 操作.Should().ThrowAsync<HttpRequestException>())
-            .Which.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+            .Which.StatusCode.Should().Be(statusCode);
     }
 
-    [Fact]
-    public async Task 記録開始APIの応答がHTTPエラーなら本文が正常でもステータスコード付きの例外が発生します()
+    [Theory]
+    [InlineData(HttpStatusCode.Forbidden)]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    public async Task 記録開始APIの応答がHTTPエラーなら本文が正常でもステータスコード付きの例外が発生します(HttpStatusCode statusCode)
     {
-        handler.RespondWithJson(開始した記録, HttpStatusCode.InternalServerError);
+        handler.RespondWithJson(開始した記録, statusCode);
 
         var 操作 = () => tested.StartTimeRecordAsync();
 
         (await 操作.Should().ThrowAsync<HttpRequestException>())
-            .Which.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+            .Which.StatusCode.Should().Be(statusCode);
     }
 
-    [Fact]
-    public async Task 記録終了APIの応答がHTTPエラーなら本文が正常でもステータスコード付きの例外が発生します()
+    [Theory]
+    [InlineData(HttpStatusCode.Forbidden)]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    public async Task 記録終了APIの応答がHTTPエラーなら本文が正常でもステータスコード付きの例外が発生します(HttpStatusCode statusCode)
     {
-        handler.RespondWithJson(終了した記録, HttpStatusCode.InternalServerError);
+        handler.RespondWithJson(終了した記録, statusCode);
 
         var 操作 = () => tested.EndTimeRecordAsync(終了対象の記録);
 
         (await 操作.Should().ThrowAsync<HttpRequestException>())
-            .Which.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+            .Which.StatusCode.Should().Be(statusCode);
+    }
+
+    [Fact]
+    public async Task 作業記録一覧APIが認証を拒否すると再ログインが必要なことを呼び出し元へ通知します()
+    {
+        handler.RespondWithJson(new[] { 開始した記録 }, HttpStatusCode.Unauthorized);
+
+        var 操作 = () => tested.GetTimeRecordsAsync();
+
+        await 操作.Should().ThrowAsync<AuthenticationRequiredException>();
+    }
+
+    [Fact]
+    public async Task 記録開始APIが認証を拒否すると再ログインが必要なことを呼び出し元へ通知します()
+    {
+        handler.RespondWithJson(開始した記録, HttpStatusCode.Unauthorized);
+
+        var 操作 = () => tested.StartTimeRecordAsync();
+
+        await 操作.Should().ThrowAsync<AuthenticationRequiredException>();
+    }
+
+    [Fact]
+    public async Task 記録終了APIが認証を拒否すると再ログインが必要なことを呼び出し元へ通知します()
+    {
+        handler.RespondWithJson(終了した記録, HttpStatusCode.Unauthorized);
+
+        var 操作 = () => tested.EndTimeRecordAsync(終了対象の記録);
+
+        await 操作.Should().ThrowAsync<AuthenticationRequiredException>();
     }
 
     public void Dispose() => client.Dispose();

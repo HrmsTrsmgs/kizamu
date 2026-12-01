@@ -32,17 +32,20 @@ public abstract class TimeRecordEndpointTestBase : IDisposable
         this.signingKey = signingKey;
         publicKeyClient = signingKey.CreatePublicKeyClient();
         TimeProvider = new FakeTimeProvider();
-        ConfiguredFactory =
-            factory.WithWebHostBuilder(
-                builder => builder.UseSetting("GOOGLE_CLIENT_ID", GoogleIdTokenFixture.ClientId)
-                    .ConfigureServices(
-                        services =>
-                        {
-                            services.AddSingleton<TimeProvider>(TimeProvider);
-                            services.AddSingleton(publicKeyClient);
-                        }));
+        ConfiguredFactory = CreateConfiguredFactory(factory);
         Client = ConfiguredFactory.CreateClient();
     }
+
+    // 再起動の前後でも時計・認証の構成を揃えます。
+    protected WebApplicationFactory<Program> CreateConfiguredFactory(WebApplicationFactory<Program> factory) =>
+        factory.WithWebHostBuilder(
+            builder => builder.UseSetting("GOOGLE_CLIENT_ID", GoogleIdTokenFixture.ClientId)
+                .ConfigureServices(
+                    services =>
+                    {
+                        services.AddSingleton<TimeProvider>(TimeProvider);
+                        services.AddSingleton(publicKeyClient);
+                    }));
 
     public static TheoryData<string?> 同一オリジンを示さないヘッダー値 => ["same-site", "cross-site", "none", "unknown", (string?)null];
 

@@ -33,7 +33,7 @@ Kizamuを第三者がビルド、テスト、利用、レビューできるア�
 * Clockify連携は、独立したKizamuが外部サービスとの相互運用性を持つものとして設計する。
 * AsData連携では、Excel向けのSpreadsheetAsDataとDOCX向けのDocumentAsDataの両方を確認する。名前だけで対応形式やブラウザー実行への適合を判断せず、採用前に各実装、既存テスト、制約を確認する。DocumentAsDataによるDOCXのデータ読み書きと、PDFレンダリング・レイアウト計算を混同しない。
 * MVPではKizamuで終了した記録だけをClockifyへ送信し、実行中の記録やClockifyからの取り込みは対象外とする。
-* 同時進行した記録の時間按分はMVPへ含めず、Clockifyへは元の開始時刻と終了時刻を保って送信し、重複時間による集計上の制約を明示する。
+* 同時記録では、Kizamuに残す元の時刻・按分割合と、Clockifyへ送る計上時間を区別する。仕様は[ロードマップの時間按分](../roadmap.md#ステップ7-重複時間の按分)を参照する。
 * ローカル保存、サーバー永続化、ログイン、ユーザー管理は、仕様が確定するまで追加しない。
 
 ## Domain・画面・テストの責務
@@ -126,12 +126,13 @@ Kizamuを第三者がビルド、テスト、利用、レビューできるア�
 * .NETの共有テスト補助は利用範囲ごとのクラスライブラリへ集約する。全.NETテスト共通は `tests/TestSupport/Kizamu.TestSupport.csproj`、ASP.NET Core固有は `tests/backends/aspnetcore/TestSupport/Kizamu.Backend.AspNetCore.TestSupport.csproj`、Blazor固有は `tests/frontends/blazor/TestSupport/Kizamu.Frontend.Blazor.TestSupport.csproj` に置く。テスト実行プロジェクトから利用する補助ライブラリへの `ProjectReference` で共用し、製品プロジェクトからは参照しない。共通ライブラリは実装固有の製品プロジェクトに依存させない。
 * MVPの第一実装はASP.NET CoreとBlazor WebAssemblyとする。まず既存の開始、終了、一覧、時間表示をBlazorへ移してから、残りのMVP機能へ進む。
 * バックエンドの修正はASP.NET CoreとNodeを、フロントエンドの修正はBlazorとReactをセットで扱い、対応する実装とテストを確認する。片方を先に進めた場合、次の作業に移る前にもう片方の確認と必要な対応から始める。.NETの業務APIと画面配信サーバーの分離を維持し、Nodeも業務APIだけを担当する。
+* 対応構成を限定した機能は、その範囲を優先する。[WordとExcelの入出力](../roadmap.md#ステップ9-wordとexcelの入出力)を全構成へ移植することはMVPの必須条件ではない。
 * 実装間の互換性は言語非依存のHTTP API契約で扱う。共通契約を `contracts/openapi.yaml` に定義し、通信用DTOを各言語向けに生成する方針とする。生成物は `src/api/<言語・実行基盤>/` に置き、Domainとは分離する。未導入の契約や生成物を、構成整理のためだけに先行実装しない。
 * API呼び出しコードの生成も検討対象とする。生成ツールは対象言語・ランタイムの進化への追随、機能対応の速度、拡張性、更新履歴、実際の生成結果で評価する。DTO生成への同意だけで呼び出しコード生成の採用を決めず、新しい依存関係を導入する前に確認する。
 * 同じ業務ロジックが必要なら、ブラウザーで動作する.NETのDomainをASP.NET CoreとBlazorで、実行環境に依存しないTypeScriptのDomainをNodeとReactで共用してよい。ApplicationやInfrastructureの共用、全利用側への同じ内部モデルの強制、異なる言語間での直接ライブラリ参照は前提にしない。Domainを通信用DTOへ依存させない。
 * .NETの実装固有プロジェクト名と名前空間は `Kizamu.<所属>.<技術>.<役割>` に揃える。ASP.NET Coreは `Kizamu.Backend.AspNetCore.Api`、`Application`、`Infrastructure`、Blazorは `Kizamu.Frontend.Blazor.Client`、`Server`、`Presentation`、`Infrastructure` とする。ClientとServerは同じUI実装内の対として扱い、業務APIをServerと呼んで混同しない。共用Domainは `Kizamu.Domain`、将来の通信用DTOは `Kizamu.Api.Contracts` として別の所属にする。
 * npmパッケージ名は `kizamu-frontend-react`、`kizamu-backend-node`、将来の `kizamu-domain-typescript`、`kizamu-api-typescript` のように小文字のハイフン区切りにする。テスト実行プロジェクト名は.NETの `.Tests`、npmの `-tests` とし、`.esproj` 名もnpmパッケージ名に揃える。.NETの共有テスト補助ライブラリ名は `.TestSupport` とする。予定の名前を決めただけで空プロジェクトを作らない。
-* フロントエンドはブラウザーだけを意味しない。画面配信・API中継サーバーはフロント側へ置き、業務APIとは別の起動・配備単位にする。Blazor ServerはYARPで `/api/...` を中継し、バックエンド実装を参照せず接続先URLだけを設定する。Reactも同じ責務分担とし、開発時はVite proxy、公開時の配信・中継サーバーは未実装として扱う。SSR・Autoへの変更はこの分離とは別に判断する。
+* フロントエンドはブラウザーだけを意味しない。画面配信・API中継サーバーはフロント側へ置き、業務APIとプロジェクトを分けて、独立した配置と近接した配置のどちらも可能にする。現在は別プロセスで起動する。Blazor ServerはYARPで `/api/...` を中継し、バックエンド実装を参照せず接続先URLだけを設定する。Reactも同じ責務分担とし、開発時はVite proxyを使う。公開用サーバーのAPI中継と、serve-handlerによる静的ファイルの配信は実装済みとして扱う。SSR・Autoへの変更はこの分離とは別に判断する。
 * npmの製品・テストパッケージはルートのworkspacesで管理し、依存関係のインストールとlockfile更新はルートで行う。個別の `.esproj` で自動 `npm install` を実行してlockfileを分散させない。
 * リポジトリの物理配置、Visual Studioのソリューション表示、公開時の組み合わせを別の関心事として扱う。
 * 日常の開発、差分レビュー、デバッグ、テスト確認はVisual Studioを基本とする。ReactやNodeを含め、サーバーとクライアントの技術や組み合わせによってIDEを使い分けることを前提にしない。

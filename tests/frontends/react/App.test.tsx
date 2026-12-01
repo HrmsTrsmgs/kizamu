@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react'
 import { beforeEach, describe, it, vi, type Mock } from 'vitest'
 import { should } from '../../should.mjs'
 import App from '../../../src/frontends/react/src/App'
+import { createProjectGatewayStub } from './test/createProjectGatewayStub'
 import GoogleSignInButton, { type RenderGoogleButton } from '../../../src/frontends/react/src/components/authentication/GoogleSignInButton'
 import HealthStatusView from '../../../src/frontends/react/src/components/health/HealthStatusView'
 import AuthenticatedTimeRecordsView from '../../../src/frontends/react/src/components/timeRecords/AuthenticatedTimeRecordsView'
@@ -27,7 +28,7 @@ describe('App', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     createTimeRecords = vi.fn(() => createTimeRecordGatewayStub())
-    render(<App health={health} renderGoogleButton={renderGoogleButton} createTimeRecords={createTimeRecords} />)
+    render(<App health={health} renderGoogleButton={renderGoogleButton} createTimeRecords={createTimeRecords} createProjects={createProjectGatewayStub} />)
   })
 
   it('ログイン前はGoogleのログイン欄を配置して描画処理を渡します', () => {

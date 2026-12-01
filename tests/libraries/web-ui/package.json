@@ -5,11 +5,13 @@
   "type": "module",
   "scripts": {
     "test": "vitest run",
+    "coverage": "vitest run --coverage",
     "build": "tsc --noEmit",
     "lint": "eslint ."
   },
   "devDependencies": {
     "@types/node": "26.1.1",
+    "@vitest/coverage-v8": "4.1.10",
     "eslint": "10.7.0",
     "jsdom": "29.1.1",
     "kizamu-web-ui": "0.0.0",

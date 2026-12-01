@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, it, vi } from 'vitest'
 import { createTimeRecordGatewayMock } from '../../test/createTimeRecordGatewayMock'
+import { AuthenticationRequiredError } from '../../../../../src/frontends/react/src/presentation/authentication/authenticationRequiredError'
 import { TimeRecorderViewModel } from '../../../../../src/frontends/react/src/presentation/timeRecords/timeRecorderViewModel'
 import { TimeRecord } from 'kizamu-domain-typescript'
 import { Temporal } from 'temporal-polyfill'
@@ -64,9 +65,34 @@ describe('TimeRecorderViewModel', () => {
     await tested.loadTimeRecords()
 
     tested.getSnapshot().isStateUnconfirmed.should.equal(true)
+    tested.getSnapshot().isAuthenticationRequired.should.equal(false)
     tested.getSnapshot().canOperate.should.equal(false)
     await tested.toggleRecording()
     service.startTimeRecord.should.have.callCount(0)
+  })
+
+  it('認証エラーを受け取る前は再ログインが必要な状態ではありません', async () => {
+    tested.getSnapshot().isAuthenticationRequired.should.equal(false)
+
+    await 初回一覧を読み込む([過去の記録])
+    await tested.toggleRecording()
+
+    tested.getSnapshot().isAuthenticationRequired.should.equal(false)
+  })
+
+  it('初回一覧で認証エラーを受け取ると再ログインが必要になり記録操作を止めます', async () => {
+    service.getTimeRecords.mockRejectedValueOnce(new AuthenticationRequiredError())
+
+    await tested.loadTimeRecords()
+    await tested.toggleRecording()
+
+    service.getTimeRecords.should.have.callCount(1)
+    service.startTimeRecord.should.have.callCount(0)
+    service.endTimeRecord.should.have.callCount(0)
+    tested.getSnapshot().canOperate.should.equal(false)
+    tested.getSnapshot().records.should.toStrictEqual([])
+    tested.getSnapshot().isAuthenticationRequired.should.equal(true)
+    tested.getSnapshot().isStateUnconfirmed.should.equal(false)
   })
 
   it('初回取得に失敗した後は一覧を再取得しません', async () => {
@@ -77,6 +103,7 @@ describe('TimeRecorderViewModel', () => {
 
     service.getTimeRecords.should.have.callCount(1)
     tested.getSnapshot().isStateUnconfirmed.should.equal(true)
+    tested.getSnapshot().isAuthenticationRequired.should.equal(false)
   })
 
   it('初回取得した記録は応答順で一覧に並びます', async () => {
@@ -155,6 +182,22 @@ describe('TimeRecorderViewModel', () => {
       tested.getSnapshot().canOperate.should.equal(true)
     })
 
+    it('認証エラーを受け取ると一覧を保持して再ログインが必要になり記録操作を止めます', async () => {
+      service[operation].mockRejectedValueOnce(new AuthenticationRequiredError())
+
+      await tested.toggleRecording()
+      await tested.toggleRecording()
+
+      service.getTimeRecords.should.have.callCount(1)
+      service.startTimeRecord.should.have.callCount(startCount)
+      service.endTimeRecord.should.have.callCount(endCount)
+      tested.getSnapshot().records.should.toStrictEqual(records)
+      tested.getSnapshot().should.have.property('activeRecord', records.find(record => record.isRecording) ?? null)
+      tested.getSnapshot().canOperate.should.equal(false)
+      tested.getSnapshot().isAuthenticationRequired.should.equal(true)
+      tested.getSnapshot().isStateUnconfirmed.should.equal(false)
+    })
+
     it('失敗すると再取得せず確定した一覧を保持して記録操作を止めます', async () => {
       service[operation].mockRejectedValueOnce(new Error('記録操作失敗'))
 
@@ -163,6 +206,7 @@ describe('TimeRecorderViewModel', () => {
       service.getTimeRecords.should.have.callCount(1)
       tested.getSnapshot().records.should.toStrictEqual(records)
       tested.getSnapshot().isStateUnconfirmed.should.equal(true)
+      tested.getSnapshot().isAuthenticationRequired.should.equal(false)
       tested.getSnapshot().canOperate.should.equal(false)
 
       await tested.toggleRecording()
@@ -179,8 +223,8 @@ describe('TimeRecorderViewModel', () => {
     await tested.loadTimeRecords()
 
     通知内容.should.toStrictEqual([
-      { records: [], activeRecord: null, canOperate: false, isStateUnconfirmed: false },
-      { records: [記録], activeRecord: 記録, canOperate: true, isStateUnconfirmed: false },
+      { records: [], activeRecord: null, canOperate: false, isStateUnconfirmed: false, isAuthenticationRequired: false },
+      { records: [記録], activeRecord: 記録, canOperate: true, isStateUnconfirmed: false, isAuthenticationRequired: false },
     ])
   })
 

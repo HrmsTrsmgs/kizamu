@@ -12,10 +12,23 @@ public sealed record TimeRecord
     /// <param name="startedAt">記録された開始時刻。</param>
     /// <param name="endedAt">記録された終了時刻。記録中の場合はnull。</param>
     public TimeRecord(Guid id, DateTimeOffset startedAt, DateTimeOffset? endedAt)
+        : this(id, startedAt, endedAt, null)
+    {
+    }
+
+    /// <summary>
+    /// 指定したプロジェクトに属する既存の作業記録を復元します。
+    /// </summary>
+    /// <param name="id">既存の作業記録の識別子。</param>
+    /// <param name="startedAt">記録された開始時刻。</param>
+    /// <param name="endedAt">記録された終了時刻。記録中の場合はnull。</param>
+    /// <param name="project">作業記録が属するプロジェクト。</param>
+    public TimeRecord(Guid id, DateTimeOffset startedAt, DateTimeOffset? endedAt, Project? project)
     {
         Id = id;
         StartedAt = startedAt;
         EndedAt = endedAt;
+        Project = project;
     }
 
     /// <summary>
@@ -32,6 +45,9 @@ public sealed record TimeRecord
     /// 作業記録を終了した時刻を取得します。
     /// </summary>
     public DateTimeOffset? EndedAt { get; private init; }
+
+    /// <summary>作業記録が属するプロジェクトを取得します。</summary>
+    public Project? Project { get; }
 
     /// <summary>作業記録が記録中かどうかを取得します。</summary>
     public bool IsRecording => EndedAt is null;

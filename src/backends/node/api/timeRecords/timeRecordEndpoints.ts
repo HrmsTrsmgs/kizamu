@@ -4,6 +4,7 @@ import { TimeRecordAlreadyEndedError, type TimeRecordOperations } from '../../ap
 import { TimeRecordNotFoundError } from '../../application/timeRecordRepository.js'
 import type { TimeRecordOperationsFactory } from '../../application/timeRecordOperationsFactory.js'
 import { getAuthenticatedUser, type IdTokenVerifier } from '../authentication/bearerAuthentication.js'
+import { requireSameOrigin } from '../authentication/sameOrigin.js'
 import { toTimeRecordResponse } from './timeRecordResponse.js'
 
 export function registerTimeRecordEndpoints(app: FastifyInstance, timeRecords: TimeRecordOperationsFactory, verifier: IdTokenVerifier): void {
@@ -39,10 +40,6 @@ export function registerTimeRecordEndpoints(app: FastifyInstance, timeRecords: T
     if (user === null) return reply.code(HttpStatus.HTTP_STATUS_UNAUTHORIZED).send()
     return operation(timeRecords.for(user))
   }
-}
-
-async function requireSameOrigin(request: FastifyRequest, reply: FastifyReply) {
-  if (request.headers['sec-fetch-site'] !== 'same-origin') return reply.code(HttpStatus.HTTP_STATUS_FORBIDDEN).send()
 }
 
 function endRecord(operations: TimeRecordOperations, id: string, reply: FastifyReply) {

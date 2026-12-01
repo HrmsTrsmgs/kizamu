@@ -1,0 +1,41 @@
+using System.Net;
+using System.Net.Http.Json;
+using AwesomeAssertions;
+using Microsoft.AspNetCore.Mvc.Testing;
+
+namespace Kizamu.Backend.AspNetCore.Api.Tests.Endpoints.TimeRecords;
+
+using static Kizamu.TestSupport.TestCancellation;
+
+[Collection<TimeRecordEndpointTestCollection>]
+public sealed class TimeRecordPersistenceTests(
+    WebApplicationFactory<Program> factory,
+    TimeRecordEndpointTestBase.SigningKeyFixture signingKey)
+    : TimeRecordEndpointTestBase(factory, signingKey)
+{
+    [Trait("Category", "Integration")]
+    [Fact(Skip = "永続化を通常構成へ接続し、テストごとに保存領域を隔離・破棄できるようになったら解除する")]
+    public async Task 記録を開始した後にアプリを作り直しても未終了の記録を取得できます()
+    {
+        TimeProvider.SetUtcNow(早い時刻);
+        using var startResponse = await 同一オリジンの認証済みPOST要求を送る("/api/time-records/start");
+        startResponse.StatusCode.Should().Be(HttpStatusCode.Created);
+        var startedRecord = await startResponse.Content.ReadFromJsonAsync<TimeRecordResponse>(CancellationToken);
+        startedRecord.Should().NotBeNull();
+        startedRecord.Id.Should().NotBe(Guid.Empty);
+        startedRecord.EndedAt.Should().BeNull();
+
+        Client.Dispose();
+        await ConfiguredFactory.DisposeAsync();
+
+        await using var restartedRoot = new WebApplicationFactory<Program>();
+        await using var restartedFactory = CreateConfiguredFactory(restartedRoot);
+        using var restartedClient = restartedFactory.CreateClient();
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/time-records");
+        request.Headers.Authorization = 認証情報を用意する();
+        using var listResponse = await restartedClient.SendAsync(request, CancellationToken);
+        listResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        var records = await listResponse.Content.ReadFromJsonAsync<TimeRecordResponse[]>(CancellationToken);
+        records.Should().Equal(startedRecord);
+    }
+}

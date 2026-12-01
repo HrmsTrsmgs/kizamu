@@ -14,9 +14,9 @@
 ## 実施手順
 
 1. **対象ファイルを一覧にする。** 先行する修正が完了し、その結果を取り込んだ作業版で基準コミットと未コミット差分を確認する。`src/` の製品コード、`tests/` の全テスト（Skip中を含む）と補助コード、`scripts/` の自作スクリプトを列挙する。
-2. **各ファイルを先頭から末尾まで一行ずつ精査する。** 実装と対応するテストを照らし、各行の役割を前後の文脈から確かめる。検索は呼び出し元・依存先の確認や、読んで見つけた重複の照合に使う。ファイルごとに読了状況と修正・維持・保留の理由を記録する。中断時は次に読むファイルと行を残す。途中で内容が変わったファイルと新しく加わったファイルは、更新後の版で通読する。
+2. **各ファイルを先頭から末尾まで一行ずつ精査する。** 実装と対応するテストを照らし、各行の役割を前後の文脈から確かめる。検索は呼び出し元・依存先の確認や、読んで見つけた重複の照合に使う。ファイルごとに読了状況と修正・維持・保留の理由を記録する。中断時の進捗と再開位置はチャットで伝える。途中で内容が変わったファイルと新しく加わったファイルは、更新後の版で通読する。
 3. **一つの振る舞いごとに変更する。** 精査で見つけた箇所について、読み取りにくい理由と、その振る舞いを保証する既存テストを特定する。対象テストを変更前に確認し、保証が足りない箇所は先に補う。対応する実装をBlazorとReact、ASP.NET CoreとNodeで照合し、必要な箇所を小さな差分で直す。
-4. **変更後に保証を確かめる。** 対象テストを再実行し、元の期待結果をどのテストが保証するかを確認する。.NETは関係するソリューションのビルド・テストと変更したC#のformat検査、TypeScriptは `npm run lint`・`npm test`・`npm run build` を行う。今回は開発者の了承によりコミット前の人間レビューを省き、対象ファイルと検証結果を照合して、一つのリファクタリングにつき一つのコミットを作る。[ビルドと検証](../README.md#ビルドと検証)
+4. **変更後に保証を確かめる。** 対象テストを再実行し、元の期待結果をどのテストが保証するかを確認する。.NETは関係するソリューションのビルド・テストと変更したC#のformat検査、TypeScriptは `npm run lint`・`npm test`・`npm run build` を行う。レビューとコミットは現在の[共通指示](../docs/ai-instructions/common.md#gitと作業ツリー)に従う。[ビルドと検証](../README.md#ビルドと検証)
 
 ## 製品コードとテストに共通する判断基準
 
@@ -76,11 +76,11 @@
 | React | 再ログイン後の待機中表示を直接確認する。Reducerを呼ぶ操作を各本文に戻し、二つのプロジェクトでの共通準備とHTTP 500のケース表を整理した。 | [App.test.tsx](https://github.com/HrmsTrsmgs/kizamu/blob/37b7ba5c30134ff526c884fd47cb1c9da5fbf69a/tests/frontends/react/App.test.tsx)、[timeRecordService.test.ts](https://github.com/HrmsTrsmgs/kizamu/blob/37b7ba5c30134ff526c884fd47cb1c9da5fbf69a/tests/frontends/react/infrastructure/timeRecordService.test.ts)、[timeRecorderState.test.ts](https://github.com/HrmsTrsmgs/kizamu/blob/37b7ba5c30134ff526c884fd47cb1c9da5fbf69a/tests/frontends/react/presentation/timeRecorderState.test.ts)、[useTimeRecorder.test.ts](https://github.com/HrmsTrsmgs/kizamu/blob/37b7ba5c30134ff526c884fd47cb1c9da5fbf69a/tests/frontends/react/presentation/useTimeRecorder.test.ts) |
 | Domainの依存制約と起動スクリプト | Reactへの型依存を検出するESLintの規則名を指定した。子プロセスが指定ディレクトリで起動することを、ログの出力先を分けて検証する。 | [FrontendCheck.Tests.ps1](../tests/scripts/FrontendCheck.Tests.ps1)、[dependencyBoundaries.test.ts](../tests/domains/typescript/dependencyBoundaries.test.ts) |
 
-### 検証と停止位置
+### 検証
 
 .NET全330件、Vitest全254件（Domain 17件、React 179件、Node 58件）、PowerShell 6件が成功した。非増分.NETビルド、npmのビルド・Lint、変更C#のformat、PowerShell構文検査も成功した。全体の.NET formatは[GoogleSignInのJavaScript呼び出し](../src/frontends/blazor/Kizamu.Frontend.Blazor.Client/GoogleSignInButtonRenderer.cs)の既存警告BL0016で失敗。16プロジェクトのSARIFにも同じ1件だけが残る。ログインボタンを描画できない場合の通知や再試行は、別途扱いを決める必要がある。
 
-前回の全行精査で起動スクリプトは2本とも実際にサーバーを立ち上げ、フロント経由のHTTP 200と、終了時に合計4プロセス・2ログディレクトリが片付くことを確認した。ブラウザー起動とEnter入力は代役で確認した。再精査では起動スクリプト本体に変更はなく、子プロセスの作業ディレクトリとログの検証を再実行した。作業ツリーの差分は未コミット。既存の[レビュー指摘31](code-review-actions.md#31起動失敗時にreactの確認スクリプトから原因をたどれるようにする)の失敗診断の追加は別の変更として残っている。
+前回の全行精査で起動スクリプトは2本とも実際にサーバーを立ち上げ、フロント経由のHTTP 200と、終了時に合計4プロセス・2ログディレクトリが片付くことを確認した。ブラウザー起動とEnter入力は代役で確認した。再精査では起動スクリプト本体に変更はなく、子プロセスの作業ディレクトリとログの検証を再実行した。起動失敗時の診断については[レビュー指摘31](code-review-actions.md#31起動失敗時にreactの確認スクリプトから原因をたどれるようにする)を参照する。
 
 ## 第2回の精査（2026-11-12）
 
