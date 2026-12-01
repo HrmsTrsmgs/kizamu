@@ -2,7 +2,10 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using AwesomeAssertions;
+using Kizamu.Backend.AspNetCore.Application.Projects;
+using Kizamu.Backend.AspNetCore.TestSupport;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Kizamu.Backend.AspNetCore.Api.Tests.Endpoints.TimeRecords;
 
@@ -45,6 +48,19 @@ public sealed class StartTimeRecordEndpointTests(
         json["endedAt"].Should().BeNull();
     }
 
+    /// <summary>本人のプロジェクトを指定した記録開始の応答に、その識別子が含まれることを確認します。</summary>
+    [Fact]
+    public async Task 本人のプロジェクトを指定して開始すると記録の所属をJSONで返します()
+    {
+        var projectId = 本人のプロジェクトを用意する("開発");
+
+        using var response = await プロジェクトを指定した開始要求を送る(projectId);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        var json = await response.Content.ReadFromJsonAsync<JsonObject>(CancellationToken);
+        (json?["projectId"]?.GetValue<string>()).Should().Be(projectId);
+    }
+
     [Theory]
     [MemberData(nameof(同一オリジンを示さないヘッダー値))]
     public async Task 認証済みでもSecFetchSiteが同一オリジンを示さない開始要求ではHTTPForbiddenが返り保存先は空のままです(string? secFetchSite)
@@ -55,5 +71,22 @@ public sealed class StartTimeRecordEndpointTests(
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         保存先().All.Should().BeEmpty();
+    }
+
+    /// <summary>認証済み要求と同じ利用者の保存先にプロジェクトを登録します。</summary>
+    string 本人のプロジェクトを用意する(string name) =>
+        ConfiguredFactory.Services.GetRequiredService<ProjectOperationsFactory>()
+            .For(new(GoogleIdTokenFixture.DefaultSubject)).Register(name).Id;
+
+    /// <summary>指定されたプロジェクトを記録先とする認証済みの開始要求を送ります。</summary>
+    async Task<HttpResponseMessage> プロジェクトを指定した開始要求を送る(string projectId)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/time-records/start")
+        {
+            Content = JsonContent.Create(new { projectId }),
+        };
+        request.Headers.Authorization = 認証情報を用意する();
+        request.Headers.Add("Sec-Fetch-Site", 同一オリジン);
+        return await Client.SendAsync(request, CancellationToken);
     }
 }

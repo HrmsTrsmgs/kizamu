@@ -1,3 +1,4 @@
+using Kizamu.Backend.AspNetCore.Application.Projects;
 using Kizamu.Domain;
 
 namespace Kizamu.Backend.AspNetCore.Application.TimeRecords;
@@ -5,13 +6,21 @@ namespace Kizamu.Backend.AspNetCore.Application.TimeRecords;
 /// <summary>検証済みの利用者が所有する作業記録を開始・終了・一覧取得します。</summary>
 /// <param name="timeProvider">記録の開始・終了時刻の取得元。</param>
 /// <param name="repository">利用者本人の作業記録の保存先。</param>
-public sealed class TimeRecordOperations(TimeProvider timeProvider, ITimeRecordRepository repository)
+/// <param name="projects">利用者本人が登録したプロジェクトの保存先。</param>
+public sealed class TimeRecordOperations(
+    TimeProvider timeProvider,
+    ITimeRecordRepository repository,
+    IProjectRepository projects)
 {
     /// <summary>利用者の保存先に新しい記録を追加します。</summary>
+    /// <param name="projectId">記録先のプロジェクト識別子。省略時は未指定の記録を開始します。</param>
     /// <returns>開始した作業記録。</returns>
-    public StartTimeRecordResult Start()
+    public StartTimeRecordResult Start(string? projectId = null)
     {
-        var timeRecord = TimeRecord.Start(timeProvider.GetUtcNow());
+        var startedAt = timeProvider.GetUtcNow();
+        var timeRecord = projectId is null
+            ? TimeRecord.Start(startedAt)
+            : TimeRecord.Start(startedAt, projects.CopyAll().Single(project => project.Id == projectId));
         repository.Add(timeRecord);
         return TimeRecordResultMapper.ToStartResult(timeRecord);
     }

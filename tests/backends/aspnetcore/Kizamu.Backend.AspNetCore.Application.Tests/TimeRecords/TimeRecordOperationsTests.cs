@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Kizamu.Backend.AspNetCore.Application.Projects;
 using Kizamu.Backend.AspNetCore.Application.TimeRecords;
 using Kizamu.Domain;
 using Microsoft.Extensions.Time.Testing;
@@ -13,13 +14,14 @@ public sealed class TimeRecordOperationsTests
     static readonly DateTimeOffset 遅い時刻 = new(2026, 8, 1, 11, 0, 0, TimeSpan.Zero);
     readonly FakeTimeProvider timeProvider = new();
     readonly Mock<ITimeRecordRepository> repository = new(MockBehavior.Strict);
+    readonly Mock<IProjectRepository> projects = new(MockBehavior.Strict);
     readonly TimeRecordOperations tested;
     readonly List<TimeRecord> 更新後の記録 = [];
     readonly List<TimeRecord> 追加された記録 = [];
     readonly TimeRecord 最初の記録 = TimeRecord.Start(早い時刻);
     readonly TimeRecord 次の記録 = TimeRecord.Start(中間の時刻);
 
-    public TimeRecordOperationsTests() => tested = new(timeProvider, repository.Object);
+    public TimeRecordOperationsTests() => tested = new(timeProvider, repository.Object, projects.Object);
 
     [Fact]
     public void 記録を二回開始するとそれぞれの開始時点の現在時刻が返ります()

@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Google.Apis.Auth;
 using Kizamu.Backend.AspNetCore.Application.TimeRecords;
 using Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords;
+using Kizamu.Backend.AspNetCore.Infrastructure.Projects;
 using Kizamu.Domain;
 
 namespace Kizamu.Backend.AspNetCore.Infrastructure.Tests.TimeRecords;
@@ -23,7 +24,7 @@ public sealed class AuthenticatedTimeRecordOperationsProviderTests
                             ExpirationTimeSeconds = DateTimeOffset.MaxValue.ToUnixTimeSeconds()
                         }),
                     TimeProvider.System),
-                new TimeRecordOperationsFactory(TimeProvider.System, repositories));
+                new TimeRecordOperationsFactory(TimeProvider.System, repositories, new InMemoryUserProjectRepositoryProvider()));
     }
 
     [Fact]
