@@ -1,6 +1,6 @@
 import { constants as HttpStatus } from 'node:http2'
 import type { FastifyInstance } from 'fastify'
-import { afterEach, beforeEach, describe, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { createApp } from '../../../src/backends/node/app.js'
 import { GoogleIdTokenVerifier } from '../../../src/backends/node/infrastructure/authentication/googleIdTokenVerifier.js'
 import { createDefaultClaims, createGoogleIdTokenFixture, googleIdTokenDefaults } from './test/googleIdTokenFixture.js'
@@ -37,13 +37,15 @@ describe('Googleの署名検証と実際の記録サービスをつないだア�
     }
   })
 
-  test('認証済み利用者がプロジェクトを登録すると HTTP Created とプロジェクト名のJSONが返されます', async () => {
+  test('認証済み利用者がプロジェクトを登録すると HTTP Created と識別子付きのJSONが返されます', async () => {
     const response = await tested.inject({
       method: 'POST', url: '/api/projects', headers: 認証済みのヘッダー(), payload: { name: '開発' },
     })
 
     response.statusCode.should.equal(HttpStatus.HTTP_STATUS_CREATED)
-    response.json<{ name: string }>().name.should.equal('開発')
+    const project = response.json<{ name: string, id: unknown }>()
+    project.name.should.equal('開発')
+    expect(project.id).to.be.a('string').and.match(/\S/)
   })
 
   test('プロジェクトを登録した利用者が一覧を要求すると本人が登録したプロジェクトだけがJSON配列で返ります', async () => {
@@ -53,7 +55,10 @@ describe('Googleの署名検証と実際の記録サービスをつないだア�
     const response = await tested.inject({ method: 'GET', url: '/api/projects', headers: 認証済みのヘッダー('first-user') })
 
     response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
-    response.json<{ name: string }[]>().should.deep.equal([{ name: '開発' }])
+    const projects = response.json<{ name: string, id: unknown }[]>()
+    projects.should.have.length(1)
+    projects[0]?.name.should.equal('開発')
+    expect(projects[0]?.id).to.be.a('string').and.match(/\S/)
   })
 
   test('認証情報なしでプロジェクト登録を要求すると HTTP Unauthorized が返ります', async () => {
