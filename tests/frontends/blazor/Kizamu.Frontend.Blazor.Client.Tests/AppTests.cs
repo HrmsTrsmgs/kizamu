@@ -160,11 +160,10 @@ public sealed class AppTests : IDisposable
     [Fact(Skip = "01-画面-01 ログイン後の取得は未接続。Blazorのタブから取得した一覧を選べるようにするRedで解除します。")]
     public async Task ログインした利用者のプロジェクト一覧を受け取った認証結果で取得してタブへ渡します()
     {
-        プロジェクトサービスの生成を設定する(token => token == "account-token"
-            ? 一覧の応答を返す(Task.FromResult<ImmutableArray<Project>>([new("開発")]))
-            : ProjectGatewayMocks.Create());
+        const string 認証結果 = "account-token";
+        認証結果に対応する一覧を用意する(認証結果, [new("開発")]);
 
-        await ログインする("account-token");
+        await ログインする(認証結果);
 
         Tested.WaitForAssertion(() => プロジェクトタブ.Get(it => it.Projects).Should().ContainSingle().Which.Name.Should().Be("開発"));
     }
@@ -197,12 +196,9 @@ public sealed class AppTests : IDisposable
     [Fact(Skip = "01-画面-07 一覧の初回取得は未接続。Blazorで取得中にログアウトした応答の分離を確認するRedで解除します。")]
     public async Task ログアウトした利用者の遅い一覧応答は再ログイン後のタブに混ざりません()
     {
-        var 前の応答 = new TaskCompletionSource<ImmutableArray<Project>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var 前のサービス = 一覧の応答を返す(前の応答.Task);
-        プロジェクトサービスの生成を設定する(token => token == "previous-token"
-            ? 前のサービス
-            : 一覧の応答を返す(Task.FromResult<ImmutableArray<Project>>([new("今の一覧")])));
-        var 前のログイン = ログインする("previous-token");
+        const string 前の認証結果 = "previous-token";
+        var (前のサービス, 前の応答を返す) = 認証結果に対応する一覧の応答を保留する(前の認証結果, [new("今の一覧")]);
+        var 前のログイン = ログインする(前の認証結果);
         try
         {
             Tested.WaitForAssertion(() => 一覧要求の回数を確認する(前のサービス, Times.Once()));
@@ -211,7 +207,7 @@ public sealed class AppTests : IDisposable
         }
         finally
         {
-            前の応答.SetResult([new("前の一覧")]);
+            前の応答を返す([new("前の一覧")]);
             await 前のログイン;
         }
 
@@ -311,6 +307,24 @@ public sealed class AppTests : IDisposable
 
     void プロジェクトサービスの生成を設定する(Func<string, IProjectGateway> create) =>
         context.Services.AddSingleton(create);
+
+    void 認証結果に対応する一覧を用意する(string token, ImmutableArray<Project> projects) =>
+        認証結果でプロジェクトサービスを切り替える(
+            token, () => 一覧の応答を返す(Task.FromResult(projects)), ProjectGatewayMocks.Create);
+
+    (IProjectGateway Gateway, Action<ImmutableArray<Project>> Respond) 認証結果に対応する一覧の応答を保留する(
+        string token, ImmutableArray<Project> nextProjects)
+    {
+        var response = new TaskCompletionSource<ImmutableArray<Project>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var gateway = 一覧の応答を返す(response.Task);
+        認証結果でプロジェクトサービスを切り替える(
+            token, () => gateway, () => 一覧の応答を返す(Task.FromResult(nextProjects)));
+        return (gateway, response.SetResult);
+    }
+
+    void 認証結果でプロジェクトサービスを切り替える(
+        string token, Func<IProjectGateway> matchingGateway, Func<IProjectGateway> otherGateway) =>
+        プロジェクトサービスの生成を設定する(it => it == token ? matchingGateway() : otherGateway());
 
     void プロジェクト一覧を失敗させる(Exception error) =>
         プロジェクトサービスの生成を設定する(_ => 一覧の応答を返す(Task.FromException<ImmutableArray<Project>>(error)));
