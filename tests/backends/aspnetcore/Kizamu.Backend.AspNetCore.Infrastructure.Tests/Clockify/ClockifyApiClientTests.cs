@@ -47,7 +47,7 @@ public sealed class ClockifyApiClientTests : IDisposable
         handler.Path.Should().Be("/api/v1/workspaces/target-workspace/time-entries");
     }
 
-    [Fact(Skip = "Clockify 3。認証ヘッダーが未実装のため、APIキーの送信のRedに着手するときに解除する")]
+    [Fact]
     public async Task Clockifyへの登録要求のXApiKeyヘッダーには渡されたAPIキーが入ります()
     {
         await tested.CreateTimeEntryAsync(WorkspaceId, Interval, ProjectId, CancellationToken);
