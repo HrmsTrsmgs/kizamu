@@ -157,7 +157,7 @@ public sealed class AppTests : IDisposable
         Tested.FindAll("footer [data-testid='health-status']").Should().ContainSingle();
     }
 
-    [Fact(Skip = "01-画面-01 ログイン後の取得は未接続。Blazorのタブから取得した一覧を選べるようにするRedで解除します。")]
+    [Fact]
     public async Task ログインした利用者のプロジェクト一覧を受け取った認証結果で取得してタブへ渡します()
     {
         const string 認証結果 = "account-token";
@@ -238,11 +238,7 @@ public sealed class AppTests : IDisposable
     [Fact]
     public async Task 登録時に認証を確認できないと再ログインを案内します()
     {
-        var gateway = new Mock<IProjectGateway>();
-        gateway.Setup(it => it.RegisterProjectAsync(It.IsAny<string>())).ThrowsAsync(new AuthenticationRequiredException());
-        context.Services.AddSingleton<Func<string, IProjectGateway>>(_ => gateway.Object);
-        await ログインする();
-        await 追加ダイアログを開く();
+        await 登録に失敗する追加ダイアログを開く(new AuthenticationRequiredException());
 
         await Tested.InvokeAsync(() => 登録ダイアログ.Get(it => it.OnRegister).InvokeAsync());
 
@@ -252,11 +248,7 @@ public sealed class AppTests : IDisposable
     [Fact]
     public async Task 登録失敗状態をダイアログへ渡します()
     {
-        var gateway = new Mock<IProjectGateway>();
-        gateway.Setup(it => it.RegisterProjectAsync(It.IsAny<string>())).ThrowsAsync(new InvalidOperationException());
-        context.Services.AddSingleton<Func<string, IProjectGateway>>(_ => gateway.Object);
-        await ログインする();
-        await 追加ダイアログを開く();
+        await 登録に失敗する追加ダイアログを開く(new InvalidOperationException());
 
         await Tested.InvokeAsync(() => 登録ダイアログ.Get(it => it.OnRegister).InvokeAsync());
 
@@ -295,6 +287,15 @@ public sealed class AppTests : IDisposable
 
     Task 追加ダイアログを開く() =>
         Tested.InvokeAsync(() => プロジェクトタブ.Get(it => it.OnAddProject).InvokeAsync());
+
+    async Task 登録に失敗する追加ダイアログを開く(Exception error)
+    {
+        var gateway = 一覧の応答を返す(Task.FromResult(ImmutableArray<Project>.Empty));
+        Mock.Get(gateway).Setup(it => it.RegisterProjectAsync(It.IsAny<string>())).ThrowsAsync(error);
+        プロジェクトサービスの生成を設定する(_ => gateway);
+        await ログインする();
+        await 追加ダイアログを開く();
+    }
 
     Task プロジェクト名を入力する(string name) =>
         Tested.InvokeAsync(() => 登録ダイアログ.Get(it => it.ProjectNameChanged).InvokeAsync(name));

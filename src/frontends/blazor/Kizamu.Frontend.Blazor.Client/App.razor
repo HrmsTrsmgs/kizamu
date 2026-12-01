@@ -44,11 +44,12 @@
     RecordingViewSession? session;
     bool authenticationRequired;
 
-    void SignIn(string token)
+    async Task SignIn(string token)
     {
         if (session is not null) return;
         authenticationRequired = false;
         session = new(CreateAuthenticatedTimeRecords(token), CreateAuthenticatedProjects(token));
+        await session.ProjectTabs.LoadAsync();
     }
 
     void SignOut() => session = null;
