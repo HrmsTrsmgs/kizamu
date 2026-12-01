@@ -51,6 +51,17 @@ public sealed class ProjectTabsTests : IDisposable
         選択状態.Should().Equal("false", "false", "false", "true");
     }
 
+    /// <summary>同名のプロジェクトがある場合も、選択中のタブだけがTabキーで移動できる順序に入ることを確認します。</summary>
+    [Fact]
+    public void 選択中のプロジェクトタブだけがTabキーで移動できる順序に入ります()
+    {
+        var タブのTab順 =
+            from tab in tested.FindAll("[role=tab]")
+            select tab.GetAttribute("tabindex");
+
+        タブのTab順.Should().Equal("-1", "-1", "-1", "0");
+    }
+
     [Fact]
     public void 同名のプロジェクトタブのうち先に登録された方を押すとそのプロジェクトを通知します()
     {

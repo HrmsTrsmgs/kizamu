@@ -9,6 +9,7 @@
             <button class="@(project is null ? "project-default project-tab" : "project-tab")"
                     role="tab"
                     aria-selected="@(SelectedProject == project ? "true" : "false")"
+                    tabindex="@(SelectedProject == project ? "0" : "-1")"
                     type="button"
                     @ref="tabReferences[index]"
                     @onclick="() => OnSelectProject.InvokeAsync(project)"
