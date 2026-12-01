@@ -5,12 +5,13 @@ import ProjectTabs from '../../../../../src/frontends/react/src/components/proje
 
 describe('ProjectTabs', () => {
   let 先のプロジェクトA: Project
+  let 後のプロジェクトA: Project
   let 通知されたプロジェクト: (Project | undefined)[]
   let onAddProject: Mock<() => void>
 
   beforeEach(() => {
     先のプロジェクトA = new Project('プロジェクトA')
-    const 後のプロジェクトA = new Project('プロジェクトA')
+    後のプロジェクトA = new Project('プロジェクトA')
     通知されたプロジェクト = []
     onAddProject = vi.fn()
 
@@ -51,6 +52,50 @@ describe('ProjectTabs', () => {
     fireEvent.click(screen.getByRole('tab', { name: '未指定' }))
 
     通知されたプロジェクト.should.deep.equal([undefined])
+  })
+
+  // F03 React タブ操作 2: 右端から先頭への循環に着手するときに解除します。
+  it.skip('最後のタブで右矢印を押すと未指定へフォーカスと選択を移します', () => {
+    const tabs = screen.getAllByRole('tab')
+    tabs[3].focus()
+
+    fireEvent.keyDown(tabs[3], { key: 'ArrowRight' })
+
+    tabs[0].should.toHaveFocus()
+    通知されたプロジェクト.should.deep.equal([undefined])
+  })
+
+  // F03 React タブ操作 3: 左端から末尾への循環に着手するときに解除します。
+  it.skip('最初のタブで左矢印を押すと最後のタブへフォーカスと選択を移します', () => {
+    const tabs = screen.getAllByRole('tab')
+    tabs[0].focus()
+
+    fireEvent.keyDown(tabs[0], { key: 'ArrowLeft' })
+
+    tabs[3].should.toHaveFocus()
+    通知されたプロジェクト.should.have.length(1)
+    通知されたプロジェクト.should.have.property('0', 後のプロジェクトA)
+  })
+
+  it('未指定タブで右矢印を押すと次のプロジェクトへフォーカスと選択を移します', () => {
+    const tabs = screen.getAllByRole('tab')
+    tabs[0].focus()
+
+    fireEvent.keyDown(tabs[0], { key: 'ArrowRight' })
+
+    tabs[1].should.toHaveFocus()
+    通知されたプロジェクト.should.have.property('0', 先のプロジェクトA)
+  })
+
+  // F03 React タブ操作 4: 左右以外のキーを処理しないことを確認するときに解除します。
+  it.skip('下矢印ではタブのフォーカスや選択を変更しません', () => {
+    const tabs = screen.getAllByRole('tab')
+    tabs[0].focus()
+
+    fireEvent.keyDown(tabs[0], { key: 'ArrowDown' })
+
+    tabs[0].should.toHaveFocus()
+    通知されたプロジェクト.should.deep.equal([])
   })
 
   it('追加ボタンを押すと追加の操作を親へ通知します', () => {

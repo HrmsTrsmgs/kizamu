@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, type KeyboardEvent } from 'react'
 import type { Project } from 'kizamu-domain-typescript'
 
 type ProjectTabsProps = {
@@ -10,6 +10,17 @@ type ProjectTabsProps = {
 
 export default function ProjectTabs({ projects, selectedProject, onAddProject, onSelectProject }: ProjectTabsProps) {
   const titleId = useId()
+
+  function selectNextTab(event: KeyboardEvent<HTMLButtonElement>) {
+    if (event.key !== 'ArrowRight') return
+
+    const nextTab = event.currentTarget.nextElementSibling
+    if (!(nextTab instanceof HTMLButtonElement)) return
+
+    event.preventDefault()
+    nextTab.focus()
+    nextTab.click()
+  }
 
   return (
     <section className="project-toolbar" aria-labelledby={titleId}>
@@ -26,6 +37,7 @@ export default function ProjectTabs({ projects, selectedProject, onAddProject, o
             type="button"
             key={index}
             onClick={() => onSelectProject(project)}
+            onKeyDown={selectNextTab}
           >{project ? project.name : '未指定'}</button>
         ))}
       </div>
