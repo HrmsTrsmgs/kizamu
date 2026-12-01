@@ -44,6 +44,14 @@
 
     async Task OnKeyDownAsync(int index, KeyboardEventArgs args)
     {
+        if (args.Key is "ArrowLeft" && index > 0)
+        {
+            var previousIndex = index - 1;
+            await OnSelectProject.InvokeAsync(VisibleProjects.ElementAt(previousIndex));
+            await tabReferences[previousIndex].FocusAsync();
+            return;
+        }
+
         if (args.Key is not "ArrowRight")
             return;
 
