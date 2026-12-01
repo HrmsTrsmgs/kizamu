@@ -179,7 +179,7 @@ public sealed class AppTests : IDisposable
             Tested.Find("[role=alert]").TextContent.Should().Contain("プロジェクト一覧").And.Contain("確認できません"));
     }
 
-    [Fact(Skip = "01-画面-05 一覧取得時の認証切れは未接続。Blazorで再ログインへ戻すRedで解除します。")]
+    [Fact]
     public async Task プロジェクト一覧の取得で認証を確認できないと再ログインを案内します()
     {
         プロジェクト一覧を失敗させる(new AuthenticationRequiredException());

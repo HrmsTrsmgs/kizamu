@@ -1,6 +1,7 @@
 @using Kizamu.Frontend.Blazor.Client.Authentication
 @using Kizamu.Frontend.Blazor.Client.Projects
 @using Kizamu.Frontend.Blazor.Presentation
+@using Kizamu.Frontend.Blazor.Presentation.Authentication
 @using Kizamu.Frontend.Blazor.Presentation.Projects
 @inject Func<string, ITimeRecordGateway> CreateAuthenticatedTimeRecords
 @inject Func<string, IProjectGateway> CreateAuthenticatedProjects
@@ -63,6 +64,10 @@
         catch (HttpRequestException)
         {
             tabs.MarkListUnconfirmed();
+        }
+        catch (AuthenticationRequiredException)
+        {
+            RequireAuthentication(currentSession);
         }
     }
 
