@@ -26,6 +26,6 @@ public sealed class AssemblyReferenceInspector(Type type)
     /// <summary>JSON処理を担う参照先です。HTTP経由のJSON拡張も含みます。</summary>
     public IEnumerable<string> Json =>
         from name in names
-        where name is "System.Text.Json" or "System.Net.Http.Json"
+        where name is "System.Text.Json" or "System.Net.Http.Json" or "Newtonsoft.Json"
         select name;
 }

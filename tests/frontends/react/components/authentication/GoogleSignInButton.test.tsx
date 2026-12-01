@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { it, vi } from 'vitest'
 import GoogleSignInButton, { type RenderGoogleButton } from '../../../../../src/frontends/react/src/components/authentication/GoogleSignInButton'
 
@@ -46,4 +46,12 @@ it('Googleログインボタンを取り外すと描画先の子要素を削除�
   unmount()
 
   renderGoogleButton.mock.calls[0][0].children.should.have.length(0)
+})
+
+it('Googleログインボタンの描画に失敗すると失敗とページ再読み込みを案内します', () => {
+  const renderGoogleButton: RenderGoogleButton = () => { throw new Error('Google SDK unavailable') }
+
+  render(<GoogleSignInButton renderGoogleButton={renderGoogleButton} onCredential={() => {}} />)
+
+  screen.getByRole('alert').should.toHaveTextContent('Googleのログインが利用できません。ページを再読み込みしてください。')
 })

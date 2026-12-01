@@ -1,14 +1,30 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import type { Root } from 'react-dom/client'
 import { afterEach, describe, it, vi } from 'vitest'
+
+let root: Root | undefined
+
+vi.mock('react-dom/client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react-dom/client')>()
+  return {
+    ...actual,
+    createRoot: (...args: Parameters<typeof actual.createRoot>) => {
+      root = actual.createRoot(...args)
+      return root
+    },
+  }
+})
 
 describe('通常起動', () => {
   afterEach(() => {
+    act(() => root?.unmount())
+    root = undefined
     vi.unstubAllGlobals()
     document.body.innerHTML = ''
   })
 
-  it('Google認証を受けて記録一覧を取得すると受け取ったIDトークンをBearer認証で送ります', async () => {
-    stubGoogleSignIn('google-id-token')
+  it('ログアウト後に再ログインすると新しいIDトークンをBearer認証で送ります', async () => {
+    stubGoogleSignIn(['google-id-token', 'next-id-token'])
     /** 記録一覧は空の配列、その他の呼び出しには稼働応答を返し、各要求のヘッダーを記録します。 */
     const fetchMock = vi.fn<typeof fetch>(
       /** @param input 画面から fetch に渡された要求先。 */
@@ -19,7 +35,7 @@ describe('通常起動', () => {
     vi.stubGlobal('fetch', fetchMock)
     document.body.innerHTML = '<div id="root"></div>'
 
-    await import('../../../src/frontends/react/src/main')
+    await act(async () => { await import('../../../src/frontends/react/src/main') })
     fireEvent.click(await screen.findByRole('button', { name: 'Googleアカウントでログイン' }))
 
     await waitFor(() => {
@@ -29,43 +45,35 @@ describe('通常起動', () => {
         .map(([, options]) => new Headers(options?.headers).get('Authorization'))
       authorizations.should.include('Bearer google-id-token')
     })
+
+    fireEvent.click(screen.getByRole('button', { name: 'ログアウト' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Googleアカウントでログイン' }))
+
+    await waitFor(() => {
+      const authorizations = fetchMock.mock.calls
+        .filter(([url]) => url === '/api/time-records')
+        .map(([, options]) => new Headers(options?.headers).get('Authorization'))
+      authorizations.should.include('Bearer next-id-token')
+    })
   })
 })
 
 /**
  * Googleの標準ボタンをクリックで資格情報を通知するボタンに置き換え、通常起動からログインを試せるようにします。
- * @param credential ログイン成功を模擬する Google ID トークン。
+ * @param credentials ログインごとに順番に通知する Google ID トークン。
  */
-function stubGoogleSignIn(credential: string) {
-  /** Googleの初期化時に渡された通知先を、後からボタンクリックで呼び出すために保持します。 */
-  let receiveCredential: ((/** Google の初期化時に登録した通知先へ渡される認証応答。 */ response: {
-    /** ログイン成功時にブラウザー側へ通知するIDトークン。 */
-    credential: string
-  }) => void) | undefined
+function stubGoogleSignIn(credentials: string[]) {
+  let index = 0
+  let receiveCredential: ((response: { credential: string, state?: string }) => void) | undefined
   vi.stubGlobal('google', {
-    /** テストで用意する Google Identity Services の API。 */
-    accounts: {
-      /** 初期化とボタン描画を提供する Google の ID API。 */
-      id: {
-      /** 認証結果の通知先を受け取る Google API の代役。 */
-      initialize: ({ callback }: {
-        /** Googleボタンの操作で資格情報を受け取る、アプリからの通知先。 */
-        callback: (/** Google の初期化時に登録した通知先へ渡される認証応答。 */ response: {
-          /** クリック時にテストから渡すIDトークン。 */
-          credential: string
-        }) => void
-      }) => {
+    accounts: { id: {
+      initialize: ({ callback }: { callback: (response: { credential: string, state?: string }) => void }) => {
         receiveCredential = callback
       },
-      /** 指定要素への Google ログインボタン描画を再現する。 */
-      renderButton: (
-        /** Google のログインボタンを取り付ける DOM 要素。 */
-        container: HTMLElement
-      ) => {
-        /** テスト上でGoogleログインを操作し、初期化時の通知先に資格情報を渡すボタン。 */
+      renderButton: (container: HTMLElement, options: { state?: string }) => {
         const button = document.createElement('button')
         button.textContent = 'Googleアカウントでログイン'
-        button.onclick = () => receiveCredential?.({ credential })
+        button.onclick = () => receiveCredential?.({ credential: credentials[index++], state: options.state })
         container.appendChild(button)
       },
     }

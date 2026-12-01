@@ -1,4 +1,5 @@
 import Fastify, { type FastifyInstance } from 'fastify'
+import type { IdTokenVerifier } from './api/authentication/bearerAuthentication.js'
 import { registerHealthEndpoint } from './api/health/healthEndpoint.js'
 import { registerProjectEndpoints } from './api/projects/projectEndpoints.js'
 import { registerTimeRecordEndpoints } from './api/timeRecords/timeRecordEndpoints.js'
@@ -14,7 +15,7 @@ import { InMemoryUserTimeRecordRepositoryProvider } from './infrastructure/timeR
  * 認証と利用者別のメモリ保存先を接続し、待ち受け開始前の API サーバーを返します。
  * @param verifier Bearer トークンから利用者を特定する検証器。
  */
-export function createApp(verifier = new GoogleIdTokenVerifier(process.env.GOOGLE_CLIENT_ID ?? '')): FastifyInstance {
+export function createApp(verifier: IdTokenVerifier = new GoogleIdTokenVerifier(process.env.GOOGLE_CLIENT_ID ?? '')): FastifyInstance {
   /** この呼び出しで経路を登録するサーバー。 */
   const app = Fastify()
   /** このアプリの寿命を通して利用者ごとの作業記録を保持する保存先。 */

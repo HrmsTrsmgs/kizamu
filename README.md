@@ -99,7 +99,7 @@ ASP.NET CoreとNodeはどちらも既定でポート5213を使います。いず
 | [tests/](tests/) | 各画面、API、作業記録モデルのテスト |
 | [docs/](docs/) | [製品の考え方](docs/concept.md)、[ロードマップ](docs/roadmap.md)、[設計上の判断](docs/decisions.md) |
 
-.NETの実装は `Kizamu.<所属>.<技術>.<役割>` の名前で揃えています。たとえば、ASP.NET Coreの記録APIは `Kizamu.Backend.AspNetCore.Api`、Blazorの画面は `Kizamu.Frontend.Blazor.Client`、画面を配信する側は `Kizamu.Frontend.Blazor.Server` です。TypeScriptのパッケージは実装ごとに分け、依存関係のインストールはルートのnpm workspacesで行います。
+.NETの実装は `Kizamu.<所属>.<技術>.<役割>` の名前で揃えています。たとえば、ASP.NET Coreの記録APIは `Kizamu.Backend.AspNetCore.Api`、Blazorの画面は `Kizamu.Frontend.Blazor.Client`、画面を配信する側は `Kizamu.Frontend.Blazor.Server` です。TypeScriptのパッケージは実装ごとに分け、依存関係のインストールはルートのnpm workspacesで行います。 Nodeバックエンドでは、ESLintがAPI、Application、Infrastructureの間で規則に反する静的importを検出します。
 
 画面と記録APIをつなぐ仕組みは[設計上の判断](docs/decisions.md)にまとめています。記録の開始・終了には認証に加えて、対応ブラウザーが付ける `Sec-Fetch-Site: same-origin` が必要です。配信サーバーを構成する場合は、元のヘッダーを保ったままAPIに中継します。
 

@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, it, vi } from 'vitest'
-import { renderGoogleButton as tested } from 'kizamu-web-ui'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+let tested: typeof import('kizamu-web-ui').renderGoogleButton
 
 describe('Googleログインボタンの描画', () => {
   /** 各ケースのボタン描画先。既存の子要素が描画時に残るかもここで確かめます。 */
@@ -12,17 +12,23 @@ describe('Googleログインボタンの描画', () => {
     callback: (/** Google の初期化時に登録した通知先へ渡される認証応答。 */ response: {
       /** 通知先にそのまま渡すことを検証するIDトークン。 */
       credential: string
+      /** 認証結果が対応するボタンの状態値。 */
+      state?: string
     }) => void
   }) => void>()
   /** ボタン描画の引数、初期化との順序、描画時点の子要素を確かめる代役。 */
   const renderButton = vi.fn<(/** Google のログインボタンを取り付ける DOM 要素。 */ container: HTMLElement, /** ボタンの種類を指定する描画設定。 */ options: {
     /** 標準ボタンが指定されたことを照合する描画形式。 */
     type: string
+    /** 描画したボタンと認証結果を対応付ける状態値。 */
+    state?: string
   }) => void>()
   /** Googleから届いたIDトークンが呼び出し元へ渡ることを確かめる通知先。 */
   const onCredential = vi.fn<(/** 認証結果として Google から受け取る ID トークン。 */ token: string) => void>()
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    vi.resetModules()
+    tested = (await import('kizamu-web-ui')).renderGoogleButton
     vi.clearAllMocks()
     vi.stubGlobal('google', {
       /** テストで用意する Google Identity Services の API。 */
@@ -46,11 +52,34 @@ describe('Googleログインボタンの描画', () => {
 
     initialize.should.have.callCount(1)
     initialize.mock.calls[0][0].client_id.should.equal('test-client')
-    renderButton.should.have.been.calledOnceWith(container, {
-      /** Google の描画 API に渡す標準ボタンの種類。 */
-      type: 'standard'
-    })
+    renderButton.should.have.callCount(1)
+    expect(renderButton.mock.calls[0][0]).toBe(container)
+    renderButton.mock.calls[0][1].should.include({ type: 'standard' })
     initialize.should.have.been.calledBefore(renderButton)
+  })
+
+  it('同じページでボタンを再描画してもGoogleの初期化は一度です', () => {
+    tested(container, 'test-client', onCredential)
+    tested(document.createElement('div'), 'test-client', onCredential)
+
+    initialize.should.have.callCount(1)
+    renderButton.should.have.callCount(2)
+  })
+
+  it('再描画前の応答を新しい通知先へ渡しません', () => {
+    const 再描画後の通知先 = vi.fn<(token: string) => void>()
+    tested(container, 'test-client', onCredential)
+    tested(document.createElement('div'), 'test-client', 再描画後の通知先)
+
+    const 以前のstate = renderButton.mock.calls[0][1].state
+    const 現在のstate = renderButton.mock.calls[1][1].state
+    renderButton.mock.calls[0][1].should.have.property('state').that.is.a('string')
+    renderButton.mock.calls[1][1].should.have.property('state').that.is.a('string').and.not.equal(以前のstate)
+    initialize.mock.calls[0][0].callback({ credential: 'old-token', state: 以前のstate })
+    initialize.mock.calls[0][0].callback({ credential: 'new-token', state: 現在のstate })
+
+    onCredential.should.have.callCount(0)
+    再描画後の通知先.should.have.been.calledOnceWith('new-token')
   })
 
   describe('描画先に既存の要素があるとき', () => {
@@ -95,7 +124,7 @@ describe('Googleログインボタンの描画', () => {
   it('Googleから受け取った資格情報を通知先に渡します', () => {
     tested(container, 'test-client', onCredential)
 
-    initialize.mock.calls[0][0].callback({ credential: 'id-token' })
+    initialize.mock.calls[0][0].callback({ credential: 'id-token', state: renderButton.mock.calls[0][1].state })
 
     onCredential.should.have.been.calledOnceWith('id-token')
   })
