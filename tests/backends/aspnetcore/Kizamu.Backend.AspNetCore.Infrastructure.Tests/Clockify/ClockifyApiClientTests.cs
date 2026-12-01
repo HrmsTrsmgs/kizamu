@@ -69,7 +69,7 @@ public sealed class ClockifyApiClientTests : IDisposable
         AssertUtcTimestamp(json.RootElement, "end", new(2026, 8, 1, 0, 30, 0, TimeSpan.Zero));
     }
 
-    [Fact(Skip = "Clockify 5。プロジェクトIDのJSON変換が未実装のため、指定プロジェクトへの登録のRedに着手するときに解除する")]
+    [Fact]
     public async Task 指定したClockifyプロジェクトのIDを登録要求のJSONのprojectIdに入れます()
     {
         await tested.CreateTimeEntryAsync(WorkspaceId, Interval, "target-project", CancellationToken);
