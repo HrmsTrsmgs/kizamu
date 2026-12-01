@@ -16,8 +16,14 @@ export const initialProjectTabsViewState: ProjectTabsViewState = {
   registration: initialProjectRegistrationViewState,
 }
 
-/** プロジェクトの登録結果をタブの一覧へ反映します。 */
-export function projectTabsReducer(state: ProjectTabsViewState, action: ProjectRegistrationViewAction): ProjectTabsViewState {
+type ProjectTabsViewAction = ProjectRegistrationViewAction | { type: 'projectsLoaded'; projects: readonly Project[] }
+
+/** プロジェクトの取得と登録の結果をタブの一覧へ反映します。 */
+export function projectTabsReducer(state: ProjectTabsViewState, action: ProjectTabsViewAction): ProjectTabsViewState {
+  if (action.type === 'projectsLoaded') {
+    return { ...state, projects: [...action.projects, ...state.projects] }
+  }
+
   return {
     projects: action.type === 'projectRegistered'
       ? [...state.projects, action.project]
