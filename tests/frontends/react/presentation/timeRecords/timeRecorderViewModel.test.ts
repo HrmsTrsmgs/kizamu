@@ -30,6 +30,13 @@ describe('TimeRecorderViewModel', () => {
     tested.recordsFor(new Project('別の名前', 'development')).should.toStrictEqual([対象])
   })
 
+  it('未指定を選ぶと所属のない記録だけを取得できます', async () => {
+    const 所属付きの記録 = new TimeRecord('所属付き', 開始時刻, 終了時刻, new Project('開発', 'development'))
+    await 初回一覧を読み込む([所属付きの記録, 過去の記録])
+
+    tested.recordsFor(undefined).should.toStrictEqual([過去の記録])
+  })
+
   it('初回一覧を取得する前は記録の開始を要求できません', async () => {
     await tested.toggleRecording()
 
