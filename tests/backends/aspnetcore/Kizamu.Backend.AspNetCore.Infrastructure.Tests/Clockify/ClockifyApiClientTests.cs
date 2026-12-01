@@ -80,9 +80,7 @@ public sealed class ClockifyApiClientTests : IDisposable
 
     [Theory]
     [InlineData(HttpStatusCode.Unauthorized)]
-    [InlineData(
-        HttpStatusCode.Forbidden,
-        Skip = "Clockify 7。失敗応答の処理が未実装のため、403を伝える動作のRedに着手するときに解除する")]
+    [InlineData(HttpStatusCode.Forbidden)]
     [InlineData(
         HttpStatusCode.TooManyRequests,
         Skip = "Clockify 8。失敗応答の処理が未実装のため、429を伝える動作のRedに着手するときに解除する")]
