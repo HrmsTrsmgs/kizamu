@@ -38,7 +38,7 @@ public sealed class ClockifyApiClientTests : IDisposable
             .Should().Be(作成された記録ID);
     }
 
-    [Fact(Skip = "Clockify 2。要求の送信先が未実装のため、指定ワークスペースへのPOSTのRedに着手するときに解除する")]
+    [Fact]
     public async Task 終了済みの区間は指定したClockifyワークスペースの作成APIへPOSTします()
     {
         await tested.CreateTimeEntryAsync("target-workspace", Interval, ProjectId, CancellationToken);
