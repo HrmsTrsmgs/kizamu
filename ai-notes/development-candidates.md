@@ -65,9 +65,9 @@ INPCは `INotifyPropertyChanged`、INCCは `INotifyCollectionChanged` を指し�
 
 #### 4　保存先のライブな一覧と同じ一覧の再列挙（ASP.NET Core）
 
-* 事実：[ITimeRecordRepository](../src/backends/aspnetcore/Kizamu.Backend.AspNetCore.Application/TimeRecords/ITimeRecordRepository.cs) の `Current`（最後に追加した記録）と `All`（後の追加が取得済み一覧にも反映される）は製品から呼ばれない。実際の一覧は `CopyAll` を使う。[TimeRecordListOperation](../src/backends/aspnetcore/Kizamu.Backend.AspNetCore.Application/TimeRecords/TimeRecordListOperation.cs) と `TimeRecordOperations.GetRecords` は遅延列挙を重ねる。唯一の製品利用先である一覧HTTP応答は取得結果を返すだけ。同じ取得済み一覧を何度も列挙して新しいデータを見る動作は[保存先テスト](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure.Tests/TimeRecords/InMemoryTimeRecordRepositoryTests.cs) ・[一覧操作テスト](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure.Tests/TimeRecords/TimeRecordListOperationTests.cs) 等に現れる。
-* 理由：`bdbb799` は並行追加中にも安全に列挙するためスナップショットを導入した。これは実際のサーバーに必要だが、過去のライブ一覧と再列挙時の再取得まで公開契約に残す製品上の利用目的は確認できない。
-* 判定：削減の第一候補。一覧取得の一回の呼び出しに固定の結果を返す契約に集約する。利用者別の保存、追加順、対象を指定した更新、不在時の扱い、並行処理に対する安全なスナップショットは維持する。
+* 当時の調査：旧ITimeRecordRepositoryのCurrent（最後に追加した記録）とAll（後の追加が取得済み一覧にも反映される）は製品から呼ばれず、製品はCopyAllを利用していた。旧TimeRecordListOperationとTimeRecordOperations.GetRecordsは遅延列挙を重ね、同じ一覧を再列挙して新しい記録を見る動作はテストだけに現れていた。
+* 当時の判断：bdbb799で並行追加中の列挙のために導入したスナップショットを維持し、固定した一覧を返す契約へ集約した。その後、未使用のライブ一覧と最新追加記録のAPIを削減した。共有サーバーでの並行利用への対策を、全Repositoryが固定した一覧を返す必要性と結び付けていた。
+* 2026-11-30の見直し：開発者の指示で.NETの作業記録保存APIをAllプロパティへ変更し、コピーと取得済み一覧の独立性を共通契約から外す。共有構成の事実を説明した上で、InMemory内部のコピーも除き、並行した追加・更新と列挙は保証対象外にする判断が明示された。過去のライブ一覧の再取得保証を復活させる変更ではない。現在の契約と判断理由は[D019](../docs/decisions.md#d019mvpの記録操作と保存契約を必要な範囲に絞る)を正本とする。
 
 #### 5　JSONの契約にない表記揺れと、欠落時の例外の細分化（Blazor）
 

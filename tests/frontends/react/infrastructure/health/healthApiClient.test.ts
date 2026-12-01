@@ -22,7 +22,7 @@ describe('healthApiClient', () => {
     fetchMock.should.have.been.calledOnceWith('/api/health')
   })
 
-  it('接続確認の応答でstatusがokならtrueを返します', async () => {
+  it('接続確認のJSON応答でstatusがokならtrueを返します', async () => {
     const isHealthy = await tested.checkHealth()
     isHealthy.should.equal(true)
   })
@@ -34,7 +34,7 @@ describe('healthApiClient', () => {
     isHealthy.should.equal(false)
   })
 
-  it.each(['ok', null, {}, { status: 1 }])('接続確認APIの応答本文が %j なら、接続確認の結果はfalseです', async body => {
+  it.each(['ok', null, {}, { status: 1 }])('接続確認APIのJSON応答が %j なら、接続確認の結果はfalseです', async body => {
     fetchMock.mockImplementation(async () => Response.json(body))
 
     const isHealthy = await tested.checkHealth()

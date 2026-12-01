@@ -501,6 +501,8 @@ MVP実装前に決めること:
 
 [PR #50](https://github.com/HrmsTrsmgs/kizamu/pull/50) で、InMemoryの保存契約（C#の10ケース・Nodeの8ケース）を共通化し、DBでも同じ契約を確認できる形にした。DB用Repositoryの未実装コンストラクターでRedを確認した後、DB側の共通契約と復元の検証をSkipへ戻した。InMemory側の検証は有効で、永続化固有の復元テストは共通契約とは別に維持した。
 
+.NETではInMemoryとSQLiteインメモリで同じ保存契約を検証し、ファイルを閉じて開き直したときの復元は別の結合テストで検証する。SQLiteの追加順は現在の二件のテストでは再現できるが、取得時に並べ替えを指定しておらず保証は未解決である。[共通契約](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure.Tests/TimeRecords/TimeRecordRepositoryContractTests.cs)・[ファイル復元](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure.Tests/TimeRecords/DatabaseTimeRecordRepositoryTests.cs)
+
 Windowsでは、統合時にReactの公開サーバーテストが、終了済みのプロセスを停止する後処理で失敗した。6件の検証は成功し、後処理の失敗は単独の再実行でも再現した。当時のLinuxでの検証結果はPRのチェック、保存方式の決定は [D022](../docs/decisions.md#d022db利用の優先順位を上げる) を参照する。
 
 ### Google認証のローカル検証

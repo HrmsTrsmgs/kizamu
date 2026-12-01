@@ -51,7 +51,7 @@ public sealed class ReauthenticationFlowTests : IDisposable
         tested.FindComponents<TimeRecorderView>().Should().BeEmpty();
         tested.FindAll("[role='tablist']").Should().BeEmpty();
         tested.FindAll("button").Should().BeEmpty();
-        google.VerifyRendered(Times.Exactly(2));
+        google.ShouldHaveReceivedRenderRequest(Times.Exactly(2));
     }
 
     [Fact]
@@ -67,7 +67,7 @@ public sealed class ReauthenticationFlowTests : IDisposable
         tested.FindComponents<TimeRecorderView>().Should().BeEmpty();
         tested.FindAll("[role='tablist']").Should().BeEmpty();
         tested.FindAll("button").Should().BeEmpty();
-        google.VerifyRendered(Times.Exactly(2));
+        google.ShouldHaveReceivedRenderRequest(Times.Exactly(2));
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public sealed class ReauthenticationFlowTests : IDisposable
         tested.FindComponents<TimeRecorderView>().Should().BeEmpty();
         tested.FindAll("[role='tablist']").Should().BeEmpty();
         tested.FindAll("button").Should().BeEmpty();
-        google.VerifyRendered(Times.Exactly(2));
+        google.ShouldHaveReceivedRenderRequest(Times.Exactly(2));
     }
 
     [Fact]
@@ -105,7 +105,7 @@ public sealed class ReauthenticationFlowTests : IDisposable
         tested.Find(".record-button").HasAttribute("disabled").Should().BeFalse();
         tested.Find(".records-list").Children.Should().BeEmpty();
         受け取ったトークン.Should().Equal("google-id-token", "next-id-token");
-        一覧取得の回数を確認する(次のサービス, Times.Once());
+        次のサービス.ShouldHaveReceivedListRequest(Times.Once());
     }
 
     [Fact]
@@ -119,7 +119,7 @@ public sealed class ReauthenticationFlowTests : IDisposable
         tested.Find("[role='alert']").TextContent.Should().Be("通信に失敗し、最新状態を確認できません。ページを再読み込みしてください。");
         tested.Find("button").TextContent.Should().Be("ログアウト");
         tested.FindComponents<TimeRecorderView>().Should().ContainSingle();
-        google.VerifyRendered(Times.Once());
+        google.ShouldHaveReceivedRenderRequest(Times.Once());
     }
 
     [Fact]
@@ -138,7 +138,7 @@ public sealed class ReauthenticationFlowTests : IDisposable
         tested.FindAll("[role='alert']").Should().BeEmpty();
         tested.Find(".record-button").HasAttribute("disabled").Should().BeFalse();
         tested.FindComponents<TimeRecorderView>().Should().ContainSingle();
-        google.VerifyRendered(Times.Exactly(2));
+        google.ShouldHaveReceivedRenderRequest(Times.Exactly(2));
     }
 
     Task ログインする(IRenderedComponent<Client.App> tested, string token = "google-id-token") =>

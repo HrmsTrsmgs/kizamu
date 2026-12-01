@@ -5,7 +5,7 @@ import ProjectTabs from '../../../../../src/frontends/react/src/components/proje
 
 describe('ProjectTabs', () => {
   let 先のプロジェクトA: Project
-  let 通知されたプロジェクト: (Project | undefined)[]
+  let 通知されたプロジェクト: (Project | null)[]
   let onAddProject: Mock<() => void>
 
   beforeEach(() => {
@@ -50,7 +50,7 @@ describe('ProjectTabs', () => {
   it('未指定タブを押すと選択なしを通知します', () => {
     fireEvent.click(screen.getByRole('tab', { name: '未指定' }))
 
-    通知されたプロジェクト.should.deep.equal([undefined])
+    通知されたプロジェクト.should.deep.equal([null])
   })
 
   it('追加ボタンを押すと追加の操作を親へ通知します', () => {

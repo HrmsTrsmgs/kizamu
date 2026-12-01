@@ -26,11 +26,7 @@ public sealed class InMemoryTimeRecordRepository : ITimeRecordRepository
     }
 
     /// <inheritdoc />
-    public TimeRecord[] CopyAll()
-    {
-        lock (sync)
-            return [.. timeRecords];
-    }
+    public IEnumerable<TimeRecord> All => timeRecords;
 
     /// <summary>
     /// 作業記録を追加します。

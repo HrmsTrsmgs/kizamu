@@ -30,7 +30,7 @@ public sealed class ProjectApiClientTests : IDisposable
 
         await tested.RegisterProjectAsync("開発");
 
-        handler.VerifyRequest(HttpMethod.Post, "/api/projects", "Bearer id-token", Times.Once());
+        handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Post, "/api/projects", "Bearer id-token", Times.Once());
         var (mediaType, body) = await request;
         mediaType.Should().Be("application/json");
         JsonSerializer.Deserialize<Dictionary<string, string>>(body).Should().Contain("name", "開発");
@@ -71,7 +71,7 @@ public sealed class ProjectApiClientTests : IDisposable
 
         await tested.GetProjectsAsync();
 
-        handler.VerifyRequest(HttpMethod.Get, "/api/projects", "Bearer id-token", Times.Once());
+        handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Get, "/api/projects", "Bearer id-token", Times.Once());
     }
 
     [Fact]

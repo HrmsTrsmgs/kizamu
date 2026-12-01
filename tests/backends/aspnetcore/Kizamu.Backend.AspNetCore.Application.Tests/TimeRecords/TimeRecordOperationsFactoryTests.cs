@@ -34,19 +34,24 @@ public sealed class TimeRecordOperationsFactoryTests
     public void 提供される記録操作はFactoryに指定した時計から現在時刻を取得します()
     {
         var 利用者 = new User("first-user");
-        var repository = new Mock<ITimeRecordRepository>(MockBehavior.Strict);
-        repository.Setup(it => it.Add(It.IsAny<TimeRecord>()));
-        repositories.Setup(it => it.For(利用者)).Returns(repository.Object);
+        記録を追加できる保存先を設定する(利用者);
         var operations = tested.For(利用者);
         clock.Advance(TimeSpan.FromMinutes(30));
 
         operations.Start().StartedAt.Should().Be(操作時刻.AddMinutes(30));
     }
 
+    void 記録を追加できる保存先を設定する(User user)
+    {
+        var repository = new Mock<ITimeRecordRepository>(MockBehavior.Strict);
+        repository.Setup(it => it.Add(It.IsAny<TimeRecord>()));
+        repositories.Setup(it => it.For(user)).Returns(repository.Object);
+    }
+
     void 一覧を返す保存先を設定する(User user, TimeRecord record)
     {
         var repository = new Mock<ITimeRecordRepository>(MockBehavior.Strict);
-        repository.Setup(it => it.CopyAll()).Returns([record]);
+        repository.SetupGet(it => it.All).Returns([record]);
         repositories.Setup(it => it.For(user)).Returns(repository.Object);
     }
 }

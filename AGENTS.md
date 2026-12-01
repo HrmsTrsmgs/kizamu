@@ -21,7 +21,7 @@
 
 ## 共通版の選び方
 
-共通AGENTSの対応版は `2026-11-30.1`、TDDの対応版は `2026-12-01.1`。正本 `codex-workflows` の出典コミットは `7a09bbb47f0a0b00fa87dce3ffed1d608c3e9633`。
+共通AGENTSの対応版は `2026-11-30.1`、TDDの対応版は `2026-12-01.1`。正本 `codex-workflows` の出典コミットは `762e9e11125f6fabbe52c0205e31827afb92a16b`。
 
 個人共通AGENTSと `tdd-workflow` は、それぞれ入口に記載された版が一致する場合に使う。未導入・版違い・版不明の場合は、その用途を [同梱の共通指示](docs/ai-instructions/common.md) または [同梱のTDD手順](docs/ai-instructions/tdd-context/run.md) で完結させる。私用の共通リポジトリへのアクセスは不要。
 

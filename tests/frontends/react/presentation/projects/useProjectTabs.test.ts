@@ -4,7 +4,6 @@ import { describe, it, vi } from 'vitest'
 import { useProjectTabs } from '../../../../../src/frontends/react/src/presentation/projects/useProjectTabs'
 import { AuthenticationRequiredError } from '../../../../../src/frontends/react/src/presentation/authentication/authenticationRequiredError'
 import { createProjectGatewayStub } from '../../test/createProjectGatewayStub'
-import { deferred } from '../../test/deferred'
 
 describe('useProjectTabs', () => {
   it('サーバーから取得したプロジェクトが順序どおり一覧に反映されます', async () => {
@@ -17,7 +16,7 @@ describe('useProjectTabs', () => {
   })
 
   function 一覧の応答を保留した状態で表示する() {
-    const 応答 = deferred<readonly Project[]>()
+    const 応答 = Promise.withResolvers<readonly Project[]>()
     const 一覧を取得する = vi.fn(() => 応答.promise)
     const gateway = { ...createProjectGatewayStub(), getProjects: 一覧を取得する }
     const { rerender: 再描画する } = renderHook(() => useProjectTabs(gateway))
@@ -48,7 +47,7 @@ describe('useProjectTabs', () => {
   })
 
   it('登録の応答を待っている間は重ねて登録しません', async () => {
-    const 応答 = deferred<Project>()
+    const 応答 = Promise.withResolvers<Project>()
     const gateway = { ...createProjectGatewayStub(), registerProject: vi.fn(() => 応答.promise) }
     const { result: tested } = renderHook(() => useProjectTabs(gateway))
 
@@ -161,20 +160,16 @@ describe('useProjectTabs', () => {
     const { result: tested } = renderHook(() => useProjectTabs(createProjectGatewayStub()))
 
     tested.current.projects.should.deep.equal([])
-    tested.current.should.have.property('selectedProject', undefined)
+    tested.current.should.have.property('selectedProject', null)
   })
 
-  it('プロジェクト選択の操作で選択状態を更新し未指定を選ぶと選択を解除します', () => {
+  it('プロジェクト選択の操作をReducerへ渡し選択結果をフックに反映します', () => {
     const { result: tested } = renderHook(() => useProjectTabs(createProjectGatewayStub()))
     const 選ぶプロジェクト = new Project('プロジェクトA')
 
     act(() => tested.current.selectProject(選ぶプロジェクト))
 
     tested.current.should.have.property('selectedProject', 選ぶプロジェクト)
-
-    act(() => tested.current.selectProject(undefined))
-
-    tested.current.should.have.property('selectedProject', undefined)
   })
 
   it('キャンセルの操作を呼ぶと登録ダイアログを閉じます', () => {

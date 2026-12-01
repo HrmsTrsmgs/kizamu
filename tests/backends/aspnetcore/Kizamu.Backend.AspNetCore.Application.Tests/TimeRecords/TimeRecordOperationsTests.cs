@@ -63,7 +63,7 @@ public sealed class TimeRecordOperationsTests
         timeProvider.SetUtcNow(requestedAt);
 
         tested.End(記録.Id).Should().Be(new EndTimeRecordResult(記録.Id, startedAt, requestedAt));
-        repository.Verify(it => it.Update(記録.Id, It.IsAny<Func<TimeRecord, TimeRecord>>()), Times.Once());
+        repository.ShouldHaveReceivedUpdateRequest(記録.Id, Times.Once());
         更新後の記録.Should().Equal(new TimeRecord(記録.Id, startedAt, requestedAt));
     }
 
@@ -83,7 +83,7 @@ public sealed class TimeRecordOperationsTests
     public void 保存先にない記録の終了を要求するとTimeRecordNotFoundExceptionが投げられます()
     {
         var id = Guid.NewGuid();
-        repository.Setup(it => it.Update(id, It.IsAny<Func<TimeRecord, TimeRecord>>())).Throws<TimeRecordNotFoundException>();
+        保存先に記録がない状態を用意する(id);
 
         var 終了する = () => tested.End(id);
 
@@ -93,7 +93,7 @@ public sealed class TimeRecordOperationsTests
     [Fact]
     public void 保存した記録がなければ記録一覧は空です()
     {
-        repository.Setup(it => it.CopyAll()).Returns([]);
+        保存済みの一覧を用意する([]);
 
         tested.GetRecords().Should().BeEmpty();
     }
@@ -102,7 +102,7 @@ public sealed class TimeRecordOperationsTests
     public void 記録一覧では記録中と終了済みの各記録の識別子と時刻を保存順に取得できます()
     {
         var 終了時刻 = 中間の時刻.AddHours(1);
-        repository.Setup(it => it.CopyAll()).Returns([次の記録.End(終了時刻), 最初の記録]);
+        保存済みの一覧を用意する([次の記録.End(終了時刻), 最初の記録]);
 
         tested.GetRecords().Should().Equal(
             new GetTimeRecordResult(次の記録.Id, 中間の時刻, 終了時刻),
@@ -112,9 +112,7 @@ public sealed class TimeRecordOperationsTests
     [Fact]
     public void 保存先の一覧が変わっても取得済みの読取結果は取得時点の記録を含みます()
     {
-        repository.SetupSequence(it => it.CopyAll())
-            .Returns([最初の記録])
-            .Returns([最初の記録, 次の記録]);
+        保存先の一覧の変化を用意する([最初の記録], [最初の記録, 次の記録]);
 
         var 一覧 = tested.GetRecords();
         var 次の一覧 = tested.GetRecords();
@@ -124,6 +122,15 @@ public sealed class TimeRecordOperationsTests
             new GetTimeRecordResult(最初の記録.Id, 早い時刻, null),
             new GetTimeRecordResult(次の記録.Id, 中間の時刻, null));
     }
+
+    void 保存先に記録がない状態を用意する(Guid id) =>
+        repository.Setup(it => it.Update(id, It.IsAny<Func<TimeRecord, TimeRecord>>())).Throws<TimeRecordNotFoundException>();
+
+    void 保存済みの一覧を用意する(IEnumerable<TimeRecord> records) =>
+        repository.SetupGet(it => it.All).Returns(records);
+
+    void 保存先の一覧の変化を用意する(IEnumerable<TimeRecord> before, IEnumerable<TimeRecord> after) =>
+        repository.SetupSequence(it => it.All).Returns(before).Returns(after);
 
     void 記録の追加を受け付ける() =>
         repository.Setup(it => it.Add(It.IsAny<TimeRecord>()))
@@ -137,4 +144,14 @@ public sealed class TimeRecordOperationsTests
                 更新後の記録.Add(updated);
                 return updated;
             });
+}
+
+file static class TimeRecordRepositoryAssertions
+{
+    extension(Mock<ITimeRecordRepository> self)
+    {
+        /// <summary>指定した記録への更新要求の回数を検証します。</summary>
+        public void ShouldHaveReceivedUpdateRequest(Guid recordId, Times times) =>
+            self.Verify(it => it.Update(recordId, It.IsAny<Func<TimeRecord, TimeRecord>>()), times);
+    }
 }

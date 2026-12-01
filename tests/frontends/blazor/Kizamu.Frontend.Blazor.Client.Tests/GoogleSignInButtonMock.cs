@@ -22,6 +22,6 @@ sealed class GoogleSignInButtonMock
         return onCredential(token);
     }
 
-    public void VerifyRendered(Times times) =>
+    public void ShouldHaveReceivedRenderRequest(Times times) =>
         renderer.Verify(it => it.RenderButtonAsync(It.IsAny<ElementReference>(), It.IsAny<Func<string, Task>>()), times);
 }
