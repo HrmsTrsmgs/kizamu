@@ -120,7 +120,7 @@ public sealed class ClockifyApiClientTests : IDisposable
         失敗.Which.InnerException.Should().BeOfType<TimeoutException>();
     }
 
-    [Fact(Skip = "Clockify 13。登録処理が未実装のため、応答途中の通信切断を伝える動作のRedに着手するときに解除する")]
+    [Fact]
     public async Task Clockifyの応答が途中で切れると応答が途切れたことを示す通信例外になります()
     {
         handler.RespondWith(() => throw new HttpRequestException(HttpRequestError.ResponseEnded));
