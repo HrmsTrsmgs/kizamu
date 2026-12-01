@@ -7,7 +7,10 @@ export function createProjectApiClient(token: string): ProjectGateway {
     async getProjects() {
       const body = await requestAuthenticatedJson('/api/projects', token)
       if (!Array.isArray(body)) throw new Error()
-      return body.map(readProjectResponse)
+      return body.map((item: unknown) => {
+        assertProjectName(item)
+        return new Project(item.name)
+      })
     },
     async registerProject(name: string): Promise<Project> {
       const body = await requestAuthenticatedJson('/api/projects', token, {
@@ -15,14 +18,16 @@ export function createProjectApiClient(token: string): ProjectGateway {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name }),
       })
-      return readProjectResponse(body)
+      assertProjectName(body)
+      if (!('id' in body) || typeof body.id !== 'string') throw new Error()
+      return new Project(body.name, body.id)
     },
   }
 }
 
-function readProjectResponse(body: unknown): Project {
+/** 応答に文字列のプロジェクト名があることを確認します。 */
+function assertProjectName(body: unknown): asserts body is { name: string } {
   if (typeof body !== 'object' || body === null || !('name' in body) || typeof body.name !== 'string') {
     throw new Error()
   }
-  return new Project(body.name)
 }
