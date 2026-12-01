@@ -1,0 +1,34 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { beforeEach, describe, it, vi } from 'vitest'
+import AuthenticatedTimeRecordsView from '../../../../../src/frontends/react/src/components/timeRecords/AuthenticatedTimeRecordsView'
+import { createTimeRecordGatewayStub } from '../../test/createTimeRecordGatewayStub'
+
+describe('プロジェクトタブと記録表示領域', () => {
+  beforeEach(async () => {
+    render(<AuthenticatedTimeRecordsView timeRecords={createTimeRecordGatewayStub()} onSignOut={vi.fn()} onAuthenticationRequired={vi.fn()} />)
+    await waitFor(() => screen.getByRole('button', { name: '記録を開始' }).should.toBeEnabled())
+  })
+
+  it('選択中の未指定タブは作業記録一覧を含む表示領域を参照します', () => {
+    const tab = screen.getByRole('tab', { name: '未指定', selected: true })
+    const panel = screen.getByRole('tabpanel')
+
+    panel.id.should.not.equal('')
+    tab.should.toHaveAttribute('aria-controls', panel.id)
+    within(panel).getByRole('list', { name: '作業記録一覧' }).should.toBeInTheDocument()
+  })
+
+  // F03 React 表示領域 2: 未指定タブを先に検証するため保留。登録済みタブの関連付けを扱うときに解除する。
+  it.skip('登録済みのタブを選ぶとそのタブはプロジェクトの案内を含む表示領域を参照します', () => {
+    fireEvent.click(screen.getByRole('button', { name: '追加' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'プロジェクト名' }), { target: { value: 'プロジェクトA' } })
+    fireEvent.click(screen.getByRole('button', { name: '登録' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'プロジェクトA' }))
+
+    const tab = screen.getByRole('tab', { name: 'プロジェクトA', selected: true })
+    const panel = screen.getByRole('tabpanel')
+    panel.id.should.not.equal('')
+    tab.should.toHaveAttribute('aria-controls', panel.id)
+    within(panel).getByText('プロジェクトへの記録の関連付けは未実装です。').should.toBeInTheDocument()
+  })
+})

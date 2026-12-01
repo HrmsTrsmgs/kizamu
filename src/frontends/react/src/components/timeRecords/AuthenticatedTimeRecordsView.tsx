@@ -3,6 +3,7 @@ import { useProjectTabs } from '../../presentation/projects/useProjectTabs'
 import type { TimeRecordGateway } from '../../presentation/timeRecords/timeRecordGateway'
 import ProjectRegistrationDialog from '../projects/ProjectRegistrationDialog'
 import ProjectTabs from '../projects/ProjectTabs'
+import { projectTabPanelId } from '../projects/projectTabPanelId'
 import { useTimeRecorder } from '../../presentation/timeRecords/useTimeRecorder'
 import { TimeRecorderView } from './TimeRecorderView'
 
@@ -31,9 +32,11 @@ export default function AuthenticatedTimeRecordsView({ timeRecords, onSignOut, o
         onAddProject={registration.open}
         onSelectProject={selectProject}
       />
-      {selectedProject
-        ? <p>プロジェクトへの記録の関連付けは未実装です。</p>
-        : <TimeRecorderView {...recorder} />}
+      <div id={projectTabPanelId} role="tabpanel">
+        {selectedProject
+          ? <p>プロジェクトへの記録の関連付けは未実装です。</p>
+          : <TimeRecorderView {...recorder} />}
+      </div>
       {registration.isOpen && (
         <ProjectRegistrationDialog
           projectName={registration.projectName}
