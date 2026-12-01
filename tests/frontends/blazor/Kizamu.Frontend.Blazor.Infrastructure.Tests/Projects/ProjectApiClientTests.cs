@@ -75,6 +75,16 @@ public sealed class ProjectApiClientTests : IDisposable
     }
 
     [Fact]
+    public async Task プロジェクト一覧APIが返した識別子を各モデルから取得できます()
+    {
+        handler.RespondWithJson(new[] { new { name = "開発", id = "development" }, new { name = "調査", id = "research" } });
+
+        var projects = await tested.GetProjectsAsync();
+
+        projects.Select(it => it.Id).Should().Equal("development", "research");
+    }
+
+    [Fact]
     public async Task プロジェクト一覧APIへ認証情報を送ります()
     {
         handler.RespondWithJson(Array.Empty<object>());
