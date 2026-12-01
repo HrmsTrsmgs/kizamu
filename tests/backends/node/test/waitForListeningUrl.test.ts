@@ -100,8 +100,7 @@ test('起動待ちがタイムアウトするとプロセスのerrorには呼び
   }
 })
 
-// E01のclose購読解除は対応待ち。この購読の解除に着手するときに有効にする。
-test.skip('起動エラーが発生するとプロセスのcloseには呼び出し元の購読だけが残ります', async () => {
+test('起動エラーが発生するとプロセスのcloseには呼び出し元の購読だけが残ります', async () => {
   const onClose = vi.fn()
   server.once('close', onClose)
   const listeningUrl = tested(server)
