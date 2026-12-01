@@ -48,6 +48,11 @@ internal sealed class ClockifyApiClient
             await response.Content.ReadAsStreamAsync(cancellationToken),
             cancellationToken: cancellationToken);
 
-        return body.RootElement.GetProperty("id").GetString()!;
+        if (!body.RootElement.TryGetProperty("id", out var id))
+        {
+            throw new JsonException();
+        }
+
+        return id.GetString()!;
     }
 }

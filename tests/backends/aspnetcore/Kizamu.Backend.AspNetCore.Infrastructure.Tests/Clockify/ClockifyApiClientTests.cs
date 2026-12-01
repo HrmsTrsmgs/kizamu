@@ -95,9 +95,7 @@ public sealed class ClockifyApiClientTests : IDisposable
 
     [Theory]
     [InlineData("{")]
-    [InlineData(
-        "{}",
-        Skip = "Clockify 11。応答JSONの検証が未実装のため、IDが欠けている例のRedに着手するときに解除する")]
+    [InlineData("{}")]
     public async Task 作成応答のJSONが不正かIDが欠けているとJSON例外になります(string responseJson)
     {
         handler.RespondWith(
