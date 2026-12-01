@@ -44,6 +44,7 @@ export default function ProjectTabs({ projects, selectedProject, onAddProject, o
             className={project ? 'project-tab' : 'project-default project-tab'}
             role="tab"
             aria-selected={selectedProject === project}
+            tabIndex={selectedProject === project ? 0 : -1}
             type="button"
             key={index}
             onClick={() => onSelectProject(project)}

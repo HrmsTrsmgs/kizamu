@@ -41,6 +41,11 @@ describe('ProjectTabs', () => {
       .should.deep.equal(['false', 'false', 'false', 'true'])
   })
 
+  it('選択中のプロジェクトタブだけが通常のTabキーの移動順に入ります', () => {
+    screen.getAllByRole('tab').map(tab => tab.tabIndex)
+      .should.deep.equal([-1, -1, -1, 0])
+  })
+
   it('同名のプロジェクトタブのうち先に登録された方を押すとそのプロジェクトを通知します', () => {
     fireEvent.click(screen.getAllByRole('tab', { name: 'プロジェクトA' })[0])
 
