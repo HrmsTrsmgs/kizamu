@@ -85,8 +85,7 @@ describe('ProjectTabs', () => {
     通知されたプロジェクト.should.have.property('0', 先のプロジェクトA)
   })
 
-  // F03 React タブ操作 4: 左右以外のキーを処理しないことを確認するときに解除します。
-  it.skip('下矢印ではタブのフォーカスや選択を変更しません', () => {
+  it('下矢印ではタブのフォーカスや選択を変更しません', () => {
     const tabs = screen.getAllByRole('tab')
     tabs[0].focus()
 
