@@ -73,8 +73,7 @@ test('起動URLを受信すると標準出力には呼び出し元の購読だ�
   server.stdout.listeners('data').should.deep.equal([onOutput])
 })
 
-// E01の残り3件は対応待ち。各購読先の解除に着手するときに1件ずつ有効にする。
-test.skip('起動前にプロセスが終了すると標準エラーには呼び出し元の購読だけが残ります', async () => {
+test('起動前にプロセスが終了すると標準エラーには呼び出し元の購読だけが残ります', async () => {
   const onDiagnostic = vi.fn()
   server.stderr.on('data', onDiagnostic)
   const listeningUrl = tested(server)
@@ -85,6 +84,7 @@ test.skip('起動前にプロセスが終了すると標準エラーには呼び
   server.stderr.listeners('data').should.deep.equal([onDiagnostic])
 })
 
+// E01の残り2件は対応待ち。各購読先の解除に着手するときに1件ずつ有効にする。
 test.skip('起動待ちがタイムアウトするとプロセスのerrorには呼び出し元の購読だけが残ります', async () => {
   vi.useFakeTimers()
   try {

@@ -6,7 +6,8 @@ export async function waitForListeningUrl(server: ChildProcessByStdio<null, Read
   let standardOutput = ''
   let standardError = ''
   server.stderr.setEncoding('utf8')
-  server.stderr.on('data', (chunk: string) => { standardError += chunk })
+  const onErrorOutput = (chunk: string): void => { standardError += chunk }
+  server.stderr.on('data', onErrorOutput)
   server.stdout.setEncoding('utf8')
 
   let startupTimeout: ReturnType<typeof setTimeout> | undefined
@@ -31,5 +32,6 @@ export async function waitForListeningUrl(server: ChildProcessByStdio<null, Read
   } finally {
     clearTimeout(startupTimeout)
     if (onOutput) server.stdout.off('data', onOutput)
+    server.stderr.off('data', onErrorOutput)
   }
 }
