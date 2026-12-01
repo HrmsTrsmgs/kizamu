@@ -4,11 +4,11 @@ Kizamuの開発に使う調査資料や計画を探すためのページです�
 
 ## 現在の記録先
 
-開発を再開するときは、MVP実装計画の「現在の次作業」から確認できます。調査の背景、採用した設計、そのほかの候補は、目的に合う資料を下の一覧から選んでください。
+再開時はGitHub Projectの対象作業と現在のGit状態を確認します。このディレクトリには、後から参照する調査・計画と、他では追えない引継ぎだけを残します。確定仕様・判断は下記の正本を参照し、内容はここへ複製しません。
 
 | 記録 | 用途 |
 | --- | --- |
-| [MVP実装計画](mvp-implementation-plan.md) | 作業単位、着手前の質問、「現在の次作業」の引継ぎ |
+| [MVP実装計画](mvp-implementation-plan.md) | MVPの範囲、作業単位、着手前の質問 |
 | [可読性リファクタリング実行計画](readability-refactoring-plan.md) | 製品コードと全テストの全行精査、修正の判断基準と完了条件 |
 | [ViewとViewModelの部品化 作業一覧](view-viewmodel-componentization-plan.md) | Blazor・Reactの部品化、状態不整合の修正と検証 |
 | [判断記録](../docs/decisions.md) | 確定した判断と理由 |

@@ -37,7 +37,7 @@
 | 判断理由・不採用案 | [docs/decisions.md](docs/decisions.md) |
 | 未確定仕様・候補 | [ai-notes/development-candidates.md](ai-notes/development-candidates.md)、具体化済みの保留仕様はSkipテスト |
 | 通常の進捗・検証結果・次の着手点 | 対象のチャット。作業項目の状態はGitHub Project |
-| チャット・Project・Git履歴から追えない再開情報 | [MVP実装計画の引継ぎ欄](ai-notes/mvp-implementation-plan.md#現在の次作業) |
+| チャット・Project・Git履歴から追えない再開情報 | 既存の実装計画・調査記録の該当箇所 |
 
 工程担当へは必要な確定契約だけを渡す。
 
