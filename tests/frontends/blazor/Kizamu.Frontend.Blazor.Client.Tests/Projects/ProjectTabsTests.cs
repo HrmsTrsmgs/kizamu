@@ -128,6 +128,17 @@ public sealed class ProjectTabsTests : IDisposable
             .ShouldBeElementReferenceTo(末尾のタブ);
     }
 
+    /// <summary>下矢印キーでは、タブの選択もフォーカスも移しません。</summary>
+    [Fact]
+    public async Task プロジェクトタブで下矢印キーを押しても選択を通知せずフォーカスを移しません()
+    {
+        await tested.FindAll("[role=tab]").Single(it => it.TextContent == "プロジェクトB")
+            .KeyDownAsync(new KeyboardEventArgs { Key = "ArrowDown" });
+
+        通知されたプロジェクト.Should().BeEmpty();
+        context.JSInterop.VerifyNotInvoke("Blazor._internal.domWrapper.focus");
+    }
+
     [Fact]
     public void 未指定タブを押すと選択なしを通知します()
     {
