@@ -9,8 +9,7 @@ import { createProjectGatewayStub } from './test/createProjectGatewayStub'
 import { createTimeRecordGatewayStub } from './test/createTimeRecordGatewayStub'
 import { deferred } from './test/deferred'
 
-// 01-画面-02 ログイン後の取得は未接続。Reactのタブに本人の一覧を表示するRedで解除します。
-it.skip('01-画面-02 ログインした利用者のプロジェクト一覧がタブに表示されます', async () => {
+it('ログインした利用者のプロジェクト一覧がタブに表示されます', async () => {
   const 認証結果 = 'account-token'
   const ログインする = 認証結果に対応する一覧がある画面を表示する(認証結果, [new Project('開発')])
 
