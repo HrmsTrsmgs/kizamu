@@ -15,13 +15,13 @@ describe('TimeRecord', () => {
       開発 = new Project('開発')
     })
 
-    it('02-Domain-02 プロジェクト付きの記録を復元すると指定された所属を取得できます', () => {
+    it('プロジェクト付きの記録を復元すると指定された所属を取得できます', () => {
       const tested = new TimeRecord(記録ID, 開始時刻, null, 開発)
 
       tested.should.have.property('project', 開発)
     })
 
-    it('02-Domain-04 プロジェクトの記録を終了しても所属は変わりません', () => {
+    it('プロジェクトの記録を終了しても所属は変わりません', () => {
       const tested = new TimeRecord(記録ID, 開始時刻, null, 開発)
 
       tested.end(終了時刻).should.have.property('project', 開発)
