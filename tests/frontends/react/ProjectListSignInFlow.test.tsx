@@ -7,7 +7,6 @@ import { AuthenticationRequiredError } from '../../../src/frontends/react/src/pr
 import type { ProjectGateway } from '../../../src/frontends/react/src/presentation/projects/projectGateway'
 import { createProjectGatewayStub } from './test/createProjectGatewayStub'
 import { createTimeRecordGatewayStub } from './test/createTimeRecordGatewayStub'
-import { deferred } from './test/deferred'
 
 it('ログインした利用者のプロジェクト一覧がタブに表示されます', async () => {
   const 認証結果 = 'account-token'
@@ -60,7 +59,7 @@ function 認証結果に対応する一覧がある画面を表示する(token: 
 }
 
 function 一覧の応答を保留した画面を表示する(token: string, nextProjects: readonly Project[]) {
-  const 応答 = deferred<readonly Project[]>()
+  const 応答 = Promise.withResolvers<readonly Project[]>()
   const 一覧を取得する = vi.fn(() => 応答.promise)
   const ログインする = ログイン画面を表示する(認証結果 =>
     一覧を返すサービス(認証結果 === token ? 一覧を取得する : async () => nextProjects),

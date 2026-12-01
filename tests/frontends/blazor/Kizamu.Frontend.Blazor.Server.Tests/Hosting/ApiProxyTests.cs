@@ -50,7 +50,8 @@ public sealed class ApiProxyTests : IDisposable
     {
         using var response = await 要求を送る();
 
-        backend.Body.Should().BeEmpty();
+        backend.Method.Should().NotBeNull();
+        backend.Body.Should().BeNull();
     }
 
     [Fact]
@@ -138,7 +139,7 @@ public sealed class ApiProxyTests : IDisposable
         {
             Method = request.Method.Method;
             Uri = request.RequestUri;
-            Body = request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellationToken);
+            Body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
             MediaType = request.Content?.Headers.ContentType?.MediaType;
             return new(StatusCode)
             {

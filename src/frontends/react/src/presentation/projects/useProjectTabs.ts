@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useReducer, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useReducer, useRef } from 'react'
 import type { Project } from 'kizamu-domain-typescript'
 import { AuthenticationRequiredError } from '../authentication/authenticationRequiredError'
 import type { ProjectGateway } from './projectGateway'
@@ -6,7 +6,6 @@ import { initialProjectTabsViewState, projectTabsReducer } from './projectTabsRe
 
 export function useProjectTabs(gateway: ProjectGateway) {
   const [state, dispatch] = useReducer(projectTabsReducer, initialProjectTabsViewState)
-  const [selectedProject, selectProject] = useState<Project>()
   const isRegistering = useRef(false)
 
   const loadProjects = useEffectEvent(() => {
@@ -25,8 +24,8 @@ export function useProjectTabs(gateway: ProjectGateway) {
   return {
     projects: state.projects,
     isListUnconfirmed: state.isListUnconfirmed,
-    selectedProject,
-    selectProject,
+    selectedProject: state.selectedProject,
+    selectProject: (project: Project | null) => dispatch({ type: 'projectSelected', project }),
     registration: {
       ...state.registration,
       open: () => dispatch({ type: 'dialogOpened' }),

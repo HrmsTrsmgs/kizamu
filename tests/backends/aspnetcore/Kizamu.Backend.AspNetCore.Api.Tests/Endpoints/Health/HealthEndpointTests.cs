@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json.Serialization;
 using AwesomeAssertions;
 using Microsoft.AspNetCore.Mvc.Testing;
 
@@ -13,17 +14,16 @@ public sealed class HealthEndpointTests(WebApplicationFactory<Program> factory)
     readonly HttpClient client = factory.CreateClient();
 
     [Fact]
-    public async Task 業務APIのヘルスチェックはHTTPOKと状態値okを返します()
+    public async Task 業務APIのヘルスチェックはHTTPOKと状態値okのJSONを返します()
     {
         using var response = await client.GetAsync("/api/health", CancellationToken);
         var body = await response.Content.ReadFromJsonAsync<HealthResponse>(CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        body.Should().NotBeNull();
-        body.Status.Should().Be("ok");
+        body.Should().Be(new HealthResponse("ok"));
     }
 
     public void Dispose() => client.Dispose();
 
-    sealed record HealthResponse(string Status);
+    sealed record HealthResponse([property: JsonRequired] string Status);
 }

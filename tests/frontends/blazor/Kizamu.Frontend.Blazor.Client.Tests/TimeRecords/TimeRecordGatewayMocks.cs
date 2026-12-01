@@ -16,6 +16,11 @@ static class TimeRecordGatewayMocks
 
     public static void 一覧の応答を設定する(Mock<ITimeRecordGateway> service, ImmutableArray<TimeRecord> records) =>
         service.Setup(it => it.GetTimeRecordsAsync()).ReturnsAsync(records);
-    public static void 一覧取得の回数を確認する(Mock<ITimeRecordGateway> service, Times times) =>
-        service.Verify(it => it.GetTimeRecordsAsync(), times);
+
+    extension(Mock<ITimeRecordGateway> self)
+    {
+        /// <summary>記録一覧の取得要求が期待回数行われたことを検証します。</summary>
+        public void ShouldHaveReceivedListRequest(Times times) =>
+            self.Verify(it => it.GetTimeRecordsAsync(), times);
+    }
 }

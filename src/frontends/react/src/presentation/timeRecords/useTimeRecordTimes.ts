@@ -13,5 +13,5 @@ export function useTimeRecordTimes(record: TimeRecord) {
     return () => clearInterval(intervalId)
   }, [isRecording])
 
-  return formatTimeRecordTimes(record, endedAt ?? currentTime)
+  return formatTimeRecordTimes(record, currentTime)
 }
