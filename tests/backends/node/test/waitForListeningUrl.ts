@@ -12,12 +12,14 @@ export async function waitForListeningUrl(server: ChildProcessByStdio<null, Read
 
   let startupTimeout: ReturnType<typeof setTimeout> | undefined
   let onOutput: ((chunk: string) => void) | undefined
+  let onError: ((error: Error) => void) | undefined
   try {
     return await new Promise<string>((resolve, reject) => {
       startupTimeout = setTimeout(() => {
         reject(new Error(`起動URLが出力されませんでした。stdout: ${standardOutput}\nstderr: ${standardError}`))
       }, 5000)
-      server.once('error', reject)
+      onError = reject
+      server.once('error', onError)
       server.once('close', (code, signal) => {
         reject(new Error(`起動プロセスが終了しました。code: ${code}, signal: ${signal}\nstderr: ${standardError}`))
       })
@@ -33,5 +35,6 @@ export async function waitForListeningUrl(server: ChildProcessByStdio<null, Read
     clearTimeout(startupTimeout)
     if (onOutput) server.stdout.off('data', onOutput)
     server.stderr.off('data', onErrorOutput)
+    if (onError) server.off('error', onError)
   }
 }

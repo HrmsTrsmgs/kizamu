@@ -84,8 +84,7 @@ test('起動前にプロセスが終了すると標準エラーには呼び出�
   server.stderr.listeners('data').should.deep.equal([onDiagnostic])
 })
 
-// E01の残り2件は対応待ち。各購読先の解除に着手するときに1件ずつ有効にする。
-test.skip('起動待ちがタイムアウトするとプロセスのerrorには呼び出し元の購読だけが残ります', async () => {
+test('起動待ちがタイムアウトするとプロセスのerrorには呼び出し元の購読だけが残ります', async () => {
   vi.useFakeTimers()
   try {
     const onError = vi.fn()
@@ -101,6 +100,7 @@ test.skip('起動待ちがタイムアウトするとプロセスのerrorには�
   }
 })
 
+// E01のclose購読解除は対応待ち。この購読の解除に着手するときに有効にする。
 test.skip('起動エラーが発生するとプロセスのcloseには呼び出し元の購読だけが残ります', async () => {
   const onClose = vi.fn()
   server.once('close', onClose)
