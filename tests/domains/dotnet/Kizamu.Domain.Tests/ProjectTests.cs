@@ -11,4 +11,12 @@ public sealed class ProjectTests
 
         tested.Name.Should().Be("プロジェクトA");
     }
+
+    [Fact]
+    public void 保存済みプロジェクトを復元すると識別子が保たれます()
+    {
+        var tested = new Project("開発", "development");
+
+        tested.Id.Should().Be("development");
+    }
 }
