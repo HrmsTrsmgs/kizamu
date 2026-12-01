@@ -2,13 +2,18 @@ import { Temporal } from 'temporal-polyfill'
 import { beforeEach, describe, it } from 'vitest'
 import { Project, TimeRecord, TimeRecordAlreadyEndedError } from 'kizamu-domain-typescript'
 
+/** 開始時と復元時の記録を同じ識別子で比較するための固定値。 */
 const 記録ID = '019cde5b-4c00-7000-8000-000000000001'
+/** 記録中・終了済みのいずれの経過時間もここを起点に計算します。 */
 const 開始時刻 = Temporal.Instant.from('2026-08-01T09:00:00Z')
+/** 開始から90分後の時点。終了済みの経過時間の期待値を定めます。 */
 const 終了時刻 = Temporal.Instant.from('2026-08-01T10:30:00Z')
+/** 終了時刻を過ぎた基準時刻と、再終了の候補時刻を兼ねます。 */
 const 次の終了時刻 = Temporal.Instant.from('2026-08-01T11:00:00Z')
 
 describe('TimeRecord', () => {
   describe('プロジェクト付きの記録', () => {
+    /** 復元した記録とその終了後の記録が同じ所属を持つことを確かめる参照先。 */
     let 開発: Project
 
     beforeEach(() => {
@@ -16,12 +21,14 @@ describe('TimeRecord', () => {
     })
 
     it('プロジェクト付きの記録を復元すると指定された所属を取得できます', () => {
+      /** 復元時に渡したプロジェクトと所属を照合する記録。 */
       const tested = new TimeRecord(記録ID, 開始時刻, null, 開発)
 
       tested.should.have.property('project', 開発)
     })
 
     it('プロジェクトの記録を終了しても所属は変わりません', () => {
+      /** 終了操作で所属の参照が引き継がれることを確かめるための進行中の記録。 */
       const tested = new TimeRecord(記録ID, 開始時刻, null, 開発)
 
       tested.end(終了時刻).should.have.property('project', 開発)
@@ -33,6 +40,7 @@ describe('TimeRecord', () => {
   })
 
   describe('開始した記録', () => {
+    /** 各ケースの開始時点でまだ終了していない記録。 */
     let tested: TimeRecord
 
     beforeEach(() => {
@@ -44,12 +52,24 @@ describe('TimeRecord', () => {
     })
 
     it('記録中の経過時間は、日付をまたいでも開始から指定時刻までの通算時間です', () => {
-      const 翌日の基準時刻 = 開始時刻.add({ hours: 26, minutes: 15 })
+      /** 日付を一つまたいだ26時間15分後を、記録中の算定時点にします。 */
+      const 翌日の基準時刻 = 開始時刻.add({
+        /** テストで基準時刻をずらす時間数。 */
+        hours: 26,
+        /** テストで基準時刻をずらす分数。 */
+        minutes: 15
+      })
 
-      tested.durationAt(翌日の基準時刻).should.deep.equal(Temporal.Duration.from({ hours: 26, minutes: 15 }))
+      tested.durationAt(翌日の基準時刻).should.deep.equal(Temporal.Duration.from({
+        /** テストで基準時刻をずらす時間数。 */
+        hours: 26,
+        /** テストで基準時刻をずらす分数。 */
+        minutes: 15
+      }))
     })
 
     it('記録を終了すると、元の識別子と開始時刻を保ち、指定時刻を終了時刻とする新しい記録が返されます', () => {
+      /** 終了によって新たに返った記録。元の参照と時刻・識別子を比較します。 */
       const endedRecord = tested.end(終了時刻)
 
       endedRecord.should.not.equal(tested)
@@ -64,6 +84,7 @@ describe('TimeRecord', () => {
   })
 
   it('既存の識別子と開始時刻と終了時刻から記録を復元できます', () => {
+    /** 識別子と両端の時刻を指定し、復元時に値が保たれることを確かめる記録。 */
     const tested = new TimeRecord(記録ID, 開始時刻, 終了時刻)
 
     tested.id.should.equal(記録ID)
@@ -72,6 +93,7 @@ describe('TimeRecord', () => {
   })
 
   describe('復元した終了済みの記録', () => {
+    /** 開始と終了の両方の時刻から復元し、終了後の操作を試す記録。 */
     let tested: TimeRecord
 
     beforeEach(() => {
@@ -83,10 +105,19 @@ describe('TimeRecord', () => {
     })
 
     it('終了済みの記録の経過時間は、指定時刻が終了後でも開始から終了までの長さです', () => {
-      tested.durationAt(次の終了時刻).should.deep.equal(Temporal.Duration.from({ hours: 1, minutes: 30 }))
+      tested.durationAt(次の終了時刻).should.deep.equal(Temporal.Duration.from({
+        /** テストで基準時刻をずらす時間数。 */
+        hours: 1,
+        /** テストで基準時刻をずらす分数。 */
+        minutes: 30
+      }))
     })
 
-    it.each([終了時刻, 次の終了時刻])('終了済みの記録を再び終了すると例外が投げられ元の終了時刻は保たれます（%s）', (再終了時刻) => {
+    it.each([終了時刻, 次の終了時刻])('終了済みの記録を再び終了すると例外が投げられ元の終了時刻は保たれます（%s）', (
+      /** すでに終了した記録をもう一度終了させる時刻。 */
+      再終了時刻
+    ) => {
+      /** 例外と元の終了時刻を確認するため、再終了の操作を呼び出しまで遅らせます。 */
       const 終了する = () => tested.end(再終了時刻)
 
       終了する.should.throw(TimeRecordAlreadyEndedError)

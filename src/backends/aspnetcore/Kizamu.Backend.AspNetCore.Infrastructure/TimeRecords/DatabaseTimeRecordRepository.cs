@@ -7,10 +7,10 @@ namespace Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords;
 /// <summary>SQLiteデータベースへの接続を保持する作業記録リポジトリです。</summary>
 public sealed class DatabaseTimeRecordRepository : ITimeRecordRepository, IDisposable
 {
-    /// <summary>このリポジトリが破棄されるまで保存先との接続を保持します。</summary>
+    /// <summary>リポジトリと同じ期間、SQLite への接続と変更の追跡を保持します。</summary>
     readonly TimeRecordDatabase database = new();
 
-    /// <summary>同じリポジトリで記録を更新する処理を直列に実行します。</summary>
+    /// <summary>同じインスタンスへの更新要求を直列化し、変更元を読み取ってから保存するまでを一つの操作にします。</summary>
     readonly Lock sync = new();
 
     /// <summary>保存先を指定します。</summary>
@@ -54,6 +54,6 @@ public sealed class DatabaseTimeRecordRepository : ITimeRecordRepository, IDispo
         }
     }
 
-    /// <summary>保存済みの値からドメインの作業記録を復元します。</summary>
+    /// <summary>保存した識別子と開始・終了時刻から、更新や列挙に渡す作業記録を復元します。</summary>
     static TimeRecord ToTimeRecord(StoredTimeRecord record) => new(record.Id, record.StartedAt, record.EndedAt);
 }

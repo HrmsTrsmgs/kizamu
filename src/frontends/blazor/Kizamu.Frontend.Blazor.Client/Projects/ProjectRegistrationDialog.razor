@@ -15,10 +15,12 @@
 </div>
 
 @code {
-    // 見出しと名前入力欄を、ダイアログのインスタンスごとに区別する。
+    /// <summary>同時に表示したダイアログ間で見出しと入力欄の参照を取り違えないための識別子です。</summary>
     readonly string dialogId = $"project-registration-{Guid.NewGuid():N}";
 
+    /// <summary>このダイアログを読み上げる際の見出しを指すIDです。</summary>
     string TitleId => $"{dialogId}-title";
+    /// <summary>名前のラベルと入力欄を結び付けるIDです。</summary>
     string NameInputId => $"{dialogId}-name";
 
     /// <summary>登録失敗の通知を表示するかどうかを取得または設定します。</summary>

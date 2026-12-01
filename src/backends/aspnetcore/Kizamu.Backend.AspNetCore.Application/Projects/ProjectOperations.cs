@@ -2,16 +2,24 @@ using Kizamu.Domain;
 
 namespace Kizamu.Backend.AspNetCore.Application.Projects;
 
+/// <summary>一人の利用者のプロジェクト登録と一覧取得を行います。</summary>
+/// <param name="repository">操作対象の利用者に対応する保存先。</param>
 public sealed class ProjectOperations(IProjectRepository repository)
 {
+    /// <summary>指定された名前でプロジェクトを登録します。</summary>
+    /// <param name="name">登録するプロジェクト名。</param>
+    /// <returns>登録したプロジェクトの名前を含む結果。</returns>
     public RegisterProjectResult Register(string name)
     {
-        var project = new Project(name);
+        var id = Guid.NewGuid().ToString();
+        var project = new Project(name, id);
         repository.Add(project);
-        return new RegisterProjectResult(project.Name);
+        return new RegisterProjectResult(id, project.Name);
     }
 
+    /// <summary>利用者の保存先にあるプロジェクトを取得します。</summary>
+    /// <returns>取得時点の名前一覧。プロジェクトがなければ空の配列。</returns>
     public GetProjectResult[] GetProjects() =>
         [.. from project in repository.CopyAll()
-            select new GetProjectResult(project.Name)];
+            select new GetProjectResult(project.Id, project.Name)];
 }

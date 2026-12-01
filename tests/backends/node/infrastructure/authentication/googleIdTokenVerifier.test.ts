@@ -5,11 +5,17 @@ import { User } from 'kizamu-domain-typescript'
 import { GoogleIdTokenVerifier } from '../../../../../src/backends/node/infrastructure/authentication/googleIdTokenVerifier.js'
 import { createDefaultClaims, createGoogleIdTokenFixture, googleIdTokenDefaults } from '../../test/googleIdTokenFixture.js'
 
+/** この検証器に既知のテスト鍵で、署名済みトークンと対応する公開鍵応答を用意します。 */
 const googleTokens = createGoogleIdTokenFixture('test-key')
-const attackerKey = generateKeyPairSync('rsa', { modulusLength: 2048 })
-// 外部通信だけを差し替え、JWTの検証は実際の検証器へ渡します。
+/** 取得する公開鍵と対応しない署名を用意するための、独立したテスト用鍵の組。 */
+const attackerKey = generateKeyPairSync('rsa', {
+  /** テスト署名に用いる RSA 鍵の長さ（ビット）。 */
+  modulusLength: 2048
+})
+/** テスト鍵の公開情報を返す取得処理。外部通信だけを差し替え、トークンの署名は実際の検証器で検証します。 */
 const publicKeyFetch: typeof fetch = async () => googleTokens.publicKeyResponse()
 
+/** 各テストで新しく作り、検証済みの利用者と認証できない場合の結果を観測する検証器。 */
 let tested: GoogleIdTokenVerifier
 
 beforeEach(() => {
@@ -18,6 +24,7 @@ beforeEach(() => {
 
 test.each(['https://accounts.google.com', 'accounts.google.com'])(
   '発行者が %s の有効なGoogle IDトークンでは、メールアドレスが変わっても同じsubで本人を識別します',
+  /** @param issuer ID トークンの発行元として試す iss の値。 */
   async (issuer) => {
     await tested.verify(createToken({ issuer, email: 'before@example.test' })).should.resolves.toStrictEqual(new User('google-user'))
     await tested.verify(createToken({ issuer, email: 'after@example.test' })).should.resolves.toStrictEqual(new User('google-user'))
@@ -36,8 +43,17 @@ describe('検証時刻を指定するとき', () => {
     ['有効期限の1ミリ秒前に検証すると、本人を識別できます', -1, new User('google-user')],
     ['有効期限に達した時点で検証すると、本人識別子はnullです', 0, null],
     ['有効期限の1ミリ秒後に検証すると、本人識別子はnullです', 1, null],
-  ])('Google IDトークンを%s', async (_, 期限との差, 利用者) => {
+  ])('Google IDトークンを%s', async (
+    /** テスト名に表示するケースの説明。 */
+    _,
+    /** トークンの有効期限から検証時刻までの差（ミリ秒）。 */
+    期限との差,
+    /** その時刻でトークンを検証したときに期待する利用者。 */
+    利用者
+  ) => {
+    /** その1ミリ秒前・ちょうど・1ミリ秒後の三つの検証時刻を作る境界。 */
     const 有効期限 = new Date('2026-01-01T01:00:00Z')
+    /** 固定した有効期限を持ち、検証時刻だけをずらして使うトークン。 */
     const token = createToken({ expiresAt: 有効期限 })
 
     vi.setSystemTime(有効期限.getTime() + 期限との差)
@@ -46,10 +62,16 @@ describe('検証時刻を指定するとき', () => {
   })
 
   test('公開鍵の有効期間内は再利用し、期限後は再取得してGoogle IDトークンを検証します', async () => {
+    /** 60秒のキャッシュ期間を通知し、実際に何度再取得されたかを観測する鍵の取得処理。 */
     const fetchPublicKey = vi.fn<typeof fetch>(async () =>
-      googleTokens.publicKeyResponse({ headers: { 'Cache-Control': 'public, max-age=60' } }),
+      googleTokens.publicKeyResponse({ headers: {
+        /** 公開鍵応答をキャッシュできる秒数を含む HTTP ヘッダー。 */
+        'Cache-Control': 'public, max-age=60'
+      } }),
     )
+    /** 制御した時計の下で、公開鍵のキャッシュと再取得を確認する検証器。 */
     const tested = new GoogleIdTokenVerifier(googleIdTokenDefaults.clientId, fetchPublicKey)
+    /** 鍵のキャッシュ有効期間の前後で同じ条件の検証を繰り返すためのトークン。 */
     const token = createToken()
 
     await tested.verify(token).should.resolves.toStrictEqual(new User('google-user'))
@@ -63,6 +85,7 @@ describe('検証時刻を指定するとき', () => {
 })
 
 test('Google IDトークンのメールアドレスが同じでも、subが異なれば別の利用者として識別します', async () => {
+  /** 二つの異なるsubに同じアドレスを持たせ、本人識別に用いる値を区別します。 */
   const email = 'user@example.test'
 
   await tested.verify(createToken({ email, subject: 'first-user' })).should.resolves.toStrictEqual(new User('first-user'))
@@ -78,18 +101,26 @@ test.each([
   ['subが空文字列のトークン', () => createToken({ subject: '' })],
   ['subが数値のトークン', () => createToken({ subject: 123 })],
   ['JWT形式でない文字列', () => 'not-a-jwt'],
-])('%sを検証すると、本人識別子はnullです', async (_, token) => {
+])('%sを検証すると、本人識別子はnullです', async (
+  /** テスト名に表示するケースの説明。 */
+  _,
+  /** この検証条件の署名済み ID トークンを作る関数。 */
+  token
+) => {
   await tested.verify(token()).should.resolves.toBe(null)
 })
 
 test('Googleの公開鍵取得先がHTTP Unauthorizedを返すと検証処理は公開鍵取得の障害を通知します', async () => {
+  /** 公開鍵の取得自体がHTTP 401で失敗する経路を再現する取得処理。 */
   const fetchPublicKeys = vi.fn<typeof fetch>(async () => new Response(null, { status: HttpStatus.HTTP_STATUS_UNAUTHORIZED }))
+  /** 鍵を取得できなかったときの障害の通知を調べる検証器。 */
   const tested = new GoogleIdTokenVerifier(googleIdTokenDefaults.clientId, fetchPublicKeys)
 
   await tested.verify('placeholder').should.rejects.toThrow('Failed to fetch Google public keys.')
   fetchPublicKeys.should.toHaveBeenCalled()
 })
 
+/** 指定したクレームと鍵で署名するテスト用トークンを作ります。指定を省くと既定の有効な条件を使います。 */
 function createToken({
   subject = googleIdTokenDefaults.subject,
   issuer = googleIdTokenDefaults.issuer,
@@ -98,13 +129,20 @@ function createToken({
   expiresAt,
   signingKey,
 }: {
+  /** 利用者識別子のテスト値。nullでクレームを省いたケースや、数値による型不一致も用意します。 */
   subject?: string | number | null
+  /** 検証対象の発行者クレーム。省略時は既定のGoogle発行者を使います。 */
   issuer?: string
+  /** トークンの対象クライアントID。異なるアプリ宛てのケースで上書きします。 */
   audience?: string
+  /** 本人の識別をsubと区別するために指定できるメールアドレスのテスト値。 */
   email?: string
+  /** トークンの有効期限。この時刻をUnix秒にしてexpへ渡します。 */
   expiresAt?: Date
+  /** 署名に使うテスト鍵。公開鍵と対応しない署名を試す場合に指定します。 */
   signingKey?: KeyObject
 } = {}): string {
+  /** 発行・有効期限の基準に使う現在時刻を、クレームの単位に合わせたUnix秒。 */
   const nowSeconds = Math.floor(Date.now() / 1000)
   return googleTokens.createToken({
     ...createDefaultClaims({
@@ -112,6 +150,11 @@ function createToken({
       nowSeconds,
       expiresAtSeconds: expiresAt ? Math.floor(expiresAt.getTime() / 1000) : undefined,
     }),
-    iss: issuer, aud: audience, email,
+    /** トークンの発行元として検証される値。 */
+    iss: issuer,
+    /** ID トークンの受け手を表すクライアント ID。 */
+    aud: audience,
+    /** 本人識別子の検証条件に使うメールアドレスのクレーム。 */
+    email,
   }, { type: 'JWT', signingKey })
 }

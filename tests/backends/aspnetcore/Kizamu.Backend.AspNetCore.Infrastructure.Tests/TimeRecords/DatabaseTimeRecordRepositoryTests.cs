@@ -7,7 +7,7 @@ namespace Kizamu.Backend.AspNetCore.Infrastructure.Tests.TimeRecords;
 /// <summary>SQLiteを使う作業記録リポジトリの永続化を検証します。</summary>
 public sealed class DatabaseTimeRecordRepositoryTests
 {
-    /// <summary>未終了の記録を保存して開き直すと、同じ値を復元できることを確認します。</summary>
+    /// <summary>ファイルを再度開くと、未終了の作業記録が元の識別子と開始時刻を持ち、終了時刻は null のままになることを確かめます。</summary>
     [Trait("Category", "Integration")]
     [Fact]
     public void 未終了の記録を保存したSQLiteファイルを開き直すと同じ記録を復元できます()

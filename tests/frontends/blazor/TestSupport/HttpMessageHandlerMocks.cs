@@ -9,6 +9,7 @@ namespace Kizamu.Frontend.Blazor.TestSupport;
 /// <summary>実際の通信をせず、HTTP応答の設定と送信要求の検証を行います。</summary>
 public static class HttpMessageHandlerMocks
 {
+    /// <summary>保護メソッドの呼び出し設定・検証の両方で使うHTTP送信メソッド名です。</summary>
     const string SendAsyncMethod = "SendAsync";
 
     /// <summary>応答を明示的に設定してから使うHTTPハンドラーのモックを作成します。</summary>
@@ -19,6 +20,7 @@ public static class HttpMessageHandlerMocks
         return handler;
     }
 
+    /// <summary>一つのHTTPハンドラー上で、返す応答と観測する送信要求を設定・照合します。</summary>
     extension(Mock<HttpMessageHandler> self)
     {
         /// <summary>各要求に対して指定した内容のJSON応答を新しく返すよう設定します。</summary>
@@ -40,8 +42,10 @@ public static class HttpMessageHandlerMocks
                 times);
     }
 
+    /// <summary>ヘッダーの有無を含めて照合できるよう、要求の認証方式と資格情報を文字列で読み取ります。</summary>
     static string? AuthorizationOf(HttpRequestMessage request) => request.Headers.Authorization?.ToString();
 
+    /// <summary>条件に一致する要求の回数と全要求の回数を照合し、余分な要求も検出します。</summary>
     static void ShouldHaveReceivedOnlyMatchingRequests(Mock<HttpMessageHandler> handler, Expression<Func<HttpRequestMessage, bool>> matches, Times times)
     {
         var send = handler.Protected();
