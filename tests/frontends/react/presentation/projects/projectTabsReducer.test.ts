@@ -26,12 +26,14 @@ describe('projectTabsReducer', () => {
 
     tested.should.toStrictEqual({
       projects: [new Project('プロジェクトA')],
+      isListUnconfirmed: false,
       registration: initialProjectRegistrationViewState,
     })
   })
 
   it('既にプロジェクトが登録済みなら次のプロジェクトを一覧の末尾へ追加します', () => {
     const named = {
+      ...initialProjectTabsViewState,
       projects: [new Project('プロジェクトA')],
       registration: { ...initialProjectRegistrationViewState, projectName: 'プロジェクトB', isOpen: true },
     }

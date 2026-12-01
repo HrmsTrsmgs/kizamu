@@ -19,14 +19,13 @@ it('ログインした利用者のプロジェクト一覧がタブに表示さ�
   tab.should.toBeInTheDocument()
 })
 
-// 01-画面-04 一覧の失敗通知は未実装。Reactで一覧を確認できないことを知らせるRedで解除します。
-it.skip('01-画面-04 プロジェクト一覧の取得に失敗すると一覧を確認できないことを案内します', async () => {
+it('プロジェクト一覧の取得に失敗すると一覧を確認できないことを案内します', async () => {
   const ログインする = 一覧取得が失敗する画面を表示する(new Error('通信失敗'))
 
   ログインする()
 
   const alert = await screen.findByRole('alert')
-  alert.should.toHaveTextContent(/プロジェクト.*一覧/)
+  alert.should.toHaveTextContent('プロジェクト一覧を確認できません')
 })
 
 // 01-画面-06 一覧取得時の認証切れは未接続。Reactで再ログインへ戻すRedで解除します。

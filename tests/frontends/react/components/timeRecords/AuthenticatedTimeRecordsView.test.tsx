@@ -27,6 +27,7 @@ describe('AuthenticatedTimeRecordsView', () => {
     vi.clearAllMocks()
     tabs = {
       projects: [プロジェクト],
+      isListUnconfirmed: false,
       selectedProject: undefined,
       selectProject: vi.fn(),
       registration: {
