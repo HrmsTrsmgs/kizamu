@@ -82,9 +82,7 @@ public sealed class ClockifyApiClientTests : IDisposable
     [InlineData(HttpStatusCode.Unauthorized)]
     [InlineData(HttpStatusCode.Forbidden)]
     [InlineData(HttpStatusCode.TooManyRequests)]
-    [InlineData(
-        HttpStatusCode.InternalServerError,
-        Skip = "Clockify 9。失敗応答の処理が未実装のため、500を伝える動作のRedに着手するときに解除する")]
+    [InlineData(HttpStatusCode.InternalServerError)]
     public async Task ClockifyがHTTPエラーを返すとそのステータスを持つ通信例外になります(HttpStatusCode statusCode)
     {
         handler.RespondWith(() => new(statusCode));
