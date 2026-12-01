@@ -34,15 +34,14 @@ test('登録したプロジェクトは一覧でも同じ識別子を返しま�
   一覧.map(it => it.id).should.deep.equal([登録結果.id])
 })
 
-// 02-HTTP-04 一覧での識別子の保持と一件ずつ確認するため、複数登録の識別子を区別する工程で解除します。
-test.skip('02-HTTP-04 異なる二つのプロジェクトを登録すると別々の識別子を返します', () => {
+test('異なる二つのプロジェクトを登録すると別々の識別子を返します', () => {
   const tested = 登録を保持するサービスを用意する()
   const 開発 = tested.register('開発')
 
   const 調査 = tested.register('調査')
 
-  開発.should.have.property('id').that.matches(/\S/)
-  調査.should.have.property('id').that.matches(/\S/).and.not.equal(開発.id)
+  開発.should.have.property('id').that.is.a('string').and.matches(/\S/)
+  調査.should.have.property('id').that.is.a('string').and.matches(/\S/).and.not.equal(開発.id)
 })
 
 function 登録を保持するサービスを用意する() {
