@@ -9,7 +9,9 @@ namespace Kizamu.Backend.AspNetCore.Infrastructure.Authentication;
 /// </summary>
 public sealed class GoogleIdTokenVerifier
 {
+    /// <summary>署名・発行元・対象アプリを検証したペイロードを取得します。テストでは時刻判定から独立して差し替えられます。</summary>
     readonly Func<string, Task<JsonWebToken.Payload>> verifySignedToken;
+    /// <summary>検証済みペイロードの有効期限と比較する現在時刻の取得元です。</summary>
     readonly TimeProvider timeProvider;
 
     /// <summary>
@@ -30,6 +32,7 @@ public sealed class GoogleIdTokenVerifier
         timeProvider = TimeProvider.System;
     }
 
+    /// <summary>署名の検証結果と時計を個別に指定し、有効期限の境界を再現できるようにします。</summary>
     internal GoogleIdTokenVerifier(Func<string, Task<JsonWebToken.Payload>> verifySignedToken, TimeProvider timeProvider)
     {
         this.verifySignedToken = verifySignedToken;
@@ -57,14 +60,17 @@ public sealed class GoogleIdTokenVerifier
         }
     }
 
-    // 公式ライブラリのHTTP境界を、呼び出し側が所有する公開鍵取得クライアントへ接続します。
+    /// <summary>Google の検証ライブラリに、呼び出し側が所有する公開鍵取得用クライアントを接続します。</summary>
     sealed class PublicKeyClientFactory(HttpClient client) : Google.Apis.Http.IHttpClientFactory
     {
+        /// <summary>公開鍵取得だけを既存の HTTP クライアントへ中継するクライアントを返します。</summary>
         public ConfigurableHttpClient CreateHttpClient(CreateHttpClientArgs args) => new(new(new PublicKeyHandler(client)));
     }
 
+    /// <summary>呼び出し側のクライアントへ公開鍵の取得を委ね、その所有権を呼び出し側に残します。</summary>
     sealed class PublicKeyHandler(HttpClient client) : HttpMessageHandler
     {
+        /// <summary>検証ライブラリが指定した URI から、同じキャンセル条件で公開鍵を取得します。</summary>
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
             client.GetAsync(request.RequestUri, cancellationToken);
     }

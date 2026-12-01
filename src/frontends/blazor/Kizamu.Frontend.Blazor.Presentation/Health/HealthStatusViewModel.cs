@@ -8,6 +8,7 @@ public sealed class HealthStatusViewModel(IHealthGateway service)
     public bool? IsHealthy { get; private set; }
 
     /// <summary>接続を確認し、応答が得られなかった場合も失敗として扱います。</summary>
+    /// <returns>接続確認の結果が <see cref="IsHealthy"/> に反映された時点で完了するタスク。</returns>
     public async Task CheckHealthAsync()
     {
         try

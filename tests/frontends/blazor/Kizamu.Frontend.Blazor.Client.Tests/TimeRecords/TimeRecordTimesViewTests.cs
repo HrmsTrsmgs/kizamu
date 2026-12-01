@@ -8,18 +8,27 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace Kizamu.Frontend.Blazor.Client.Tests.TimeRecords;
 
+/// <summary>開始・終了時刻の表示とHTML属性、記録中の経過時間の更新・停止を検証します。</summary>
 public sealed class TimeRecordTimesViewTests : IDisposable
 {
+    /// <summary>記録の開始、時刻表示、経過時間の期待値をそろえる固定の基準時刻です。</summary>
     static readonly DateTimeOffset 開始時刻 = DateTimeOffset.Parse("2026-08-01T09:00:00Z");
+    /// <summary>記録の終了結果や経過時間の期待値に使う固定の時刻です。</summary>
     static readonly DateTimeOffset 終了時刻 = 開始時刻.AddMinutes(90);
+    /// <summary>ケースごとにコンポーネントと依存サービスを分離する描画環境です。</summary>
     readonly BunitContext context = new();
+    /// <summary>時間の経過を手動で進め、実時間を待たずに更新のタイミングを検証する時計です。</summary>
     readonly FakeTimeProvider clock = new(開始時刻);
 
+    /// <summary>終了時刻を指定し、経過時間が現在時刻に左右されない表示を用意します。</summary>
     IRenderedComponent<TimeRecordTimesView> 終了済みの表示 => field ??= 表示する(開始時刻, 終了時刻);
+    /// <summary>終了時刻を指定せず、時計を進めて経過時間を更新できる表示を用意します。</summary>
     IRenderedComponent<TimeRecordTimesView> 記録中の表示 => field ??= 表示する(開始時刻, null);
 
+    /// <summary>表示用の時計を差し替え、経過時間の更新をテストから進められるようにします。</summary>
     public TimeRecordTimesViewTests() => context.Services.AddSingleton<TimeProvider>(clock);
 
+    /// <summary>記録時刻の表示を初期化する前に破棄できます。</summary>
     [Fact]
     public void 記録時刻の表示を初期化する前に破棄できます()
     {
@@ -30,6 +39,7 @@ public sealed class TimeRecordTimesViewTests : IDisposable
         破棄.Should().NotThrow();
     }
 
+    /// <summary>整形した開始時刻と終了時刻をそれぞれの時刻欄に表示します。</summary>
     [Fact]
     public void 整形した開始時刻と終了時刻をそれぞれの時刻欄に表示します()
     {
@@ -40,6 +50,7 @@ public sealed class TimeRecordTimesViewTests : IDisposable
             TimeRecordTimesFormatter.FormatDateTime(開始時刻), TimeRecordTimesFormatter.FormatDateTime(終了時刻));
     }
 
+    /// <summary>開始時刻と終了時刻のdatetime属性はHTMLで有効な日時形式です。</summary>
     [Fact]
     public void 開始時刻と終了時刻のdatetime属性はHTMLで有効な日時形式です()
     {
@@ -53,6 +64,7 @@ public sealed class TimeRecordTimesViewTests : IDisposable
             it => it.Should().MatchRegex(@"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$"));
     }
 
+    /// <summary>開始と終了のdatetime属性は元の時刻を示します。</summary>
     [Fact]
     public void 開始と終了のdatetime属性は元の時刻を示します()
     {
@@ -64,6 +76,7 @@ public sealed class TimeRecordTimesViewTests : IDisposable
         終了日時.Should().Be(終了時刻);
     }
 
+    /// <summary>開始時刻と終了時刻のdatetime属性は小数秒の4桁目以降を切り捨てます。</summary>
     [Fact]
     public void 開始時刻と終了時刻のdatetime属性は小数秒の4桁目以降を切り捨てます()
     {
@@ -78,6 +91,7 @@ public sealed class TimeRecordTimesViewTests : IDisposable
             "2026-08-01T23:59:59.999+09:00", "2026-08-02T00:00:59.999+09:00");
     }
 
+    /// <summary>記録中の作業時間は次の分に達すると表示が一分進みます。</summary>
     [Fact]
     public async Task 記録中の作業時間は次の分に達すると表示が一分進みます()
     {
@@ -93,6 +107,7 @@ public sealed class TimeRecordTimesViewTests : IDisposable
             TimeRecordTimesFormatter.FormatDuration(終了時刻 - 開始時刻 + TimeSpan.FromMinutes(1)));
     }
 
+    /// <summary>終了済みの記録は現在時刻を取得せずに作業時間を表示します。</summary>
     [Fact]
     public void 終了済みの記録は現在時刻を取得せずに作業時間を表示します()
     {
@@ -105,6 +120,7 @@ public sealed class TimeRecordTimesViewTests : IDisposable
         clock.GetUtcNow().Should().Be(clock.Start);
     }
 
+    /// <summary>記録を終了すると定期的な再描画を停止します。</summary>
     [Fact]
     public async Task 記録を終了すると定期的な再描画を停止します()
     {
@@ -117,6 +133,7 @@ public sealed class TimeRecordTimesViewTests : IDisposable
         tested.RenderCount.Should().Be(終了後の描画回数);
     }
 
+    /// <summary>記録中の場合は終了時刻の代わりに記録中と表示します。</summary>
     [Fact]
     public void 記録中の場合は終了時刻の代わりに記録中と表示します()
     {
@@ -124,6 +141,7 @@ public sealed class TimeRecordTimesViewTests : IDisposable
         記録中の表示.FindAll("time").Should().ContainSingle();
     }
 
+    /// <summary>操作欄にだけ時刻のアクセシブルな名前を付けます。</summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -142,9 +160,11 @@ public sealed class TimeRecordTimesViewTests : IDisposable
             操作欄 ? "開始時刻" : null, 操作欄 ? "終了時刻" : null);
     }
 
+    /// <summary>指定した開始・終了時刻を持つ作業記録を使い、時刻表示を描画します。</summary>
     IRenderedComponent<TimeRecordTimesView> 表示する(DateTimeOffset 開始時刻, DateTimeOffset? 終了時刻) =>
         context.Render<TimeRecordTimesView>(
             it => it.Add(it => it.Record, new TimeRecord(Guid.Empty, 開始時刻, 終了時刻)));
 
+    /// <summary>ケース内で描画したコンポーネントとその描画環境を解放します。</summary>
     public void Dispose() => context.Dispose();
 }

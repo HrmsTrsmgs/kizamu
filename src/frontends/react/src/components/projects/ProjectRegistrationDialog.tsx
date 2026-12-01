@@ -1,13 +1,20 @@
 import { useId } from 'react'
 
+/** 登録ダイアログに表示する下書きと、親が処理する操作。 */
 type ProjectRegistrationDialogProps = {
+  /** 入力欄に表示する現在の下書き。 */
   projectName: string
+  /** 登録結果を確認できず、ダイアログに通知を表示する状態。 */
   isRegistrationFailed: boolean
-  onProjectNameChange: (name: string) => void
+  /** 入力欄が変更されたとき、新しい文字列を親に渡します。 */
+  onProjectNameChange: (/** 登録または入力するプロジェクト名。 */ name: string) => void
+  /** 登録ボタンが押されたときに呼ぶ処理。 */
   onRegister: () => void
+  /** キャンセルボタンが押されたときに呼ぶ処理。 */
   onCancel: () => void
 }
 
+/** プロジェクト名の入力欄、登録・キャンセルの操作と登録失敗の通知を表示します。 */
 export default function ProjectRegistrationDialog({
   projectName,
   isRegistrationFailed,
@@ -15,8 +22,11 @@ export default function ProjectRegistrationDialog({
   onRegister,
   onCancel,
 }: ProjectRegistrationDialogProps) {
+  /** 同時表示したダイアログ間で見出しや入力欄の参照を区別する基点。 */
   const dialogId = useId()
+  /** ダイアログの名前として参照する見出しの ID。 */
   const titleId = `${dialogId}-title`
+  /** ラベルのクリック先となる、このダイアログの入力欄の ID。 */
   const nameInputId = `${dialogId}-name`
 
   return (
@@ -24,7 +34,9 @@ export default function ProjectRegistrationDialog({
       <div className="project-dialog" role="dialog" aria-labelledby={titleId}>
         <h2 id={titleId}>プロジェクトを追加</h2>
         <label htmlFor={nameInputId}>プロジェクト名</label>
-        <input id={nameInputId} value={projectName} onChange={event => onProjectNameChange(event.target.value)} />
+        <input id={nameInputId} value={projectName} onChange={
+          /** @param event 変更後のプロジェクト名を含む入力イベント。 */
+          event => onProjectNameChange(event.target.value)} />
         {isRegistrationFailed && <p role="alert">プロジェクトの登録結果を確認できませんでした。</p>}
         <div className="project-dialog-actions">
           <button className="project-cancel-button" type="button" onClick={onCancel}>キャンセル</button>

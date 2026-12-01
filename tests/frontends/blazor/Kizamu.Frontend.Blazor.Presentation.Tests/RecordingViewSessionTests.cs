@@ -6,14 +6,20 @@ using Kizamu.Frontend.Blazor.TestSupport;
 
 namespace Kizamu.Frontend.Blazor.Presentation.Tests;
 
+/// <summary>遅れて届いた応答が後からログインした利用者の記録画面を変更しないことを検証します。</summary>
 public sealed class RecordingViewSessionTests
 {
+    /// <summary>旧セッションの一覧取得または記録開始に遅れて返す進行中の作業です。</summary>
     static readonly TimeRecord 記録中の作業 = TimeRecord.Start(DateTimeOffset.Parse("2026-08-01T09:00:00Z"));
+    /// <summary>記録サービスの終了応答に使う、同じ作業の終了後の状態です。</summary>
     static readonly TimeRecord 終了済みの作業 = 記録中の作業.End(記録中の作業.StartedAt.AddHours(1));
+    /// <summary>新しいセッションが開かれた後に、以前の要求を完了できるサービスです。</summary>
     readonly StubTimeRecordGateway 前の記録サービス = new(記録中の作業, 終了済みの作業);
+    /// <summary>旧セッションの遅延応答から独立していることを確認するログイン状態です。</summary>
     readonly RecordingViewSession 新しいセッション =
         new(new StubTimeRecordGateway(記録中の作業, 終了済みの作業), ProjectGatewayMocks.Create());
 
+    /// <summary>前のセッションの初回一覧が後から届いても新しいセッションの記録は変わりません。</summary>
     [Fact]
     public async Task 前のセッションの初回一覧が後から届いても新しいセッションの記録は変わりません()
     {
@@ -29,6 +35,7 @@ public sealed class RecordingViewSessionTests
         新しいセッション.Recorder.Records.Should().BeEmpty();
     }
 
+    /// <summary>前のセッションの開始結果が後から届いても新しいセッションの記録は変わりません。</summary>
     [Fact]
     public async Task 前のセッションの開始結果が後から届いても新しいセッションの記録は変わりません()
     {

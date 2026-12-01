@@ -5,8 +5,11 @@ namespace Kizamu.Frontend.Blazor.Presentation.Projects;
 /// <summary>プロジェクト一覧とタブの選択を管理します。</summary>
 public sealed class ProjectTabsViewModel
 {
+    /// <summary>取得した順に保持し、ダイアログで登録が確定したプロジェクトを末尾に追加します。</summary>
     readonly List<Project> projects = [];
+    /// <summary>このログインに対応するプロジェクトサービスです。</summary>
     readonly IProjectGateway gateway;
+    /// <summary>一覧の取得中に再度要求された場合、同じ処理の完了を待つためのタスクです。</summary>
     Task? projectLoad;
 
     /// <summary>選択されていない空のプロジェクト一覧を用意します。</summary>
@@ -37,6 +40,7 @@ public sealed class ProjectTabsViewModel
         return projectLoad = LoadProjectsAsync();
     }
 
+    /// <summary>取得したプロジェクトを応答順に追加し、一覧の未確認状態を解除します。</summary>
     async Task LoadProjectsAsync()
     {
         projects.AddRange(await gateway.GetProjectsAsync());
