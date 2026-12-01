@@ -8,12 +8,14 @@ namespace Kizamu.Backend.AspNetCore.Api.Tests.Endpoints.TimeRecords;
 
 using static Kizamu.TestSupport.TestCancellation;
 
+/// <summary>記録開始の HTTP 応答と、認証・要求元により開始を拒否したときの保存状態を検証します。</summary>
 [Collection<TimeRecordEndpointTestCollection>]
 public sealed class StartTimeRecordEndpointTests(
     WebApplicationFactory<Program> factory,
     TimeRecordEndpointTestBase.SigningKeyFixture signingKey)
     : TimeRecordEndpointTestBase(factory, signingKey)
 {
+    /// <summary>認証情報のない開始要求が 401 になり、記録が追加されないことを確かめます。</summary>
     [Fact]
     public async Task 未認証の利用者が記録の開始を要求するとHTTPUnauthorizedが返り認証済み利用者の保存先は空のままです()
     {
@@ -25,6 +27,7 @@ public sealed class StartTimeRecordEndpointTests(
         保存先().All.Should().BeEmpty();
     }
 
+    /// <summary>開始要求に対し、201 と新しい識別子・開始時刻・null の終了時刻を持つ JSON が返ることを確かめます。</summary>
     [Fact]
     public async Task 記録を開始するとHTTPCreatedと識別子と開始時刻とendedAtがnullのJSONが返されます()
     {
@@ -45,6 +48,8 @@ public sealed class StartTimeRecordEndpointTests(
         json["endedAt"].Should().BeNull();
     }
 
+    /// <summary>認証済みでも同一オリジンを示さない要求は 403 になり、保存先が空のままであることを確かめます。</summary>
+    /// <param name="secFetchSite">送信する Sec-Fetch-Site。null はヘッダーの欠落を表します。</param>
     [Theory]
     [MemberData(nameof(同一オリジンを示さないヘッダー値))]
     public async Task 認証済みでもSecFetchSiteが同一オリジンを示さない開始要求ではHTTPForbiddenが返り保存先は空のままです(string? secFetchSite)

@@ -5,8 +5,10 @@ using Kizamu.Domain;
 
 namespace Kizamu.Backend.AspNetCore.Infrastructure.Tests.TimeRecords;
 
+/// <summary>データベース接続を閉じて開き直したときの記録の復元を検証します。</summary>
 public sealed class DatabaseTimeRecordRepositoryTests
 {
+    /// <summary>ファイルを再度開くと、未終了の作業記録が元の識別子と開始時刻を持ち、終了時刻は null のままになることを確かめます。</summary>
     [Trait("Category", "Integration")]
     [Fact]
     public void 未終了の記録を保存したSQLiteファイルを開き直すと同じ記録を復元できます()
@@ -34,6 +36,7 @@ public sealed class DatabaseTimeRecordRepositoryTests
         }
     }
 
+    /// <summary>テスト専用ファイルに接続し、破棄後にファイルを削除できるようプールを無効にした接続文字列を返します。</summary>
     static string ファイル用の接続文字列を作成(DirectoryInfo 一時ディレクトリ) =>
         new DbConnectionStringBuilder
         {

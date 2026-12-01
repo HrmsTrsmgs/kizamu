@@ -6,11 +6,14 @@ namespace Kizamu.Frontend.Blazor.Server.Tests.Hosting;
 
 using static Kizamu.TestSupport.TestCancellation;
 
+/// <summary>画面URLが起動HTMLを返し、CSSと起動スクリプトを所定のメディアタイプで取得できることを検証します。</summary>
 public sealed class BlazorHostingTests(WebApplicationFactory<global::Program> factory)
     : IClassFixture<WebApplicationFactory<global::Program>>, IDisposable
 {
+    /// <summary>テストケースが所有し、終了時に解放するHTTPクライアントです。</summary>
     readonly HttpClient client = factory.CreateClient();
 
+    /// <summary>画面のURLからBlazor画面の起動HTMLを取得できます。</summary>
     [Theory]
     [InlineData("/")]
     [InlineData("/projects/sample")]
@@ -23,6 +26,7 @@ public sealed class BlazorHostingTests(WebApplicationFactory<global::Program> fa
         (await response.Content.ReadAsStringAsync(CancellationToken)).Should().Contain("_framework/blazor.webassembly.js");
     }
 
+    /// <summary>Blazor画面のCSSと起動スクリプトをそれぞれのメディアタイプで配信します。</summary>
     [Theory]
     [InlineData("/app.css", "text/css")]
     [InlineData("/render-google-button.js", "text/javascript")]
@@ -36,5 +40,6 @@ public sealed class BlazorHostingTests(WebApplicationFactory<global::Program> fa
         (response.Content.Headers.ContentType?.MediaType).Should().Be(mediaType);
     }
 
+    /// <summary>このテストケースが所有するHTTPクライアントを解放します。</summary>
     public void Dispose() => client.Dispose();
 }

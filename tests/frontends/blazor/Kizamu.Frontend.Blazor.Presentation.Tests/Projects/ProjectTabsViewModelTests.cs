@@ -7,10 +7,13 @@ using Moq;
 
 namespace Kizamu.Frontend.Blazor.Presentation.Tests.Projects;
 
+/// <summary>一覧の読み込みと登録後の追加、タブ選択、取得要求が重なった場合の扱いを検証します。</summary>
 public sealed class ProjectTabsViewModelTests
 {
+    /// <summary>テスト用のサービスで一覧、選択、登録済みプロジェクトの追加を操作するタブ状態です。</summary>
     readonly ProjectTabsViewModel tested = new(ProjectGatewayMocks.Create());
 
+    /// <summary>サーバーから取得したプロジェクトが順序どおり一覧に反映されます。</summary>
     [Fact]
     public async Task サーバーから取得したプロジェクトが順序どおり一覧に反映されます()
     {
@@ -24,6 +27,7 @@ public sealed class ProjectTabsViewModelTests
         tested.Projects.Should().Equal(プロジェクト);
     }
 
+    /// <summary>プロジェクト一覧の応答待ちに再度取得を求めても要求は一度だけ送ります。</summary>
     [Fact]
     public async Task プロジェクト一覧の応答待ちに再度取得を求めても要求は一度だけ送ります()
     {
@@ -39,6 +43,7 @@ public sealed class ProjectTabsViewModelTests
         一覧要求の回数を確認する(gateway, Times.Once());
     }
 
+    /// <summary>プロジェクトを選ぶとそのタブが選択され未指定タブを選ぶと選択対象は未指定に戻ります。</summary>
     [Fact]
     public void プロジェクトを選ぶとそのタブが選択され未指定タブを選ぶと選択対象は未指定に戻ります()
     {
@@ -53,6 +58,7 @@ public sealed class ProjectTabsViewModelTests
         tested.SelectedProject.Should().BeNull();
     }
 
+    /// <summary>登録ダイアログから確定したプロジェクトがタブの一覧に加わります。</summary>
     [Fact]
     public async Task 登録ダイアログから確定したプロジェクトがタブの一覧に加わります()
     {
@@ -63,6 +69,7 @@ public sealed class ProjectTabsViewModelTests
         tested.Projects.Should().ContainSingle().Which.Name.Should().Be("プロジェクトA");
     }
 
+    /// <summary>一覧取得の完了をテストから制御し、応答待ちや遅れて届いた結果を再現します。</summary>
     static Mock<IProjectGateway> 一覧の応答を保留する(Task<ImmutableArray<Project>> response)
     {
         var gateway = new Mock<IProjectGateway>();
@@ -70,6 +77,7 @@ public sealed class ProjectTabsViewModelTests
         return gateway;
     }
 
+    /// <summary>応答待ちやログイン切り替えをまたいで、一覧取得の回数が期待どおりかを確認します。</summary>
     static void 一覧要求の回数を確認する(Mock<IProjectGateway> gateway, Times times) =>
         gateway.Verify(it => it.GetProjectsAsync(), times);
 }

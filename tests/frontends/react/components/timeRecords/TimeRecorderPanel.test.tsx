@@ -7,16 +7,30 @@ import { should } from '../../../../should.mjs'
 import TimeRecorderPanel from '../../../../../src/frontends/react/src/components/timeRecords/TimeRecorderPanel'
 import TimeRecordTimesView from '../../../../../src/frontends/react/src/components/timeRecords/TimeRecordTimesView'
 
-vi.mock('../../../../../src/frontends/react/src/components/timeRecords/TimeRecordTimesView', () => ({ default: vi.fn(() => null) }))
+vi.mock('../../../../../src/frontends/react/src/components/timeRecords/TimeRecordTimesView', () => ({
+  /** 画面からの利用を観測するため、既定エクスポートを差し替えるコンポーネント。 */
+  default: vi.fn(() => null)
+}))
 
+/** 操作欄の記録中表示と終了ボタンの条件となる未終了の記録。 */
 const 記録 = TimeRecord.start('record', Temporal.Instant.from('2026-08-01T09:00:00Z'))
 
 describe('TimeRecorderPanel', () => {
   beforeEach(() => vi.clearAllMocks())
 
   it.each([
-    { activeRecord: null, status: '待機中' },
-    { activeRecord: 記録, status: '記録中' },
+    {
+      /** 現在記録中の一件。記録中の項目がなければ null。 */
+      activeRecord: null,
+      /** この条件で画面に表示される状態名。 */
+      status: '待機中'
+    },
+    {
+      /** 現在記録中の一件。記録中の項目がなければ null。 */
+      activeRecord: 記録,
+      /** この条件で画面に表示される状態名。 */
+      status: '記録中'
+    },
   ])('進行中の記録の有無に応じて $status と表示します', ({ activeRecord, status }) => {
     パネルを表示する({ activeRecord })
 
@@ -24,8 +38,18 @@ describe('TimeRecorderPanel', () => {
   })
 
   it.each([
-    { activeRecord: null, buttonName: '記録を開始' },
-    { activeRecord: 記録, buttonName: '記録を終了' },
+    {
+      /** 現在記録中の一件。記録中の項目がなければ null。 */
+      activeRecord: null,
+      /** 現在の記録状態で操作ボタンに期待する名前。 */
+      buttonName: '記録を開始'
+    },
+    {
+      /** 現在記録中の一件。記録中の項目がなければ null。 */
+      activeRecord: 記録,
+      /** 現在の記録状態で操作ボタンに期待する名前。 */
+      buttonName: '記録を終了'
+    },
   ])('進行中の記録の有無に応じて $buttonName ボタンを表示します', ({ activeRecord, buttonName }) => {
     パネルを表示する({ activeRecord })
 
@@ -33,7 +57,12 @@ describe('TimeRecorderPanel', () => {
   })
 
   it.each([
-    { canOperate: false, disabled: true },
+    {
+      /** 記録の開始または終了を受け付けられるときに真。 */
+      canOperate: false,
+      /** 操作ボタンに期待する無効状態。 */
+      disabled: true
+    },
     { canOperate: true, disabled: false },
   ])('操作の可否が $canOperate の場合にボタンの無効状態を $disabled にします', ({ canOperate, disabled }) => {
     パネルを表示する({ canOperate })
@@ -42,6 +71,7 @@ describe('TimeRecorderPanel', () => {
   })
 
   it('記録操作ボタンを押すと渡された操作を呼びます', () => {
+    /** 開始・終了ボタンのクリック通知を観測するモック。 */
     const toggleRecording = vi.fn()
     パネルを表示する({ toggleRecording })
 
@@ -67,7 +97,12 @@ describe('TimeRecorderPanel', () => {
     パネルを表示する({ activeRecord: 記録 })
 
     vi.mocked(TimeRecordTimesView).mock.calls.map(([props]) => props)
-      .should.toStrictEqual([{ record: 記録, labelled: true }])
+      .should.toStrictEqual([{
+        /** テストで用意する一件の時間記録。 */
+        record: 記録,
+        /** 記録パネルの時刻に個別のアクセシブルな名前を付ける指定。 */
+        labelled: true
+      }])
   })
 
   it('待機中は時刻表示を配置しません', () => {
@@ -77,6 +112,10 @@ describe('TimeRecorderPanel', () => {
   })
 })
 
+/**
+ * 待機中で操作可能なパネルを描画し、必要な条件だけを上書きします。
+ * @param overrides このケースで既定値から変更するコンポーネントのプロパティ。
+ */
 function パネルを表示する(overrides: Partial<ComponentProps<typeof TimeRecorderPanel>> = {}) {
   render(<TimeRecorderPanel activeRecord={null} canOperate isStateUnconfirmed={false} toggleRecording={vi.fn()} {...overrides} />)
 }

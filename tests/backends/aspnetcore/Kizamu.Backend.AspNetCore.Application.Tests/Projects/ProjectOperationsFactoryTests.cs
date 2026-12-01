@@ -4,8 +4,10 @@ using Moq;
 
 namespace Kizamu.Backend.AspNetCore.Application.Tests.Projects;
 
+/// <summary>プロジェクト操作の作成時に指定した利用者が、実際の登録先の所有者となることを検証します。</summary>
 public sealed class ProjectOperationsFactoryTests
 {
+    /// <summary>作成した操作から登録すると、指定した利用者に対応する保存先にプロジェクトが渡ることを確かめます。</summary>
     [Fact]
     public void 利用者を指定すると本人の保存先に登録する操作が得られます()
     {

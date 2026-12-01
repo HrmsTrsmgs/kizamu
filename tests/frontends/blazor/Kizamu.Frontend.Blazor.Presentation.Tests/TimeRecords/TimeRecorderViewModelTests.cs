@@ -6,15 +6,23 @@ using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 
 namespace Kizamu.Frontend.Blazor.Presentation.Tests.TimeRecords;
 
+/// <summary>初回一覧・開始・終了の応答に応じた記録の並び、操作可否、再認証の状態を検証します。</summary>
 public sealed class TimeRecorderViewModelTests
 {
+    /// <summary>開始時と終了時の応答が同じ作業を指すか比較するための固定識別子です。</summary>
     static readonly Guid 記録ID = Guid.Parse("019cde5b-4c00-7000-8000-000000000001");
+    /// <summary>記録の開始、時刻表示、経過時間の期待値をそろえる固定の基準時刻です。</summary>
     static readonly DateTimeOffset 開始時刻 = DateTimeOffset.Parse("2026-08-01T09:00:00Z");
+    /// <summary>記録の終了結果や経過時間の期待値に使う固定の時刻です。</summary>
     static readonly DateTimeOffset 終了時刻 = DateTimeOffset.Parse("2026-08-01T10:30:00Z");
+    /// <summary>進行中の作業を終了しても一覧から失われないことを確かめる既存の履歴です。</summary>
     readonly TimeRecord 過去の記録 = TimeRecord.Start(開始時刻.AddHours(-2)).End(開始時刻.AddHours(-1));
+    /// <summary>一覧や記録操作への応答をテストから指定できる記録サービスです。</summary>
     readonly StubTimeRecordGateway service = new(new(記録ID, 開始時刻, null), new(記録ID, 開始時刻, 終了時刻));
+    /// <summary>応答待ちと操作後の一覧・操作可否をサービスの応答に合わせて確認する画面状態です。</summary>
     readonly TimeRecorderViewModel tested;
 
+    /// <summary>応答を制御できるサービスを渡し、初回の一覧取得前の状態を用意します。</summary>
     public TimeRecorderViewModelTests()
     {
         tested = new(service);
@@ -31,6 +39,7 @@ public sealed class TimeRecorderViewModelTests
         tested.RecordsFor(new Project("別の名前", "development")).Should().Equal(対象);
     }
 
+    /// <summary>所属のある記録とない記録を読み込み、未指定の一覧では所属のない記録だけを取得できることを確かめます。</summary>
     [Fact]
     public async Task 未指定を選ぶと所属のない記録だけを取得できます()
     {
@@ -40,6 +49,7 @@ public sealed class TimeRecorderViewModelTests
         tested.RecordsFor(null).Should().Equal(過去の記録);
     }
 
+    /// <summary>初回一覧を取得する前は記録の開始を要求できません。</summary>
     [Fact]
     public async Task 初回一覧を取得する前は記録の開始を要求できません()
     {
@@ -49,6 +59,7 @@ public sealed class TimeRecorderViewModelTests
         tested.CanOperate.Should().BeFalse();
     }
 
+    /// <summary>初回一覧の応答を待つ間は記録を開始できず取得後に開始できます。</summary>
     [Fact]
     public async Task 初回一覧の応答を待つ間は記録を開始できず取得後に開始できます()
     {
@@ -65,6 +76,7 @@ public sealed class TimeRecorderViewModelTests
         tested.CanOperate.Should().BeTrue();
     }
 
+    /// <summary>初回一覧の取得に失敗すると最新状態が未確認になり開始を要求できません。</summary>
     [Fact]
     public async Task 初回一覧の取得に失敗すると最新状態が未確認になり開始を要求できません()
     {
@@ -79,6 +91,7 @@ public sealed class TimeRecorderViewModelTests
         service.StartCount.Should().Be(0);
     }
 
+    /// <summary>初回取得した記録は応答順で一覧に並びます。</summary>
     [Fact]
     public async Task 初回取得した記録は応答順で一覧に並びます()
     {
@@ -89,6 +102,7 @@ public sealed class TimeRecorderViewModelTests
         tested.Records.Should().Equal(過去の記録, service.StartedRecord);
     }
 
+    /// <summary>初回一覧に記録中の作業があると操作欄にその記録を表示します。</summary>
     [Fact]
     public async Task 初回一覧に記録中の作業があると操作欄にその記録を表示します()
     {
@@ -98,6 +112,7 @@ public sealed class TimeRecorderViewModelTests
         tested.CanOperate.Should().BeTrue();
     }
 
+    /// <summary>記録を開始すると確定した記録を一覧の末尾と操作欄に反映します。</summary>
     [Fact]
     public async Task 記録を開始すると確定した記録を一覧の末尾と操作欄に反映します()
     {
@@ -110,6 +125,7 @@ public sealed class TimeRecorderViewModelTests
         tested.ActiveRecord.Should().Be(service.StartedRecord);
     }
 
+    /// <summary>初回一覧で記録中だった記録を終了すると元の位置で更新し他の履歴は残ります。</summary>
     [Fact]
     public async Task 初回一覧で記録中だった記録を終了すると元の位置で更新し他の履歴は残ります()
     {
@@ -123,6 +139,7 @@ public sealed class TimeRecorderViewModelTests
         tested.Records.Should().Equal(過去の記録, service.EndedRecord, 後の履歴);
     }
 
+    /// <summary>この画面で開始した記録を終了すると操作欄は待機中になり次の記録を開始できます。</summary>
     [Fact]
     public async Task この画面で開始した記録を終了すると操作欄は待機中になり次の記録を開始できます()
     {
@@ -141,6 +158,7 @@ public sealed class TimeRecorderViewModelTests
         tested.ActiveRecord.Should().Be(service.StartedRecord);
     }
 
+    /// <summary>記録開始の通信中は追加要求を送らず応答後に操作を許可します。</summary>
     [Fact]
     public async Task 記録開始の通信中は追加要求を送らず応答後に操作を許可します()
     {
@@ -158,6 +176,7 @@ public sealed class TimeRecorderViewModelTests
         tested.CanOperate.Should().BeTrue();
     }
 
+    /// <summary>記録終了の通信中は追加要求を送らず応答後に操作を許可します。</summary>
     [Fact]
     public async Task 記録終了の通信中は追加要求を送らず応答後に操作を許可します()
     {
@@ -175,6 +194,7 @@ public sealed class TimeRecorderViewModelTests
         tested.CanOperate.Should().BeTrue();
     }
 
+    /// <summary>記録開始に失敗すると再取得せず確定した一覧を保持して記録操作を止めます。</summary>
     [Fact]
     public async Task 記録開始に失敗すると再取得せず確定した一覧を保持して記録操作を止めます()
     {
@@ -193,6 +213,7 @@ public sealed class TimeRecorderViewModelTests
         service.EndRequests.Should().BeEmpty();
     }
 
+    /// <summary>記録終了に失敗すると再取得せず確定した一覧を保持して記録操作を止めます。</summary>
     [Fact]
     public async Task 記録終了に失敗すると再取得せず確定した一覧を保持して記録操作を止めます()
     {
@@ -211,6 +232,7 @@ public sealed class TimeRecorderViewModelTests
         service.EndRequests.Should().HaveCount(1);
     }
 
+    /// <summary>認証エラーを受け取る前は再ログインが必要な状態ではありません。</summary>
     [Fact]
     public async Task 認証エラーを受け取る前は再ログインが必要な状態ではありません()
     {
@@ -222,6 +244,7 @@ public sealed class TimeRecorderViewModelTests
         tested.IsAuthenticationRequired.Should().BeFalse();
     }
 
+    /// <summary>初回一覧で認証エラーを受け取ると再ログインが必要になり記録操作を止めます。</summary>
     [Fact]
     public async Task 初回一覧で認証エラーを受け取ると再ログインが必要になり記録操作を止めます()
     {
@@ -239,6 +262,7 @@ public sealed class TimeRecorderViewModelTests
         tested.IsStateUnconfirmed.Should().BeFalse();
     }
 
+    /// <summary>記録開始で認証エラーを受け取ると一覧を保持して再ログインが必要になり記録操作を止めます。</summary>
     [Fact]
     public async Task 記録開始で認証エラーを受け取ると一覧を保持して再ログインが必要になり記録操作を止めます()
     {
@@ -258,6 +282,7 @@ public sealed class TimeRecorderViewModelTests
         tested.IsStateUnconfirmed.Should().BeFalse();
     }
 
+    /// <summary>記録終了で認証エラーを受け取ると一覧を保持して再ログインが必要になり記録操作を止めます。</summary>
     [Fact]
     public async Task 記録終了で認証エラーを受け取ると一覧を保持して再ログインが必要になり記録操作を止めます()
     {
@@ -277,6 +302,7 @@ public sealed class TimeRecorderViewModelTests
         tested.IsStateUnconfirmed.Should().BeFalse();
     }
 
+    /// <summary>指定の記録をサービスの応答に設定して初期読み込みを完了させます。</summary>
     async Task 初回一覧を読み込む(ImmutableArray<TimeRecord> records)
     {
         service.Records = records;

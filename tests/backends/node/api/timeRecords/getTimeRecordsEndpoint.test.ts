@@ -6,13 +6,18 @@ import {
   記録ID, 別の記録ID, 開始時刻, 開始時刻のJSON, 終了時刻, 終了時刻のJSON, type TimeRecordResponse,
 } from './timeRecordEndpointTestSupport.js'
 
+/** 実際の一覧ルートに要求を送り、利用者ごとに保存済みの記録を用意できる環境。 */
 const api = setupTimeRecordEndpointTests()
 
 test('有効なBearer認証の方式名が小文字でも記録一覧を取得できます', async () => {
+  /** Bearerの方式名を小文字にしたときの認証済み一覧応答。 */
   const response = await api.app.inject({
     method: 'GET',
     url: '/api/time-records',
-    headers: { authorization: authorization().replace('Bearer ', 'bearer ') },
+    headers: {
+      /** 要求に付ける Authorization ヘッダーの値。 */
+      authorization: authorization().replace('Bearer ', 'bearer ')
+    },
   })
 
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
@@ -21,35 +26,55 @@ test('有効なBearer認証の方式名が小文字でも記録一覧を取得�
 test('認証の検証処理に障害が起きると記録一覧の取得要求には HTTP Internal Server Error が返されます', async () => {
   api.verifyToken.mockRejectedValueOnce(new Error('verification service failure'))
 
+  /** 検証器が処理中に例外を返したときの一覧応答。 */
   const response = await getTimeRecordsResponse(api.app)
 
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_INTERNAL_SERVER_ERROR)
 })
 
 test('認証情報のない記録一覧の取得要求には HTTP Unauthorized が返されます', async () => {
+  /** 認証ヘッダーを付けずに一覧を要求した結果。 */
   const response = await api.app.inject({ method: 'GET', url: '/api/time-records' })
 
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
 })
 
 test('末尾にスラッシュがある記録一覧の取得要求には HTTP Not Found が返されます', async () => {
+  /** 末尾スラッシュ付きの経路に要求したときのルーティング結果。 */
   const response = await api.app.inject({ method: 'GET', url: '/api/time-records/' })
 
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_NOT_FOUND)
 })
 
 test('二件の記録が保存済みなら、記録中と終了済みの記録を保存順のJSON配列で返します', async () => {
+  /** 先に保存する未終了記録。後から追加する記録より開始時刻を遅くします。 */
   const 最初の記録 = TimeRecord.start(記録ID, 終了時刻)
+  /** 後から保存する終了済み記録。開始時刻順と保存順を取り違えないための比較対象。 */
   const 次の記録 = new TimeRecord(別の記録ID, 開始時刻, 終了時刻)
   api.repository().add(最初の記録)
   api.repository().add(次の記録)
 
+  /** 開始時刻とは逆の順で追加した二件を、保存順で照合する一覧応答。 */
   const response = await getTimeRecordsResponse(api.app)
 
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
   response.json<TimeRecordResponse[]>().should.deep.equal([
-    { id: 最初の記録.id, startedAt: 終了時刻のJSON, endedAt: null },
-    { id: 次の記録.id, startedAt: 開始時刻のJSON, endedAt: 終了時刻のJSON },
+    {
+      /** 時間記録の識別子。 */
+      id: 最初の記録.id,
+      /** この記録の開始時刻を表す応答項目。 */
+      startedAt: 終了時刻のJSON,
+      /** この記録の終了時刻。記録中は null。 */
+      endedAt: null
+    },
+    {
+      /** 時間記録の識別子。 */
+      id: 次の記録.id,
+      /** この記録の開始時刻を表す応答項目。 */
+      startedAt: 開始時刻のJSON,
+      /** この記録の終了時刻。記録中は null。 */
+      endedAt: 終了時刻のJSON
+    },
   ])
 })
 
@@ -57,20 +82,37 @@ test('記録が保存済みの二人が一覧を要求すると各自の記録�
   api.repository('first-user').add(TimeRecord.start(記録ID, 開始時刻))
   api.repository('second-user').add(TimeRecord.start(別の記録ID, 終了時刻))
 
+  /** 一人目の認証情報で取得し、本人の記録だけが返るか照合する応答。 */
   const firstResponse = await getTimeRecordsResponse(api.app, 'first-user')
+  /** 二人目の認証情報で取得し、もう一人の記録の混入を確かめる応答。 */
   const secondResponse = await getTimeRecordsResponse(api.app, 'second-user')
 
   firstResponse.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
   secondResponse.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
   firstResponse.json<TimeRecordResponse[]>().should.deep.equal([
-    { id: 記録ID, startedAt: 開始時刻のJSON, endedAt: null },
+    {
+      /** 時間記録の識別子。 */
+      id: 記録ID,
+      /** この記録の開始時刻を表す応答項目。 */
+      startedAt: 開始時刻のJSON,
+      /** この記録の終了時刻。記録中は null。 */
+      endedAt: null
+    },
   ])
   secondResponse.json<TimeRecordResponse[]>().should.deep.equal([
-    { id: 別の記録ID, startedAt: 終了時刻のJSON, endedAt: null },
+    {
+      /** 時間記録の識別子。 */
+      id: 別の記録ID,
+      /** この記録の開始時刻を表す応答項目。 */
+      startedAt: 終了時刻のJSON,
+      /** この記録の終了時刻。記録中は null。 */
+      endedAt: null
+    },
   ])
 })
 
 test('まだ記録を保存していない利用者が一覧を取得すると空のJSON配列が返されます', async () => {
+  /** 保存件数がゼロの利用者の一覧応答。 */
   const response = await getTimeRecordsResponse(api.app)
 
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)

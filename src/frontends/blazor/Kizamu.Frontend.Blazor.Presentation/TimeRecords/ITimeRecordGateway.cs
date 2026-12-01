@@ -8,14 +8,17 @@ public interface ITimeRecordGateway
 {
     /// <summary>記録中と終了済みの作業記録を取得します。</summary>
     /// <returns>取得した順序の作業記録一覧。</returns>
+    /// <exception cref="Kizamu.Frontend.Blazor.Presentation.Authentication.AuthenticationRequiredException">現在の利用者の認証情報が受け入れられず、再ログインが必要な場合。</exception>
     Task<ImmutableArray<TimeRecord>> GetTimeRecordsAsync();
 
     /// <summary>プロジェクト未指定の記録を開始します。</summary>
     /// <returns>開始時刻が確定した作業記録。</returns>
+    /// <exception cref="Kizamu.Frontend.Blazor.Presentation.Authentication.AuthenticationRequiredException">現在の利用者の認証情報が受け入れられず、再ログインが必要な場合。</exception>
     Task<TimeRecord> StartTimeRecordAsync();
 
     /// <summary>指定した作業記録を終了します。</summary>
     /// <param name="record">終了する作業記録。</param>
     /// <returns>終了時刻が確定した作業記録。</returns>
+    /// <exception cref="Kizamu.Frontend.Blazor.Presentation.Authentication.AuthenticationRequiredException">現在の利用者の認証情報が受け入れられず、再ログインが必要な場合。</exception>
     Task<TimeRecord> EndTimeRecordAsync(TimeRecord record);
 }

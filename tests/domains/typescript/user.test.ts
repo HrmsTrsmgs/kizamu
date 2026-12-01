@@ -2,6 +2,7 @@ import { beforeEach, describe, it } from 'vitest'
 import { User } from 'kizamu-domain-typescript'
 
 describe('User', () => {
+  /** 識別子が一致する場合と異なる場合の両方で、比較の基準にする利用者。 */
   let tested: User
 
   beforeEach(() => {
