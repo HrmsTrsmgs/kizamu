@@ -48,7 +48,7 @@ public sealed class ProjectOperationsTests
         一覧.Select(it => it.Id).Should().Equal(登録結果.Id);
     }
 
-    [Fact(Skip = "02-HTTP-03 一覧での識別子の保持と一件ずつ確認するため、複数登録の識別子を区別する工程で解除します。")]
+    [Fact]
     public void 異なる二つのプロジェクトを登録すると別々の識別子を返します()
     {
         var tested = 登録を保持するサービスを用意する();
