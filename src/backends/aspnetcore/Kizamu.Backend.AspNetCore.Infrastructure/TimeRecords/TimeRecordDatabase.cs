@@ -18,5 +18,6 @@ internal sealed class TimeRecordDatabase : DbContext
         record.HasKey(it => it.Id);
         record.Property(it => it.StartedAt);
         record.Property(it => it.EndedAt);
+        record.Property<string?>("UserId");
     }
 }

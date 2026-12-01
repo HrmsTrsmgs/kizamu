@@ -15,7 +15,7 @@ partial class TimeRecordDatabaseModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261201151923_InitialTimeRecordDatabase";
+    public override string LastMigrationId => "20261201164016_AddUserIdToTimeRecords";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -29,6 +29,9 @@ partial class TimeRecordDatabaseModelSnapshot : ModelSnapshot
                     .HasColumnType("TEXT");
 
                 b.Property<DateTimeOffset?>("EndedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("UserId")
                     .HasColumnType("TEXT");
 
                 b.Property<DateTimeOffset>("StartedAt")
