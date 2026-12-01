@@ -55,7 +55,7 @@ public sealed class ClockifyApiClientTests : IDisposable
         handler.ApiKeys.Should().Equal(ApiKey);
     }
 
-    [Fact(Skip = "Clockify 4。区間のJSON変換が未実装のため、開始時刻と終了時刻のUTC変換のRedに着手するときに解除する")]
+    [Fact]
     public async Task UTC以外で指定した区間の開始時刻と終了時刻をUTCの日時としてJSONで送ります()
     {
         var 開始時刻 = new DateTimeOffset(2026, 8, 1, 9, 0, 0, TimeSpan.FromHours(9));
@@ -148,7 +148,7 @@ public sealed class ClockifyApiClientTests : IDisposable
     static void AssertUtcTimestamp(JsonElement json, string fieldName, DateTimeOffset expected)
     {
         var timestamp = json.GetProperty(fieldName);
-        timestamp.GetString().Should().MatchRegex(@"(?:Z|+00:00)z");
+        timestamp.GetString().Should().MatchRegex(@"(?:Z|\+00:00)\z");
         timestamp.GetDateTimeOffset().Should().Be(expected);
     }
 
