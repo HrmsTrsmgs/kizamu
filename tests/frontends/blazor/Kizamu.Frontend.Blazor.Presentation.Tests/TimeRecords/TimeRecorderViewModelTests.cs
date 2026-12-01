@@ -20,6 +20,26 @@ public sealed class TimeRecorderViewModelTests
         tested = new(service);
     }
 
+    /// <summary>プロジェクトの名前ではなく識別子で記録の所属を照合します。</summary>
+    [Fact]
+    public async Task 選んだプロジェクトと同じ識別子を持つ所属の記録だけを取得できます()
+    {
+        var 対象 = new TimeRecord(Guid.NewGuid(), 開始時刻, 終了時刻, new Project("開発", "development"));
+        var 別のプロジェクトの記録 = new TimeRecord(Guid.NewGuid(), 開始時刻, 終了時刻, new Project("調査", "research"));
+        await 初回一覧を読み込む([過去の記録, 対象, 別のプロジェクトの記録]);
+
+        tested.RecordsFor(new Project("別の名前", "development")).Should().Equal(対象);
+    }
+
+    [Fact]
+    public async Task 未指定を選ぶと所属のない記録だけを取得できます()
+    {
+        var 所属付きの記録 = new TimeRecord(Guid.NewGuid(), 開始時刻, 終了時刻, new Project("開発", "development"));
+        await 初回一覧を読み込む([所属付きの記録, 過去の記録]);
+
+        tested.RecordsFor(null).Should().Equal(過去の記録);
+    }
+
     [Fact]
     public async Task 初回一覧を取得する前は記録の開始を要求できません()
     {
