@@ -168,14 +168,15 @@ public sealed class AppTests : IDisposable
         Tested.WaitForAssertion(() => プロジェクトタブ.Get(it => it.Projects).Should().ContainSingle().Which.Name.Should().Be("開発"));
     }
 
-    [Fact(Skip = "01-画面-03 一覧の失敗通知は未実装。Blazorで一覧を確認できないことを知らせるRedで解除します。")]
+    [Fact]
     public async Task プロジェクト一覧の取得に失敗すると一覧を確認できないことを案内します()
     {
         プロジェクト一覧を失敗させる(new HttpRequestException());
 
         await ログインする();
 
-        Tested.WaitForAssertion(() => Tested.Find("[role=alert]").TextContent.Should().Contain("プロジェクト").And.Contain("一覧"));
+        Tested.WaitForAssertion(() =>
+            Tested.Find("[role=alert]").TextContent.Should().Contain("プロジェクト一覧").And.Contain("確認できません"));
     }
 
     [Fact(Skip = "01-画面-05 一覧取得時の認証切れは未接続。Blazorで再ログインへ戻すRedで解除します。")]
