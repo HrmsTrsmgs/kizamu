@@ -1,4 +1,4 @@
-import type { TimeRecord } from 'kizamu-domain-typescript'
+import type { Project, TimeRecord } from 'kizamu-domain-typescript'
 import { AuthenticationRequiredError } from '../authentication/authenticationRequiredError'
 import type { TimeRecordGateway } from './timeRecordGateway'
 
@@ -30,6 +30,16 @@ export class TimeRecorderViewModel {
   ) => {
     this.listeners.add(listener)
     return () => { this.listeners.delete(listener) }
+  }
+
+  /**
+   * 指定したプロジェクトに属する記録を取得します。
+   * @param project 表示する記録の所属先。undefined は未指定の一覧を表します。
+   */
+  recordsFor(project: Project | undefined): readonly TimeRecord[] {
+    return this.snapshot.records.filter(
+      /** @param record 選んだプロジェクトに属するか照合する記録。 */
+      record => record.project?.id === project?.id)
   }
 
   /** セッションの最初の一度だけ記録一覧を取得します。 */

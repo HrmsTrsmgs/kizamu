@@ -11,14 +11,15 @@ public sealed class ProjectOperations(IProjectRepository repository)
     /// <returns>登録したプロジェクトの名前を含む結果。</returns>
     public RegisterProjectResult Register(string name)
     {
-        var project = new Project(name);
+        var id = Guid.NewGuid().ToString();
+        var project = new Project(name, id);
         repository.Add(project);
-        return new RegisterProjectResult(project.Name);
+        return new RegisterProjectResult(id, project.Name);
     }
 
     /// <summary>利用者の保存先にあるプロジェクトを取得します。</summary>
     /// <returns>取得時点の名前一覧。プロジェクトがなければ空の配列。</returns>
     public GetProjectResult[] GetProjects() =>
         [.. from project in repository.CopyAll()
-            select new GetProjectResult(project.Name)];
+            select new GetProjectResult(project.Id, project.Name)];
 }

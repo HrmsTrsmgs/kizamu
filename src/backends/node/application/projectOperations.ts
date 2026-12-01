@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { Project } from 'kizamu-domain-typescript'
 import type { ProjectRepository } from './projectRepository.js'
 
@@ -11,8 +12,8 @@ export class ProjectOperations {
    * @param name 登録または入力するプロジェクト名。
    */
   register(name: string): Project {
-    /** 登録結果として呼び出し側にも返すプロジェクト。 */
-    const project = new Project(name)
+    /** 登録時に新しい識別子を発行し、保存先と呼び出し元で共有するプロジェクト。 */
+    const project = new Project(name, randomUUID())
     this.repository.add(project)
     return project
   }

@@ -1,6 +1,6 @@
 import { constants as HttpStatus } from 'node:http2'
 import type { FastifyInstance } from 'fastify'
-import { afterEach, beforeEach, describe, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { createApp } from '../../../src/backends/node/app.js'
 import { GoogleIdTokenVerifier } from '../../../src/backends/node/infrastructure/authentication/googleIdTokenVerifier.js'
 import { createDefaultClaims, createGoogleIdTokenFixture, googleIdTokenDefaults } from './test/googleIdTokenFixture.js'
@@ -42,7 +42,7 @@ describe('Googleの署名検証と実際の記録サービスをつないだア�
     }
   })
 
-  test('認証済み利用者がプロジェクトを登録すると HTTP Created とプロジェクト名のJSONが返されます', async () => {
+  test('認証済み利用者がプロジェクトを登録すると HTTP Created と識別子付きのJSONが返されます', async () => {
     /** 有効な本人の資格情報でプロジェクトを登録した結果。 */
     const response = await tested.inject({
       method: 'POST', url: '/api/projects', headers: 認証済みのヘッダー(), payload: {
@@ -52,10 +52,15 @@ describe('Googleの署名検証と実際の記録サービスをつないだア�
     })
 
     response.statusCode.should.equal(HttpStatus.HTTP_STATUS_CREATED)
-    response.json<{
-      /** 登録結果としてサーバーが返したプロジェクト名。 */
-      name: string
-    }>().name.should.equal('開発')
+    /** 登録応答から検証する名前と識別子。 */
+    const project = response.json<{
+      /** API から返ったプロジェクト名。 */
+      name: string,
+      /** 文字列の識別子であることをテストで確かめる応答値。 */
+      id: unknown
+    }>()
+    project.name.should.equal('開発')
+    expect(project.id).to.be.a('string').and.match(/\S/)
   })
 
   test('プロジェクトを登録した利用者が一覧を要求すると本人が登録したプロジェクトだけがJSON配列で返ります', async () => {
@@ -66,13 +71,16 @@ describe('Googleの署名検証と実際の記録サービスをつないだア�
     const response = await tested.inject({ method: 'GET', url: '/api/projects', headers: 認証済みのヘッダー('first-user') })
 
     response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
-    response.json<{
-      /** 本人の一覧に含まれるプロジェクトの表示名。 */
-      name: string
-    }[]>().should.deep.equal([{
-      /** この要求または応答で扱うプロジェクト名。 */
-      name: '開発'
-    }])
+    /** 本人の一覧応答から検証する名前と識別子の組。 */
+    const projects = response.json<{
+      /** API から返ったプロジェクト名。 */
+      name: string,
+      /** 文字列の識別子であることをテストで確かめる応答値。 */
+      id: unknown
+    }[]>()
+    projects.should.have.length(1)
+    projects[0]?.name.should.equal('開発')
+    expect(projects[0]?.id).to.be.a('string').and.match(/\S/)
   })
 
   test('認証情報なしでプロジェクト登録を要求すると HTTP Unauthorized が返ります', async () => {

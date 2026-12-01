@@ -3,7 +3,7 @@ import { beforeEach, describe, it, vi } from 'vitest'
 import { createTimeRecordGatewayMock } from '../../test/createTimeRecordGatewayMock'
 import { AuthenticationRequiredError } from '../../../../../src/frontends/react/src/presentation/authentication/authenticationRequiredError'
 import { TimeRecorderViewModel } from '../../../../../src/frontends/react/src/presentation/timeRecords/timeRecorderViewModel'
-import { TimeRecord } from 'kizamu-domain-typescript'
+import { Project, TimeRecord } from 'kizamu-domain-typescript'
 import { Temporal } from 'temporal-polyfill'
 
 /** 開始結果と復元した記録に共通する開始時刻。 */
@@ -26,6 +26,24 @@ describe('TimeRecorderViewModel', () => {
   beforeEach(() => {
     service = createTimeRecordGatewayMock(記録, 終了済み記録)
     tested = new TimeRecorderViewModel(service)
+  })
+
+  it('選んだプロジェクトと同じ識別子を持つ所属の記録だけを取得できます', async () => {
+    /** 選んだプロジェクトと同じ識別子の所属を持つ記録。 */
+    const 対象 = new TimeRecord('対象', 開始時刻, 終了時刻, new Project('開発', 'development'))
+    /** 選択と異なる識別子の所属を持ち、一覧から除外される記録。 */
+    const 別のプロジェクトの記録 = new TimeRecord('別', 開始時刻, 終了時刻, new Project('調査', 'research'))
+    await 初回一覧を読み込む([過去の記録, 対象, 別のプロジェクトの記録])
+
+    tested.recordsFor(new Project('別の名前', 'development')).should.toStrictEqual([対象])
+  })
+
+  it('未指定を選ぶと所属のない記録だけを取得できます', async () => {
+    /** 未指定の一覧に含まれない、所属のある記録。 */
+    const 所属付きの記録 = new TimeRecord('所属付き', 開始時刻, 終了時刻, new Project('開発', 'development'))
+    await 初回一覧を読み込む([所属付きの記録, 過去の記録])
+
+    tested.recordsFor(undefined).should.toStrictEqual([過去の記録])
   })
 
   it('初回一覧を取得する前は記録の開始を要求できません', async () => {

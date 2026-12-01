@@ -28,6 +28,17 @@ public sealed class ProjectApiClientTests : IDisposable
         tested = new(client, "id-token");
     }
 
+    /// <summary>登録応答に含まれる識別子が、返されたプロジェクトの Id に入ることを確かめます。</summary>
+    [Fact]
+    public async Task プロジェクト登録APIが返した識別子をモデルから取得できます()
+    {
+        handler.RespondWithJson(new { name = "開発", id = "development" }, HttpStatusCode.Created);
+
+        var project = await tested.RegisterProjectAsync("開発");
+
+        project.Id.Should().Be("development");
+    }
+
     /// <summary>プロジェクト登録APIへ名前をJSONで送ります。</summary>
     [Fact]
     public async Task プロジェクト登録APIへ名前をJSONで送ります()
@@ -71,6 +82,17 @@ public sealed class ProjectApiClientTests : IDisposable
 
         var 操作 = () => tested.RegisterProjectAsync("開発");
         await 操作.Should().ThrowAsync<JsonException>();
+    }
+
+    /// <summary>一覧応答の各プロジェクトの識別子を、サーバーの応答順で取得できることを確かめます。</summary>
+    [Fact]
+    public async Task プロジェクト一覧APIが返した識別子を各モデルから取得できます()
+    {
+        handler.RespondWithJson(new[] { new { name = "開発", id = "development" }, new { name = "調査", id = "research" } });
+
+        var projects = await tested.GetProjectsAsync();
+
+        projects.Select(it => it.Id).Should().Equal("development", "research");
     }
 
     /// <summary>プロジェクト一覧APIへ認証情報を送ります。</summary>

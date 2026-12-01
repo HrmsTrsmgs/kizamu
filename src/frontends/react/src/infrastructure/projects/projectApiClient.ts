@@ -16,7 +16,7 @@ export function createProjectApiClient(token: string): ProjectGateway {
       return body.map(readProjectResponse)
     },
     /**
-     * 入力した名前を送信し、サーバーが返した名前でプロジェクトを作ります。
+     * 入力した名前を送信し、応答が返した名前と識別子からプロジェクトを作ります。
      * @param name 登録または入力するプロジェクト名。
      */
     async registerProject(name: string): Promise<Project> {
@@ -38,12 +38,32 @@ export function createProjectApiClient(token: string): ProjectGateway {
 }
 
 /**
- * 文字列の name があることを確かめてプロジェクトへ変換します。
+ * 文字列の名前と識別子を持つ応答からプロジェクトを復元します。不正な応答はエラーになります。
  * @param body 応答の形式を検査する前の JSON 値。
  */
 function readProjectResponse(body: unknown): Project {
-  if (typeof body !== 'object' || body === null || !('name' in body) || typeof body.name !== 'string') {
+  assertProject(body)
+  return new Project(body.name, body.id)
+}
+
+/**
+ * 応答に文字列のプロジェクト名と識別子があることを確認します。
+ * @param body プロジェクト応答として検査する JSON の値。
+ */
+function assertProject(body: unknown): asserts body is {
+  /** 応答のプロジェクト名。 */
+  name: string;
+  /** サーバーが返したプロジェクトの識別子。 */
+  id: string
+} {
+  if (
+    typeof body !== 'object' ||
+    body === null ||
+    !('name' in body) ||
+    typeof body.name !== 'string' ||
+    !('id' in body) ||
+    typeof body.id !== 'string'
+  ) {
     throw new Error()
   }
-  return new Project(body.name)
 }

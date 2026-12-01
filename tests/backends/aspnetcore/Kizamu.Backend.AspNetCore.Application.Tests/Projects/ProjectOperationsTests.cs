@@ -41,6 +41,41 @@ public sealed class ProjectOperationsTests
         tested.GetProjects().Select(it => it.Name).Should().BeEquivalentTo("開発", "調査");
     }
 
+    /// <summary>登録で発行された識別子を、同じ保存先の一覧から取得できることを確かめます。</summary>
+    [Fact]
+    public void 登録したプロジェクトは一覧でも同じ識別子を返します()
+    {
+        var tested = 登録を保持するサービスを用意する();
+        var 登録結果 = tested.Register("開発");
+
+        var 一覧 = tested.GetProjects();
+
+        登録結果.Id.Should().NotBeNullOrWhiteSpace();
+        一覧.Select(it => it.Id).Should().Equal(登録結果.Id);
+    }
+
+    /// <summary>二件の登録結果に、空でなく互いに異なる識別子が付くことを確かめます。</summary>
+    [Fact]
+    public void 異なる二つのプロジェクトを登録すると別々の識別子を返します()
+    {
+        var tested = 登録を保持するサービスを用意する();
+        var 開発 = tested.Register("開発");
+
+        var 調査 = tested.Register("調査");
+
+        開発.Id.Should().NotBeNullOrWhiteSpace();
+        調査.Id.Should().NotBeNullOrWhiteSpace().And.NotBe(開発.Id);
+    }
+
+    /// <summary>登録したプロジェクトをメモリに保持し、後の一覧取得で返す保存先を用意します。</summary>
+    ProjectOperations 登録を保持するサービスを用意する()
+    {
+        List<Project> projects = [];
+        repository.Setup(it => it.Add(It.IsAny<Project>())).Callback<Project>(projects.Add);
+        repository.Setup(it => it.CopyAll()).Returns(projects.ToArray);
+        return new(repository.Object);
+    }
+
     /// <summary>保存先から指定したプロジェクトが返るように設定し、一覧の取得を検証できるようにします。</summary>
     void 保存済みのプロジェクトを用意する(params Project[] projects) =>
         repository.Setup(it => it.CopyAll()).Returns(projects);

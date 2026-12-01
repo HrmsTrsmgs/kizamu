@@ -41,6 +41,6 @@ public sealed class ProjectApiClient(HttpClient client, string token) : IProject
         return ToDomain(response);
     }
 
-    /// <summary>登録・一覧の応答で返された名前を持つ、画面用のプロジェクトを作ります。</summary>
-    static Project ToDomain(ProjectResponse response) => new(response.Name);
+    /// <summary>登録・一覧の応答で返された名前と識別子から画面用のプロジェクトを復元します。</summary>
+    static Project ToDomain(ProjectResponse response) => new(response.Name, response.Id);
 }

@@ -19,7 +19,7 @@ public sealed class RegisterProjectEndpointTests(
 {
     /// <summary>有効な認証情報と同一オリジンの POST に対し、201 と登録した名前が返ることを確かめます。</summary>
     [Fact]
-    public async Task 認証済み利用者がプロジェクトを登録するとHTTPCreatedとプロジェクト名のJSONが返されます()
+    public async Task 認証済み利用者が登録したプロジェクトの識別子と名前をHTTPCreatedで返します()
     {
         using var response = await 登録要求を送る(認証情報を用意する(), 同一オリジン);
 
@@ -29,6 +29,7 @@ public sealed class RegisterProjectEndpointTests(
         var name = json["name"];
         name.Should().NotBeNull();
         name.GetValue<string>().Should().Be("開発");
+        (json["id"]?.GetValue<string>()).Should().NotBeNullOrWhiteSpace();
     }
 
     /// <summary>二人が別々の名前を登録したあと、一方の一覧に本人の名前だけが含まれることを確かめます。</summary>
@@ -43,7 +44,9 @@ public sealed class RegisterProjectEndpointTests(
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var json = await response.Content.ReadFromJsonAsync<JsonArray>(CancellationToken);
         json.Should().NotBeNull();
-        json.Select(it => it?["name"]?.GetValue<string>()).Should().BeEquivalentTo("開発");
+        var project = json.Should().ContainSingle().Which;
+        (project?["name"]?.GetValue<string>()).Should().Be("開発");
+        (project?["id"]?.GetValue<string>()).Should().NotBeNullOrWhiteSpace();
     }
 
     /// <summary>同一オリジンの登録要求でも、認証ヘッダーを省くと 401 になることを確かめます。</summary>
