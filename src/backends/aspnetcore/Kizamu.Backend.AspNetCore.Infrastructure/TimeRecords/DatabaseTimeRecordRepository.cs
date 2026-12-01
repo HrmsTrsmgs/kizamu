@@ -8,6 +8,7 @@ namespace Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords;
 public sealed class DatabaseTimeRecordRepository : ITimeRecordRepository, IDisposable
 {
     readonly TimeRecordDatabase database;
+    readonly Lock sync = new();
 
     /// <summary>保存先を指定します。</summary>
     /// <param name="connectionString">保存先の接続情報。</param>
@@ -39,13 +40,16 @@ public sealed class DatabaseTimeRecordRepository : ITimeRecordRepository, IDispo
     /// <inheritdoc />
     public TimeRecord Update(Guid id, Func<TimeRecord, TimeRecord> update)
     {
-        var record = database.TimeRecords.SingleOrDefault(record => record.Id == id)
-            ?? throw new TimeRecordNotFoundException();
+        lock (sync)
+        {
+            var record = database.TimeRecords.SingleOrDefault(record => record.Id == id)
+                ?? throw new TimeRecordNotFoundException();
 
-        var updated = update(ToTimeRecord(record));
-        database.Entry(record).CurrentValues.SetValues(updated);
-        database.SaveChanges();
-        return updated;
+            var updated = update(ToTimeRecord(record));
+            database.Entry(record).CurrentValues.SetValues(updated);
+            database.SaveChanges();
+            return updated;
+        }
     }
 
     static TimeRecord ToTimeRecord(StoredTimeRecord record) => new(record.Id, record.StartedAt, record.EndedAt);
