@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Net;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using AwesomeAssertions;
 using Kizamu.Domain;
 using Kizamu.Frontend.Blazor.Infrastructure.TimeRecords;
@@ -16,8 +17,8 @@ public sealed class TimeRecordApiClientTests : IDisposable
     static readonly DateTimeOffset 開始時刻 = DateTimeOffset.Parse("2026-08-01T09:00:00Z");
     static readonly DateTimeOffset 終了時刻 = DateTimeOffset.Parse("2026-08-01T10:30:00Z");
     readonly TimeRecord 終了対象の記録 = new(記録ID, 開始時刻, null);
-    readonly TimeRecordResponse 開始した記録 = new(記録ID, 開始時刻, null);
-    readonly TimeRecordResponse 終了した記録 = new(記録ID, 開始時刻, 終了時刻);
+    readonly TimeRecordJson 開始した記録 = new(記録ID, 開始時刻, null);
+    readonly TimeRecordJson 終了した記録 = new(記録ID, 開始時刻, 終了時刻);
     readonly Mock<HttpMessageHandler> handler = HttpMessageHandlerMocks.Create();
     readonly HttpClient client;
     readonly TimeRecordApiClient tested;
@@ -31,7 +32,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     [Fact]
     public async Task 作業記録一覧の取得には一覧APIへGET要求を送ります()
     {
-        handler.RespondWithJson<TimeRecordResponse[]>([]);
+        handler.RespondWithJson<TimeRecordJson[]>([]);
 
         await tested.GetTimeRecordsAsync();
 
@@ -39,9 +40,9 @@ public sealed class TimeRecordApiClientTests : IDisposable
     }
 
     [Fact]
-    public async Task 記録一覧を取得するとAPIの応答に並んだ順に作業記録が返ります()
+    public async Task 記録一覧APIのJSONに並んだ順に作業記録が返ります()
     {
-        TimeRecordResponse[] 記録 = [開始した記録, new(別の記録ID, 開始時刻, 終了時刻)];
+        TimeRecordJson[] 記録 = [開始した記録, new(別の記録ID, 開始時刻, 終了時刻)];
         handler.RespondWithJson(記録);
 
         ImmutableArray<TimeRecord> 受信した記録 = await tested.GetTimeRecordsAsync();
@@ -50,7 +51,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     }
 
     [Fact]
-    public async Task 記録一覧APIの成功応答に終了時刻がない記録があるとJsonExceptionが発生します()
+    public async Task 記録一覧APIの成功応答JSONに終了時刻がない記録があるとJsonExceptionが発生します()
     {
         handler.RespondWithJson(new[] { new { id = 記録ID, startedAt = 開始時刻 } });
 
@@ -70,7 +71,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     }
 
     [Fact]
-    public async Task 記録開始APIの応答を作業記録へ変換します()
+    public async Task 記録開始APIのJSON応答を作業記録へ変換します()
     {
         handler.RespondWithJson(開始した記録);
 
@@ -80,7 +81,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     }
 
     [Fact]
-    public async Task 記録開始APIの成功応答に開始時刻がないとJsonExceptionが発生します()
+    public async Task 記録開始APIの成功応答JSONに開始時刻がないとJsonExceptionが発生します()
     {
         handler.RespondWithJson(new { id = 記録ID, endedAt = (DateTimeOffset?)null }, HttpStatusCode.Created);
 
@@ -90,7 +91,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     }
 
     [Fact]
-    public async Task 記録開始APIの成功応答に記録IDがないとJsonExceptionが発生します()
+    public async Task 記録開始APIの成功応答JSONに記録IDがないとJsonExceptionが発生します()
     {
         handler.RespondWithJson(new { startedAt = 開始時刻, endedAt = (DateTimeOffset?)null }, HttpStatusCode.Created);
 
@@ -100,7 +101,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     }
 
     [Fact]
-    public async Task 記録開始APIの成功応答に終了時刻がないとJsonExceptionが発生します()
+    public async Task 記録開始APIの成功応答JSONに終了時刻がないとJsonExceptionが発生します()
     {
         handler.RespondWithJson(new { id = 記録ID, startedAt = 開始時刻 }, HttpStatusCode.Created);
 
@@ -120,7 +121,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     }
 
     [Fact]
-    public async Task 記録終了APIの応答を作業記録へ変換します()
+    public async Task 記録終了APIのJSON応答を作業記録へ変換します()
     {
         handler.RespondWithJson(終了した記録);
 
@@ -130,7 +131,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     }
 
     [Fact]
-    public async Task 記録終了APIが指定と異なる記録IDを返すとInvalidDataExceptionが発生します()
+    public async Task 記録終了APIのJSON応答が指定と異なる記録IDを返すとInvalidDataExceptionが発生します()
     {
         handler.RespondWithJson(終了した記録 with { Id = 別の記録ID });
 
@@ -140,7 +141,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     }
 
     [Fact]
-    public async Task 記録終了APIが終了時刻にnullを返すとInvalidDataExceptionが発生します()
+    public async Task 記録終了APIのJSON応答で終了時刻がnullだとInvalidDataExceptionが発生します()
     {
         handler.RespondWithJson(開始した記録);
 
@@ -150,7 +151,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     }
 
     [Fact]
-    public async Task 記録終了APIの応答に終了時刻がないとJsonExceptionが発生します()
+    public async Task 記録終了APIのJSON応答に終了時刻がないとJsonExceptionが発生します()
     {
         handler.RespondWithJson(new { id = 記録ID, startedAt = 開始時刻 });
 
@@ -162,7 +163,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     [Fact]
     public async Task 作業記録一覧APIの応答がHTTPエラーなら本文が正常でもステータスコード付きの例外が発生します()
     {
-        handler.RespondWithJson<TimeRecordResponse[]>([開始した記録], HttpStatusCode.InternalServerError);
+        handler.RespondWithJson<TimeRecordJson[]>([開始した記録], HttpStatusCode.InternalServerError);
 
         var 操作 = () => tested.GetTimeRecordsAsync();
 
@@ -193,4 +194,10 @@ public sealed class TimeRecordApiClientTests : IDisposable
     }
 
     public void Dispose() => client.Dispose();
+
+    // APIのJSON契約を独立して定義するテスト用データです。
+    sealed record TimeRecordJson(
+        [property: JsonPropertyName("id")] Guid Id,
+        [property: JsonPropertyName("startedAt")] DateTimeOffset StartedAt,
+        [property: JsonPropertyName("endedAt")] DateTimeOffset? EndedAt);
 }

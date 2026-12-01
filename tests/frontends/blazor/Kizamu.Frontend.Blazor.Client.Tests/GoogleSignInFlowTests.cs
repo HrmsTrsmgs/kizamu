@@ -1,6 +1,5 @@
 using Bunit;
 using Kizamu.Frontend.Blazor.Client.Health;
-using Kizamu.Frontend.Blazor.Infrastructure.TimeRecords;
 using Kizamu.Frontend.Blazor.TestSupport;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
@@ -16,7 +15,7 @@ public sealed class GoogleSignInFlowTests : IDisposable
 
     public GoogleSignInFlowTests()
     {
-        handler.RespondWithJson<TimeRecordResponse[]>([]);
+        handler.RespondWithJson<object[]>([]);
         client = new(handler.Object) { BaseAddress = new("http://localhost/") };
         context.Services.AddSingleton(client);
         context.Services.AddSingleton(google.Object);

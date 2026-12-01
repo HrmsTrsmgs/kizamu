@@ -1,4 +1,5 @@
 using System.Net.Http.Headers;
+using System.Text.Json.Serialization;
 using Kizamu.Backend.AspNetCore.Application.TimeRecords;
 using Kizamu.Domain;
 using Kizamu.Backend.AspNetCore.TestSupport;
@@ -98,9 +99,9 @@ public abstract class TimeRecordEndpointTestBase : IDisposable
     public sealed class SigningKeyFixture() : GoogleIdTokenFixture("endpoint-test-key") { }
 
     protected sealed record TimeRecordResponse(
-        Guid Id,
-        DateTimeOffset StartedAt,
-        DateTimeOffset? EndedAt);
+        [property: JsonRequired] Guid Id,
+        [property: JsonRequired] DateTimeOffset StartedAt,
+        [property: JsonRequired] DateTimeOffset? EndedAt);
 }
 
 // Googleのトークン検証が公開鍵をキャッシュするため、記録APIのテストクラスで同じ署名鍵を使います。

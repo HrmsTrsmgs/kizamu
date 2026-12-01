@@ -29,7 +29,7 @@ public sealed class HealthApiClientTests : IDisposable
     }
 
     [Fact]
-    public async Task 正常性確認APIが成功し本文のstatusがokなら接続確認はtrueを返します()
+    public async Task 正常性確認APIが成功しJSONのstatusがokなら接続確認はtrueを返します()
     {
         (await tested.CheckHealthAsync()).Should().BeTrue();
     }
@@ -56,7 +56,7 @@ public sealed class HealthApiClientTests : IDisposable
     [InlineData("{}")]
     [InlineData("{\"status\":\"error\"}")]
     [InlineData("null")]
-    public async Task 正常性確認APIが成功しても本文のstatusがokでなければ接続確認はfalseを返します(string json)
+    public async Task 正常性確認APIが成功してもJSONのstatusがokでなければ接続確認はfalseを返します(string json)
     {
         handler.RespondWith(() => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json) });
 
