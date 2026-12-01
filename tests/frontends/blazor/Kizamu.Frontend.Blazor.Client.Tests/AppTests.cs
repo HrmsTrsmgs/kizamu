@@ -194,7 +194,7 @@ public sealed class AppTests : IDisposable
             });
     }
 
-    [Fact(Skip = "01-画面-07 一覧の初回取得は未接続。Blazorで取得中にログアウトした応答の分離を確認するRedで解除します。")]
+    [Fact]
     public async Task ログアウトした利用者の遅い一覧応答は再ログイン後のタブに混ざりません()
     {
         const string 前の認証結果 = "previous-token";
