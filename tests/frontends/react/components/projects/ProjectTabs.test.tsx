@@ -85,6 +85,17 @@ describe('ProjectTabs', () => {
     通知されたプロジェクト.should.have.property('0', 先のプロジェクトA)
   })
 
+  it('中央のプロジェクトタブで左矢印を押すと直前のプロジェクトへフォーカスと選択を移します', () => {
+    const tabs = screen.getAllByRole('tab')
+    tabs[2].focus()
+
+    fireEvent.keyDown(tabs[2], { key: 'ArrowLeft' })
+
+    tabs[1].should.toHaveFocus()
+    通知されたプロジェクト.should.have.length(1)
+    通知されたプロジェクト.should.have.property('0', 先のプロジェクトA)
+  })
+
   it('下矢印ではタブのフォーカスや選択を変更しません', () => {
     const tabs = screen.getAllByRole('tab')
     tabs[0].focus()
