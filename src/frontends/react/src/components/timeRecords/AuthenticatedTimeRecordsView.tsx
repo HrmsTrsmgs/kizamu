@@ -15,7 +15,7 @@ type AuthenticatedTimeRecordsViewProps = {
 }
 
 export default function AuthenticatedTimeRecordsView({ timeRecords, projectGateway, onSignOut, onAuthenticationRequired }: AuthenticatedTimeRecordsViewProps) {
-  const { projects, selectedProject, selectProject, registration } = useProjectTabs(projectGateway)
+  const { projects, isListUnconfirmed, selectedProject, selectProject, registration } = useProjectTabs(projectGateway)
   const recorder = useTimeRecorder(timeRecords)
 
   const isAuthenticationRequired = recorder.isAuthenticationRequired || registration.isAuthenticationRequired
@@ -29,6 +29,7 @@ export default function AuthenticatedTimeRecordsView({ timeRecords, projectGatew
   return (
     <>
       <button type="button" onClick={onSignOut}>ログアウト</button>
+      {isListUnconfirmed && <p role="alert">プロジェクト一覧を確認できませんでした。</p>}
       <ProjectTabs
         projects={projects}
         selectedProject={selectedProject}

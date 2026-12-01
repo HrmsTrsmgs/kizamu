@@ -1,6 +1,7 @@
 @using Kizamu.Frontend.Blazor.Client.Authentication
 @using Kizamu.Frontend.Blazor.Client.Projects
 @using Kizamu.Frontend.Blazor.Presentation
+@using Kizamu.Frontend.Blazor.Presentation.Authentication
 @using Kizamu.Frontend.Blazor.Presentation.Projects
 @inject Func<string, ITimeRecordGateway> CreateAuthenticatedTimeRecords
 @inject Func<string, IProjectGateway> CreateAuthenticatedProjects
@@ -20,6 +21,10 @@
     @if (session is { } currentSession)
     {
         var tabs = currentSession.ProjectTabs;
+        @if (tabs.IsListUnconfirmed)
+        {
+            <p role="alert">プロジェクト一覧を確認できませんでした。</p>
+        }
         <ProjectTabs Projects="tabs.Projects"
                      SelectedProject="tabs.SelectedProject"
                      OnAddProject="tabs.Registration.Open"
@@ -44,11 +49,26 @@
     RecordingViewSession? session;
     bool authenticationRequired;
 
-    void SignIn(string token)
+    async Task SignIn(string token)
     {
         if (session is not null) return;
         authenticationRequired = false;
-        session = new(CreateAuthenticatedTimeRecords(token), CreateAuthenticatedProjects(token));
+        var currentSession = new RecordingViewSession(
+            CreateAuthenticatedTimeRecords(token), CreateAuthenticatedProjects(token));
+        session = currentSession;
+        var tabs = currentSession.ProjectTabs;
+        try
+        {
+            await tabs.LoadAsync();
+        }
+        catch (HttpRequestException)
+        {
+            tabs.MarkListUnconfirmed();
+        }
+        catch (AuthenticationRequiredException)
+        {
+            RequireAuthentication(currentSession);
+        }
     }
 
     void SignOut() => session = null;

@@ -1,6 +1,7 @@
 using Bunit;
 using Kizamu.Frontend.Blazor.Client.Health;
 using Kizamu.Frontend.Blazor.Infrastructure.TimeRecords;
+using Kizamu.Frontend.Blazor.Presentation.Projects;
 using Kizamu.Frontend.Blazor.TestSupport;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
@@ -21,7 +22,7 @@ public sealed class GoogleSignInFlowTests : IDisposable
         context.Services.AddSingleton(client);
         context.Services.AddSingleton(google.Object);
         context.Services.AddTimeRecordGatewayFactory();
-        context.Services.AddProjectGatewayFactory();
+        context.Services.AddSingleton<Func<string, IProjectGateway>>(_ => ProjectGatewayMocks.Create());
         context.ComponentFactories.AddStub<HealthStatusView>();
     }
 

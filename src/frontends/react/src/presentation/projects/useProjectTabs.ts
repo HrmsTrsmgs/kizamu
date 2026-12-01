@@ -12,7 +12,9 @@ export function useProjectTabs(gateway: ProjectGateway) {
   const loadProjects = useEffectEvent(() => {
     void gateway.getProjects().then(
       projects => dispatch({ type: 'projectsLoaded', projects }),
-      () => { /* 一覧の取得に失敗した場合は現在の一覧を保ちます。 */ },
+      error => dispatch({
+        type: error instanceof AuthenticationRequiredError ? 'projectAuthenticationRequired' : 'projectsLoadFailed',
+      }),
     )
   })
 
@@ -22,6 +24,7 @@ export function useProjectTabs(gateway: ProjectGateway) {
 
   return {
     projects: state.projects,
+    isListUnconfirmed: state.isListUnconfirmed,
     selectedProject,
     selectProject,
     registration: {

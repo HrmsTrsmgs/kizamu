@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using AwesomeAssertions;
 using Bunit;
 using Bunit.TestDoubles;
@@ -157,6 +158,64 @@ public sealed class AppTests : IDisposable
     }
 
     [Fact]
+    public async Task ログインした利用者のプロジェクト一覧を受け取った認証結果で取得してタブへ渡します()
+    {
+        const string 認証結果 = "account-token";
+        認証結果に対応する一覧を用意する(認証結果, [new("開発")]);
+
+        await ログインする(認証結果);
+
+        Tested.WaitForAssertion(() => プロジェクトタブ.Get(it => it.Projects).Should().ContainSingle().Which.Name.Should().Be("開発"));
+    }
+
+    [Fact]
+    public async Task プロジェクト一覧の取得に失敗すると一覧を確認できないことを案内します()
+    {
+        プロジェクト一覧を失敗させる(new HttpRequestException());
+
+        await ログインする();
+
+        Tested.WaitForAssertion(() =>
+            Tested.Find("[role=alert]").TextContent.Should().Contain("プロジェクト一覧").And.Contain("確認できません"));
+    }
+
+    [Fact]
+    public async Task プロジェクト一覧の取得で認証を確認できないと再ログインを案内します()
+    {
+        プロジェクト一覧を失敗させる(new AuthenticationRequiredException());
+
+        await ログインする();
+
+        Tested.WaitForAssertion(
+            () =>
+            {
+                Tested.Find("[role=alert]").TextContent.Should().Contain("もう一度Googleでログインしてください");
+                認証欄.Get(it => it.IsSignedIn).Should().BeFalse();
+            });
+    }
+
+    [Fact]
+    public async Task ログアウトした利用者の遅い一覧応答は再ログイン後のタブに混ざりません()
+    {
+        const string 前の認証結果 = "previous-token";
+        var (前のサービス, 前の応答を返す) = 認証結果に対応する一覧の応答を保留する(前の認証結果, [new("今の一覧")]);
+        var 前のログイン = ログインする(前の認証結果);
+        try
+        {
+            Tested.WaitForAssertion(() => 一覧要求の回数を確認する(前のサービス, Times.Once()));
+            await ログアウトする();
+            await ログインする("next-token");
+        }
+        finally
+        {
+            前の応答を返す([new("前の一覧")]);
+            await 前のログイン;
+        }
+
+        Tested.WaitForAssertion(() => プロジェクトタブ.Get(it => it.Projects).Should().ContainSingle().Which.Name.Should().Be("今の一覧"));
+    }
+
+    [Fact]
     public async Task プロジェクト追加の操作を受けるとダイアログを配置します()
     {
         await ログインする();
@@ -180,11 +239,7 @@ public sealed class AppTests : IDisposable
     [Fact]
     public async Task 登録時に認証を確認できないと再ログインを案内します()
     {
-        var gateway = new Mock<IProjectGateway>();
-        gateway.Setup(it => it.RegisterProjectAsync(It.IsAny<string>())).ThrowsAsync(new AuthenticationRequiredException());
-        context.Services.AddSingleton<Func<string, IProjectGateway>>(_ => gateway.Object);
-        await ログインする();
-        await 追加ダイアログを開く();
+        await 登録に失敗する追加ダイアログを開く(new AuthenticationRequiredException());
 
         await Tested.InvokeAsync(() => 登録ダイアログ.Get(it => it.OnRegister).InvokeAsync());
 
@@ -194,11 +249,7 @@ public sealed class AppTests : IDisposable
     [Fact]
     public async Task 登録失敗状態をダイアログへ渡します()
     {
-        var gateway = new Mock<IProjectGateway>();
-        gateway.Setup(it => it.RegisterProjectAsync(It.IsAny<string>())).ThrowsAsync(new InvalidOperationException());
-        context.Services.AddSingleton<Func<string, IProjectGateway>>(_ => gateway.Object);
-        await ログインする();
-        await 追加ダイアログを開く();
+        await 登録に失敗する追加ダイアログを開く(new InvalidOperationException());
 
         await Tested.InvokeAsync(() => 登録ダイアログ.Get(it => it.OnRegister).InvokeAsync());
 
@@ -238,6 +289,15 @@ public sealed class AppTests : IDisposable
     Task 追加ダイアログを開く() =>
         Tested.InvokeAsync(() => プロジェクトタブ.Get(it => it.OnAddProject).InvokeAsync());
 
+    async Task 登録に失敗する追加ダイアログを開く(Exception error)
+    {
+        var gateway = 一覧の応答を返す(Task.FromResult(ImmutableArray<Project>.Empty));
+        Mock.Get(gateway).Setup(it => it.RegisterProjectAsync(It.IsAny<string>())).ThrowsAsync(error);
+        プロジェクトサービスの生成を設定する(_ => gateway);
+        await ログインする();
+        await 追加ダイアログを開く();
+    }
+
     Task プロジェクト名を入力する(string name) =>
         Tested.InvokeAsync(() => 登録ダイアログ.Get(it => it.ProjectNameChanged).InvokeAsync(name));
 
@@ -246,6 +306,40 @@ public sealed class AppTests : IDisposable
 
     void 記録サービスの生成を設定する(Func<string, ITimeRecordGateway> create) =>
         context.Services.AddSingleton(create);
+
+    void プロジェクトサービスの生成を設定する(Func<string, IProjectGateway> create) =>
+        context.Services.AddSingleton(create);
+
+    void 認証結果に対応する一覧を用意する(string token, ImmutableArray<Project> projects) =>
+        認証結果でプロジェクトサービスを切り替える(
+            token, () => 一覧の応答を返す(Task.FromResult(projects)), ProjectGatewayMocks.Create);
+
+    (IProjectGateway Gateway, Action<ImmutableArray<Project>> Respond) 認証結果に対応する一覧の応答を保留する(
+        string token, ImmutableArray<Project> nextProjects)
+    {
+        var response = new TaskCompletionSource<ImmutableArray<Project>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var gateway = 一覧の応答を返す(response.Task);
+        認証結果でプロジェクトサービスを切り替える(
+            token, () => gateway, () => 一覧の応答を返す(Task.FromResult(nextProjects)));
+        return (gateway, response.SetResult);
+    }
+
+    void 認証結果でプロジェクトサービスを切り替える(
+        string token, Func<IProjectGateway> matchingGateway, Func<IProjectGateway> otherGateway) =>
+        プロジェクトサービスの生成を設定する(it => it == token ? matchingGateway() : otherGateway());
+
+    void プロジェクト一覧を失敗させる(Exception error) =>
+        プロジェクトサービスの生成を設定する(_ => 一覧の応答を返す(Task.FromException<ImmutableArray<Project>>(error)));
+
+    static IProjectGateway 一覧の応答を返す(Task<ImmutableArray<Project>> response)
+    {
+        var gateway = new Mock<IProjectGateway>();
+        gateway.Setup(it => it.GetProjectsAsync()).Returns(response);
+        return gateway.Object;
+    }
+
+    static void 一覧要求の回数を確認する(IProjectGateway gateway, Times times) =>
+        Mock.Get(gateway).Verify(it => it.GetProjectsAsync(), times);
 
     public void Dispose() => context.Dispose();
 }
