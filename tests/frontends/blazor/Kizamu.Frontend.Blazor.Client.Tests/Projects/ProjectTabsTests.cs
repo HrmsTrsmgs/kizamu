@@ -87,6 +87,20 @@ public sealed class ProjectTabsTests : IDisposable
             .ShouldBeElementReferenceTo(次のタブ);
     }
 
+    /// <summary>末尾のプロジェクトタブから右矢印キーで先頭の未指定タブを選択し、フォーカスも移します。</summary>
+    [Fact]
+    public async Task 末尾のプロジェクトタブで右矢印キーを押すと先頭の未指定タブにフォーカスを移して選択します()
+    {
+        var 未指定タブ = tested.FindAll("[role=tab]").Single(it => it.TextContent == "未指定");
+
+        await tested.FindAll("[role=tab]").Last(it => it.TextContent == "プロジェクトA")
+            .KeyDownAsync(new KeyboardEventArgs { Key = "ArrowRight" });
+
+        通知されたプロジェクト.Should().ContainSingle().Which.Should().BeNull();
+        context.JSInterop.VerifyFocusAsyncInvoke().Arguments[0]
+            .ShouldBeElementReferenceTo(未指定タブ);
+    }
+
     [Fact]
     public void 未指定タブを押すと選択なしを通知します()
     {

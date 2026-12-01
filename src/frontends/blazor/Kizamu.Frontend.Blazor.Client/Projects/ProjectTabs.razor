@@ -44,10 +44,11 @@
 
     async Task OnKeyDownAsync(int index, KeyboardEventArgs args)
     {
-        if (args.Key is not "ArrowRight" || index >= Projects.Count)
+        if (args.Key is not "ArrowRight")
             return;
 
-        await OnSelectProject.InvokeAsync(Projects[index]);
-        await tabReferences[index + 1].FocusAsync();
+        var nextIndex = (index + 1) % tabReferences.Length;
+        await OnSelectProject.InvokeAsync(nextIndex is 0 ? null : Projects[nextIndex - 1]);
+        await tabReferences[nextIndex].FocusAsync();
     }
 }
