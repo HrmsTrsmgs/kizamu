@@ -23,13 +23,16 @@ public sealed class TimeRecordTests
     {
         /// <summary>復元前後と終了後の所属を同じインスタンスで検証するプロジェクトです。</summary>
         readonly Project 開発 = new("開発");
+        /// <summary>開発に属する作業記録を復元し、所属の保持を検証する対象です。</summary>
+        readonly TimeRecord tested;
+
+        /// <summary>指定したプロジェクトに属する未終了の記録をケースごとに復元します。</summary>
+        public WithProjectTests() => tested = new(記録ID, 開始時刻, null, 開発);
 
         /// <summary>プロジェクト付きの記録を復元すると指定された所属を取得できます。</summary>
         [Fact]
         public void プロジェクト付きの記録を復元すると指定された所属を取得できます()
         {
-            var tested = new TimeRecord(記録ID, 開始時刻, null, 開発);
-
             tested.Project.Should().Be(開発);
         }
 
@@ -37,8 +40,6 @@ public sealed class TimeRecordTests
         [Fact]
         public void プロジェクトの記録を終了しても所属は変わりません()
         {
-            var tested = new TimeRecord(記録ID, 開始時刻, null, 開発);
-
             tested.End(終了時刻).Project.Should().Be(開発);
         }
     }
@@ -150,7 +151,7 @@ public sealed class TimeRecordTests
     [Fact]
     public void 終了済みの記録の経過時間は指定した時刻にかかわらず開始から終了までです()
     {
-        tested.End(終了時刻).DurationAt(終了時刻.AddDays(1)).Should().Be(TimeSpan.FromMinutes(90));
+        終了済みの記録.DurationAt(終了時刻.AddDays(1)).Should().Be(TimeSpan.FromMinutes(90));
     }
 
     /// <summary>記録を終了すると指定した時刻で終了した記録が返り元の記録の終了時刻は未設定のままです。</summary>

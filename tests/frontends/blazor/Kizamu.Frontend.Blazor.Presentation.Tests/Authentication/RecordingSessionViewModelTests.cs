@@ -67,7 +67,7 @@ public sealed class RecordingSessionViewModelTests
     [Fact]
     public async Task ログインすると指定された利用者のプロジェクト一覧を読み込みます()
     {
-        createProjects = token => 一覧を返す(Task.FromResult<ImmutableArray<Project>>([new(token)]));
+        createProjects = token => ProjectGatewayMocks.CreateWithListResponse(Task.FromResult<ImmutableArray<Project>>([new(token)]));
 
         await tested.SignInAsync("account-project");
 
@@ -79,7 +79,7 @@ public sealed class RecordingSessionViewModelTests
     public async Task 一覧取得中に別の認証通知が届いても最初のセッションを保ちます()
     {
         var 応答 = new TaskCompletionSource<ImmutableArray<Project>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var gateway = 一覧を返す(応答.Task);
+        var gateway = ProjectGatewayMocks.CreateWithListResponse(応答.Task);
         createProjects = _ => gateway;
         var 最初のログイン = tested.SignInAsync("first-token");
         var 最初のセッション = CurrentSession;
@@ -91,7 +91,7 @@ public sealed class RecordingSessionViewModelTests
         CurrentSession.Should().BeSameAs(最初のセッション);
         記録のトークン.Should().Equal("first-token");
         プロジェクトのトークン.Should().Equal("first-token");
-        一覧要求の回数を確認する(gateway, Times.Once());
+        gateway.ShouldHaveReceivedListRequest(Times.Once());
     }
 
     /// <summary>一覧取得が終わった後に再び認証結果が届いても記録画面を作り直しません。</summary>
@@ -245,8 +245,8 @@ public sealed class RecordingSessionViewModelTests
     {
         var 応答 = new TaskCompletionSource<ImmutableArray<Project>>(TaskCreationOptions.RunContinuationsAsynchronously);
         createProjects = token => token == "first-token"
-            ? 一覧を返す(応答.Task)
-            : 一覧を返す(Task.FromResult<ImmutableArray<Project>>([new("今の一覧")]));
+            ? ProjectGatewayMocks.CreateWithListResponse(応答.Task)
+            : ProjectGatewayMocks.CreateWithListResponse(Task.FromResult<ImmutableArray<Project>>([new("今の一覧")]));
         var 前のログイン = tested.SignInAsync("first-token");
         var 前のセッション = CurrentSession;
         tested.SignOut();
@@ -263,7 +263,7 @@ public sealed class RecordingSessionViewModelTests
     [Fact]
     public async Task 一覧を通信で取得できなかった場合はセッションを保ちます()
     {
-        createProjects = _ => 一覧を返す(Task.FromException<ImmutableArray<Project>>(new ProjectListUnavailableException(new InvalidOperationException())));
+        createProjects = _ => ProjectGatewayMocks.CreateWithListResponse(Task.FromException<ImmutableArray<Project>>(new ProjectListUnavailableException(new InvalidOperationException())));
 
         await tested.SignInAsync("first-token");
 
@@ -275,7 +275,7 @@ public sealed class RecordingSessionViewModelTests
     [Fact]
     public async Task 一覧の認証切れにより再ログインを案内します()
     {
-        createProjects = _ => 一覧を返す(Task.FromException<ImmutableArray<Project>>(new AuthenticationRequiredException()));
+        createProjects = _ => ProjectGatewayMocks.CreateWithListResponse(Task.FromException<ImmutableArray<Project>>(new AuthenticationRequiredException()));
 
         await tested.SignInAsync("first-token");
 
@@ -288,7 +288,7 @@ public sealed class RecordingSessionViewModelTests
     public async Task 以前の一覧が後から認証エラーになっても新しいセッションを保ちます()
     {
         var 応答 = new TaskCompletionSource<ImmutableArray<Project>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        createProjects = token => token == "first-token" ? 一覧を返す(応答.Task) : ProjectGatewayMocks.Create();
+        createProjects = token => token == "first-token" ? ProjectGatewayMocks.CreateWithListResponse(応答.Task) : ProjectGatewayMocks.Create();
         var 前のログイン = tested.SignInAsync("first-token");
         tested.SignOut();
         await tested.SignInAsync("next-token");
@@ -306,7 +306,7 @@ public sealed class RecordingSessionViewModelTests
     public async Task 以前の一覧の通信失敗は新しいセッションの一覧を未確認にしません()
     {
         var 応答 = new TaskCompletionSource<ImmutableArray<Project>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        createProjects = token => token == "first-token" ? 一覧を返す(応答.Task) : ProjectGatewayMocks.Create();
+        createProjects = token => token == "first-token" ? ProjectGatewayMocks.CreateWithListResponse(応答.Task) : ProjectGatewayMocks.Create();
         var 前のログイン = tested.SignInAsync("first-token");
         var 前のセッション = CurrentSession;
         tested.SignOut();
@@ -324,7 +324,7 @@ public sealed class RecordingSessionViewModelTests
     public async Task 一覧取得の分類対象外の例外はそのまま伝えます()
     {
         var error = new InvalidOperationException();
-        createProjects = _ => 一覧を返す(Task.FromException<ImmutableArray<Project>>(error));
+        createProjects = _ => ProjectGatewayMocks.CreateWithListResponse(Task.FromException<ImmutableArray<Project>>(error));
 
         var ログイン = () => tested.SignInAsync("first-token");
 
@@ -377,23 +377,11 @@ public sealed class RecordingSessionViewModelTests
         tested.IsAuthenticationRequired.Should().BeFalse();
     }
 
-    /// <summary>指定した失敗または保留中の応答に対応する一覧取得サービスを作ります。</summary>
-    static IProjectGateway 一覧を返す(Task<ImmutableArray<Project>> response)
-    {
-        var gateway = ProjectGatewayMocks.Create();
-        Mock.Get(gateway).Setup(it => it.GetProjectsAsync()).Returns(response);
-        return gateway;
-    }
-
-    /// <summary>一覧取得の回数が期待どおりかを確認します。</summary>
-    static void 一覧要求の回数を確認する(IProjectGateway gateway, Times times) =>
-        Mock.Get(gateway).Verify(it => it.GetProjectsAsync(), times);
-
     /// <summary>登録の応答を後から完了できるプロジェクトサービスを作ります。</summary>
     static IProjectGateway 登録の応答を設定する(Task<Project> response)
     {
         var gateway = ProjectGatewayMocks.Create();
-        Mock.Get(gateway).Setup(it => it.RegisterProjectAsync(It.IsAny<string>())).Returns(response);
+        gateway.RespondWithRegistration(response);
         return gateway;
     }
 

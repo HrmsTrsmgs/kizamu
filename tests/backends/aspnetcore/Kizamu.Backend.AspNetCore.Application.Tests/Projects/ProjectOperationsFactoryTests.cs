@@ -13,12 +13,18 @@ public sealed class ProjectOperationsFactoryTests
     {
         var 本人 = new User("first-user");
         var repository = new Mock<IProjectRepository>();
-        var repositories = new Mock<IUserProjectRepositoryProvider>(MockBehavior.Strict);
-        repositories.Setup(it => it.For(本人)).Returns(repository.Object);
-        var tested = new ProjectOperationsFactory(repositories.Object);
+        var tested = 本人の保存先を使うファクトリを用意する(本人, repository.Object);
 
         tested.For(本人).Register("開発");
 
-        repository.Verify(it => it.Add(It.Is<Project>(project => project.Name == "開発")), Times.Once);
+        repository.ShouldHaveReceivedProject("開発", Times.Once());
+    }
+
+    /// <summary>指定した利用者にだけ保存先を提供するファクトリを作ります。</summary>
+    static ProjectOperationsFactory 本人の保存先を使うファクトリを用意する(User user, IProjectRepository repository)
+    {
+        var repositories = new Mock<IUserProjectRepositoryProvider>(MockBehavior.Strict);
+        repositories.Setup(it => it.For(user)).Returns(repository);
+        return new(repositories.Object);
     }
 }

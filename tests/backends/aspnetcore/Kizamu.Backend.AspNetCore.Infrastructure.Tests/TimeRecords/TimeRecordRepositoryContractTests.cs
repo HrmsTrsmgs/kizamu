@@ -119,19 +119,26 @@ public abstract class TimeRecordRepositoryContractTests(Func<ITimeRecordReposito
     public void 同じ記録へ並行して終了の更新を適用すると一方だけが成功しその更新結果が保存されます()
     {
         Tested.Add(最初の記録);
-        var results = new ConcurrentBag<TimeRecord>();
-        var errors = new ConcurrentBag<Exception>();
-
-        Parallel.ForEach([次の開始時刻, 次の開始時刻.AddMinutes(30)], endedAt =>
-        {
-            var error = Record.Exception(() => results.Add(Tested.Update(最初の記録.Id, it => it.End(endedAt))));
-            if (error is not null)
-                errors.Add(error);
-        });
+        var (results, errors) = 並行して終了する(最初の記録.Id, 次の開始時刻, 次の開始時刻.AddMinutes(30));
 
         var 終了した記録 = results.Should().ContainSingle().Which;
         errors.Should().ContainSingle().Which.Should().BeOfType<Kizamu.Domain.TimeRecordAlreadyEndedException>();
         Tested.All.Should().Equal(終了した記録);
+    }
+
+    /// <summary>同じ記録への二つの終了更新を並行して実行し、成功と例外を収集します。</summary>
+    (IReadOnlyCollection<TimeRecord> Results, IReadOnlyCollection<Exception> Errors) 並行して終了する(
+        Guid recordId, DateTimeOffset firstEndedAt, DateTimeOffset secondEndedAt)
+    {
+        var results = new ConcurrentBag<TimeRecord>();
+        var errors = new ConcurrentBag<Exception>();
+        Parallel.ForEach([firstEndedAt, secondEndedAt], endedAt =>
+        {
+            var error = Record.Exception(() => results.Add(Tested.Update(recordId, it => it.End(endedAt))));
+            if (error is not null)
+                errors.Add(error);
+        });
+        return (results, errors);
     }
 
     /// <summary>各テストで用意した保存先が破棄を必要とする場合に解放します。</summary>

@@ -163,8 +163,7 @@ describe('TimeRecorderViewModel', () => {
   it('初回一覧で記録中だった記録を終了すると元の位置で更新し他の履歴は残ります', async () => {
     /** 対象の記録の後にも残っているべき終了済みの履歴。 */
     const 後の履歴 = new TimeRecord('後の履歴', Temporal.Instant.from('2026-08-01T09:10:00Z'), Temporal.Instant.from('2026-08-01T09:20:00Z'))
-    service.getTimeRecords.mockResolvedValueOnce([過去の記録, 記録, 後の履歴])
-    await tested.loadTimeRecords()
+    await 初回一覧を読み込む([過去の記録, 記録, 後の履歴])
 
     await tested.toggleRecording()
 

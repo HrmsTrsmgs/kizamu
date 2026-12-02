@@ -52,7 +52,7 @@ public sealed class ReauthenticationFlowTests : IDisposable
     [Fact]
     public async Task 初回一覧で認証を確認できないと案内とGoogleログイン入口を表示して記録画面を閉じます()
     {
-        一覧取得を認証エラーにする();
+        一覧の応答を失敗させる(service, new AuthenticationRequiredException());
         var tested = context.Render<Client.App>();
 
         await ログインする(tested);
@@ -107,7 +107,7 @@ public sealed class ReauthenticationFlowTests : IDisposable
     [Fact]
     public async Task 通常の通信失敗では未確認の案内とログアウト操作を維持します()
     {
-        一覧取得を失敗させる(new HttpRequestException());
+        一覧の応答を失敗させる(service, new HttpRequestException());
         var tested = context.Render<Client.App>();
 
         await ログインする(tested);
@@ -123,7 +123,7 @@ public sealed class ReauthenticationFlowTests : IDisposable
     public async Task 前の画面の一覧が後から認証エラーになっても再ログインした記録画面を閉じません()
     {
         var 前の一覧応答 = new TaskCompletionSource<ImmutableArray<TimeRecord>>();
-        一覧の応答を保留する(前の一覧応答.Task);
+        一覧の応答を設定する(service, 前の一覧応答.Task);
         var tested = context.Render<Client.App>();
         var 前のログイン = ログインする(tested);
         tested.Find("button").Click();
@@ -142,13 +142,6 @@ public sealed class ReauthenticationFlowTests : IDisposable
     Task ログインする(IRenderedComponent<Client.App> tested, string token = "google-id-token") =>
         tested.InvokeAsync(() => google.NotifyCredentialAsync(token));
 
-    /// <summary>初回の一覧取得に対して再ログインを要求する応答を設定します。</summary>
-    void 一覧取得を認証エラーにする() => 一覧取得を失敗させる(new AuthenticationRequiredException());
-
-    /// <summary>指定の例外で初回の一覧取得が失敗するように設定します。</summary>
-    void 一覧取得を失敗させる(Exception error) =>
-        service.Setup(it => it.GetTimeRecordsAsync()).ThrowsAsync(error);
-
     /// <summary>記録開始時にサービスが認証切れを通知するように設定します。</summary>
     void 開始を認証エラーにする() =>
         service.Setup(it => it.StartTimeRecordAsync()).ThrowsAsync(new AuthenticationRequiredException());
@@ -156,10 +149,6 @@ public sealed class ReauthenticationFlowTests : IDisposable
     /// <summary>進行中の記録を終了しようとしたときに認証切れを通知するように設定します。</summary>
     void 終了を認証エラーにする() =>
         service.Setup(it => it.EndTimeRecordAsync(記録)).ThrowsAsync(new AuthenticationRequiredException());
-
-    /// <summary>一覧取得の完了をテストから制御し、応答待ちや遅れて届いた結果を再現します。</summary>
-    void 一覧の応答を保留する(Task<ImmutableArray<TimeRecord>> response) =>
-        service.Setup(it => it.GetTimeRecordsAsync()).Returns(response);
 
     /// <summary>ケース内で描画したコンポーネントとその描画環境を解放します。</summary>
     public void Dispose() => context.Dispose();

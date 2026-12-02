@@ -130,8 +130,7 @@ public sealed class TimeRecorderViewModelTests
     public async Task 初回一覧で記録中だった記録を終了すると元の位置で更新し他の履歴は残ります()
     {
         var 後の履歴 = TimeRecord.Start(開始時刻.AddMinutes(10)).End(開始時刻.AddMinutes(20));
-        service.Records = [過去の記録, service.StartedRecord, 後の履歴];
-        await tested.LoadAsync();
+        await 初回一覧を読み込む([過去の記録, service.StartedRecord, 後の履歴]);
 
         await tested.ToggleRecordingAsync();
 

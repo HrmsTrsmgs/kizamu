@@ -148,7 +148,7 @@ public sealed class AppTests : IDisposable
         var 前のログイン = ログインする(前の認証結果);
         try
         {
-            Tested.WaitForAssertion(() => 一覧要求の回数を確認する(前のサービス, Times.Once()));
+            Tested.WaitForAssertion(() => 前のサービス.ShouldHaveReceivedListRequest(Times.Once()));
             await ログアウトする();
             await ログインする("next-token");
         }
@@ -247,8 +247,8 @@ public sealed class AppTests : IDisposable
     /// <summary>指定した例外で登録が失敗するサービスを使うフォームを用意します。</summary>
     async Task 登録に失敗する追加ダイアログを開く(Exception error)
     {
-        var gateway = 一覧の応答を返す(Task.FromResult(ImmutableArray<Project>.Empty));
-        Mock.Get(gateway).Setup(it => it.RegisterProjectAsync(It.IsAny<string>())).ThrowsAsync(error);
+        var gateway = ProjectGatewayMocks.CreateWithListResponse(Task.FromResult(ImmutableArray<Project>.Empty));
+        gateway.FailRegistration(error);
         プロジェクトサービスの生成を設定する(_ => gateway);
         await ログインする();
         await 追加ダイアログを開く();
@@ -273,16 +273,16 @@ public sealed class AppTests : IDisposable
     /// <summary>指定した認証結果でログインしたときに返すプロジェクト一覧を設定します。</summary>
     void 認証結果に対応する一覧を用意する(string token, ImmutableArray<Project> projects) =>
         認証結果でプロジェクトサービスを切り替える(
-            token, () => 一覧の応答を返す(Task.FromResult(projects)), ProjectGatewayMocks.Create);
+            token, () => ProjectGatewayMocks.CreateWithListResponse(Task.FromResult(projects)), ProjectGatewayMocks.Create);
 
     /// <summary>以前のログインの一覧応答を後から完了できるようにし、次のログインには別の一覧を返します。</summary>
     (IProjectGateway Gateway, Action<ImmutableArray<Project>> Respond) 認証結果に対応する一覧の応答を保留する(
         string token, ImmutableArray<Project> nextProjects)
     {
         var response = new TaskCompletionSource<ImmutableArray<Project>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var gateway = 一覧の応答を返す(response.Task);
+        var gateway = ProjectGatewayMocks.CreateWithListResponse(response.Task);
         認証結果でプロジェクトサービスを切り替える(
-            token, () => gateway, () => 一覧の応答を返す(Task.FromResult(nextProjects)));
+            token, () => gateway, () => ProjectGatewayMocks.CreateWithListResponse(Task.FromResult(nextProjects)));
         return (gateway, response.SetResult);
     }
 
@@ -293,19 +293,7 @@ public sealed class AppTests : IDisposable
 
     /// <summary>ログイン後の一覧取得が指定の例外で失敗する応答を用意します。</summary>
     void プロジェクト一覧を失敗させる(Exception error) =>
-        プロジェクトサービスの生成を設定する(_ => 一覧の応答を返す(Task.FromException<ImmutableArray<Project>>(error)));
-
-    /// <summary>指定の非同期応答を一覧の要求に返すプロジェクトサービスを作ります。</summary>
-    static IProjectGateway 一覧の応答を返す(Task<ImmutableArray<Project>> response)
-    {
-        var gateway = new Mock<IProjectGateway>();
-        gateway.Setup(it => it.GetProjectsAsync()).Returns(response);
-        return gateway.Object;
-    }
-
-    /// <summary>応答待ちやログイン切り替えをまたいで、一覧取得の回数が期待どおりかを確認します。</summary>
-    static void 一覧要求の回数を確認する(IProjectGateway gateway, Times times) =>
-        Mock.Get(gateway).Verify(it => it.GetProjectsAsync(), times);
+        プロジェクトサービスの生成を設定する(_ => ProjectGatewayMocks.CreateWithListResponse(Task.FromException<ImmutableArray<Project>>(error)));
 
     /// <summary>ケース内で描画したコンポーネントとその描画環境を解放します。</summary>
     public void Dispose() => context.Dispose();

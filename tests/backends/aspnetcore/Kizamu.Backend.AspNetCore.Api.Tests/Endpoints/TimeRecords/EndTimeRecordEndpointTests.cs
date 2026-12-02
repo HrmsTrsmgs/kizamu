@@ -54,7 +54,7 @@ public sealed class EndTimeRecordEndpointTests(
     [Fact]
     public async Task 所有者が保存先にない記録の終了を要求するとHTTPNotFoundが返ります()
     {
-        終了対象の記録を用意する(早い時刻, 遅い時刻);
+        保存済みの記録を用意する(早い時刻);
         var 存在しないID = Guid.NewGuid();
 
         using var response = await 同一オリジンの認証済みPOST要求を送る($"/api/time-records/{存在しないID}/end");
