@@ -105,6 +105,28 @@ describe('Googleの署名検証と実際の記録サービスをつないだア�
     ])
   })
 
+  test('同じ利用者でも別に起動したアプリの一覧には元のアプリで登録したプロジェクトは含まれません', async () => {
+    /** 独立した二つのアプリに、同じ本人としてアクセスする資格情報。 */
+    const headers = 認証済みのヘッダー()
+    /** 元のアプリのプロジェクト登録が成功した応答。 */
+    const registered = await tested.inject({
+      method: 'POST', url: '/api/projects', headers, payload: { name: '開発' },
+    })
+    registered.statusCode.should.equal(HttpStatus.HTTP_STATUS_CREATED)
+    /** 元のアプリとは別に起動した、同じ認証条件のアプリ。 */
+    const independentApp = createTestApp()
+
+    try {
+      /** 元のアプリとは別の保存先から取得する一覧応答。 */
+      const response = await independentApp.inject({ method: 'GET', url: '/api/projects', headers })
+
+      response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
+      response.json().should.toStrictEqual([])
+    } finally {
+      await independentApp.close()
+    }
+  })
+
   test('同じ利用者でも、別に起動したアプリの一覧には元のアプリで開始した記録は含まれません', async () => {
     /** 二つの独立したアプリに、同じ利用者としてアクセスするためのヘッダー。 */
     const headers = 認証済みのヘッダー()

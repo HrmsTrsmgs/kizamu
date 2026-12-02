@@ -36,6 +36,10 @@ describe('利用者の記録を保存したとき', () => {
     tested.for(別の利用者).all().should.toStrictEqual([])
   })
 
+  test('同じ利用者でも別のプロバイダーの保存先には元の記録が入りません', () => {
+    new InMemoryUserTimeRecordRepositoryProvider().for(利用者).all().should.toStrictEqual([])
+  })
+
   describe('別の利用者にも記録があるとき', () => {
     /** 別の利用者も自分の記録を持っている条件を作るための記録。 */
     const 別の利用者の記録 = TimeRecord.start('other-record', 開始時刻)
