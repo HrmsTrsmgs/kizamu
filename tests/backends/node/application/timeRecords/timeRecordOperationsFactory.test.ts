@@ -1,9 +1,9 @@
 import { beforeEach, test, vi } from 'vitest'
 import { Temporal } from 'temporal-polyfill'
 import { TimeRecord, User } from 'kizamu-domain-typescript'
-import { TimeRecordOperationsFactory } from '../../../../src/backends/node/application/timeRecordOperationsFactory.js'
-import type { UserTimeRecordRepositoryProvider } from '../../../../src/backends/node/application/userTimeRecordRepositoryProvider.js'
-import { createTimeRecordRepositoryMock } from '../test/createTimeRecordRepositoryMock.js'
+import { TimeRecordOperationsFactory } from '../../../../../src/backends/node/application/timeRecords/timeRecordOperationsFactory.js'
+import type { UserTimeRecordRepositoryProvider } from '../../../../../src/backends/node/application/timeRecords/userTimeRecordRepositoryProvider.js'
+import { createTimeRecordRepositoryMock } from '../../test/createTimeRecordRepositoryMock.js'
 
 /** ファクトリーが生成した操作に同じ時計が渡されたかを確かめる固定時刻。 */
 const 操作時刻 = Temporal.Instant.from('2026-08-01T09:00:00Z')

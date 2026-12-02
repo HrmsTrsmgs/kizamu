@@ -166,7 +166,7 @@
 
 * 確認日・状態：2026-11-12、当面の認証方針とログアウトの制約、検証ライブラリの採用・追加を開発者が了承。両バックエンドのトークン検証器はGreen完了、開発者が差分のコミットを了承。その後、両画面と両記録APIへの認証接続、メモリ内の記録の所有者別分離を実装した。実機で確認した組み合わせは [README](../README.md) を参照。永続化の方式は別途検討。
 * 決定：利用者向けの範囲は [ロードマップの優先工程U](roadmap.md#優先工程u-登録認証と利用者ごとのデータ分離) を参照する。Googleで本人を識別し、各自の記録を分離する最小構成から始める。Kizamuで氏名・メールアドレス・パスワードを管理する機能は設けない。
-* 2026-11-25、両業務APIで、利用者を指定すると本人の作業記録を操作できる形にした。当初Applicationに置いた `User` は、作業記録を持つ人を表すため、両言語のDomainに置く。GoogleのIDトークンから本人を特定する処理は認証側が担う。これにより開始・終了・一覧取得のたびに識別子を渡す必要がなくなり、HTTPを通さずに利用者間の記録の分離を確認できる。 [ASP.NET Coreの記録操作](../src/backends/aspnetcore/Kizamu.Backend.AspNetCore.Application/TimeRecords/TimeRecordOperations.cs) · [Nodeの記録操作](../src/backends/node/application/timeRecordOperations.ts)
+* 2026-11-25、両業務APIで、利用者を指定すると本人の作業記録を操作できる形にした。当初Applicationに置いた `User` は、作業記録を持つ人を表すため、両言語のDomainに置く。GoogleのIDトークンから本人を特定する処理は認証側が担う。これにより開始・終了・一覧取得のたびに識別子を渡す必要がなくなり、HTTPを通さずに利用者間の記録の分離を確認できる。 [ASP.NET Coreの記録操作](../src/backends/aspnetcore/Kizamu.Backend.AspNetCore.Application/TimeRecords/TimeRecordOperations.cs) · [Nodeの記録操作](../src/backends/node/application/timeRecords/timeRecordOperations.ts)
 * 2026-11-25、Applicationの型名がDomainモデルやコレクションと紛らわしい場合に、実際の役割を示す接尾辞を使う方針を開発者が了承した。旧名 `TimeRecords` は作業記録のコレクションに読め、C#では同名の名前空間と区別するために型エイリアスが必要だった。開始・終了・一覧取得を担う型を両業務APIで `TimeRecordOperations` に改名した。 [Kizamuの命名規約](ai-instructions/kizamu.md#domain画面テストの責務)
 * 2026-11-29、ASP.NET Core側の開始・終了・一覧取得を `TimeRecordOperations` の各メソッドへ集約した。個別操作型はアプリケーション内部の委譲先としてだけ使われ、直接の呼び出しはテストに限られており、独立したライブラリの配布契約はないため、毎回の型生成と委譲を廃止した。HTTP契約、操作の結果型、Repositoryの契約は維持し、Nodeと同じ操作の境界にした。
 * 認証境界：画面で得たGoogleのIDトークンをメモリに保持し、API要求ごとに中継を通して送る。両業務APIが署名・発行元・対象アプリ・期限を検証して本人を特定する。サーバー側に利用者ごとのセッション状態は保存しない。所有者には検証済みの識別情報を使い、画面からの利用者IDだけを信用しない。識別子と業務データの保存形式は別途決める。

@@ -77,7 +77,7 @@ INPCは `INotifyPropertyChanged`、INCCは `INotifyCollectionChanged` を指し�
 
 #### 6　初回の記録開始までは利用者のメモリ保存先を作らない（両バックエンド）
 
-* 事実：[C#の記録操作](../src/backends/aspnetcore/Kizamu.Backend.AspNetCore.Application/TimeRecords/TimeRecordOperations.cs) と[Nodeの記録操作](../src/backends/node/application/timeRecordOperations.ts) は開始にGetOrCreate、一覧・終了にFindを使い分け、不在側の分岐が二つずつある。テストは初めて一覧を取得した利用者に空一覧が返ることだけでなく、メモリ保存先を生成しないことも要求する。
+* 事実：[C#の記録操作](../src/backends/aspnetcore/Kizamu.Backend.AspNetCore.Application/TimeRecords/TimeRecordOperations.cs) と[Nodeの記録操作](../src/backends/node/application/timeRecords/timeRecordOperations.ts) は開始にGetOrCreate、一覧・終了にFindを使い分け、不在側の分岐が二つずつある。テストは初めて一覧を取得した利用者に空一覧が返ることだけでなく、メモリ保存先を生成しないことも要求する。
 * 理由：`b8fd67e` から明示的な方針であり、現行[README](../README.md) にも記載がある。読み取りで使わない保存領域を確保しない利点はあるが、現在の空のメモリコレクションに対する生成制約をMVPの公開仕様とする必要性や、規模に関する根拠は確認できない。
 * 詳細比較：本人に記録が一件もない状態は正常であり、メモリの辞書に本人のキーがないか、キーはあって空のコレクションかは業務上区別する必要がない。現行は「保存先が存在しない」と「既存の保存先に記録がない」の両方をApplicationが判断し、終了操作では二段階の不在を扱う。初回ログインの一覧取得でもこの分岐を通る。
 * 推奨案（未合意）：利用者に対応するRepositoryを取得するProviderの操作を一つ（例えば `For(User)`）にする。OperationsFactoryで本人のRepositoryを取得し、TimeRecordOperationsはそのRepositoryだけを使う。現在のInMemory実装で初回の取得時に空のRepositoryを用意するなら、ログイン後に一覧を見ただけの利用者にも空の辞書項目が残るというメモリ上の費用がある。規模・費用は未計測。これは利用者登録や永続データへの書き込みを行うという意味ではない。

@@ -1,5 +1,5 @@
 import type { TimeRecord } from 'kizamu-domain-typescript'
-import type { TimeRecordRepository } from '../application/timeRecordRepository.js'
+import type { TimeRecordRepository } from '../../application/timeRecords/timeRecordRepository.js'
 
 /** 将来のDB保存先の呼び出し契約です。現在は構築時を含め、各操作が未実装エラーを送出します。 */
 export class DatabaseTimeRecordRepository implements TimeRecordRepository {

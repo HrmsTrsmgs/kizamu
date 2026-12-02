@@ -71,7 +71,7 @@ Skipは解除しておらず、その本体から抽出した準備の動作は�
 | [timeRecordService.test.ts](https://github.com/HrmsTrsmgs/kizamu/blob/96be4290e8a31e326e901e3b81d14ed1f463af6c/tests/frontends/react/infrastructure/timeRecordService.test.ts) | 8 | fetchモックの生成とグローバルfetchの差し替え。応答を作る既存関数は利用する。 | 一覧・開始・終了それぞれのDTO、日時表記、呼び出すAPIと変換結果。 |
 | [useHealthStatus.test.ts](https://github.com/HrmsTrsmgs/kizamu/blob/96be4290e8a31e326e901e3b81d14ed1f463af6c/tests/frontends/react/presentation/useHealthStatus.test.ts) | 4 | 接続確認用のモックと依存オブジェクトの生成。フックは条件設定後に生成する。 | 未応答・成功・失敗、旧応答の保留と完了、新しい接続先への切替順序とオブジェクトの区別。 |
 | [AuthenticatedTimeRecords.test.tsx](../tests/frontends/react/components/timeRecords/AuthenticatedTimeRecordsView.test.tsx) | 3 | 一覧・開始・終了のモックとサービスStubの生成。画面は個別条件の設定後に描画する。 | 一覧に返す記録、画面の描画、開始・終了・再開始の操作と表示の期待値。再開始の仕様分離は既存候補C1として扱う。 |
-| [NodeのtimeRecordOperations.test.ts](../tests/backends/node/application/timeRecordOperations.test.ts) | 3 | 空の状態Fake、ID生成カウンター、時計、TimeRecordOperationsの接続に共通する初期化。 | 保存済み記録、IDと時刻の条件、二件の開始順、終了対象、再終了時刻。 |
+| [NodeのtimeRecordOperations.test.ts](../tests/backends/node/application/timeRecords/timeRecordOperations.test.ts) | 3 | 空の状態Fake、ID生成カウンター、時計、TimeRecordOperationsの接続に共通する初期化。 | 保存済み記録、IDと時刻の条件、二件の開始順、終了対象、再終了時刻。 |
 
 NodeのB2で検討した開始済み状態の補助関数とは分け、今回はFake・時刻・ID生成の共通初期化を対象にする。準備の短さだけで判断せず、共有する初期化と各テストの条件を分けられるかで検討する。ファイル全体の行数の増減は評価基準にしない。
 

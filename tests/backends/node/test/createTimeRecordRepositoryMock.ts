@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import type { TimeRecordRepository } from '../../../../src/backends/node/application/timeRecordRepository.js'
+import type { TimeRecordRepository } from '../../../../src/backends/node/application/timeRecords/timeRecordRepository.js'
 
 /** 保存先への要求と応答を、保存処理を実行せずに検証・設定します。 */
 export function createTimeRecordRepositoryMock() {

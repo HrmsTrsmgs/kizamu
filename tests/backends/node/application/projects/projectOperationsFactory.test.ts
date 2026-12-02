@@ -1,6 +1,6 @@
 import { test, vi } from 'vitest'
 import { User } from 'kizamu-domain-typescript'
-import { ProjectOperationsFactory } from '../../../../src/backends/node/application/projectOperationsFactory.js'
+import { ProjectOperationsFactory } from '../../../../../src/backends/node/application/projects/projectOperationsFactory.js'
 
 test('利用者を指定すると本人の保存先に登録する操作が得られます', () => {
   /** プロジェクトの登録先を決める利用者。 */

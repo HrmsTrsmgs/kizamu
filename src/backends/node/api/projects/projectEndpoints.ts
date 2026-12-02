@@ -1,6 +1,6 @@
 import { constants as HttpStatus } from 'node:http2'
 import type { FastifyInstance } from 'fastify'
-import type { ProjectOperationsFactory } from '../../application/projectOperationsFactory.js'
+import type { ProjectOperationsFactory } from '../../application/projects/projectOperationsFactory.js'
 import { getAuthenticatedUser, type IdTokenVerifier } from '../authentication/bearerAuthentication.js'
 import { requireSameOrigin } from '../authentication/sameOrigin.js'
 

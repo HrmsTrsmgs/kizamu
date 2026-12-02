@@ -1,6 +1,6 @@
 import type { Project, User } from 'kizamu-domain-typescript'
-import type { ProjectRepository } from '../../application/projectRepository.js'
-import type { UserProjectRepositoryProvider } from '../../application/userProjectRepositoryProvider.js'
+import type { ProjectRepository } from '../../application/projects/projectRepository.js'
+import type { UserProjectRepositoryProvider } from '../../application/projects/userProjectRepositoryProvider.js'
 
 /** プロバイダーの存続中、同じ利用者識別子に同じプロジェクト保存先を割り当てます。 */
 export class InMemoryUserProjectRepositoryProvider implements UserProjectRepositoryProvider {

@@ -1,6 +1,6 @@
 import type { User } from 'kizamu-domain-typescript'
-import type { TimeRecordRepository } from '../../application/timeRecordRepository.js'
-import type { UserTimeRecordRepositoryProvider } from '../../application/userTimeRecordRepositoryProvider.js'
+import type { TimeRecordRepository } from '../../application/timeRecords/timeRecordRepository.js'
+import type { UserTimeRecordRepositoryProvider } from '../../application/timeRecords/userTimeRecordRepositoryProvider.js'
 import { InMemoryTimeRecordRepository } from './inMemoryTimeRecordRepository.js'
 
 /** 利用者ごとに独立した保存先をメモリに保持します。 */

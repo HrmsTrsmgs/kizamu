@@ -1,6 +1,6 @@
 import { test, vi } from 'vitest'
 import { Project } from 'kizamu-domain-typescript'
-import { ProjectOperations } from '../../../../src/backends/node/application/projectOperations.js'
+import { ProjectOperations } from '../../../../../src/backends/node/application/projects/projectOperations.js'
 
 test('保存済みのプロジェクトの一覧を取得できます', () => {
   /** 二件を保存済みとして返し、登録名の一覧を確認する保存先。 */

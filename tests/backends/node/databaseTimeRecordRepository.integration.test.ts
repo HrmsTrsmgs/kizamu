@@ -1,7 +1,7 @@
 import { test } from 'vitest'
 import { Temporal } from 'temporal-polyfill'
 import { TimeRecord } from 'kizamu-domain-typescript'
-import { DatabaseTimeRecordRepository } from '../../../src/backends/node/infrastructure/databaseTimeRecordRepository.js'
+import { DatabaseTimeRecordRepository } from '../../../src/backends/node/infrastructure/timeRecords/databaseTimeRecordRepository.js'
 
 // 保存先の接続方法とテスト領域の隔離・破棄を整え、DB実装のRedに着手するときに解除する。
 test.skip('未終了の記録を保存すると同じ保存先を使う別のインスタンスから復元できます', () => {

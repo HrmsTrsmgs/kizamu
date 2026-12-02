@@ -1,5 +1,5 @@
 import type { TimeRecord } from 'kizamu-domain-typescript'
-import { TimeRecordNotFoundError, type TimeRecordRepository } from '../../application/timeRecordRepository.js'
+import { TimeRecordNotFoundError, type TimeRecordRepository } from '../../application/timeRecords/timeRecordRepository.js'
 
 /** 追加順を保って一人分の作業記録をメモリに保持します。 */
 export class InMemoryTimeRecordRepository implements TimeRecordRepository {

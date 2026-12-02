@@ -1,7 +1,7 @@
 import { beforeEach, describe, test } from 'vitest'
 import { Temporal } from 'temporal-polyfill'
 import { TimeRecord, TimeRecordAlreadyEndedError } from 'kizamu-domain-typescript'
-import { TimeRecordNotFoundError, type TimeRecordRepository } from '../../../../../src/backends/node/application/timeRecordRepository.js'
+import { TimeRecordNotFoundError, type TimeRecordRepository } from '../../../../../src/backends/node/application/timeRecords/timeRecordRepository.js'
 
 /**
  * 空の一覧、追加順、更新の成功・失敗、取得済み一覧の独立性という保存先共通の契約を登録します。

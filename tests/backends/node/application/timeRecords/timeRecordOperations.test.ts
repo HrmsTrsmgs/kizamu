@@ -1,9 +1,9 @@
 import { beforeEach, describe, test, vi } from 'vitest'
 import { Temporal } from 'temporal-polyfill'
 import { TimeRecord } from 'kizamu-domain-typescript'
-import { TimeRecordAlreadyEndedError, TimeRecordOperations } from '../../../../src/backends/node/application/timeRecordOperations.js'
-import { TimeRecordNotFoundError } from '../../../../src/backends/node/application/timeRecordRepository.js'
-import { createTimeRecordRepositoryMock } from '../test/createTimeRecordRepositoryMock.js'
+import { TimeRecordAlreadyEndedError, TimeRecordOperations } from '../../../../../src/backends/node/application/timeRecords/timeRecordOperations.js'
+import { TimeRecordNotFoundError } from '../../../../../src/backends/node/application/timeRecords/timeRecordRepository.js'
+import { createTimeRecordRepositoryMock } from '../../test/createTimeRecordRepositoryMock.js'
 
 /** 最初の開始要求でテスト時計が返す固定時刻。 */
 const 開始時刻 = Temporal.Instant.from('2026-08-01T09:00:00Z')
