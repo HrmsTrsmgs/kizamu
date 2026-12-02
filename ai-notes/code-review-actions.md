@@ -416,7 +416,7 @@ TS Domainの不変性、.NETの値等価、通信でのクラス復元、参照�
 
 ### ASP.NET Coreの認証期限
 
-2026-11-20、基準は `e716ff2`。署名検証結果の代役と固定時計を使い、期限の1 tick前は本人識別子を取得でき、期限到達時と直後は期待した `null` を返さないことを期限判定の実装前に確認した。ASP.NET Coreの検証器は、公式ライブラリでの検証後に有効期限を確認し、期限に達した時点から `null` を返す。固定時計とダミーデータを渡すためのコンストラクターは内部に置く。 [ASP.NET Coreの境界テスト](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure.Tests/Authentication/GoogleIdTokenVerifierTests.cs#L72)
+2026-11-20、基準は `e716ff2`。署名検証結果の代役と固定時計を使い、期限の1 tick前は本人識別子を取得でき、期限到達時と直後は期待した `null` を返さないことを期限判定の実装前に確認した。ASP.NET Coreの検証器は、公式ライブラリでの検証後に有効期限を確認し、期限に達した時点から `null` を返す。固定時計とダミーデータを渡すためのコンストラクターは内部に置く。 [ASP.NET Coreの境界テスト](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure.Tests/Authentication/GoogleIdTokenVerifierExpirationTests.cs#L19)
 
 ASP.NET Coreソリューションの非増分ビルドは警告・エラー0、SARIF 8件は診断0。全88テストとformatが成功。期限の修正は `73d7957` に記録済み。
 

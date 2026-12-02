@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, test, vi } from 'vitest'
 import { User } from 'kizamu-domain-typescript'
 import { createApp } from '../../../src/backends/node/app.js'
-import { GoogleIdTokenVerifier } from '../../../src/backends/node/infrastructure/authentication/googleIdTokenVerifier.js'
-import { authorization } from './api/authentication/endpointAuthenticationTestSupport.js'
+import type { IdTokenVerifier } from '../../../src/backends/node/api/authentication/bearerAuthentication.js'
+import { authorization, createTokenVerifierMock, defaultUser } from './api/authentication/endpointAuthenticationTestSupport.js'
 import {
   postFromSameOrigin, 開始時刻, 開始時刻のJSON, type TimeRecordResponse,
 } from './api/timeRecords/timeRecordEndpointTestSupport.js'
@@ -10,13 +10,15 @@ import {
 /** 開始要求を処理し、続いて作り直したアプリで一覧を取得するための参照。 */
 let app: ReturnType<typeof createApp>
 /** アプリの作り直しをまたいで同じ利用者を返す検証器。 */
-let verifier: GoogleIdTokenVerifier
+let verifier: IdTokenVerifier
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(開始時刻.epochMilliseconds)
-  verifier = new GoogleIdTokenVerifier('kizamu-test-client')
-  vi.spyOn(verifier, 'verify').mockResolvedValue(new User('test-user'))
+  verifier = {
+    /** アプリの再作成をまたいで同じ本人を返すテスト用の検証。 */
+    verify: createTokenVerifierMock().mockResolvedValue(new User(defaultUser))
+  }
   app = createApp(verifier)
 })
 
