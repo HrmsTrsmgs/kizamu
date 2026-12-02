@@ -130,6 +130,11 @@ try {
         }
     } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $configPath -Encoding utf8
 
+    $notFoundResponse = @{ status = [int][System.Net.HttpStatusCode]::NotFound } | ConvertTo-Json -Compress
+    $notFoundTextResponse = @{ status = [string][int][System.Net.HttpStatusCode]::NotFound } | ConvertTo-Json -Compress
+    $forbiddenResponse = @{ status = [int][System.Net.HttpStatusCode]::Forbidden } | ConvertTo-Json -Compress
+    $forbiddenTextResponse = @{ status = [string][int][System.Net.HttpStatusCode]::Forbidden } | ConvertTo-Json -Compress
+
     $legacy = '{"use_default":true,"use_immutable_subject":false}'
     $immutable = '{"use_default":true,"use_immutable_subject":true,"sub_claim_prefix":"repo:example/test:123"}'
     $customPolicies = '{"deployment_branch_policy":{"custom_branch_policies":true}}'
@@ -138,7 +143,8 @@ try {
 
     # Previewでも信頼条件と環境の状態を照会するが設定変更を行わない。
     foreach ($case in @(
-        @{ Oidc = $legacy; Status = 1; Environment = '{"status":404}'; Policies = ''; Subject = 'repo:example/test:environment:ci%3Ademo' },
+        @{ Oidc = $legacy; Status = 1; Environment = $notFoundResponse; Policies = ''; Subject = 'repo:example/test:environment:ci%3Ademo' },
+        @{ Oidc = $legacy; Status = 1; Environment = $notFoundTextResponse; Policies = ''; Subject = 'repo:example/test:environment:ci%3Ademo' },
         @{ Oidc = $immutable; Status = 0; Environment = $customPolicies; Policies = $mainOnly; Subject = 'repo:example/test:123:environment:ci%3Ademo' }
     )) {
         Expect-Oidc $case.Oidc
@@ -155,7 +161,8 @@ try {
     foreach ($case in @(
         @{ Oidc = '{"use_default":false}'; Error = 'カスタムOIDC subjectはこのセットアップの対象外です。現在の信頼条件を確認してください。' },
         @{ Oidc = '{"use_default":true,"use_immutable_subject":true}'; Error = 'OIDC subjectのprefixを取得できませんでした。' },
-        @{ Oidc = $legacy; Status = 1; Environment = '{"status":403}'; Error = 'GitHub Environmentの状態を取得できませんでした。' },
+        @{ Oidc = $legacy; Status = 1; Environment = $forbiddenResponse; Error = 'GitHub Environmentの状態を取得できませんでした。' },
+        @{ Oidc = $legacy; Status = 1; Environment = $forbiddenTextResponse; Error = 'GitHub Environmentの状態を取得できませんでした。' },
         @{ Oidc = $legacy; Status = 0; Environment = '{"deployment_branch_policy":{"custom_branch_policies":false}}'; Error = '既存GitHub Environmentの保護設定を維持するため停止しました。main専用のカスタムブランチ規則を確認してください。' },
         @{ Oidc = $legacy; Status = 0; Environment = $customPolicies; Policies = '{"branch_policies":[{"name":"other","type":"branch"}]}'; Error = '既存Environmentにmain以外の許可規則があります。信頼範囲を確認してください。' },
         @{ Oidc = $legacy; Status = 0; Environment = $customPolicies; Policies = '{"branch_policies":[{"name":"main","type":"tag"}]}'; Error = '既存Environmentにmain以外の許可規則があります。信頼範囲を確認してください。' }
@@ -173,7 +180,7 @@ try {
     )) {
         Expect-Oidc $legacy
         if ($case.Create) {
-            Expect-Environment 1 '{"status":404}'
+            Expect-Environment 1 $notFoundResponse
             Expect-Cli "gh api --method PUT $environmentRoute --input <json>" 'discarded-github-output' -Body '{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}'
         } else {
             Expect-Environment 0 $customPolicies ($case.AddMain ? $noPolicies : $mainOnly)
@@ -190,7 +197,7 @@ try {
     Write-Output '環境・main規則・プロバイダー・ロールの既存状態に応じて必要な操作だけを実行します。'
 
     Expect-Oidc $legacy
-    Expect-Environment 1 '{"status":404}'
+    Expect-Environment 1 $notFoundResponse
     Expect-Cli "gh api --method PUT $environmentRoute --input <json>" -ExitCode 1 -Body '{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}'
     Invoke-Setup -ExpectedError 'GitHub CLIが失敗しました: gh api'
     Expect-Oidc $legacy

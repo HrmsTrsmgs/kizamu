@@ -2,6 +2,7 @@
 import { execFile, spawn, type ChildProcessByStdio } from 'node:child_process'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { createServer, type Server } from 'node:http'
+import { constants as HttpStatus } from 'node:http2'
 import { basename, join } from 'node:path'
 import type { Readable } from 'node:stream'
 import { fileURLToPath } from 'node:url'
@@ -9,14 +10,14 @@ import { promisify } from 'node:util'
 import { beforeAll, describe, test } from 'vitest'
 
 test('公開用サーバーは設定した業務APIへ同一オリジンの要求を中継します', async () => {
-  await withProxyServer(createPathEchoBackend(201), async (
+  await withProxyServer(createPathEchoBackend(HttpStatus.HTTP_STATUS_CREATED), async (
     /** 公開用サーバーの待ち受けURL。 */
     listeningUrl
   ) => {
     /** 公開用サーバーを経由して取得した業務APIの応答。 */
     const response = await fetch(`${listeningUrl}/api/time-records?project=sample`, { signal: AbortSignal.timeout(3000) })
 
-    response.status.should.equal(201)
+    response.status.should.equal(HttpStatus.HTTP_STATUS_CREATED)
     ;(response.headers.get('content-type') ?? '').should.include('application/json')
     ;(await response.json()).should.deep.equal({ path: '/api/time-records?project=sample' })
   })
@@ -57,7 +58,7 @@ test.each(['http:', 'https:'] as const)('中継先への%s接続が失敗する�
     /** 中継先へ接続できなかった場合のHTTP応答。 */
     const response = await fetch(`${listeningUrl}/api/health`, { signal: AbortSignal.timeout(3000) })
 
-    response.status.should.equal(502)
+    response.status.should.equal(HttpStatus.HTTP_STATUS_BAD_GATEWAY)
   }, protocol)
 }, 30000)
 
@@ -92,7 +93,7 @@ function createRequestEchoBackend() {
     /** バックエンドが受け取った本文の全体。 */
     let body = ''
     for await (const chunk of request) body += chunk
-    response.writeHead(200, { 'content-type': 'application/json' })
+    response.writeHead(HttpStatus.HTTP_STATUS_OK, { 'content-type': 'application/json' })
     response.end(JSON.stringify({
       /** 実際に受け取った要求メソッド。 */
       method: request.method,
@@ -176,7 +177,7 @@ describe('公開用サーバーの静的成果物配信', () => {
   test('ルートへアクセスするとReactの画面を配信します', async () => {
     /** ルートのHTML本文とメディア型を確認する応答。 */
     const page = await fetch(listeningUrl, { signal: AbortSignal.timeout(3000) })
-    page.status.should.equal(200)
+    page.status.should.equal(HttpStatus.HTTP_STATUS_OK)
     ;(page.headers.get('content-type') ?? '').should.match(/text\/html/)
     ;(await page.text()).should.include('<title>Kizamu</title>')
   })
@@ -187,14 +188,14 @@ describe('公開用サーバーの静的成果物配信', () => {
     /** クエリを付けても同じHTMLが配信されるかを確かめる応答。 */
     const pageWithQuery = await fetch(`${listeningUrl}/?x=1`, { signal: AbortSignal.timeout(3000) })
 
-    pageWithQuery.status.should.equal(200)
+    pageWithQuery.status.should.equal(HttpStatus.HTTP_STATUS_OK)
     ;(await pageWithQuery.text()).should.equal(await page.text())
   })
 
   test('画面から参照されるReactのJavaScriptを配信します', async () => {
     /** HTMLに記載されたJavaScriptのURLから取得した応答。 */
     const script = await fetch(await getPageAssetUrl(listeningUrl, 'script'), { signal: AbortSignal.timeout(3000) })
-    script.status.should.equal(200)
+    script.status.should.equal(HttpStatus.HTTP_STATUS_OK)
     ;(script.headers.get('content-type') ?? '').should.match(/javascript/)
     ;(await script.text()).length.should.be.greaterThan(0)
   })
@@ -202,7 +203,7 @@ describe('公開用サーバーの静的成果物配信', () => {
   test('画面から参照されるCSSを配信します', async () => {
     /** HTMLに記載されたCSSのURLから取得した応答。 */
     const stylesheet = await fetch(await getPageAssetUrl(listeningUrl, 'stylesheet'), { signal: AbortSignal.timeout(3000) })
-    stylesheet.status.should.equal(200)
+    stylesheet.status.should.equal(HttpStatus.HTTP_STATUS_OK)
     ;(stylesheet.headers.get('content-type') ?? '').should.match(/text\/css/)
     ;(await stylesheet.text()).length.should.be.greaterThan(0)
   })
@@ -216,7 +217,7 @@ describe('公開用サーバーの静的成果物配信', () => {
     ) => {
       /** 一時配置した画像をHTTPで取得した応答。元のPNGと内容を比較します。 */
       const image = await fetch(new URL(imagePath, listeningUrl), { signal: AbortSignal.timeout(3000) })
-      image.status.should.equal(200)
+      image.status.should.equal(HttpStatus.HTTP_STATUS_OK)
       ;(image.headers.get('content-type') ?? '').should.match(/image\/png/)
       Buffer.from(await image.arrayBuffer()).should.deep.equal(onePixelPng)
     })

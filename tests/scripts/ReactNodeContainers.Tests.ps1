@@ -124,11 +124,27 @@ $logFrontend = 'docker logs kizamu-test-frontend-<id>'
 $logBackend = 'docker logs kizamu-test-backend-<id>'
 $removeAll = @($removeFrontend, $removeBackend, $removeNetwork, $removeFrontendImage, $removeBackendImage)
 
+$httpChecks = @(
+    @{
+        Command = 'web http://127.0.0.1:5321/api/health 1'
+        Response = @{ StatusCode = [int][System.Net.HttpStatusCode]::OK; Headers = @{ 'Content-Type' = 'application/json' }; Content = '{"status":"ok"}' }
+        Error = '中継された正常性確認の応答が不正です。'
+    },
+    @{
+        Command = 'web http://127.0.0.1:5321/ 5'
+        Response = @{ StatusCode = [int][System.Net.HttpStatusCode]::OK; Headers = @{ 'Content-Type' = 'text/html' }; Content = '<title>Kizamu</title><script src="/assets/sample.js"></script>' }
+        Error = 'Reactの画面が配信されませんでした。'
+    },
+    @{
+        Command = 'web http://127.0.0.1:5321/assets/sample.js 5'
+        Response = @{ StatusCode = [int][System.Net.HttpStatusCode]::OK; Headers = @{ 'Content-Type' = 'application/javascript' }; Content = 'sample' }
+        Error = 'ReactのJavaScriptが配信されませんでした。'
+    }
+)
+
 Expect-Path
 foreach ($operation in $operations) { Expect-Call $operation.Command $operation.Result }
-Expect-Call 'web http://127.0.0.1:5321/api/health 1' @{ StatusCode = 200; Headers = @{ 'Content-Type' = 'application/json' }; Content = '{"status":"ok"}' }
-Expect-Call 'web http://127.0.0.1:5321/ 5' @{ StatusCode = 200; Headers = @{ 'Content-Type' = 'text/html' }; Content = '<title>Kizamu</title><script src="/assets/sample.js"></script>' }
-Expect-Call 'web http://127.0.0.1:5321/assets/sample.js 5' @{ StatusCode = 200; Headers = @{ 'Content-Type' = 'application/javascript' }; Content = 'sample' }
+foreach ($check in $httpChecks) { Expect-Call $check.Command $check.Response }
 foreach ($command in $removeAll) { Expect-Call $command 'cleanup output' }
 $output = @(Invoke-Case 'Test-ReactNodeContainers.ps1')
 if ($output -notcontains 'backend output' -or $output -notcontains 'frontend output' -or ($output -join ' ') -notlike '*Reactの画面とNode APIへの中継を確認しました。*' -or $output -contains 'cleanup output') {
@@ -153,6 +169,23 @@ foreach ($case in @(
     Invoke-Case 'Test-ReactNodeContainers.ps1' -ExpectedError $case.Error
 }
 Write-Output '各資源の作成・起動・ポート取得の失敗時も、作成済みの資源だけをログ確認・破棄します。'
+
+foreach ($failedCheck in $httpChecks) {
+    Expect-Path
+    foreach ($operation in $operations) { Expect-Call $operation.Command $operation.Result }
+    foreach ($check in $httpChecks) {
+        if ($check -eq $failedCheck) {
+            $response = $check.Response.Clone()
+            $response.StatusCode = [int][System.Net.HttpStatusCode]::NoContent
+            Expect-Call $check.Command $response
+            break
+        }
+        Expect-Call $check.Command $check.Response
+    }
+    foreach ($command in @($logFrontend, $logBackend) + $removeAll) { Expect-Call $command 'diagnostic' }
+    Invoke-Case 'Test-ReactNodeContainers.ps1' -ExpectedError $failedCheck.Error
+}
+Write-Output '稼働確認・HTML・JavaScriptの各応答がHTTP OKでなければ、対応する失敗診断で停止します。'
 
 if ($IsWindows) {
     foreach ($case in @(

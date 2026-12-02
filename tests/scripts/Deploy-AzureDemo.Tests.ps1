@@ -124,8 +124,8 @@ function Invoke-FakeRestMethod([string]$Uri, [int]$TimeoutSec) {
     Complete-Call "rest $Uri $TimeoutSec"
 }
 
-function Invoke-UnexpectedSleep {
-    throw '公開経路の確認で想定外の再試行が発生しました。'
+function Invoke-FakeSleep([int]$Seconds) {
+    Complete-Call "sleep $Seconds"
 }
 
 # エイリアスが環境に存在する場合も、実CLI・通信コマンドへは到達させない。
@@ -134,7 +134,7 @@ Set-Alias -Name wsl.exe -Value Invoke-FakeWsl -Scope Local -Force
 Set-Alias -Name docker -Value Invoke-FakeNativeDocker -Scope Local -Force
 Set-Alias -Name Invoke-WebRequest -Value Invoke-FakeWebRequest -Scope Local -Force
 Set-Alias -Name Invoke-RestMethod -Value Invoke-FakeRestMethod -Scope Local -Force
-Set-Alias -Name Start-Sleep -Value Invoke-UnexpectedSleep -Scope Local -Force
+Set-Alias -Name Start-Sleep -Value Invoke-FakeSleep -Scope Local -Force
 
 function Expect-Template([string]$Name, [bool]$Preview, [int]$ExitCode = 0) {
     if ($Preview) {
@@ -186,7 +186,7 @@ function Expect-Publish([switch]$BuildFailure, [switch]$PushFailure, [switch]$Lo
 function Expect-PublicHealthChecks {
     foreach ($app in $publicApps) {
         Expect-Call "az containerapp show --resource-group test-group --name $app --query properties.configuration.ingress.fqdn -o tsv" "$app.example.invalid"
-        Expect-Call "web https://$app.example.invalid/ 60" @{ StatusCode = 200; Content = 'Kizamu' }
+        Expect-Call "web https://$app.example.invalid/ 60" @{ StatusCode = [int][System.Net.HttpStatusCode]::OK; Content = 'Kizamu' }
         Expect-Call "rest https://$app.example.invalid/api/health 60" @{ status = 'ok' }
     }
 }
@@ -260,6 +260,18 @@ try {
     $output = @(Invoke-DeploymentCase @{ ImageTag = $tag; UseExistingImages = $true })
     if (($output -join ' ') -notlike '*react-node-app OK https://react-node-app.example.invalid*') { throw '公開経路の確認結果がありません。' }
     Write-Output '既存イメージを照合して配備する場合はビルド・pushせず4公開画面を順に確認します。'
+
+    Expect-ExistingImages
+    Expect-Template 'foundation' $false
+    Expect-Registry
+    Expect-Template 'apps' $false
+    Expect-Call 'az containerapp show --resource-group test-group --name blazor-aspnet-app --query properties.configuration.ingress.fqdn -o tsv' 'blazor-aspnet-app.example.invalid'
+    for ($attempt = 0; $attempt -lt 6; $attempt++) {
+        Expect-Call 'web https://blazor-aspnet-app.example.invalid/ 60' @{ StatusCode = [int][System.Net.HttpStatusCode]::NoContent; Content = 'Kizamu' }
+        if ($attempt -lt 5) { Expect-Call 'sleep 5' }
+    }
+    Invoke-DeploymentCase @{ ImageTag = $tag; UseExistingImages = $true } -ExpectedError 'blazor-aspnet-app の公開経路を確認できませんでした: 画面の応答が不正です。'
+    Write-Output 'HTTP OK以外の画面応答では従来どおり再試行し、失敗を報告します。'
 
     Expect-Template 'foundation' $false
     Expect-Registry

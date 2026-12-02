@@ -61,17 +61,17 @@ try {
         }
     }
     if ($null -eq $health) { throw 'ReactからNode APIへの中継が応答しませんでした。' }
-    if ($health.StatusCode -ne 200 -or $health.Headers['Content-Type'] -notmatch 'application/json' -or ($health.Content | ConvertFrom-Json).status -ne 'ok') {
+    if ($health.StatusCode -ne [int][System.Net.HttpStatusCode]::OK -or $health.Headers['Content-Type'] -notmatch 'application/json' -or ($health.Content | ConvertFrom-Json).status -ne 'ok') {
         throw '中継された正常性確認の応答が不正です。'
     }
 
     $page = Invoke-WebRequest -Uri "$url/" -UseBasicParsing -TimeoutSec 5
-    if ($page.StatusCode -ne 200 -or $page.Headers['Content-Type'] -notmatch 'text/html' -or $page.Content -notmatch '<title>Kizamu</title>') {
+    if ($page.StatusCode -ne [int][System.Net.HttpStatusCode]::OK -or $page.Headers['Content-Type'] -notmatch 'text/html' -or $page.Content -notmatch '<title>Kizamu</title>') {
         throw 'Reactの画面が配信されませんでした。'
     }
     if ($page.Content -notmatch '<script[^>]+src="(/assets/[^"]+)"') { throw '画面にReactのJavaScriptの参照がありません。' }
     $script = Invoke-WebRequest -Uri ([uri]::new([uri]"$url/", $Matches[1])) -UseBasicParsing -TimeoutSec 5
-    if ($script.StatusCode -ne 200 -or $script.Headers['Content-Type'] -notmatch 'javascript' -or -not $script.Content) {
+    if ($script.StatusCode -ne [int][System.Net.HttpStatusCode]::OK -or $script.Headers['Content-Type'] -notmatch 'javascript' -or -not $script.Content) {
         throw 'ReactのJavaScriptが配信されませんでした。'
     }
     Write-Host 'Reactの画面とNode APIへの中継を確認しました。'

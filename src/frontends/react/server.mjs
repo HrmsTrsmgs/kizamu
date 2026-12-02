@@ -1,4 +1,5 @@
 import { createServer, request as httpRequest } from 'node:http'
+import { constants as HttpStatus } from 'node:http2'
 import { request as httpsRequest } from 'node:https'
 import { fileURLToPath } from 'node:url'
 import serveHandler from 'serve-handler'
@@ -26,7 +27,7 @@ function forwardApiRequest(request, response) {
     response.writeHead(upstreamResponse.statusCode, upstreamResponse.headers)
     upstreamResponse.pipe(response)
   })
-  upstream.on('error', () => response.writeHead(502).end())
+  upstream.on('error', () => response.writeHead(HttpStatus.HTTP_STATUS_BAD_GATEWAY).end())
   request.pipe(upstream)
 }
 

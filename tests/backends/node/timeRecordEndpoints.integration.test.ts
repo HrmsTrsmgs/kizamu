@@ -1,3 +1,4 @@
+import { constants as HttpStatus } from 'node:http2'
 import { afterEach, beforeEach, test, vi } from 'vitest'
 import { User } from 'kizamu-domain-typescript'
 import { createApp } from '../../../src/backends/node/app.js'
@@ -35,7 +36,7 @@ afterEach(async () => {
 test.skip('記録を開始した後にアプリを作り直しても未終了の記録を取得できます', async () => {
   /** 最初のアプリで作成された作業記録の開始応答。 */
   const startResponse = await postFromSameOrigin(app, '/api/time-records/start')
-  startResponse.statusCode.should.equal(201)
+  startResponse.statusCode.should.equal(HttpStatus.HTTP_STATUS_CREATED)
   /** 再起動後の一覧で識別子、開始時刻、未終了状態を照合する基準。 */
   const startedRecord = startResponse.json<TimeRecordResponse>()
   startedRecord.id.should.not.equal('00000000-0000-0000-0000-000000000000')
@@ -52,6 +53,6 @@ test.skip('記録を開始した後にアプリを作り直しても未終了の
       authorization: authorization()
     },
   })
-  response.statusCode.should.equal(200)
+  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
   response.json<TimeRecordResponse[]>().should.deep.equal([startedRecord])
 })

@@ -41,7 +41,7 @@ function Get-EnvironmentSetup($Config) {
     $environmentStatus = $LASTEXITCODE
     if ($environmentStatus -ne 0) {
         $failure = $existingJson | ConvertFrom-Json
-        if ($failure.status -ne 404) { throw 'GitHub Environmentの状態を取得できませんでした。' }
+        if ($failure.status -ne [int][System.Net.HttpStatusCode]::NotFound) { throw 'GitHub Environmentの状態を取得できませんでした。' }
         return @{ Route = $environmentRoute; Create = $true; Policies = @{ branch_policies = @() } }
     }
 
