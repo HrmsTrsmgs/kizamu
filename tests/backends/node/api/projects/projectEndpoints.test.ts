@@ -68,6 +68,7 @@ test.each(同一オリジンを示さないヘッダー値)('同一オリジン�
   })
 
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_FORBIDDEN)
+  verifyToken.should.not.toHaveBeenCalled()
 })
 
 test('プロジェクトを登録した利用者が一覧を要求すると本人が登録したプロジェクトだけがJSON配列で返ります', async () => {
@@ -91,6 +92,16 @@ test('認証情報なしでプロジェクト一覧を要求すると HTTP Unaut
   })
 
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
+})
+
+test('同一オリジンを示さないプロジェクト一覧要求は本人確認の前にHTTP Forbiddenを返します', async () => {
+  /** 本人の資格情報は有効ですが同一オリジンを示していない一覧要求の応答。 */
+  const response = await app.inject({
+    method: 'GET', url: '/api/projects', headers: { authorization: authorization() },
+  })
+
+  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_FORBIDDEN)
+  verifyToken.should.not.toHaveBeenCalled()
 })
 
 /**

@@ -1,10 +1,11 @@
 using AwesomeAssertions;
-using Google.Apis.Auth;
 using Kizamu.Backend.AspNetCore.Application.TimeRecords;
 using Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords;
 using Kizamu.Domain;
 
 namespace Kizamu.Backend.AspNetCore.Infrastructure.Tests.TimeRecords;
+
+using static Kizamu.Backend.AspNetCore.Infrastructure.Tests.Authentication.AuthenticatedOperationsTestSupport;
 
 /// <summary>ID トークンの検証結果が、作業記録を操作できる利用者を決めることを検証します。</summary>
 public sealed class AuthenticatedTimeRecordOperationsProviderTests
@@ -19,14 +20,7 @@ public sealed class AuthenticatedTimeRecordOperationsProviderTests
     {
         tested =
             new(
-                new(
-                    token => Task.FromResult(
-                        new JsonWebToken.Payload
-                        {
-                            Subject = token == "valid-token" ? "first-user" : null,
-                            ExpirationTimeSeconds = DateTimeOffset.MaxValue.ToUnixTimeSeconds()
-                        }),
-                    TimeProvider.System),
+                CreateVerifier("valid-token", "first-user"),
                 new TimeRecordOperationsFactory(TimeProvider.System, repositories));
     }
 

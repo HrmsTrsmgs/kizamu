@@ -47,6 +47,7 @@ test.each(同一オリジンを示さないヘッダー値)(
     const response = await postWithFetchSite(api.app, '/api/time-records/start', secFetchSite)
 
     response.statusCode.should.equal(HttpStatus.HTTP_STATUS_FORBIDDEN)
+    api.verifyToken.should.not.toHaveBeenCalled()
     api.repository().all().should.toStrictEqual([])
   },
 )

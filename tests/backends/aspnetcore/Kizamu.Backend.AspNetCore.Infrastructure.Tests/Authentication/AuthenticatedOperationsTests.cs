@@ -1,0 +1,59 @@
+using AwesomeAssertions;
+using Google.Apis.Auth;
+using Kizamu.Backend.AspNetCore.Infrastructure.Authentication;
+using Kizamu.Domain;
+using Microsoft.Extensions.Time.Testing;
+
+namespace Kizamu.Backend.AspNetCore.Infrastructure.Tests.Authentication;
+
+using static Kizamu.Backend.AspNetCore.Infrastructure.Tests.Authentication.AuthenticatedOperationsTestSupport;
+
+/// <summary>トークンによる本人確認と、本人用の操作を作る処理をつなぐ共通契約を検証します。</summary>
+public sealed class AuthenticatedOperationsTests
+{
+    /// <summary>有効なトークンが示す本人を操作の作成元に渡し、その結果を返すことを確かめます。</summary>
+    [Fact]
+    public async Task 本人を確認できた場合はその利用者に対応する操作が返される()
+    {
+        var verifier = CreateVerifier("valid-token", "verified-user");
+
+        (await AuthenticatedOperations.ForTokenAsync("valid-token", verifier, user => "操作: " + user.Id)).Should().Be("操作: verified-user");
+    }
+
+    /// <summary>本人を確認できないトークンに対して、操作の生成を行わず null を返すことを確かめます。</summary>
+    [Fact]
+    public async Task 本人を確認できない場合は操作を生成せずnullが返される()
+    {
+        var verifier = CreateVerifier("valid-token", "verified-user");
+
+        (await AuthenticatedOperations.ForTokenAsync<object>(
+            "invalid-token", verifier, 操作の生成は行われない)).Should().BeNull();
+    }
+
+    /// <summary>検証器の障害を認証失敗に置き換えず、本人用の操作も生成しないことを確かめます。</summary>
+    [Fact]
+    public async Task 検証器で障害が発生したときは操作を生成せず元の例外が伝わる()
+    {
+        var failure = new InvalidOperationException("verification failure");
+        var verifier = new GoogleIdTokenVerifier(_ => Task.FromException<JsonWebToken.Payload>(failure), new FakeTimeProvider());
+
+        var action = () => AuthenticatedOperations.ForTokenAsync<object>("valid-token", verifier, 操作の生成は行われない);
+
+        (await action.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(failure);
+    }
+
+    /// <summary>認証の成功後に操作を生成する側の障害が発生したときも、元の例外が伝わることを確かめます。</summary>
+    [Fact]
+    public async Task 本人用の操作を生成するときに障害が発生した場合は元の例外が伝わる()
+    {
+        var verifier = CreateVerifier("valid-token", "verified-user");
+        var failure = new InvalidOperationException("operation failure");
+
+        var action = () => AuthenticatedOperations.ForTokenAsync<object>("valid-token", verifier, _ => throw failure);
+
+        (await action.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(failure);
+    }
+
+    /// <summary>認証が成功しないケースで操作の作成が呼ばれた場合、テストを失敗させます。</summary>
+    static object 操作の生成は行われない(User _) => throw new InvalidOperationException("Unexpected operation creation");
+}

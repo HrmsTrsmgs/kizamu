@@ -79,6 +79,7 @@ describe('記録中の作業が保存済みのとき', () => {
     const response = await postWithFetchSite(api.app, 終了API, 'cross-site')
 
     response.statusCode.should.equal(HttpStatus.HTTP_STATUS_FORBIDDEN)
+    api.verifyToken.should.not.toHaveBeenCalled()
     api.repository().all().should.toStrictEqual([記録])
   })
 
