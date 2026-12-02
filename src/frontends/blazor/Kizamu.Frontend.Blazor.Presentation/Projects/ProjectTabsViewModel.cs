@@ -43,8 +43,16 @@ public sealed class ProjectTabsViewModel
     /// <summary>取得したプロジェクトを応答順に追加し、一覧の未確認状態を解除します。</summary>
     async Task LoadProjectsAsync()
     {
-        projects.AddRange(await gateway.GetProjectsAsync());
+        foreach (var project in await gateway.GetProjectsAsync())
+            AddProject(project);
         IsListUnconfirmed = false;
+    }
+
+    /// <summary>保存済み識別子が重複する項目を除き、ID未設定の項目も一覧へ追加します。</summary>
+    void AddProject(Project project)
+    {
+        if (project.Id is not null && projects.Any(it => it.Id == project.Id)) return;
+        projects.Add(project);
     }
 
     /// <summary>表示するプロジェクトを選択します。</summary>

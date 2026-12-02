@@ -69,6 +69,30 @@ public sealed class ProjectTabsViewModelTests
         tested.Projects.Should().ContainSingle().Which.Name.Should().Be("プロジェクトA");
     }
 
+    /// <summary>初回一覧の応答待ちに登録が成功し、一覧にも同じIDのプロジェクトがあるとき、タブには一度だけ表示されます。</summary>
+    [Fact]
+    public async Task 初回一覧の応答待ちに登録したプロジェクトは同じIDの一覧項目が届いても一度だけ表示されます()
+    {
+        const string 登録済みID = "development";
+        var 登録結果 = new Project("開発", 登録済みID);
+        var 応答 = new TaskCompletionSource<ImmutableArray<Project>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var gateway = 一覧の応答を保留する(応答.Task);
+        登録の応答を設定する(gateway, 登録結果);
+        var tested = new ProjectTabsViewModel(gateway.Object);
+        tested.Registration.ProjectName = 登録結果.Name;
+
+        var 初回取得 = tested.LoadAsync();
+        await tested.Registration.RegisterAsync();
+        応答.SetResult([new(登録結果.Name, 登録済みID)]);
+        await 初回取得;
+
+        tested.Projects.Should().ContainSingle(it => it.Id == 登録済みID);
+    }
+
+    /// <summary>プロジェクトの登録が成功したときに返るプロジェクトを設定します。</summary>
+    static void 登録の応答を設定する(Mock<IProjectGateway> gateway, Project project) =>
+        gateway.Setup(it => it.RegisterProjectAsync(project.Name)).ReturnsAsync(project);
+
     /// <summary>一覧取得の完了をテストから制御し、応答待ちや遅れて届いた結果を再現します。</summary>
     static Mock<IProjectGateway> 一覧の応答を保留する(Task<ImmutableArray<Project>> response)
     {
