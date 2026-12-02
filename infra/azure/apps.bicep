@@ -14,9 +14,30 @@ resource pullIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-
   name: config.pullIdentityName
 }
 
-var blazorProxyKey = 'ReverseProxy__Clusters__backend__Destinations__backend__Address'
+var blazor = {
+  image: images.blazor
+  port: 8080
+  external: true
+  env: []
+  proxyKey: 'ReverseProxy__Clusters__backend__Destinations__backend__Address'
+}
 
-var definitions = [
+var react = {
+  image: images.react
+  port: 3000
+  external: true
+  env: [{ name: 'PORT', value: '3000' }]
+  proxyKey: 'API_BASE_URL'
+}
+
+var publicDefinitions = [
+  union(config.apps.blazorAspnet, blazor, { backendName: config.apps.aspnetApi.name })
+  union(config.apps.blazorNode, blazor, { backendName: config.apps.nodeApi.name })
+  union(config.apps.reactAspnet, react, { backendName: config.apps.aspnetApi.name })
+  union(config.apps.reactNode, react, { backendName: config.apps.nodeApi.name })
+]
+
+var definitions = concat([
   union(config.apps.aspnetApi, {
     image: images.aspnetApi
     port: 8080
@@ -29,39 +50,7 @@ var definitions = [
     external: false
     env: [{ name: 'HOST', value: '0.0.0.0' }, { name: 'PORT', value: '5213' }, { name: 'GOOGLE_CLIENT_ID', value: googleClientId }]
   })
-  union(config.apps.blazorAspnet, {
-    image: images.blazor
-    port: 8080
-    external: true
-    env: []
-    proxyKey: blazorProxyKey
-    backendName: config.apps.aspnetApi.name
-  })
-  union(config.apps.blazorNode, {
-    image: images.blazor
-    port: 8080
-    external: true
-    env: []
-    proxyKey: blazorProxyKey
-    backendName: config.apps.nodeApi.name
-  })
-  union(config.apps.reactAspnet, {
-    image: images.react
-    port: 3000
-    external: true
-    env: [{ name: 'PORT', value: '3000' }]
-    proxyKey: 'API_BASE_URL'
-    backendName: config.apps.aspnetApi.name
-  })
-  union(config.apps.reactNode, {
-    image: images.react
-    port: 3000
-    external: true
-    env: [{ name: 'PORT', value: '3000' }]
-    proxyKey: 'API_BASE_URL'
-    backendName: config.apps.nodeApi.name
-  })
-]
+], publicDefinitions)
 
 module services './container-app.bicep' = [for (app, index) in definitions: {
   name: 'service-${index}'
@@ -79,9 +68,4 @@ module services './container-app.bicep' = [for (app, index) in definitions: {
   }
 }]
 
-output publicUrls array = [
-  'https://${config.apps.blazorAspnet.name}.${environment.properties.defaultDomain}'
-  'https://${config.apps.blazorNode.name}.${environment.properties.defaultDomain}'
-  'https://${config.apps.reactAspnet.name}.${environment.properties.defaultDomain}'
-  'https://${config.apps.reactNode.name}.${environment.properties.defaultDomain}'
-]
+output publicUrls array = [for app in publicDefinitions: 'https://${app.name}.${environment.properties.defaultDomain}']

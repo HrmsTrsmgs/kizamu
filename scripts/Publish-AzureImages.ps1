@@ -38,16 +38,10 @@ try {
     }
     if ($LASTEXITCODE -ne 0) { throw 'レジストリへのサインインに失敗しました。' }
     $token = $null
-    $images = @(
-        @{ Repository = 'kizamu-api'; Dockerfile = 'src/backends/aspnetcore/Dockerfile' },
-        @{ Repository = 'kizamu-node-api'; Dockerfile = 'src/backends/node/Dockerfile' },
-        @{ Repository = 'kizamu-web'; Dockerfile = 'src/frontends/blazor/Dockerfile' },
-        @{ Repository = 'kizamu-react'; Dockerfile = 'src/frontends/react/Dockerfile' }
-    )
-    foreach ($image in $images) {
+    foreach ($image in (Get-AzureImageDefinitions)) {
         $target = "$registry/$($image.Repository):$ImageTag"
         $buildArguments = @('build', '--file', "$dockerRoot/$($image.Dockerfile)", '--tag', $target)
-        if ($image.Repository -in @('kizamu-web', 'kizamu-react')) {
+        if ($image.RequiresGoogleClientId) {
             $buildArguments += @('--build-arg', "GOOGLE_CLIENT_ID=$GoogleClientId")
         }
         Invoke-Docker @buildArguments $dockerRoot
