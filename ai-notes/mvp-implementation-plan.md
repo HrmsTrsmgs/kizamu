@@ -511,4 +511,4 @@ Windowsでは、統合時にReactの公開サーバーテストが、終了済�
 
 ### 共有デモの配備
 
-2026-11-18に、`9a2606e`（.NET）と `df1a8cd`（React・Node）のイメージで4組み合わせの画面公開経路を確認した。2026-11-29の更新では4イメージをWSLでビルドし、Blazor＋ASP.NET CoreとReact＋Nodeで静的配信と業務APIの正常性確認の中継を検証した。環境構築・自動配備の構成は [D021](../docs/decisions.md#d021azure共有デモの構成とデプロイをコード化する) と [CI/CDの手順](../docs/deployment.md) を参照する。認証付き公開環境の確認は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) の対象項目で追う。
+環境構築と自動配備は [D021](../docs/decisions.md#d021azure共有デモの構成とデプロイをコード化する) と [CI/CDの手順](../docs/deployment.md) に記録する。ローカル検証と認証付き公開環境の確認経過は、[GitHub Project #1のAzureデモの作業項目](https://github.com/users/HrmsTrsmgs/projects/1?pane=issue&itemId=322067386)を参照する。
