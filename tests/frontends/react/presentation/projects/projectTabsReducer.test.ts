@@ -107,7 +107,7 @@ describe('projectTabsReducer', () => {
       /** 再認証を要求する通知。 */
       type: 'projectAuthenticationRequired'
     }
-  ] as const)('登録の失敗 ($type)', action => {
+  ] as const)('登録の失敗 ($type)', /** @param action ケースごとに一覧の状態へ反映する登録失敗通知。 */ action => {
     it('空の一覧にプロジェクトを追加しません', () => {
       projectTabsReducer(initialProjectTabsViewState, action).projects.should.toStrictEqual([])
     })
@@ -143,6 +143,12 @@ function 入力済みダイアログの状態(name: string) {
   return {
     ...initialProjectTabsViewState,
     /** ダイアログを開いて指定した名前を入力した状態。 */
-    registration: { ...initialProjectRegistrationState, projectName: name, isOpen: true },
+    registration: {
+      ...initialProjectRegistrationState,
+      /** 登録操作を実行する前に入力しておく名前。 */
+      projectName: name,
+      /** 操作前から登録ダイアログを表示しておく状態。 */
+      isOpen: true
+    },
   }
 }

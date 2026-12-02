@@ -13,6 +13,7 @@ type GoogleSignInButtonProps = {
 
 /** Google のログインボタンを配置し、現在のボタンで得た資格情報だけを親に渡します。 */
 export default function GoogleSignInButton({ renderGoogleButton, onCredential }: GoogleSignInButtonProps) {
+  /** 現在の表示でログインボタンの描画に失敗し、再読み込み案内が必要かどうかとその更新処理。 */
   const [renderFailed, setRenderFailed] = useState(false)
   /** 描画先にボタンを取り付け、取り外し時には子要素と以前の通知を無効にします。 */
   const attachGoogleButton = useCallback((

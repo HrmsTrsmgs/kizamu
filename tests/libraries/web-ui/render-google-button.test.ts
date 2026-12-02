@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, it, vi } from 'vitest'
+/** ケースごとにモジュールを読み直し、初期化状態を独立させた描画処理。 */
 let tested: typeof import('kizamu-web-ui').renderGoogleButton
 
 describe('Googleログインボタンの描画', () => {
@@ -67,11 +68,14 @@ describe('Googleログインボタンの描画', () => {
   })
 
   it('再描画前の応答を新しい通知先へ渡しません', () => {
-    const 再描画後の通知先 = vi.fn<(token: string) => void>()
+    /** 再描画によって選ばれる認証結果の新しい通知先。 */
+    const 再描画後の通知先 = vi.fn<(/** 現在のボタンのIDトークン。 */ token: string) => void>()
     tested(container, 'test-client', onCredential)
     tested(document.createElement('div'), 'test-client', 再描画後の通知先)
 
+    /** 最初のボタンから遅れて届く応答を作るための状態値。 */
     const 以前のstate = renderButton.mock.calls[0][1].state
+    /** 再描画後のボタンに対応する応答を作るための状態値。 */
     const 現在のstate = renderButton.mock.calls[1][1].state
     renderButton.mock.calls[0][1].should.have.property('state').that.is.a('string')
     renderButton.mock.calls[1][1].should.have.property('state').that.is.a('string').and.not.equal(以前のstate)

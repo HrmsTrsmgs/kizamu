@@ -8,7 +8,10 @@ export const 同一オリジンを示さないヘッダー値 = ['same-site', 'c
 /** 呼び出し側が利用者を省略したとき、要求と保存先で共用するテスト用識別子。 */
 export const defaultUser = 'test-user'
 
-/** 検証器に渡すテスト専用の識別値をBearer資格情報にします。 */
+/**
+ * 検証器に渡すテスト専用の識別値をBearer資格情報にします。
+ * @param user 検証器が利用者の識別子として扱う値。省略すると共通の利用者を使います。
+ */
 export function authorization(user = defaultUser) {
   return 'Bearer ' + user
 }

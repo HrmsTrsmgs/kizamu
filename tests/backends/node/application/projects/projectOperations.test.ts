@@ -62,7 +62,7 @@ describe('ProjectOperations', () => {
   function 登録を保持する保存先を用意する() {
     /** 登録したプロジェクトの保存領域。 */
     const projects: Project[] = []
-    repository.add.mockImplementation(project => { projects.push(project) })
+    repository.add.mockImplementation(/** @param project 登録要求で保存先へ渡されたプロジェクト。 */ project => { projects.push(project) })
     repository.all.mockImplementation(() => [...projects])
   }
 })

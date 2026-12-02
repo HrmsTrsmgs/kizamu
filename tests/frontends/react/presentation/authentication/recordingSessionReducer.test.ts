@@ -97,7 +97,11 @@ describe('recordingSessionReducer', () => {
 
   it('以前のログインと同じ記録サービスを使用する場合はそのサービスの認証切れで現在のセッションを閉じます', () => {
     /** プロジェクトサービスだけが変わり、記録サービスを共有しているログイン。 */
-    const sameTimeRecords = { ...次のセッション, timeRecords: 初回のセッション.timeRecords }
+    const sameTimeRecords = {
+      ...次のセッション,
+      /** 失効通知と参照が一致する記録サービス。 */
+      timeRecords: 初回のセッション.timeRecords
+    }
     /** 記録サービスが共通のセッションに差し替えた状態。 */
     const signedInAgain = recordingSessionReducer(loggedIn, { type: 'signedIn', session: sameTimeRecords })
 

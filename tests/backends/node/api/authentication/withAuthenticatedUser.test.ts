@@ -10,7 +10,7 @@ let app: FastifyInstance
 /** 認証に成功・失敗したときの本人情報を指定する検証器。 */
 let verifyToken: Mock<IdTokenVerifier['verify']>
 /** 本人確認後に呼ばれる処理の代役。渡された利用者と処理結果を確認します。 */
-let operation: Mock<(user: User) => string>
+let operation: Mock<(/** 本人確認で特定された利用者。 */ user: User) => string>
 /** 共通処理からFastifyに伝わった障害。 */
 let observedError: Error | undefined
 
@@ -28,6 +28,8 @@ beforeEach(() => {
       withAuthenticatedUser(request.headers.authorization, reply, { verify: verifyToken }, operation))
   app.addHook('onError',
     /**
+     * @param _request 障害が伝わったHTTP要求。代役では参照しません。
+     * @param _reply 障害へのHTTP応答。代役では参照しません。
      * @param error 共通処理からそのまま伝わった例外。
      * @param done 例外の観測後にFastify側の処理を再開します。
      */
@@ -97,7 +99,10 @@ test('本人用の処理で障害が発生すると元の例外をFastifyへ伝�
   expect(observedError).toBe(failure)
 })
 
-/** Authorizationの値や欠落だけを変えて共通処理を登録した経路に要求します。 */
+/**
+ * Authorizationの値や欠落だけを変えて共通処理を登録した経路に要求します。
+ * @param authorization HTTP要求に付ける認証ヘッダー。undefinedの場合は省略します。
+ */
 function 要求を送る(authorization: string | undefined) {
   return app.inject({
     method: 'GET', url: '/',

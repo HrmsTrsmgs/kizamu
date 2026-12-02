@@ -8,7 +8,12 @@ import type { RenderGoogleButton } from '../../../../src/frontends/react/src/com
  */
 export function createGoogleSignInButtonMock(clickToken?: string) {
   /** ログインボタンの描画と、その時点で渡された認証通知先を記録する代役。 */
-  const renderGoogleButton = vi.fn<RenderGoogleButton>((container, onCredential) => {
+  const renderGoogleButton = vi.fn<RenderGoogleButton>((
+    /** ログインを試す要素の取り付け先。 */
+    container,
+    /** 今回の描画で認証結果を通知する相手。 */
+    onCredential
+  ) => {
     /** ログイン入口を画面上で確認し、必要ならクリックで認証結果を通知するボタン。 */
     const button = document.createElement('button')
     button.textContent = 'Googleでログイン'

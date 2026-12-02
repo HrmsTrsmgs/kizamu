@@ -9,19 +9,25 @@ import { initialRecordingSessionState, isAuthenticationRequired, recordingSessio
  * @param createProjects ログインに対応するプロジェクトサービスの生成元。
  */
 export function useRecordingSession(
-  createTimeRecords: (token: string) => TimeRecordGateway,
-  createProjects: (token: string) => ProjectGateway,
+  createTimeRecords: (/** 現在のログインで取得したIDトークン。 */ token: string) => TimeRecordGateway,
+  createProjects: (/** 現在のログインで取得したIDトークン。 */ token: string) => ProjectGateway,
 ) {
   /** セッション状態とログイン操作の通知先。 */
   const [state, dispatch] = useReducer(recordingSessionReducer, initialRecordingSessionState)
 
   /** 受け取ったトークンに対応する接続先を作り、ログインを通知します。 */
-  const signIn = useCallback((token: string) => {
+  const signIn = useCallback((
+    /** ログイン通知で受け取ったIDトークン。 */
+    token: string
+  ) => {
     dispatch({ type: 'signedIn', session: { timeRecords: createTimeRecords(token), projectGateway: createProjects(token) } })
   }, [createTimeRecords, createProjects])
 
   /** 再ログインが必要になった記録サービスを通知します。 */
-  const requireAuthentication = useCallback((expiredSession: TimeRecordGateway) => {
+  const requireAuthentication = useCallback((
+    /** 認証失効を通知した記録サービス。現在または以前のセッションのもの。 */
+    expiredSession: TimeRecordGateway
+  ) => {
     dispatch({ type: 'authenticationRequired', expiredSession })
   }, [])
 

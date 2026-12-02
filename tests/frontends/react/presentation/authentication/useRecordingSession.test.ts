@@ -9,12 +9,18 @@ describe('useRecordingSession', () => {
     /** 接続先の生成順と、それぞれに渡されたトークンの記録。 */
     const 生成順序: string[] = []
     /** 記録サービスの生成を観測する接続先。 */
-    const createTimeRecords = vi.fn((token: string) => {
+    const createTimeRecords = vi.fn((
+      /** 記録サービスの生成元へ渡されたIDトークン。 */
+      token: string
+    ) => {
       生成順序.push(`記録:${token}`)
       return createTimeRecordGatewayStub()
     })
     /** プロジェクトサービスの生成を観測する接続先。 */
-    const createProjects = vi.fn((token: string) => {
+    const createProjects = vi.fn((
+      /** プロジェクトサービスの生成元へ渡されたIDトークン。 */
+      token: string
+    ) => {
       生成順序.push(`プロジェクト:${token}`)
       return createProjectGatewayStub()
     })

@@ -92,7 +92,9 @@ function createRequestEchoBackend() {
     request.setEncoding('utf8')
     /** バックエンドが受け取った本文の全体。 */
     let body = ''
-    for await (const chunk of request) body += chunk
+    for await (const
+      /** 受信した要求本文の一部分。到着順に連結します。 */
+      chunk of request) body += chunk
     response.writeHead(HttpStatus.HTTP_STATUS_OK, { 'content-type': 'application/json' })
     response.end(JSON.stringify({
       /** 実際に受け取った要求メソッド。 */
@@ -110,7 +112,7 @@ function createRequestEchoBackend() {
 function createDisconnectingBackend() {
   /** 接続を直ちに切断することで通信エラーを起こすローカルの代役。 */
   const backend = createServer()
-  backend.on('connection', socket => socket.destroy())
+  backend.on('connection', /** @param socket 中継先へ接続したソケット。 */ socket => socket.destroy())
   return backend
 }
 

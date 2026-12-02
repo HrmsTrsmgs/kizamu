@@ -2,13 +2,22 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import type { Root } from 'react-dom/client'
 import { afterEach, describe, it, vi, type Mock } from 'vitest'
 
+/** 実際の通常起動が作成したReactルート。テスト終了時にアンマウントします。 */
 let root: Root | undefined
 
-vi.mock('react-dom/client', async (importOriginal) => {
+vi.mock('react-dom/client', async (
+  /** 代役を適用する前の実際のReact DOMモジュールを読み込む関数。 */
+  importOriginal
+) => {
+  /** 通常起動で使う実際のReact DOMの実装。 */
   const actual = await importOriginal<typeof import('react-dom/client')>()
   return {
     ...actual,
-    createRoot: (...args: Parameters<typeof actual.createRoot>) => {
+    /** 実際の起動処理で生成したルートを後始末のために記録します。 */
+    createRoot: (
+      /** 通常起動からReact DOMへ渡されたルート生成の引数。 */
+      ...args: Parameters<typeof actual.createRoot>
+    ) => {
       root = actual.createRoot(...args)
       return root
     },
@@ -83,20 +92,55 @@ function getTimeRecordAuthorizations(fetchMock: Mock<typeof fetch>) {
  * @param credentials ログインごとに順番に通知する Google ID トークン。
  */
 function stubGoogleSignIn(credentials: string[]) {
+  /** 次のログインで順番に通知するトークンの位置。 */
   let index = 0
-  let receiveCredential: ((response: { credential: string, state?: string }) => void) | undefined
-  vi.stubGlobal('google', {
-    accounts: { id: {
-      initialize: ({ callback }: { callback: (response: { credential: string, state?: string }) => void }) => {
-        receiveCredential = callback
-      },
-      renderButton: (container: HTMLElement, options: { state?: string }) => {
-        const button = document.createElement('button')
-        button.textContent = 'Googleアカウントでログイン'
-        button.onclick = () => receiveCredential?.({ credential: credentials[index++], state: options.state })
-        container.appendChild(button)
-      },
+  /** Google SDKの初期化時に登録され、ボタンクリックで呼び出される認証通知先。 */
+  let receiveCredential: ((
+    /** ログインに対応するGoogle SDKの認証応答。 */
+    response: {
+      /** 現在のログインで通知するIDトークン。 */
+      credential: string,
+      /** 描画したボタンと応答を対応付ける状態値。 */
+      state?: string
     }
+  ) => void) | undefined
+  vi.stubGlobal('google', {
+    /** Google Identity Servicesの代役。 */
+    accounts: {
+      /** 初期化と標準ボタン描画を受け付けるID API。 */
+      id: {
+        /** SDKの初期化で渡された通知先を後のボタンクリックのために保持します。 */
+        initialize: ({ callback }: {
+          /** SDKに登録する認証結果の通知先。 */
+          callback: (
+            /** 描画したボタンに対応するGoogle SDKの認証応答。 */
+            response: {
+              /** 現在のログインで通知するIDトークン。 */
+              credential: string,
+              /** 描画したボタンと認証応答を対応付ける状態値。 */
+              state?: string
+            }
+          ) => void
+        }) => {
+          receiveCredential = callback
+        },
+        /** 描画したボタンから、そのログインに対応する認証応答を発生させます。 */
+        renderButton: (
+          /** ボタンを取り付けるDOM要素。 */
+          container: HTMLElement,
+          /** Google SDKへ渡されたボタンの描画設定。 */
+          options: {
+            /** 現在のボタンに対応する認証応答を識別する値。 */
+            state?: string
+          }
+        ) => {
+          /** 利用者のログイン操作を再現するクリック可能なボタン。 */
+          const button = document.createElement('button')
+          button.textContent = 'Googleアカウントでログイン'
+          button.onclick = () => receiveCredential?.({ credential: credentials[index++], state: options.state })
+          container.appendChild(button)
+        },
+      }
     },
   })
 }

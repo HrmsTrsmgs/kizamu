@@ -15,7 +15,7 @@ describe('createProjectRegistrationOperation', () => {
   /** ケースごとに登録結果を差し替える通信の代役。 */
   let gateway: ProjectGateway
   /** 登録操作が通知した結果を観測する通知先。 */
-  let notify: Mock<(result: ProjectRegistrationResult) => void>
+  let notify: Mock<(/** 登録要求によって通知された結果。 */ result: ProjectRegistrationResult) => void>
 
   beforeEach(() => {
     tested = createProjectRegistrationOperation()

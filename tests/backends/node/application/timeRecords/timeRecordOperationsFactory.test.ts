@@ -60,7 +60,7 @@ function 一覧を返す保存先を用意する(record: TimeRecord) {
 function 利用者ごとの保存先を設定する(...entries: [User, TimeRecord][]) {
   /** 利用者の識別子ごとに用意した独立の保存先。 */
   const byUser = new Map(entries.map(([user, record]) => [user.id, 一覧を返す保存先を用意する(record)]))
-  repositories.for.mockImplementation(user => {
+  repositories.for.mockImplementation(/** @param user 本人用の保存先を取得する利用者。 */ user => {
     /** 操作の対象となる利用者の保存先。 */
     const repository = byUser.get(user.id)
     if (!repository) throw new Error('Unexpected user in repository factory test')

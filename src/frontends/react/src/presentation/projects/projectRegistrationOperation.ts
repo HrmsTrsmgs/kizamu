@@ -14,7 +14,7 @@ export function createProjectRegistrationOperation() {
    * @param gateway この利用者のプロジェクトの通信先。
    * @param notify 登録要求の結果を反映する通知先。
    */
-  return async function registerProject(name: string, gateway: ProjectGateway, notify: (result: ProjectRegistrationResult) => void) {
+  return async function registerProject(name: string, gateway: ProjectGateway, notify: (/** 登録要求によって確定した成功または失敗の通知。 */ result: ProjectRegistrationResult) => void) {
     if (isRegistering) return
     isRegistering = true
     /** 一覧に加える、登録応答で確定したプロジェクト。 */
