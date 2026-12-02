@@ -16,9 +16,9 @@ public sealed class RegisterProjectEndpointTests(
     AuthenticatedEndpointTestBase.SigningKeyFixture signingKey)
     : AuthenticatedEndpointTestBase(factory, signingKey)
 {
-    /// <summary>有効な認証情報と同一オリジンの POST に対し、201 と登録した名前が返ることを確かめます。</summary>
+    /// <summary>有効な認証情報と同一オリジンの POST に対し、201 と識別子と登録した名前を含むJSONが返ることを確かめます。</summary>
     [Fact]
-    public async Task 認証済み利用者が登録したプロジェクトの識別子と名前をHTTPCreatedで返します()
+    public async Task 認証済み利用者がプロジェクトを登録するとHTTPCreatedと識別子と名前を含むJSONが返ります()
     {
         using var response = await 登録要求を送る(認証情報を用意する(), 同一オリジン);
 
@@ -29,7 +29,9 @@ public sealed class RegisterProjectEndpointTests(
         var name = json["name"];
         name.Should().NotBeNull();
         name.GetValue<string>().Should().Be("開発");
-        (json["id"]?.GetValue<string>()).Should().NotBeNullOrWhiteSpace();
+        var id = json["id"];
+        id.Should().NotBeNull();
+        id.GetValue<string>().Should().NotBeNullOrWhiteSpace();
     }
 
     /// <summary>実際の登録経路に保存したプロジェクトが、同じ利用者の一覧経路にも届くことを確かめます。</summary>
@@ -41,8 +43,12 @@ public sealed class RegisterProjectEndpointTests(
         registered.StatusCode.Should().Be(HttpStatusCode.Created);
         var project = await registered.Content.ReadFromJsonAsync<JsonObject>(CancellationToken);
         project.Should().NotBeNull();
-        (project["id"]?.GetValue<string>()).Should().NotBeNullOrWhiteSpace();
-        (project["name"]?.GetValue<string>()).Should().Be("開発");
+        var id = project["id"];
+        id.Should().NotBeNull();
+        id.GetValue<string>().Should().NotBeNullOrWhiteSpace();
+        var name = project["name"];
+        name.Should().NotBeNull();
+        name.GetValue<string>().Should().Be("開発");
 
         using var response = await HTTP要求を送る(HttpMethod.Get, "/api/projects", authorization, 同一オリジン);
 
@@ -50,8 +56,13 @@ public sealed class RegisterProjectEndpointTests(
         var json = await response.Content.ReadFromJsonAsync<JsonArray>(CancellationToken);
         json.Should().NotBeNull();
         var listed = json.Should().ContainSingle().Which;
-        (listed?["id"]?.GetValue<string>()).Should().Be(project["id"]?.GetValue<string>());
-        (listed?["name"]?.GetValue<string>()).Should().Be(project["name"]?.GetValue<string>());
+        listed.Should().NotBeNull();
+        var listedId = listed["id"];
+        listedId.Should().NotBeNull();
+        listedId.GetValue<string>().Should().Be(id.GetValue<string>());
+        var listedName = listed["name"];
+        listedName.Should().NotBeNull();
+        listedName.GetValue<string>().Should().Be(name.GetValue<string>());
     }
 
     /// <summary>同一オリジンの登録要求でも、認証ヘッダーを省くと 401 になることを確かめます。</summary>

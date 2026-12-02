@@ -1,7 +1,7 @@
 import { constants as HttpStatus } from 'node:http2'
 import Fastify, { type FastifyInstance } from 'fastify'
 import { Project, User } from 'kizamu-domain-typescript'
-import { afterEach, beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, test } from 'vitest'
 import { registerProjectEndpoints } from '../../../../../src/backends/node/api/projects/projectEndpoints.js'
 import { ProjectOperationsFactory } from '../../../../../src/backends/node/application/projects/projectOperationsFactory.js'
 import { InMemoryUserProjectRepositoryProvider } from '../../../../../src/backends/node/infrastructure/projects/inMemoryUserProjectRepositoryProvider.js'
@@ -38,8 +38,8 @@ test('認証済み利用者がプロジェクトを登録すると HTTP Created 
     id: unknown
   }>()
   Object.keys(project).should.toStrictEqual(['name', 'id'])
-  project.name.should.equal('開発')
-  expect(project.id).to.be.a('string').and.match(/\S/)
+  project.should.have.property('name', '開発')
+  project.should.have.property('id').that.is.a('string').and.matches(/\S/)
 })
 
 test('認証情報なしでプロジェクト登録を要求すると HTTP Unauthorized が返ります', async () => {

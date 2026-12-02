@@ -1,6 +1,6 @@
 import { constants as HttpStatus } from 'node:http2'
 import type { FastifyInstance } from 'fastify'
-import { afterEach, beforeEach, describe, expect, expectTypeOf, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expectTypeOf, test, vi } from 'vitest'
 import { createApp } from '../../../src/backends/node/app.js'
 import type { IdTokenVerifier } from '../../../src/backends/node/api/authentication/bearerAuthentication.js'
 import { GoogleIdTokenVerifier } from '../../../src/backends/node/infrastructure/authentication/googleIdTokenVerifier.js'
@@ -62,8 +62,8 @@ describe('Googleの署名検証と実際の記録サービスをつないだア�
       /** 登録APIから返った名前。 */
       name: string
     }>()
-    expect(project.id).to.be.a('string').and.match(/\S/)
-    project.name.should.equal('開発')
+    project.should.have.property('id').that.is.a('string').and.matches(/\S/)
+    project.should.have.property('name', '開発')
 
     /** 同じ利用者で一覧経路を呼び出した応答。 */
     const response = await tested.inject({ method: 'GET', url: '/api/projects', headers })

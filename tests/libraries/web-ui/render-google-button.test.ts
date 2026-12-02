@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, it, vi } from 'vitest'
 let tested: typeof import('kizamu-web-ui').renderGoogleButton
 
 describe('Googleログインボタンの描画', () => {
@@ -53,7 +53,7 @@ describe('Googleログインボタンの描画', () => {
     initialize.should.have.callCount(1)
     initialize.mock.calls[0][0].client_id.should.equal('test-client')
     renderButton.should.have.callCount(1)
-    expect(renderButton.mock.calls[0][0]).toBe(container)
+    renderButton.mock.calls[0].should.have.property('0', container)
     renderButton.mock.calls[0][1].should.include({ type: 'standard' })
     initialize.should.have.been.calledBefore(renderButton)
   })

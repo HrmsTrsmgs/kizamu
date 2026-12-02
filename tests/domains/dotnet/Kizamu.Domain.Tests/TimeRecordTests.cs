@@ -61,16 +61,16 @@ public sealed class TimeRecordTests
 
     /// <summary>プロジェクト未指定の記録を同じ識別子・開始時刻・終了時刻で復元したとき、二つの記録が値として等しいことを確かめます。</summary>
     [Fact]
-    public void 識別子と開始時刻と終了時刻が同じ記録は等しくなります()
+    public void プロジェクト未指定で識別子と開始時刻と終了時刻が同じ記録は等しくなります()
     {
         var 復元した記録 = new TimeRecord(記録ID, 開始時刻, 終了時刻);
 
         (終了済みの記録 == 復元した記録).Should().BeTrue();
     }
 
-    /// <summary>識別子だけが異なる記録は等しくなりません。</summary>
+    /// <summary>両方ともプロジェクト未指定で識別子だけが異なる記録は等しくなりません。</summary>
     [Fact]
-    public void 識別子だけが異なる記録は等しくなりません()
+    public void 両方ともプロジェクト未指定で識別子だけが異なる記録は等しくなりません()
     {
         var 別の記録ID = Guid.Parse("019cde5b-4c00-7000-8000-000000000002");
         var 比較する記録 = new TimeRecord(別の記録ID, 開始時刻, 終了時刻);
@@ -78,18 +78,18 @@ public sealed class TimeRecordTests
         (終了済みの記録 == 比較する記録).Should().BeFalse();
     }
 
-    /// <summary>開始時刻だけが異なる記録は等しくなりません。</summary>
+    /// <summary>両方ともプロジェクト未指定で開始時刻だけが異なる記録は等しくなりません。</summary>
     [Fact]
-    public void 開始時刻だけが異なる記録は等しくなりません()
+    public void 両方ともプロジェクト未指定で開始時刻だけが異なる記録は等しくなりません()
     {
         var 比較する記録 = new TimeRecord(記録ID, 開始時刻.AddMinutes(1), 終了時刻);
 
         (終了済みの記録 == 比較する記録).Should().BeFalse();
     }
 
-    /// <summary>終了時刻だけが異なる記録は等しくなりません。</summary>
+    /// <summary>両方ともプロジェクト未指定で終了時刻だけが異なる記録は等しくなりません。</summary>
     [Fact]
-    public void 終了時刻だけが異なる記録は等しくなりません()
+    public void 両方ともプロジェクト未指定で終了時刻だけが異なる記録は等しくなりません()
     {
         var 比較する記録 = new TimeRecord(記録ID, 開始時刻, 終了時刻.AddMinutes(1));
 

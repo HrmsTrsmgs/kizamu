@@ -1,7 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, it, vi } from 'vitest'
 import { useTimeRecordTimes } from '../../../../../src/frontends/react/src/presentation/timeRecords/useTimeRecordTimes'
-import { formatTimeRecordTimes } from '../../../../../src/frontends/react/src/presentation/timeRecords/formatTimeRecordTimes'
 import { TimeRecord } from 'kizamu-domain-typescript'
 import { Temporal } from 'temporal-polyfill'
 
@@ -53,7 +52,14 @@ describe('useTimeRecordTimes', () => {
 
       await act(() => vi.advanceTimersByTimeAsync(60_000))
 
-      tested.result.current.should.deep.equal(formatTimeRecordTimes(終了済みの記録, 終了時刻))
+      tested.result.current.should.deep.equal({
+        /** 日本時間の開始時刻。 */
+        startedAtText: '2026/08/01 18:00',
+        /** 終了時点で確定した日本時間の時刻。 */
+        endedAtText: '2026/08/01 19:30',
+        /** 時計を進めても確定した時間を表示します。 */
+        durationText: '1時間30分'
+      })
     })
 
     it('記録画面から離れると、作業時間の更新タイマーを解除します', () => {
@@ -74,11 +80,25 @@ describe('useTimeRecordTimes', () => {
     vi.setSystemTime(更新前.epochMilliseconds)
     /** テスト時計を1秒進める前後の日時表示を比較するフックの結果。 */
     const { result: tested } = renderHook(() => useTimeRecordTimes(記録))
-    tested.current.should.deep.equal(formatTimeRecordTimes(記録, 更新前))
+    tested.current.should.deep.equal({
+      /** 日本時間の開始時刻。 */
+      startedAtText: '2026/08/01 18:00',
+      /** 記録中は終了時刻を表示しません。 */
+      endedAtText: null,
+      /** 分未満は表示しません。 */
+      durationText: '1時間30分'
+    })
 
     await act(() => vi.advanceTimersByTimeAsync(1_000))
 
-    tested.current.should.deep.equal(formatTimeRecordTimes(記録, 開始から1時間31分後))
+    tested.current.should.deep.equal({
+      /** 日本時間の開始時刻。 */
+      startedAtText: '2026/08/01 18:00',
+      /** 記録中は終了時刻を表示しません。 */
+      endedAtText: null,
+      /** 一秒後に次の分へ進みます。 */
+      durationText: '1時間31分'
+    })
   })
 })
 
