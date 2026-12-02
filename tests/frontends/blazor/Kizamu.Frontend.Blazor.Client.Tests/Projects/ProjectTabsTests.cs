@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Bunit;
 using Kizamu.Domain;
 using Kizamu.Frontend.Blazor.Client.Projects;
+using Kizamu.Frontend.Blazor.Presentation.Projects;
 using Microsoft.AspNetCore.Components.Web;
 
 namespace Kizamu.Frontend.Blazor.Client.Tests.Projects;
@@ -9,20 +10,30 @@ namespace Kizamu.Frontend.Blazor.Client.Tests.Projects;
 public sealed class ProjectTabsTests : IDisposable
 {
     readonly BunitContext context = new();
-    readonly Project 先のプロジェクトA = new("プロジェクトA");
-    readonly Project 後のプロジェクトA = new("プロジェクトA");
+    readonly Project? 先のプロジェクトA;
     readonly List<Project?> 通知されたプロジェクト = [];
     readonly IRenderedComponent<ProjectTabs> tested;
     int 追加の通知回数;
 
-    public ProjectTabsTests() =>
+    /// <summary>同名のプロジェクトを含むタブを、後のプロジェクトAが選択された状態で表示します。</summary>
+    public ProjectTabsTests()
+    {
+        var viewModel = new ProjectTabsViewModel();
+        foreach (var name in new[] { "プロジェクトA", "プロジェクトB", "プロジェクトA" })
+        {
+            viewModel.Registration.ProjectName = name;
+            viewModel.Registration.Register();
+        }
+
+        先のプロジェクトA = viewModel.Tabs[1];
+        viewModel.SelectProject(viewModel.Tabs[3]);
         tested =
             context.Render<ProjectTabs>(
                 parameters => parameters
-                    .Add(it => it.Projects, [先のプロジェクトA, new("プロジェクトB"), 後のプロジェクトA])
-                    .Add(it => it.SelectedProject, 後のプロジェクトA)
+                    .Add(it => it.ViewModel, viewModel)
                     .Add(it => it.OnAddProject, () => 追加の通知回数++)
                     .Add(it => it.OnSelectProject, 通知されたプロジェクト.Add));
+    }
 
     [Fact]
     public void プロジェクトタブは未指定を先頭にして登録順に表示します()
@@ -70,35 +81,7 @@ public sealed class ProjectTabsTests : IDisposable
         通知されたプロジェクト.Should().ContainSingle().Which.Should().BeSameAs(先のプロジェクトA);
     }
 
-    /// <summary>未指定タブから右矢印キーで次のプロジェクトを選択し、フォーカスも移します。</summary>
-    [Fact]
-    public async Task 未指定タブで右矢印キーを押すと次のプロジェクトを選択してフォーカスを移します()
-    {
-        var 次のタブ = tested.FindAll("[role=tab]").First(it => it.TextContent == "プロジェクトA");
-
-        await tested.FindAll("[role=tab]").Single(it => it.TextContent == "未指定")
-            .KeyDownAsync(new KeyboardEventArgs { Key = "ArrowRight" });
-
-        通知されたプロジェクト.Should().ContainSingle().Which.Should().BeSameAs(先のプロジェクトA);
-        context.JSInterop.VerifyFocusAsyncInvoke().Arguments[0]
-            .ShouldBeElementReferenceTo(次のタブ);
-    }
-
-    /// <summary>登録済みのプロジェクトタブから右矢印キーで隣のプロジェクトを選択し、フォーカスも移します。</summary>
-    [Fact]
-    public async Task 登録済みのプロジェクトタブで右矢印キーを押すと次のタブにフォーカスを移して選択します()
-    {
-        var 次のタブ = tested.FindAll("[role=tab]").Last(it => it.TextContent == "プロジェクトA");
-
-        await tested.FindAll("[role=tab]").Single(it => it.TextContent == "プロジェクトB")
-            .KeyDownAsync(new KeyboardEventArgs { Key = "ArrowRight" });
-
-        通知されたプロジェクト.Should().ContainSingle().Which.Should().BeSameAs(後のプロジェクトA);
-        context.JSInterop.VerifyFocusAsyncInvoke().Arguments[0]
-            .ShouldBeElementReferenceTo(次のタブ);
-    }
-
-    /// <summary>末尾のプロジェクトタブから右矢印キーで先頭の未指定タブを選択し、フォーカスも移します。</summary>
+    /// <summary>末尾のプロジェクトタブから右矢印キーで未指定タブを選択し、フォーカスも移します。</summary>
     [Fact]
     public async Task 末尾のプロジェクトタブで右矢印キーを押すと先頭の未指定タブにフォーカスを移して選択します()
     {
@@ -123,20 +106,6 @@ public sealed class ProjectTabsTests : IDisposable
         通知されたプロジェクト.Should().ContainSingle().Which.Should().BeSameAs(先のプロジェクトA);
         context.JSInterop.VerifyFocusAsyncInvoke().Arguments[0]
             .ShouldBeElementReferenceTo(前のタブ);
-    }
-
-    /// <summary>先頭の未指定タブから左矢印キーで末尾のプロジェクトを選択し、フォーカスも移します。</summary>
-    [Fact]
-    public async Task 先頭の未指定タブで左矢印キーを押すと末尾のタブにフォーカスを移して選択します()
-    {
-        var 末尾のタブ = tested.FindAll("[role=tab]").Last(it => it.TextContent == "プロジェクトA");
-
-        await tested.FindAll("[role=tab]").Single(it => it.TextContent == "未指定")
-            .KeyDownAsync(new KeyboardEventArgs { Key = "ArrowLeft" });
-
-        通知されたプロジェクト.Should().ContainSingle().Which.Should().BeSameAs(後のプロジェクトA);
-        context.JSInterop.VerifyFocusAsyncInvoke().Arguments[0]
-            .ShouldBeElementReferenceTo(末尾のタブ);
     }
 
     /// <summary>下矢印キーでは、タブの選択もフォーカスも移しません。</summary>

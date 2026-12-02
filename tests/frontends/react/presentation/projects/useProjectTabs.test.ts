@@ -25,15 +25,15 @@ describe('useProjectTabs', () => {
       前のタブ.result.current.registration.changeName('プロジェクトA')
       前のタブ.result.current.registration.register()
     })
-    前のタブ.result.current.projects.should.toStrictEqual([new Project('プロジェクトA')])
-    const 選択したプロジェクト = 前のタブ.result.current.projects[0]
+    前のタブ.result.current.tabs.should.toStrictEqual([undefined, new Project('プロジェクトA')])
+    const 選択したプロジェクト = 前のタブ.result.current.tabs[1]
     act(() => 前のタブ.result.current.selectProject(選択したプロジェクト))
     前のタブ.result.current.should.have.property('selectedProject', 選択したプロジェクト)
     前のタブ.unmount()
 
     const { result: tested } = renderHook(useProjectTabs)
 
-    tested.current.projects.should.deep.equal([])
+    tested.current.tabs.should.deep.equal([undefined])
     tested.current.should.have.property('selectedProject', undefined)
   })
 
@@ -48,6 +48,17 @@ describe('useProjectTabs', () => {
     act(() => tested.current.selectProject(undefined))
 
     tested.current.should.have.property('selectedProject', undefined)
+  })
+
+  it('登録後のタブ一覧から未指定タブの次の位置を求めます', () => {
+    const { result: tested } = renderHook(useProjectTabs)
+    act(() => {
+      tested.current.registration.open()
+      tested.current.registration.changeName('プロジェクトA')
+      tested.current.registration.register()
+    })
+
+    tested.current.getAdjacentTabIndex(0, 'next').should.equal(1)
   })
 
   it('キャンセルの操作を呼ぶと登録ダイアログを閉じます', () => {

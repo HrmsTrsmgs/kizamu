@@ -18,8 +18,7 @@
     @if (session is { } currentSession)
     {
         var tabs = currentSession.ProjectTabs;
-        <ProjectTabs Projects="tabs.Projects"
-                     SelectedProject="tabs.SelectedProject"
+        <ProjectTabs ViewModel="tabs"
                      OnAddProject="tabs.Registration.Open"
                      OnSelectProject="tabs.SelectProject" />
         <TimeRecorderView ViewModel="currentSession.Recorder"

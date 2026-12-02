@@ -4,12 +4,13 @@
         <button class="project-add-button" type="button" @onclick="OnAddProject">追加</button>
     </div>
     <div class="project-tabs" role="tablist" aria-label="プロジェクト">
-        @foreach (var (project, index) in VisibleProjects.Select((project, index) => (project, index)))
+        @foreach (var (index, project) in ViewModel.Tabs.Index())
         {
+            var isSelected = ViewModel.SelectedProject == project;
             <button class="@(project is null ? "project-default project-tab" : "project-tab")"
                     role="tab"
-                    aria-selected="@(SelectedProject == project ? "true" : "false")"
-                    tabindex="@(SelectedProject == project ? "0" : "-1")"
+                    aria-selected="@(isSelected ? "true" : "false")"
+                    tabindex="@(isSelected ? "0" : "-1")"
                     type="button"
                     @ref="tabReferences[index]"
                     @onclick="() => OnSelectProject.InvokeAsync(project)"
@@ -20,17 +21,12 @@
 
 @code {
     readonly string titleId = $"projects-{Guid.NewGuid():N}";
+    /// <summary>表示順のタブの位置をフォーカス可能なボタンへ対応付けます。</summary>
     ElementReference[] tabReferences = [];
 
-    IEnumerable<Project?> VisibleProjects => Projects.Prepend<Project?>(null);
-
-    /// <summary>タブとして表示するプロジェクトを取得または設定します。</summary>
+    /// <summary>タブの表示順と選択状態を提供するViewModelを取得または設定します。</summary>
     [Parameter, EditorRequired]
-    public IReadOnlyList<Project> Projects { get; set; } = [];
-
-    /// <summary>選択中のプロジェクトを取得または設定します。未指定の場合はnullです。</summary>
-    [Parameter]
-    public Project? SelectedProject { get; set; }
+    public ProjectTabsViewModel ViewModel { get; set; } = default!;
 
     /// <summary>プロジェクトの追加ボタンを押したときの操作を取得または設定します。</summary>
     [Parameter, EditorRequired]
@@ -40,24 +36,25 @@
     [Parameter, EditorRequired]
     public EventCallback<Project?> OnSelectProject { get; set; }
 
+    /// <summary>現在のタブ一覧に合わせてフォーカス対象の参照を用意します。</summary>
     protected override void OnParametersSet() =>
-        Array.Resize(ref tabReferences, Projects.Count + 1);
+        Array.Resize(ref tabReferences, ViewModel.Tabs.Count);
 
+    /// <summary>左右の矢印キーで移動先のタブを選び、その要素へフォーカスを移します。</summary>
     async Task OnKeyDownAsync(int index, KeyboardEventArgs args)
     {
-        if (args.Key is "ArrowLeft")
-        {
-            var previousIndex = index is 0 ? tabReferences.Length - 1 : index - 1;
-            await OnSelectProject.InvokeAsync(VisibleProjects.ElementAt(previousIndex));
-            await tabReferences[previousIndex].FocusAsync();
-            return;
-        }
+        int? destination =
+            args.Key switch
+            {
+                "ArrowLeft" => ViewModel.GetPreviousTabIndex(index),
+                "ArrowRight" => ViewModel.GetNextTabIndex(index),
+                _ => null,
+            };
 
-        if (args.Key is not "ArrowRight")
+        if (destination is not { } targetIndex)
             return;
 
-        var nextIndex = (index + 1) % tabReferences.Length;
-        await OnSelectProject.InvokeAsync(nextIndex is 0 ? null : Projects[nextIndex - 1]);
-        await tabReferences[nextIndex].FocusAsync();
+        await OnSelectProject.InvokeAsync(ViewModel.Tabs[targetIndex]);
+        await tabReferences[targetIndex].FocusAsync();
     }
 }

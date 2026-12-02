@@ -14,7 +14,7 @@ type AuthenticatedTimeRecordsViewProps = {
 }
 
 export default function AuthenticatedTimeRecordsView({ timeRecords, onSignOut, onAuthenticationRequired }: AuthenticatedTimeRecordsViewProps) {
-  const { projects, selectedProject, selectProject, registration } = useProjectTabs()
+  const { tabs, selectedProject, selectProject, getAdjacentTabIndex, registration } = useProjectTabs()
   const recorder = useTimeRecorder(timeRecords)
 
   useEffect(() => {
@@ -27,8 +27,9 @@ export default function AuthenticatedTimeRecordsView({ timeRecords, onSignOut, o
     <>
       <button type="button" onClick={onSignOut}>ログアウト</button>
       <ProjectTabs
-        projects={projects}
+        tabs={tabs}
         selectedProject={selectedProject}
+        getAdjacentTabIndex={getAdjacentTabIndex}
         onAddProject={registration.open}
         onSelectProject={selectProject}
       />

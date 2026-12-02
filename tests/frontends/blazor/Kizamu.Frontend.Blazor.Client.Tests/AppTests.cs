@@ -130,13 +130,13 @@ public sealed class AppTests : IDisposable
         await 追加ダイアログを開く();
         await プロジェクト名を入力する("プロジェクトA");
         await Tested.InvokeAsync(() => 登録ダイアログ.Get(it => it.OnRegister).InvokeAsync());
-        await プロジェクトを選ぶ(プロジェクトタブ.Get(it => it.Projects).Single());
+        await プロジェクトを選ぶ(プロジェクトタブ.Get(it => it.ViewModel).Tabs[1]);
 
         await ログアウトする();
         await ログインする();
 
-        プロジェクトタブ.Get(it => it.Projects).Should().BeEmpty();
-        プロジェクトタブ.Get(it => it.SelectedProject).Should().BeNull();
+        プロジェクトタブ.Get(it => it.ViewModel).Tabs.Should().ContainSingle().Which.Should().BeNull();
+        プロジェクトタブ.Get(it => it.ViewModel).SelectedProject.Should().BeNull();
     }
 
     [Fact]
@@ -181,7 +181,7 @@ public sealed class AppTests : IDisposable
 
         await Tested.InvokeAsync(() => 登録ダイアログ.Get(it => it.OnRegister).InvokeAsync());
 
-        プロジェクトタブ.Get(it => it.Projects).Should().ContainSingle().Which.Name.Should().Be("プロジェクトA");
+        プロジェクトタブ.Get(it => it.ViewModel).Tabs.Select(it => it?.Name).Should().Equal(null, "プロジェクトA");
     }
 
     [Fact]
@@ -192,7 +192,7 @@ public sealed class AppTests : IDisposable
 
         await プロジェクトを選ぶ(選ぶプロジェクト);
 
-        プロジェクトタブ.Get(it => it.SelectedProject).Should().BeSameAs(選ぶプロジェクト);
+        プロジェクトタブ.Get(it => it.ViewModel).SelectedProject.Should().BeSameAs(選ぶプロジェクト);
         記録画面.Get(it => it.SelectedProject).Should().BeSameAs(選ぶプロジェクト);
     }
 

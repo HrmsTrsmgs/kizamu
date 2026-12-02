@@ -25,9 +25,10 @@ describe('AuthenticatedTimeRecordsView', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     tabs = {
-      projects: [プロジェクト],
+      tabs: [undefined, プロジェクト],
       selectedProject: undefined,
       selectProject: vi.fn(),
+      getAdjacentTabIndex: vi.fn(),
       registration: {
         isOpen: false, projectName: '下書き', open: vi.fn(), changeName: vi.fn(), register: vi.fn(), cancel: vi.fn(),
       },
@@ -57,14 +58,15 @@ describe('AuthenticatedTimeRecordsView', () => {
     vi.mocked(TimeRecorderView).should.have.callCount(0)
   })
 
-  it('タブへ登録済みのプロジェクトと選択状態と操作を渡します', () => {
+  it('タブへ表示順と選択状態と移動先を求める操作を渡します', () => {
     vi.mocked(useProjectTabs).mockReturnValue({ ...tabs, selectedProject: プロジェクト })
 
     記録画面を表示する()
 
     vi.mocked(ProjectTabs).mock.calls.map(([props]) => props).should.toStrictEqual([{
-      projects: tabs.projects,
+      tabs: tabs.tabs,
       selectedProject: プロジェクト,
+      getAdjacentTabIndex: tabs.getAdjacentTabIndex,
       onAddProject: tabs.registration.open,
       onSelectProject: tabs.selectProject,
     }])

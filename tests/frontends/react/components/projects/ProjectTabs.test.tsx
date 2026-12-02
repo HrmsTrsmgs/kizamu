@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { Project } from 'kizamu-domain-typescript'
 import { beforeEach, describe, it, vi, type Mock } from 'vitest'
 import ProjectTabs from '../../../../../src/frontends/react/src/components/projects/ProjectTabs'
+import { getAdjacentProjectTabIndex } from '../../../../../src/frontends/react/src/presentation/projects/projectTabsReducer'
 
 describe('ProjectTabs', () => {
   let 先のプロジェクトA: Project
@@ -15,10 +16,13 @@ describe('ProjectTabs', () => {
     通知されたプロジェクト = []
     onAddProject = vi.fn()
 
+    /** 同名のプロジェクトを含む、表示順のタブ一覧です。 */
+    const tabs = [undefined, 先のプロジェクトA, new Project('プロジェクトB'), 後のプロジェクトA] as const
     render(
       <ProjectTabs
-        projects={[先のプロジェクトA, new Project('プロジェクトB'), 後のプロジェクトA]}
+        tabs={tabs}
         selectedProject={後のプロジェクトA}
+        getAdjacentTabIndex={(index, direction) => getAdjacentProjectTabIndex(tabs, index, direction)}
         onAddProject={onAddProject}
         onSelectProject={project => 通知されたプロジェクト.push(project)}
       />,
@@ -63,38 +67,17 @@ describe('ProjectTabs', () => {
     const tabs = screen.getAllByRole('tab')
     tabs[3].focus()
 
-    fireEvent.keyDown(tabs[3], { key: 'ArrowRight' })
+    fireEvent.keyDown(tabs[3], { key: 'ArrowRight' }).should.equal(false)
 
     tabs[0].should.toHaveFocus()
     通知されたプロジェクト.should.deep.equal([undefined])
-  })
-
-  it('最初のタブで左矢印を押すと最後のタブへフォーカスと選択を移します', () => {
-    const tabs = screen.getAllByRole('tab')
-    tabs[0].focus()
-
-    fireEvent.keyDown(tabs[0], { key: 'ArrowLeft' })
-
-    tabs[3].should.toHaveFocus()
-    通知されたプロジェクト.should.have.length(1)
-    通知されたプロジェクト.should.have.property('0', 後のプロジェクトA)
-  })
-
-  it('未指定タブで右矢印を押すと次のプロジェクトへフォーカスと選択を移します', () => {
-    const tabs = screen.getAllByRole('tab')
-    tabs[0].focus()
-
-    fireEvent.keyDown(tabs[0], { key: 'ArrowRight' })
-
-    tabs[1].should.toHaveFocus()
-    通知されたプロジェクト.should.have.property('0', 先のプロジェクトA)
   })
 
   it('中央のプロジェクトタブで左矢印を押すと直前のプロジェクトへフォーカスと選択を移します', () => {
     const tabs = screen.getAllByRole('tab')
     tabs[2].focus()
 
-    fireEvent.keyDown(tabs[2], { key: 'ArrowLeft' })
+    fireEvent.keyDown(tabs[2], { key: 'ArrowLeft' }).should.equal(false)
 
     tabs[1].should.toHaveFocus()
     通知されたプロジェクト.should.have.length(1)
@@ -105,7 +88,7 @@ describe('ProjectTabs', () => {
     const tabs = screen.getAllByRole('tab')
     tabs[0].focus()
 
-    fireEvent.keyDown(tabs[0], { key: 'ArrowDown' })
+    fireEvent.keyDown(tabs[0], { key: 'ArrowDown' }).should.equal(true)
 
     tabs[0].should.toHaveFocus()
     通知されたプロジェクト.should.deep.equal([])

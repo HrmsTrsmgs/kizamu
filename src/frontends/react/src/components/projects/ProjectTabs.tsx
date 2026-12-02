@@ -1,36 +1,50 @@
-import { useId, type KeyboardEvent } from 'react'
+import { useId, useRef, type KeyboardEvent } from 'react'
 import type { Project } from 'kizamu-domain-typescript'
+import type { ProjectTabDirection } from '../../presentation/projects/projectTabsReducer'
 import { projectTabId, projectTabPanelId } from './projectTabPanelId'
 
+/** プロジェクトタブの表示と操作に必要な状態です。 */
 type ProjectTabsProps = {
-  projects: readonly Project[]
+  /** 未指定を含むタブを表示順で受け取ります。 */
+  tabs: readonly (Project | undefined)[]
+  /** 現在選択しているプロジェクトです。未指定の場合はundefinedです。 */
   selectedProject: Project | undefined
+  /** 指定方向の移動先をタブの位置で返します。 */
+  getAdjacentTabIndex: (index: number, direction: ProjectTabDirection) => number
+  /** 追加ボタンが押されたときに呼び出します。 */
   onAddProject: () => void
+  /** クリックや矢印キーで選んだプロジェクトを通知します。 */
   onSelectProject: (project: Project | undefined) => void
 }
 
-export default function ProjectTabs({ projects, selectedProject, onAddProject, onSelectProject }: ProjectTabsProps) {
+/** プロジェクトのタブと追加ボタンを表示し、選択やフォーカス移動を扱います。 */
+export default function ProjectTabs({ tabs, selectedProject, getAdjacentTabIndex, onAddProject, onSelectProject }: ProjectTabsProps) {
   const titleId = useId()
+  /** 表示順のタブの位置をフォーカス可能なボタンへ対応付けます。 */
+  const tabReferences = useRef<(HTMLButtonElement | null)[]>([])
 
-  function selectTabWithArrow(event: KeyboardEvent<HTMLButtonElement>) {
-    const tab = event.currentTarget
-    let nextTab: Element | null | undefined
+  /** 左右の矢印キーを移動方向に対応付け、移動先をフォーカスして選択します。 */
+  function selectTabWithArrow(index: number, event: KeyboardEvent<HTMLButtonElement>) {
+    /** 押されたキーに対応する、表示順に対する移動方向です。 */
+    let direction: ProjectTabDirection
     switch (event.key) {
       case 'ArrowRight':
-        nextTab = tab.nextElementSibling ?? tab.parentElement?.firstElementChild
+        direction = 'next'
         break
       case 'ArrowLeft':
-        nextTab = tab.previousElementSibling ?? tab.parentElement?.lastElementChild
+        direction = 'previous'
         break
       default:
         return
     }
 
-    if (!(nextTab instanceof HTMLButtonElement)) return
+    const nextIndex = getAdjacentTabIndex(index, direction)
+    const nextTab = tabReferences.current[nextIndex]
+    if (!nextTab) return
 
     event.preventDefault()
     nextTab.focus()
-    nextTab.click()
+    onSelectProject(tabs[nextIndex])
   }
 
   return (
@@ -40,7 +54,7 @@ export default function ProjectTabs({ projects, selectedProject, onAddProject, o
         <button className="project-add-button" type="button" onClick={onAddProject}>追加</button>
       </div>
       <div className="project-tabs" role="tablist" aria-label="プロジェクト">
-        {[undefined, ...projects].map((project, index) => {
+        {tabs.map((project, index) => {
           const isSelected = selectedProject === project
           return (
             <button
@@ -52,8 +66,9 @@ export default function ProjectTabs({ projects, selectedProject, onAddProject, o
               tabIndex={isSelected ? 0 : -1}
               type="button"
               key={index}
+              ref={tab => { tabReferences.current[index] = tab }}
               onClick={() => onSelectProject(project)}
-              onKeyDown={selectTabWithArrow}
+              onKeyDown={event => selectTabWithArrow(index, event)}
             >{project ? project.name : '未指定'}</button>
           )
         })}
