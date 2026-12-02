@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { execFile, spawn, type ChildProcessByStdio } from 'node:child_process'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { createServer } from 'node:http'
+import { createServer, type Server } from 'node:http'
 import { basename, join } from 'node:path'
 import type { Readable } from 'node:stream'
 import { fileURLToPath } from 'node:url'
@@ -22,6 +22,105 @@ test('公開用サーバーは設定した業務APIへ同一オリジンの要�
       path: request.url
     }))
   })
+  await withBackend(backend, async (
+    /** 中継先サーバーの待ち受け URL。 */
+    backendUrl
+  ) => {
+    await withListeningServer(backendUrl, async (
+      /** テスト用サーバーが実際に待ち受けを開始した URL。 */
+      listeningUrl
+    ) => {
+      /** 公開用サーバーを経由して取得した業務APIの応答。 */
+      const response = await fetch(`${listeningUrl}/api/time-records?project=sample`, { signal: AbortSignal.timeout(3000) })
+
+      response.status.should.equal(201)
+      ;(response.headers.get('content-type') ?? '').should.include('application/json')
+      ;(await response.json()).should.deep.equal({
+        /** バックエンドが受け取るパスとクエリ文字列。 */
+        path: '/api/time-records?project=sample'
+      })
+    })
+  })
+}, 30000)
+
+test('公開用サーバーは要求のメソッド・ホスト・ヘッダーと本文を業務APIへ中継します', async () => {
+  /** 転送された要求の内容を受信できるローカルの業務APIの代役。 */
+  const backend = createServer(async (
+    /** 中継されてきた要求。 */
+    request,
+    /** 実際に受信した要求の内容を返す応答。 */
+    response
+  ) => {
+    request.setEncoding('utf8')
+    /** バックエンドが受け取った本文の全体。 */
+    let body = ''
+    for await (const chunk of request) body += chunk
+    response.writeHead(200, { 'content-type': 'application/json' })
+    response.end(JSON.stringify({
+      /** 実際に受け取った要求メソッド。 */
+      method: request.method,
+      /** 中継先が指定されたHost。 */
+      host: request.headers.host,
+      /** 要求元から受け取った任意のヘッダー。 */
+      header: request.headers['x-example'],
+      body
+    }))
+  })
+  await withBackend(backend, async (
+    /** 中継先サーバーの待ち受け URL。 */
+    backendUrl
+  ) => {
+    await withListeningServer(backendUrl, async (
+      /** 公開用サーバーの待ち受け URL。 */
+      listeningUrl
+    ) => {
+      /** 公開用サーバー経由のPOST応答。 */
+      const response = await fetch(`${listeningUrl}/api/time-records`, {
+        method: 'POST',
+        headers: { 'x-example': 'sample' },
+        body: '記録本文',
+        signal: AbortSignal.timeout(3000)
+      })
+
+      ;(await response.json()).should.deep.equal({
+        method: 'POST',
+        host: new URL(backendUrl).host,
+        header: 'sample',
+        body: '記録本文'
+      })
+    })
+  })
+}, 30000)
+
+test.each(['http:', 'https:'])('中継先への%s接続が失敗すると502を返します', async (
+  /** 接続先に指定する通信プロトコル。 */
+  protocol
+) => {
+  /** 接続を直ちに切断することで通信エラーを起こすローカルの代役。 */
+  const backend = createServer()
+  backend.on('connection', socket => socket.destroy())
+  await withBackend(backend, async (
+    /** 切断する中継先が待ち受けているURL。 */
+    backendUrl
+  ) => {
+    await withListeningServer(backendUrl.replace('http:', protocol), async (
+      /** 公開用サーバーの待ち受けURL。 */
+      listeningUrl
+    ) => {
+      /** 中継先へ接続できなかった場合のHTTP応答。 */
+      const response = await fetch(`${listeningUrl}/api/health`, { signal: AbortSignal.timeout(3000) })
+
+      response.status.should.equal(502)
+    })
+  })
+}, 30000)
+
+/**
+ * ローカルの中継先を起動して空きポートのURLを渡し、検証後に停止します。
+ * @param backend 中継先の代役。
+ * @param verify 中継先のURLへ要求を送る検証。
+ */
+async function withBackend(backend: Server, verify: (/** 中継先の待ち受け URL。 */ backendUrl: string) => Promise<void>) {
   await new Promise<void>(
     /** @param resolve バックエンドの待ち受け開始を知らせる関数。 */
     (resolve) => backend.listen(0, '127.0.0.1', resolve))
@@ -30,24 +129,7 @@ test('公開用サーバーは設定した業務APIへ同一オリジンの要�
     const backendAddress = backend.address()
     if (!backendAddress || typeof backendAddress === 'string') throw new Error('業務APIのポートを取得できませんでした')
 
-    await withListeningServer(`http://127.0.0.1:${backendAddress.port}`, async (
-      /** テスト用サーバーが実際に待ち受けを開始した URL。 */
-      listeningUrl
-    ) => {
-      /** 公開用サーバーを経由して取得した業務APIの応答。 */
-      const response = await fetch(`${listeningUrl}/api/time-records?project=sample`, { signal: AbortSignal.timeout(3000) })
-
-      response.status.should.equal(201)
-      /** 中継後のレスポンス本文。バックエンドまでクエリが届いたかを照合します。 */
-      const content = {
-        /** 転送先から返った JSON 本文。 */
-        body: await response.json()
-      }
-      content.should.have.property('body').that.deep.equal({
-        /** バックエンドが受け取るパスとクエリ文字列。 */
-        path: '/api/time-records?project=sample'
-      })
-    })
+    await verify(`http://127.0.0.1:${backendAddress.port}`)
   } finally {
     await new Promise<void>(
       /**
@@ -58,7 +140,7 @@ test('公開用サーバーは設定した業務APIへ同一オリジンの要�
       /** @param error テスト用バックエンドが停止に失敗した場合のエラー。 */
       (error) => error ? reject(error) : resolve()))
   }
-}, 30000)
+}
 
 describe('公開用サーバーの静的成果物配信', () => {
   /** 静的成果物の各テストで共用する、起動済みの公開用サーバーのURL。 */
