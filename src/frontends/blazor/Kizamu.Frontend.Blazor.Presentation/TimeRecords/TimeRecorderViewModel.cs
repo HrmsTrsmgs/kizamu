@@ -31,7 +31,10 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
     /// <summary>指定したプロジェクトに属する記録を取得します。</summary>
     /// <param name="project">対象のプロジェクト。未指定の記録を取得する場合はnull。</param>
     /// <returns>対象の記録。</returns>
-    public IReadOnlyList<TimeRecord> RecordsFor(Project? project) => [.. records.Where(it => it.Project?.Id == project?.Id)];
+    public IReadOnlyList<TimeRecord> RecordsFor(Project? project) =>
+        [.. from record in records
+            where record.Project?.Id == project?.Id
+            select record];
 
     /// <summary>一覧に含まれる記録中の作業を取得します。</summary>
     public TimeRecord? ActiveRecord => records.FirstOrDefault(it => it.IsRecording);

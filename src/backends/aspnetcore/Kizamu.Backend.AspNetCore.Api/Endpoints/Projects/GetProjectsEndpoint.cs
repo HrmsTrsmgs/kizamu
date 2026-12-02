@@ -17,8 +17,10 @@ static class GetProjectsEndpoint
                 (HttpRequest httpRequest, AuthenticatedProjectOperationsProvider authentication) =>
                     EndpointAuthentication.WithAuthenticatedOperationsAsync(
                         httpRequest, authentication.ForTokenAsync,
-                        operations => Results.Json(operations.GetProjects().Select(ProjectResponseMapper.ToResponse)
-                            .ToArray())));
+                        operations =>
+                            Results.Json(
+                                (from project in operations.GetProjects()
+                                 select ProjectResponseMapper.ToResponse(project)).ToArray())));
         }
     }
 }
