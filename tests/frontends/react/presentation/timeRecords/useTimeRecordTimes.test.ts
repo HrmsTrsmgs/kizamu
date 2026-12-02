@@ -5,10 +5,17 @@ import { formatTimeRecordTimes } from '../../../../../src/frontends/react/src/pr
 import { TimeRecord } from 'kizamu-domain-typescript'
 import { Temporal } from 'temporal-polyfill'
 
+/** 記録中と終了済みの表示で共用する開始時刻。 */
 const 開始時刻 = Temporal.Instant.from('2026-08-01T09:00:00Z')
+/** 開始から90分の終了時刻。各テストの時計もこの時点にそろえます。 */
 const 終了時刻 = Temporal.Instant.from('2026-08-01T10:30:00Z')
+/** 記録中の表示を準備し、同じ記録から終了後の表示も作るための記録。 */
 const 記録 = TimeRecord.start('記録', 開始時刻)
-const 開始から1時間31分後 = 終了時刻.add({ minutes: 1 })
+/** 1秒のタイマー更新をまたいで、分単位の表示が切り替わる基準時刻。 */
+const 開始から1時間31分後 = 終了時刻.add({
+  /** テストで基準時刻をずらす分数。 */
+  minutes: 1
+})
 
 describe('useTimeRecordTimes', () => {
   beforeEach(() => {
@@ -21,6 +28,7 @@ describe('useTimeRecordTimes', () => {
   })
 
   it('終了済みの記録を表示するときは現在時刻を取得しません', () => {
+    /** 終了時刻が確定していれば現在時刻を取得しないことを確認する監視。 */
     const clock = vi.spyOn(Temporal.Now, 'instant')
 
     renderHook(() => useTimeRecordTimes(記録.end(終了時刻)))
@@ -29,6 +37,7 @@ describe('useTimeRecordTimes', () => {
   })
 
   describe('記録中の時刻を表示したとき', () => {
+    /** 記録中として表示したフック。再描画・取り外しによるタイマーの寿命を確認します。 */
     let tested: ReturnType<typeof 記録中の時刻を表示する>
 
     beforeEach(() => {
@@ -36,6 +45,7 @@ describe('useTimeRecordTimes', () => {
     })
 
     it('記録が終了したら時刻の更新タイマーを解除し終了時点の表示を保ちます', async () => {
+      /** 再描画時に渡し、タイマーの停止と表示の固定を確認する終了済み記録。 */
       const 終了済みの記録 = 記録.end(終了時刻)
 
       tested.rerender(終了済みの記録)
@@ -56,8 +66,13 @@ describe('useTimeRecordTimes', () => {
   })
 
   it('記録中は一秒後の現在時刻を使って整形した時刻と作業時間を更新します', async () => {
-    const 更新前 = 開始から1時間31分後.subtract({ seconds: 1 })
+    /** 表示する経過時間の分が切り替わる直前のテスト時刻。 */
+    const 更新前 = 開始から1時間31分後.subtract({
+      /** 分の境界を検証するための秒数。 */
+      seconds: 1
+    })
     vi.setSystemTime(更新前.epochMilliseconds)
+    /** テスト時計を1秒進める前後の日時表示を比較するフックの結果。 */
     const { result: tested } = renderHook(() => useTimeRecordTimes(記録))
     tested.current.should.deep.equal(formatTimeRecordTimes(記録, 更新前))
 
@@ -67,6 +82,7 @@ describe('useTimeRecordTimes', () => {
   })
 })
 
+/** 記録中の作業を初期値に、時刻表示を購読したフックを用意します。 */
 function 記録中の時刻を表示する() {
   return renderHook(useTimeRecordTimes, { initialProps: 記録 })
 }

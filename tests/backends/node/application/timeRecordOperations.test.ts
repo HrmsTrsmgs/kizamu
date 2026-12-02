@@ -5,24 +5,34 @@ import { TimeRecordAlreadyEndedError, TimeRecordOperations } from '../../../../s
 import { TimeRecordNotFoundError } from '../../../../src/backends/node/application/timeRecordRepository.js'
 import { createTimeRecordRepositoryMock } from '../test/createTimeRecordRepositoryMock.js'
 
+/** 最初の開始要求でテスト時計が返す固定時刻。 */
 const 開始時刻 = Temporal.Instant.from('2026-08-01T09:00:00Z')
+/** 二度目の要求で時計を読み直したことを区別する、30分後の時刻。 */
 const 次の開始時刻 = Temporal.Instant.from('2026-08-01T09:30:00Z')
+/** 正常な終了と、既に終了した状態の準備に使う時刻。 */
 const 終了時刻 = Temporal.Instant.from('2026-08-01T10:30:00Z')
+/** 既に終了した記録に対し、もう一度終了を要求する時点。 */
 const 再終了時刻 = Temporal.Instant.from('2026-08-01T11:00:00Z')
+/** 追加・更新・一覧取得の呼び出しを観測し、各テストで保存先の応答を設定する代役。 */
 const state = createTimeRecordRepositoryMock()
+/** 操作が時計を読む瞬間に返す時刻。要求と要求の間で変更できます。 */
 let now: Temporal.Instant
+/** IDの発行順と現在時刻をテストから制御できる記録操作。 */
 let tested: TimeRecordOperations
 
 beforeEach(() => {
   vi.resetAllMocks()
+  /** 開始要求ごとのIDの違いを確認する、テストのたびにリセットする通し番号。 */
   let nextId = 1
   now = 開始時刻
   tested = new TimeRecordOperations(state, () => 'issued-' + nextId++, () => now)
 })
 
 test('開始を要求するたびに発行元の識別子とその時点の現在時刻が返されます', () => {
+  /** 時計を進める前に開始し、最初のIDが発行された記録。 */
   const first = tested.start()
   now = 次の開始時刻
+  /** 時計を進めた後に開始した記録。IDと開始時刻の両方を最初の記録と区別します。 */
   const second = tested.start()
 
   first.id.should.equal('issued-1')
@@ -32,13 +42,16 @@ test('開始を要求するたびに発行元の識別子とその時点の現�
 })
 
 test('記録を開始するたびに返した記録を要求順に保存先へ追加します', () => {
+  /** 最初の開始要求で返り、保存先に先に追加されたはずの記録。 */
   const first = tested.start()
+  /** 二番目の開始要求で返り、追加の二回目の引数になる記録。 */
   const second = tested.start()
 
   state.add.mock.calls.should.toStrictEqual([[first], [second]])
 })
 
 describe('記録中の記録の終了', () => {
+  /** 終了の成功を確認するために用意する未終了記録。 */
   const record = TimeRecord.start('record', 開始時刻)
 
   beforeEach(() => {
@@ -53,10 +66,12 @@ describe('記録中の記録の終了', () => {
 })
 
 test('終了済みの記録の終了を要求すると終了済みのエラーが投げられます', () => {
+  /** 再終了でエラーになる条件を用意する、終了時刻を持つ記録。 */
   const record = new TimeRecord('record', 開始時刻, 終了時刻)
   保存済みの記録を用意する(record)
   now = 再終了時刻
 
+  /** 既に終了した記録の終了を要求し、操作層が通知する例外を確かめます。 */
   const 終了する = () => tested.end(record.id)
 
   終了する.should.throw(TimeRecordAlreadyEndedError)
@@ -65,15 +80,18 @@ test('終了済みの記録の終了を要求すると終了済みのエラー�
 test('保存先にない記録の終了を要求すると不在のエラーが投げられます', () => {
   state.update.mockImplementation(() => { throw new TimeRecordNotFoundError() })
 
+  /** 保存先にないIDで終了を要求し、不在が伝わることを確かめます。 */
   const 終了する = () => tested.end('missing-id')
 
   終了する.should.throw(TimeRecordNotFoundError)
 })
 
 test('終了時に保存先で予期しない障害が起きると元のエラーを呼び出し元に返します', () => {
+  /** 保存先が送出したものと同一の例外が伝わるかを照合する基準。 */
   const failure = new Error('storage failure')
   state.update.mockImplementation(() => { throw failure })
 
+  /** 予期しない保存障害が呼び出し元まで届くかを調べる終了操作。 */
   const 終了する = () => tested.end('record')
 
   終了する.should.throw(failure)
@@ -82,7 +100,9 @@ test('終了時に保存先で予期しない障害が起きると元のエラ�
 test.each([
   { name: '空の一覧', records: [] },
   {
+    /** テスト結果に表示する条件または操作の名前。 */
     name: '保存順で記録中と終了済みの記録を含む一覧',
+    /** この時点の記録一覧。 */
     records: [
       TimeRecord.start('first', 次の開始時刻),
       new TimeRecord('second', 開始時刻, 終了時刻),
@@ -96,11 +116,15 @@ test.each([
 })
 
 test('保存先が変更されると次の一覧取得は新しい記録を含み取得済みの一覧は変わりません', () => {
+  /** 最初と次のどちらの一覧にも含まれる記録。 */
   const first = TimeRecord.start('first', 開始時刻)
+  /** 二回目に取得した一覧だけに含まれる記録。 */
   const second = TimeRecord.start('second', 次の開始時刻)
   state.all.mockReturnValueOnce([first]).mockReturnValueOnce([first, second])
 
+  /** 保存先の内容が変わる前に取得した一件の一覧。 */
   const 一覧 = tested.getRecords()
+  /** 保存先の二度目の応答から取得した二件の一覧。 */
   const 次の一覧 = tested.getRecords()
 
   一覧.should.toStrictEqual([first])
@@ -108,6 +132,15 @@ test('保存先が変更されると次の一覧取得は新しい記録を含�
   state.all.should.have.callCount(2)
 })
 
+/**
+ * 保存先へ渡された更新関数を指定の記録に適用し、Domainの終了規則の結果を返すようにします。
+ * @param record 保存済みとしてテストの前提にする時間記録。
+ */
 function 保存済みの記録を用意する(record: TimeRecord) {
-  state.update.mockImplementation((_, update) => update(record))
+  state.update.mockImplementation(
+    /**
+     * @param _ 更新対象の識別子。この代役は用意した記録に更新処理を適用する。
+     * @param update 現在の記録を受け取り、同じ識別子で保存する更新後の記録を返す関数。
+     */
+    (_, update) => update(record))
 }

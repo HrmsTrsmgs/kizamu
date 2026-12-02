@@ -25,7 +25,13 @@ describe('通常起動', () => {
 
   it('ログアウト後に再ログインすると新しいIDトークンをBearer認証で送ります', async () => {
     stubGoogleSignIn(['google-id-token', 'next-id-token'])
-    const fetchMock = vi.fn<typeof fetch>(async input => Response.json(input === '/api/time-records' ? [] : { status: 'ok' }))
+    /** 記録一覧は空の配列、その他の呼び出しには稼働応答を返し、各要求のヘッダーを記録します。 */
+    const fetchMock = vi.fn<typeof fetch>(
+      /** @param input 画面から fetch に渡された要求先。 */
+      async input => Response.json(input === '/api/time-records' ? [] : {
+      /** API が稼働していることを示す応答の状態値。 */
+      status: 'ok'
+    }))
     vi.stubGlobal('fetch', fetchMock)
     document.body.innerHTML = '<div id="root"></div>'
 
@@ -33,6 +39,7 @@ describe('通常起動', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Googleアカウントでログイン' }))
 
     await waitFor(() => {
+      /** 記録一覧への要求だけを抽出した認証ヘッダー。ボタンクリックで得たトークンと照合します。 */
       const authorizations = fetchMock.mock.calls
         .filter(([url]) => url === '/api/time-records')
         .map(([, options]) => new Headers(options?.headers).get('Authorization'))
@@ -51,6 +58,10 @@ describe('通常起動', () => {
   })
 })
 
+/**
+ * Googleの標準ボタンをクリックで資格情報を通知するボタンに置き換え、通常起動からログインを試せるようにします。
+ * @param credentials ログインごとに順番に通知する Google ID トークン。
+ */
 function stubGoogleSignIn(credentials: string[]) {
   let index = 0
   let receiveCredential: ((response: { credential: string, state?: string }) => void) | undefined
@@ -65,6 +76,7 @@ function stubGoogleSignIn(credentials: string[]) {
         button.onclick = () => receiveCredential?.({ credential: credentials[index++], state: options.state })
         container.appendChild(button)
       },
-    } },
+    }
+    },
   })
 }

@@ -5,9 +5,12 @@ using Microsoft.AspNetCore.Components;
 
 namespace Kizamu.Frontend.Blazor.Client.Tests.Projects;
 
+/// <summary>登録フォームの入力・ボタン操作の通知、失敗表示、複数表示時のアクセシブルな関連付けを検証します。</summary>
 public sealed class ProjectRegistrationDialogTests : IDisposable
 {
+    /// <summary>ケースごとにコンポーネントと依存サービスを分離する描画環境です。</summary>
     readonly BunitContext context = new();
+    /// <summary>見出しや入力欄の参照先を比較するため、同じ画面に二つのフォームを描画します。</summary>
     IRenderedComponent<IComponent> 二つのダイアログ =>
         field ??=
             context.Render(builder =>
@@ -21,6 +24,7 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
                 builder.CloseComponent();
             });
 
+    /// <summary>ダイアログを二つ表示したとき、見出しの ID が重ならず、各 aria-labelledby が自分の見出しを指すことを確かめます。</summary>
     [Fact]
     public void 二つの登録ダイアログはそれぞれの見出しを参照します()
     {
@@ -31,6 +35,7 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
         見出しへの参照.Should().Equal(見出しのID);
     }
 
+    /// <summary>二つの名前入力欄に異なる ID が付き、それぞれのラベルの for 属性が対応する欄を指すことを確かめます。</summary>
     [Fact]
     public void 二つの登録ダイアログのラベルはそれぞれの名前入力欄を参照します()
     {
@@ -45,6 +50,25 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
         ラベルの参照先.Should().Equal(名前入力欄のID);
     }
 
+    /// <summary>登録失敗時は通知を表示します。</summary>
+    [Fact]
+    public void 登録失敗時は通知を表示します()
+    {
+        var tested = ダイアログを描画する(isRegistrationFailed: true);
+
+        tested.Find("[role=alert]").TextContent.Should().Be("プロジェクトの登録結果を確認できませんでした。");
+    }
+
+    /// <summary>登録失敗していないときは通知を表示しません。</summary>
+    [Fact]
+    public void 登録失敗していないときは通知を表示しません()
+    {
+        var tested = ダイアログを描画する();
+
+        tested.FindAll("[role=alert]").Should().BeEmpty();
+    }
+
+    /// <summary>渡されたプロジェクト名を入力欄に表示します。</summary>
     [Fact]
     public void 渡されたプロジェクト名を入力欄に表示します()
     {
@@ -53,6 +77,7 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
         tested.Find("input").GetAttribute("value").Should().Be("プロジェクトA");
     }
 
+    /// <summary>名前入力欄の値を変更すると、その文字列が親のコールバックに一度渡ることを確かめます。</summary>
     [Fact]
     public void 変更したプロジェクト名を親へ通知します()
     {
@@ -64,6 +89,7 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
         名前の通知.Should().Equal("プロジェクトB");
     }
 
+    /// <summary>登録とキャンセルをそれぞれクリックし、選んだ操作のコールバックだけが一度呼ばれることを確かめます。</summary>
     [Theory]
     [InlineData("登録")]
     [InlineData("キャンセル")]
@@ -79,17 +105,21 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
         操作の通知.Should().Equal(ボタン名);
     }
 
+    /// <summary>下書き・失敗状態・ボタンや入力の通知先を指定して登録フォームを描画します。</summary>
     IRenderedComponent<ProjectRegistrationDialog> ダイアログを描画する(
         string projectName = "",
+        bool isRegistrationFailed = false,
         Action<string>? onNameChanged = null,
         Action? onRegister = null,
         Action? onCancel = null) =>
         context.Render<ProjectRegistrationDialog>(
             parameters => parameters
                 .Add(it => it.ProjectName, projectName)
+                .Add(it => it.IsRegistrationFailed, isRegistrationFailed)
                 .Add(it => it.ProjectNameChanged, onNameChanged ?? (_ => { }))
                 .Add(it => it.OnRegister, onRegister ?? (() => { }))
                 .Add(it => it.OnCancel, onCancel ?? (() => { })));
 
+    /// <summary>ケース内で描画したコンポーネントとその描画環境を解放します。</summary>
     public void Dispose() => context.Dispose();
 }

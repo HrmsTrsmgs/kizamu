@@ -1,11 +1,12 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, it, vi } from 'vitest'
 import AuthenticatedTimeRecordsView from '../../../../../src/frontends/react/src/components/timeRecords/AuthenticatedTimeRecordsView'
+import { createProjectGatewayStub } from '../../test/createProjectGatewayStub'
 import { createTimeRecordGatewayStub } from '../../test/createTimeRecordGatewayStub'
 
 describe('プロジェクトタブと記録表示領域', () => {
   beforeEach(async () => {
-    render(<AuthenticatedTimeRecordsView timeRecords={createTimeRecordGatewayStub()} onSignOut={vi.fn()} onAuthenticationRequired={vi.fn()} />)
+    render(<AuthenticatedTimeRecordsView projectGateway={createProjectGatewayStub()} timeRecords={createTimeRecordGatewayStub()} onSignOut={vi.fn()} onAuthenticationRequired={vi.fn()} />)
     await waitFor(() => screen.getByRole('button', { name: '記録を開始' }).should.toBeEnabled())
   })
 
@@ -18,11 +19,11 @@ describe('プロジェクトタブと記録表示領域', () => {
     within(panel).getByRole('list', { name: '作業記録一覧' }).should.toBeInTheDocument()
   })
 
-  it('登録済みのタブを選ぶとそのタブはプロジェクトの案内を含む表示領域を参照します', () => {
+  it('登録済みのタブを選ぶとそのタブはプロジェクトの案内を含む表示領域を参照します', async () => {
     fireEvent.click(screen.getByRole('button', { name: '追加' }))
     fireEvent.change(screen.getByRole('textbox', { name: 'プロジェクト名' }), { target: { value: 'プロジェクトA' } })
     fireEvent.click(screen.getByRole('button', { name: '登録' }))
-    fireEvent.click(screen.getByRole('tab', { name: 'プロジェクトA' }))
+    fireEvent.click(await screen.findByRole('tab', { name: 'プロジェクトA' }))
 
     const tab = screen.getByRole('tab', { name: 'プロジェクトA', selected: true })
     const panel = screen.getByRole('tabpanel')
@@ -40,11 +41,11 @@ describe('プロジェクトタブと記録表示領域', () => {
     panel.should.toHaveAccessibleName('未指定')
   })
 
-  it('登録済みのタブを選ぶと記録表示領域は選択したタブを名前として参照します', () => {
+  it('登録済みのタブを選ぶと記録表示領域は選択したタブを名前として参照します', async () => {
     fireEvent.click(screen.getByRole('button', { name: '追加' }))
     fireEvent.change(screen.getByRole('textbox', { name: 'プロジェクト名' }), { target: { value: 'プロジェクトA' } })
     fireEvent.click(screen.getByRole('button', { name: '登録' }))
-    fireEvent.click(screen.getByRole('tab', { name: 'プロジェクトA' }))
+    fireEvent.click(await screen.findByRole('tab', { name: 'プロジェクトA' }))
 
     const tab = screen.getByRole('tab', { name: 'プロジェクトA', selected: true })
     const panel = screen.getByRole('tabpanel')

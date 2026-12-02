@@ -9,6 +9,7 @@ namespace Kizamu.Backend.AspNetCore.Api.Endpoints.TimeRecords;
 /// </summary>
 static class EndTimeRecordEndpoint
 {
+    /// <summary>作業記録の経路グループに、識別子を指定する終了操作を追加します。</summary>
     extension(RouteGroupBuilder self)
     {
         /// <summary>
@@ -25,6 +26,7 @@ static class EndTimeRecordEndpoint
         }
     }
 
+    /// <summary>終了した記録を返します。利用者の保存先に対象がなければ 404、終了済みなら 409 に変換します。</summary>
     static IResult EndRecord(TimeRecordOperations operations, Guid id)
     {
         try

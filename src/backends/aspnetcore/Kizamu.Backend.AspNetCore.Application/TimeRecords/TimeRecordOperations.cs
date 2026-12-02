@@ -38,6 +38,6 @@ public sealed class TimeRecordOperations(TimeProvider timeProvider, ITimeRecordR
     /// <summary>取得時点で利用者が所有する記録を保存順に取得します。</summary>
     /// <returns>利用者の記録一覧。記録がなければ空です。記録中の終了時刻はnullです。</returns>
     public GetTimeRecordResult[] GetRecords() =>
-        [.. from record in repository.CopyAll()
+        [.. from record in repository.All
             select TimeRecordResultMapper.ToGetResult(record)];
 }

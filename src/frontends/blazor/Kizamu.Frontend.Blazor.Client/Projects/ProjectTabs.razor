@@ -20,6 +20,7 @@
 </section>
 
 @code {
+    /// <summary>このコンポーネントの領域とその見出しを結び付ける固有のIDです。</summary>
     readonly string titleId = $"projects-{Guid.NewGuid():N}";
     /// <summary>表示順のタブの位置をフォーカス可能なボタンへ対応付けます。</summary>
     ElementReference[] tabReferences = [];

@@ -8,12 +8,15 @@ namespace Kizamu.Backend.AspNetCore.Api.Tests.Endpoints.TimeRecords;
 
 using static Kizamu.TestSupport.TestCancellation;
 
+/// <summary>作業記録一覧の認証、利用者ごとの絞り込み、JSON に表れる保存内容を検証します。</summary>
 [Collection<TimeRecordEndpointTestCollection>]
 public sealed class GetTimeRecordsEndpointTests(
     WebApplicationFactory<Program> factory,
     TimeRecordEndpointTestBase.SigningKeyFixture signingKey)
     : TimeRecordEndpointTestBase(factory, signingKey)
 {
+    /// <summary>一覧要求のパス末尾にスラッシュがあってもなくても、未認証なら 401 になることを確かめます。</summary>
+    /// <param name="path">未認証で GET を送る一覧パス。</param>
     [Theory]
     [InlineData("/api/time-records")]
     [InlineData("/api/time-records/")]
@@ -23,24 +26,19 @@ public sealed class GetTimeRecordsEndpointTests(
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
+    /// <summary>Google クライアント ID を設定していないホストでも、認証情報のない一覧要求が 401 になることを確かめます。</summary>
     [Fact]
     public async Task GoogleクライアントIDが設定されていなくても未認証の記録一覧要求にはHTTPUnauthorizedが返ります()
     {
-        await using var unconfiguredFactory =
-            ConfiguredFactory.WithWebHostBuilder(
-                builder => builder.ConfigureAppConfiguration(
-                    (_, configuration) => configuration.AddInMemoryCollection(
-                        new Dictionary<string, string?>
-                        {
-                            ["GOOGLE_CLIENT_ID"] = null
-                        })));
-        using var apiClient = unconfiguredFactory.CreateClient();
+        await using var factoryWithoutClientId = クライアントID未設定のFactoryを用意する();
+        using var apiClient = factoryWithoutClientId.CreateClient();
 
         using var response = await apiClient.GetAsync("/api/time-records", CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
+    /// <summary>各利用者の一覧に本人の記録だけが保存順で返り、記録中と終了済みの時刻が区別されることを確かめます。</summary>
     [Fact]
     public async Task 記録が保存済みの二人が一覧を要求すると各自の記録だけがJSON配列で返ります()
     {
@@ -60,6 +58,7 @@ public sealed class GetTimeRecordsEndpointTests(
             new TimeRecordResponse(secondRecord.Id, 早い時刻, null));
     }
 
+    /// <summary>記録のない利用者にも一覧の GET が成功し、空の JSON 配列が返ることを確かめます。</summary>
     [Fact]
     public async Task 記録が保存されていない利用者の一覧要求にはHTTPOKと空のJSON配列が返ります()
     {
@@ -69,6 +68,7 @@ public sealed class GetTimeRecordsEndpointTests(
         (await response.Content.ReadFromJsonAsync<TimeRecordResponse[]>(CancellationToken)).Should().BeEmpty();
     }
 
+    /// <summary>開始と終了を順に要求した記録が、一覧の JSON に同じ識別子と確定した終了時刻で残ることを確かめます。</summary>
     [Fact]
     public async Task 開始と終了のAPIに送った記録が一覧APIのJSONに終了済みの記録として残ります()
     {
@@ -88,4 +88,14 @@ public sealed class GetTimeRecordsEndpointTests(
         (await response.Content.ReadFromJsonAsync<TimeRecordResponse[]>(CancellationToken)).Should().Equal(
             new TimeRecordResponse(startedRecord.Id, startedRecord.StartedAt, 遅い時刻));
     }
+
+    /// <summary>共通のテストホストから Google クライアント ID の設定だけを外したホストを作ります。</summary>
+    WebApplicationFactory<Program> クライアントID未設定のFactoryを用意する() =>
+        ConfiguredFactory.WithWebHostBuilder(
+            builder => builder.ConfigureAppConfiguration(
+                (_, configuration) => configuration.AddInMemoryCollection(
+                    new Dictionary<string, string?>
+                    {
+                        ["GOOGLE_CLIENT_ID"] = null
+                    })));
 }

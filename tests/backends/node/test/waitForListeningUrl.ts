@@ -1,7 +1,10 @@
 import type { ChildProcessByStdio } from 'node:child_process'
 import type { Readable } from 'node:stream'
 
-/** 起動プロセスの標準出力から、改行まで受信した接続先URLを取得します。 */
+/**
+ * 起動プロセスの標準出力から、改行まで受信した接続先URLを取得します。
+ * @param server 待ち受け URL を標準出力に書き出す子プロセス。
+ */
 export async function waitForListeningUrl(server: ChildProcessByStdio<null, Readable, Readable>): Promise<string> {
   /** 起動待ちが登録した購読とタイマーを、待機の終了時に解除します。 */
   using startupResources = new DisposableStack()

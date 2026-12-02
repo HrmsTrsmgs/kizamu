@@ -1,4 +1,4 @@
-import { Project } from 'kizamu-domain-typescript'
+import type { Project } from 'kizamu-domain-typescript'
 import {
   initialProjectRegistrationViewState,
   projectRegistrationReducer,
@@ -6,29 +6,72 @@ import {
   type ProjectRegistrationViewState,
 } from './projectRegistrationReducer'
 
-/** プロジェクトタブの表示順と登録ダイアログの状態を表します。 */
+/** 一覧取得・選択・登録の結果をタブとダイアログへ渡す表示状態。 */
 type ProjectTabsViewState = Readonly<{
-  /** 先頭の未指定タブに続けて登録済みのプロジェクトが並びます。 */
-  tabs: readonly [undefined, ...Project[]]
+  /** 先頭の未指定タブに続く、取得または登録したプロジェクトの一覧。 */
+  tabs: readonly [null, ...Project[]]
+  /** 選択したプロジェクトの参照。null は未指定タブを表します。 */
+  selectedProject: Project | null
+  /** 一覧取得が失敗し、最新のプロジェクト一覧を確認できていない状態。 */
+  isListUnconfirmed: boolean
+  /** 登録ダイアログの入力・表示・エラー状態。 */
   registration: ProjectRegistrationViewState
 }>
 
 /** 表示順で一つ前または一つ後のタブへ移動する方向を表します。 */
 export type ProjectTabDirection = 'previous' | 'next'
 
-/** 未指定タブだけを表示し、登録ダイアログを閉じた状態です。 */
+/** タブにプロジェクトがなく、未指定タブが選ばれている初期状態。 */
 export const initialProjectTabsViewState: ProjectTabsViewState = {
-  tabs: [undefined],
+  tabs: [null],
+  selectedProject: null,
+  isListUnconfirmed: false,
   registration: initialProjectRegistrationViewState,
 }
 
-/** プロジェクトの登録結果をタブの一覧へ反映します。 */
-export function projectTabsReducer(state: ProjectTabsViewState, action: ProjectRegistrationViewAction): ProjectTabsViewState {
-  return {
-    tabs: action.type === 'projectRegistered'
-      ? [...state.tabs, new Project(state.registration.projectName)]
-      : state.tabs,
-    registration: projectRegistrationReducer(state.registration, action),
+/** プロジェクトの選択、一覧の取得結果、登録操作を表すイベント。 */
+type ProjectTabsViewAction =
+  | ProjectRegistrationViewAction
+  | {
+    /** 選択操作の識別子。 */
+    type: 'projectSelected';
+    /** 選んだタブのプロジェクト。未指定タブでは null。 */
+    project: Project | null
+  }
+  | {
+    /** 一覧取得の成功を示す識別子。 */
+    type: 'projectsLoaded';
+    /** 取得した順序を保って既存の一覧の先頭に加えるプロジェクト。 */
+    projects: readonly Project[]
+  }
+  | {
+    /** 一覧取得が失敗したことを示す識別子。 */
+    type: 'projectsLoadFailed'
+  }
+
+/**
+ * プロジェクト一覧の取得結果と登録操作をタブの状態へ反映します。
+ * @param state 操作を反映する前の画面状態。
+ * @param action 画面で起きた操作または通信結果を表すイベント。
+ */
+export function projectTabsReducer(state: ProjectTabsViewState, action: ProjectTabsViewAction): ProjectTabsViewState {
+  switch (action.type) {
+    case 'projectSelected':
+      return { ...state, selectedProject: action.project }
+    case 'projectsLoaded': {
+      const [, ...registered] = state.tabs
+      return { ...state, tabs: [null, ...action.projects, ...registered], isListUnconfirmed: false }
+    }
+    case 'projectsLoadFailed':
+      return { ...state, isListUnconfirmed: true }
+    default:
+      return {
+        ...state,
+        tabs: action.type === 'projectRegistered'
+          ? [...state.tabs, action.project]
+          : state.tabs,
+        registration: projectRegistrationReducer(state.registration, action),
+      }
   }
 }
 

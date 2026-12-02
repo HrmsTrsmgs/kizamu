@@ -1,7 +1,10 @@
 @using Kizamu.Frontend.Blazor.Client.Authentication
 @using Kizamu.Frontend.Blazor.Client.Projects
 @using Kizamu.Frontend.Blazor.Presentation
+@using Kizamu.Frontend.Blazor.Presentation.Authentication
+@using Kizamu.Frontend.Blazor.Presentation.Projects
 @inject Func<string, ITimeRecordGateway> CreateAuthenticatedTimeRecords
+@inject Func<string, IProjectGateway> CreateAuthenticatedProjects
 
 <main>
     <header class="app-header">
@@ -18,6 +21,10 @@
     @if (session is { } currentSession)
     {
         var tabs = currentSession.ProjectTabs;
+        @if (tabs.IsListUnconfirmed)
+        {
+            <p role="alert">プロジェクト一覧を確認できませんでした。</p>
+        }
         <ProjectTabs ViewModel="tabs"
                      OnAddProject="tabs.Registration.Open"
                      OnSelectProject="tabs.SelectProject" />
@@ -27,7 +34,8 @@
         @if (tabs.Registration.IsOpen)
         {
             <ProjectRegistrationDialog @bind-ProjectName="tabs.Registration.ProjectName"
-                                       OnRegister="tabs.Registration.Register"
+                                       IsRegistrationFailed="tabs.Registration.IsRegistrationFailed"
+                                       OnRegister="() => RegisterProjectAsync(currentSession)"
                                        OnCancel="tabs.Registration.Cancel" />
         }
     }
@@ -37,18 +45,46 @@
 </main>
 
 @code {
+    /// <summary>ログイン中の利用者の記録画面とタブ。ログアウト時にいっしょに手放します。</summary>
     RecordingViewSession? session;
+    /// <summary>通信で認証切れが判明し、再ログインの案内を表示する状態です。</summary>
     bool authenticationRequired;
 
-    void SignIn(string token)
+    /// <summary>IDトークンに対応する記録画面を開き、利用者のプロジェクトを読み込みます。ログイン済みなら現在の画面を保ちます。</summary>
+    async Task SignIn(string token)
     {
         if (session is not null) return;
         authenticationRequired = false;
-        session = new(CreateAuthenticatedTimeRecords(token));
+        var currentSession = new RecordingViewSession(
+            CreateAuthenticatedTimeRecords(token), CreateAuthenticatedProjects(token));
+        session = currentSession;
+        var tabs = currentSession.ProjectTabs;
+        try
+        {
+            await tabs.LoadAsync();
+        }
+        catch (HttpRequestException)
+        {
+            tabs.MarkListUnconfirmed();
+        }
+        catch (AuthenticationRequiredException)
+        {
+            RequireAuthentication(currentSession);
+        }
     }
 
+    /// <summary>セッションへの参照を外し、その利用者の記録・タブ・登録フォームを画面から取り除きます。</summary>
     void SignOut() => session = null;
 
+    /// <summary>登録操作を待ち、認証切れの場合は操作を開始したセッションについて再ログインを求めます。</summary>
+    async Task RegisterProjectAsync(RecordingViewSession currentSession)
+    {
+        await currentSession.ProjectTabs.Registration.RegisterAsync();
+        if (currentSession.ProjectTabs.Registration.IsAuthenticationRequired)
+            RequireAuthentication(currentSession);
+    }
+
+    /// <summary>失効したセッションがまだ表示中の場合に限り、画面を閉じて再ログインを案内します。</summary>
     void RequireAuthentication(RecordingViewSession expiredSession)
     {
         if (!ReferenceEquals(session, expiredSession)) return;

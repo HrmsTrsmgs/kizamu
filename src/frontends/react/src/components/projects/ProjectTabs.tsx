@@ -6,15 +6,15 @@ import { projectTabId, projectTabPanelId } from './projectTabPanelId'
 /** プロジェクトタブの表示と操作に必要な状態です。 */
 type ProjectTabsProps = {
   /** 未指定を含むタブを表示順で受け取ります。 */
-  tabs: readonly (Project | undefined)[]
-  /** 現在選択しているプロジェクトです。未指定の場合はundefinedです。 */
-  selectedProject: Project | undefined
+  tabs: readonly (Project | null)[]
+  /** 現在選択しているプロジェクトです。未指定の場合はnullです。 */
+  selectedProject: Project | null
   /** 指定方向の移動先をタブの位置で返します。 */
   getAdjacentTabIndex: (index: number, direction: ProjectTabDirection) => number
   /** 追加ボタンが押されたときに呼び出します。 */
   onAddProject: () => void
   /** クリックや矢印キーで選んだプロジェクトを通知します。 */
-  onSelectProject: (project: Project | undefined) => void
+  onSelectProject: (project: Project | null) => void
 }
 
 /** プロジェクトのタブと追加ボタンを表示し、選択やフォーカス移動を扱います。 */

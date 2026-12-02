@@ -19,6 +19,7 @@ public abstract class GoogleIdTokenFixture(string keyId) : IDisposable
     /// <summary>テスト用の既定の利用者識別子です。</summary>
     public const string DefaultSubject = "google-user";
 
+    /// <summary>クラス内で共有するテスト用 RSA 鍵です。トークンの署名と公開鍵応答の両方に使います。</summary>
     readonly RSA key = RSA.Create(2048);
 
     /// <summary>テストで共用する発行情報と有効期間のクレームを用意します。</summary>
@@ -63,9 +64,10 @@ public abstract class GoogleIdTokenFixture(string keyId) : IDisposable
         GC.SuppressFinalize(this);
     }
 
-    // 外部通信だけを差し替え、JWTの検証は実際の検証器へ渡します。
+    /// <summary>公開鍵取得の通信だけを差し替え、署名の検証自体は実際の検証器に任せます。</summary>
     sealed class PublicKeyHandler(RSA key, string keyId) : HttpMessageHandler
     {
+        /// <summary>対応する公開鍵の識別子と RSA の公開パラメーターを含む鍵セットを返します。</summary>
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             var parameters = key.ExportParameters(false);

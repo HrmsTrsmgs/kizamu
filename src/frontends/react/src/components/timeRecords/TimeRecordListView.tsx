@@ -2,7 +2,12 @@ import { useId } from 'react'
 import type { TimeRecord } from 'kizamu-domain-typescript'
 import TimeRecordTimesView from './TimeRecordTimesView'
 
-export default function TimeRecordListView({ records }: { records: readonly TimeRecord[] }) {
+/** 記録件数と、各記録の状態・時刻を渡された順に一覧表示します。 */
+export default function TimeRecordListView({ records }: {
+  /** 表示順に並んだ作業記録。 */
+  records: readonly TimeRecord[]
+}) {
+  /** 一覧のセクションが名前として参照する見出しの ID。 */
   const titleId = useId()
 
   return (
@@ -13,7 +18,7 @@ export default function TimeRecordListView({ records }: { records: readonly Time
       </header>
 
       <ul className="records-list" aria-label="作業記録一覧">
-        {records.map(record => (
+        {records.map(/** @param record 処理の対象となる一件の時間記録。 */ record => (
           <li key={record.id}>
             <span className={`record-status ${record.isRecording ? 'is-active' : ''}`} aria-hidden="true" />
             <TimeRecordTimesView record={record} />
