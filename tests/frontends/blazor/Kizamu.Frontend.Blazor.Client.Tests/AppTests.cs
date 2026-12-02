@@ -119,8 +119,8 @@ public sealed class AppTests : IDisposable
 
         await ログインする();
 
-        Tested.WaitForAssertion(() =>
-            Tested.Find("[role=alert]").TextContent.Should().Contain("プロジェクト一覧").And.Contain("確認できません"));
+        Tested.WaitForAssertion(
+            () => Tested.Find("[role=alert]").TextContent.Should().Contain("プロジェクト一覧").And.Contain("確認できません"));
     }
 
     /// <summary>プロジェクト一覧の取得で認証を確認できないと再ログインを案内します。</summary>

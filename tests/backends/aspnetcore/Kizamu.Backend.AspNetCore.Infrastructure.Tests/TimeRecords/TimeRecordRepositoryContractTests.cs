@@ -107,8 +107,9 @@ public abstract class TimeRecordRepositoryContractTests(Func<ITimeRecordReposito
         Tested.Add(終了済みの記録);
         Tested.Add(次の記録);
 
-        var 更新する = () => Tested.Update(
-            終了済みの記録.Id, it => it.End(次の開始時刻.AddMinutes(30)));
+        var 更新する =
+            () => Tested.Update(
+                終了済みの記録.Id, it => it.End(次の開始時刻.AddMinutes(30)));
 
         更新する.Should().ThrowExactly<Kizamu.Domain.TimeRecordAlreadyEndedException>();
         Tested.All.Should().Equal(終了済みの記録, 次の記録);
@@ -132,12 +133,14 @@ public abstract class TimeRecordRepositoryContractTests(Func<ITimeRecordReposito
     {
         var results = new ConcurrentBag<TimeRecord>();
         var errors = new ConcurrentBag<Exception>();
-        Parallel.ForEach([firstEndedAt, secondEndedAt], endedAt =>
-        {
-            var error = Record.Exception(() => results.Add(Tested.Update(recordId, it => it.End(endedAt))));
-            if (error is not null)
-                errors.Add(error);
-        });
+        Parallel.ForEach(
+            [firstEndedAt, secondEndedAt],
+            endedAt =>
+            {
+                var error = Record.Exception(() => results.Add(Tested.Update(recordId, it => it.End(endedAt))));
+                if (error is not null)
+                    errors.Add(error);
+            });
         return (results, errors);
     }
 

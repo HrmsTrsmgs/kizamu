@@ -26,17 +26,18 @@ public sealed class RecordingSessionViewModelTests
     /// <summary>トークンと、ログインのたびに生成する接続先を観測できるモデルを用意します。</summary>
     public RecordingSessionViewModelTests()
     {
-        tested = new(
-            token =>
-            {
-                記録のトークン.Add(token);
-                return createTimeRecords(token);
-            },
-            token =>
-            {
-                プロジェクトのトークン.Add(token);
-                return createProjects(token);
-            });
+        tested =
+            new(
+                token =>
+                {
+                    記録のトークン.Add(token);
+                    return createTimeRecords(token);
+                },
+                token =>
+                {
+                    プロジェクトのトークン.Add(token);
+                    return createProjects(token);
+                });
     }
 
     /// <summary>ログイン済みのケースで現在のセッションを取得します。</summary>
@@ -244,9 +245,10 @@ public sealed class RecordingSessionViewModelTests
     public async Task 以前のプロジェクト一覧が後から届いても新しい一覧に混ざりません()
     {
         var 応答 = new TaskCompletionSource<ImmutableArray<Project>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        createProjects = token => token == "first-token"
-            ? ProjectGatewayMocks.CreateWithListResponse(応答.Task)
-            : ProjectGatewayMocks.CreateWithListResponse(Task.FromResult<ImmutableArray<Project>>([new("今の一覧")]));
+        createProjects =
+            token => token == "first-token"
+                ? ProjectGatewayMocks.CreateWithListResponse(応答.Task)
+                : ProjectGatewayMocks.CreateWithListResponse(Task.FromResult<ImmutableArray<Project>>([new("今の一覧")]));
         var 前のログイン = tested.SignInAsync("first-token");
         var 前のセッション = CurrentSession;
         tested.SignOut();

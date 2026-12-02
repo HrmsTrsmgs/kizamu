@@ -39,8 +39,9 @@ public sealed class TimeRecordListViewTests : IDisposable
     [Fact]
     public void 一覧では進行中の記録だけに記録中の印を付けます()
     {
-        var tested = 一覧を描画する(
-            [TimeRecord.Start(開始時刻).End(開始時刻.AddHours(1)), TimeRecord.Start(開始時刻.AddHours(1))]);
+        var tested =
+            一覧を描画する(
+                [TimeRecord.Start(開始時刻).End(開始時刻.AddHours(1)), TimeRecord.Start(開始時刻.AddHours(1))]);
 
         var 各行の記録中の印 =
             from 印 in tested.FindAll(".record-status")

@@ -37,16 +37,16 @@ public sealed class GoogleSignInFlowTests : IDisposable
     {
         var tested = context.Render<Client.App>();
         await tested.InvokeAsync(() => google.NotifyCredentialAsync("google-id-token"));
-        tested.WaitForAssertion(() =>
-            handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Get, "/api/time-records", "Bearer google-id-token", Times.Once()));
+        tested.WaitForAssertion(
+            () => handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Get, "/api/time-records", "Bearer google-id-token", Times.Once()));
 
         handler.Invocations.Clear();
         tested.FindAll("button").Single(it => it.TextContent == "ログアウト").Click();
         tested.WaitForAssertion(() => google.ShouldHaveReceivedRenderRequest(Times.Exactly(2)));
         await tested.InvokeAsync(() => google.NotifyCredentialAsync("next-id-token"));
 
-        tested.WaitForAssertion(() =>
-            handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Get, "/api/time-records", "Bearer next-id-token", Times.Once()));
+        tested.WaitForAssertion(
+            () => handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Get, "/api/time-records", "Bearer next-id-token", Times.Once()));
     }
 
 

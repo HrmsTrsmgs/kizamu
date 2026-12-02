@@ -13,16 +13,17 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
     /// <summary>見出しや入力欄の参照先を比較するため、同じ画面に二つのフォームを描画します。</summary>
     IRenderedComponent<IComponent> 二つのダイアログ =>
         field ??=
-            context.Render(builder =>
-            {
-                builder.OpenComponent<ProjectRegistrationDialog>(0);
-                builder.AddComponentParameter(1, nameof(ProjectRegistrationDialog.ProjectName), "");
-                builder.CloseComponent();
+            context.Render(
+                builder =>
+                {
+                    builder.OpenComponent<ProjectRegistrationDialog>(0);
+                    builder.AddComponentParameter(1, nameof(ProjectRegistrationDialog.ProjectName), "");
+                    builder.CloseComponent();
 
-                builder.OpenComponent<ProjectRegistrationDialog>(2);
-                builder.AddComponentParameter(3, nameof(ProjectRegistrationDialog.ProjectName), "");
-                builder.CloseComponent();
-            });
+                    builder.OpenComponent<ProjectRegistrationDialog>(2);
+                    builder.AddComponentParameter(3, nameof(ProjectRegistrationDialog.ProjectName), "");
+                    builder.CloseComponent();
+                });
 
     /// <summary>ダイアログを二つ表示したとき、見出しの ID が重ならず、各 aria-labelledby が自分の見出しを指すことを確かめます。</summary>
     [Fact]
@@ -96,9 +97,10 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
     public void 押したボタンに対応する操作を親へ通知します(string ボタン名)
     {
         List<string> 操作の通知 = [];
-        var tested = ダイアログを描画する(
-            onRegister: () => 操作の通知.Add("登録"),
-            onCancel: () => 操作の通知.Add("キャンセル"));
+        var tested =
+            ダイアログを描画する(
+                onRegister: () => 操作の通知.Add("登録"),
+                onCancel: () => 操作の通知.Add("キャンセル"));
 
         tested.FindAll("button").Single(it => it.TextContent == ボタン名).Click();
 

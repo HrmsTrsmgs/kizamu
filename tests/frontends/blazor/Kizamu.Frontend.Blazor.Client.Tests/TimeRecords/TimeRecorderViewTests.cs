@@ -31,8 +31,9 @@ public sealed class TimeRecorderViewTests : IDisposable
 
     /// <summary>ケース中の操作と検証に使い回す、初回アクセス時に描画した画面です。</summary>
     IRenderedComponent<TimeRecorderView> Tested =>
-        field ??= context.Render<TimeRecorderView>(
-            parameters => parameters.Add(it => it.ViewModel, new TimeRecorderViewModel(service.Object)));
+        field ??=
+            context.Render<TimeRecorderView>(
+                parameters => parameters.Add(it => it.ViewModel, new TimeRecorderViewModel(service.Object)));
 
     /// <summary>記録画面から操作欄に渡された現在の記録、操作可否、開始・終了操作を読み取ります。</summary>
     CapturedParameterView<TimeRecorderPanel> 操作パネル =>
