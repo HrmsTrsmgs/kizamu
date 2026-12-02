@@ -37,6 +37,7 @@ test('認証済み利用者がプロジェクトを登録すると HTTP Created 
     /** 文字列の識別子であることを確かめる応答値。 */
     id: unknown
   }>()
+  Object.keys(project).should.toStrictEqual(['name', 'id'])
   project.name.should.equal('開発')
   expect(project.id).to.be.a('string').and.match(/\S/)
 })
@@ -83,6 +84,20 @@ test('プロジェクトを登録した利用者が一覧を要求すると本�
 
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
   response.json().should.toStrictEqual([{ name: '開発', id: 'first-project' }])
+})
+
+test('プロジェクト一覧を保存順で返し識別子がない項目ではidを省略します', async () => {
+  repositories.for(new User('first-user')).add(new Project('review', 'second-project'))
+  repositories.for(new User('first-user')).add(new Project('development'))
+
+  /** 識別子の有無が異なる保存済みプロジェクトの一覧応答。 */
+  const response = await app.inject({
+    method: 'GET', url: '/api/projects',
+    headers: { authorization: authorization('first-user'), 'sec-fetch-site': 'same-origin' },
+  })
+
+  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
+  JSON.stringify(response.json()).should.equal('[{"name":"review","id":"second-project"},{"name":"development"}]')
 })
 
 test('認証情報なしでプロジェクト一覧を要求すると HTTP Unauthorized が返ります', async () => {

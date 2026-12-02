@@ -85,6 +85,17 @@ public sealed class TimeRecordOperationsTests
         更新後の記録.Should().Equal(new TimeRecord(記録.Id, startedAt, requestedAt));
     }
 
+    /// <summary>プロジェクトに属する記録の終了結果も、現在の契約の識別子・開始時刻・終了時刻を返すことを確かめます。</summary>
+    [Fact]
+    public void プロジェクトに属する記録を終了しても結果には識別子と時刻が返ります()
+    {
+        var 記録 = new TimeRecord(Guid.NewGuid(), 早い時刻, null, new Project("開発", "project"));
+        保存済みの記録を用意する(記録);
+        timeProvider.SetUtcNow(遅い時刻);
+
+        tested.End(記録.Id).Should().Be(new EndTimeRecordResult(記録.Id, 早い時刻, 遅い時刻));
+    }
+
     /// <summary>終了済みの記録を再び終了しようとしたとき、Application の終了済み例外で通知することを確かめます。</summary>
     [Fact]
     public void 終了済みの記録の終了を要求すると終了済みの例外が投げられます()
@@ -129,6 +140,16 @@ public sealed class TimeRecordOperationsTests
         tested.GetRecords().Should().Equal(
             new GetTimeRecordResult(次の記録.Id, 中間の時刻, 終了時刻),
             new GetTimeRecordResult(最初の記録.Id, 早い時刻, null));
+    }
+
+    /// <summary>プロジェクトに属する保存済み記録も、現在の一覧結果では識別子と時刻を返すことを確かめます。</summary>
+    [Fact]
+    public void プロジェクトに属する記録の一覧結果にも識別子と時刻が返ります()
+    {
+        var 記録 = new TimeRecord(Guid.NewGuid(), 早い時刻, 中間の時刻, new Project("開発", "project"));
+        保存済みの一覧を用意する([記録]);
+
+        tested.GetRecords().Should().Equal(new GetTimeRecordResult(記録.Id, 早い時刻, 中間の時刻));
     }
 
     /// <summary>保存先の件数が増えても、取得済みの一覧は取得時点の内容を保つことを確かめます。</summary>

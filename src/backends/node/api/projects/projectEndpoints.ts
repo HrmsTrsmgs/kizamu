@@ -4,6 +4,7 @@ import type { ProjectOperationsFactory } from '../../application/projects/projec
 import type { IdTokenVerifier } from '../authentication/bearerAuthentication.js'
 import { withAuthenticatedUser } from '../authentication/withAuthenticatedUser.js'
 import { requireSameOrigin } from '../authentication/sameOrigin.js'
+import { toProjectResponse } from './projectResponse.js'
 
 /**
  * 認証した利用者のプロジェクト一覧と登録の経路を設定します。両方で同一オリジンの要求を受け付けます。
@@ -20,7 +21,7 @@ export function registerProjectEndpoints(app: FastifyInstance, projects: Project
   ) =>
     withAuthenticatedUser(request.headers.authorization, reply, verifier,
       /** @param user 一覧の取得先を決める認証済みの利用者。 */
-      user => reply.code(HttpStatus.HTTP_STATUS_OK).send(projects.for(user).getProjects())),
+      user => reply.code(HttpStatus.HTTP_STATUS_OK).send(projects.for(user).getProjects().map(toProjectResponse))),
   )
 
   app.post<{
@@ -37,6 +38,6 @@ export function registerProjectEndpoints(app: FastifyInstance, projects: Project
   ) =>
     withAuthenticatedUser(request.headers.authorization, reply, verifier,
       /** @param user プロジェクトの登録先を決める認証済みの利用者。 */
-      user => reply.code(HttpStatus.HTTP_STATUS_CREATED).send(projects.for(user).register(request.body.name))),
+      user => reply.code(HttpStatus.HTTP_STATUS_CREATED).send(toProjectResponse(projects.for(user).register(request.body.name)))),
   )
 }

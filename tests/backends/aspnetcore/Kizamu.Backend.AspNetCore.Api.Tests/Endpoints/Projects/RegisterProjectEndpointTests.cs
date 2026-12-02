@@ -25,6 +25,7 @@ public sealed class RegisterProjectEndpointTests(
         response.StatusCode.Should().Be(HttpStatusCode.Created);
         var json = await response.Content.ReadFromJsonAsync<JsonObject>(CancellationToken);
         json.Should().NotBeNull();
+        json.Select(it => it.Key).Should().Equal("id", "name");
         var name = json["name"];
         name.Should().NotBeNull();
         name.GetValue<string>().Should().Be("開発");
