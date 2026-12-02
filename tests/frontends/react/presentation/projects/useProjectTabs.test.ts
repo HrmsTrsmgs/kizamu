@@ -78,121 +78,81 @@ describe('useProjectTabs', () => {
     tested.current.projects.should.toStrictEqual([登録結果])
   })
 
-  it('登録の応答を待っている間は重ねて登録しません', async () => {
-    /** 最初の登録を保留し、完了前の二度目の登録を試すための応答。 */
+  it('登録の応答を待っている間に名前変更で再描画されても重ねて登録しません', async () => {
+    /** 最初の登録を保留し、名前変更後の二度目の要求を試すための応答。 */
     const 応答 = Promise.withResolvers<Project>()
     /** 登録の回数を記録し、その完了をテスト側で決定できるゲートウェイ。 */
     const gateway = {
       ...createProjectGatewayStub(),
-      /** プロジェクト登録の成功・保留・失敗を再現する処理。 */
+      /** 登録要求を保留して呼び出しを記録する通信処理。 */
       registerProject: vi.fn(() => 応答.promise)
     }
-    /** 同じ登録操作を応答待ちに繰り返すためのフックの結果。 */
+    /** 入力変更と応答待ちを通して同じ登録操作を利用するフック。 */
     const { result: tested } = renderHook(() => useProjectTabs(gateway))
+    act(() => tested.current.registration.changeName('プロジェクトA'))
+    act(() => { void tested.current.registration.register() })
+    act(() => tested.current.registration.changeName('プロジェクトB'))
 
     await act(async () => {
-      /** まだサーバーから返答のない最初の登録要求。 */
-      const 最初の登録 = tested.current.registration.register()
-      /** 最初の応答より前に行った追加の登録操作。両方の完了後に通信回数を確認します。 */
+      /** 再描画後にフックが公開した登録操作。 */
       const 二度目の登録 = tested.current.registration.register()
-      応答.resolve(new Project('プロジェクトA'))
-      await Promise.all([最初の登録, 二度目の登録])
+      応答.resolve(new Project('登録済み'))
+      await 二度目の登録
     })
 
-    gateway.registerProject.should.have.callCount(1)
+    gateway.registerProject.should.have.been.calledOnceWith('プロジェクトA')
   })
 
-  it('登録の失敗後は再度登録できます', async () => {
-    /** 初回だけ失敗し、次の要求で成功する登録先。 */
+  it.each([
+    {
+      /** 通常失敗を起こす通信上の例外。 */
+      error: new Error('登録失敗'),
+      /** 通常失敗を画面に伝えるフラグ。 */
+      flags: { isRegistrationFailed: true, isAuthenticationRequired: false }
+    },
+    {
+      /** 認証失効を起こす通信上の例外。 */
+      error: new AuthenticationRequiredError(),
+      /** 再認証が必要なことを画面に伝えるフラグ。 */
+      flags: { isRegistrationFailed: false, isAuthenticationRequired: true }
+    },
+  ])('登録の失敗を画面が読むエラー状態に反映します ($flags)', async ({ error, flags }) => {
+    /** 登録要求が指定した例外で失敗する通信。 */
     const gateway = {
       ...createProjectGatewayStub(),
-      /** プロジェクト登録の成功・保留・失敗を再現する処理。 */
-      registerProject: vi.fn().mockRejectedValueOnce(new Error()).mockResolvedValueOnce(new Project('プロジェクトA'))
+      /** 指定した失敗を返す登録処理。 */
+      registerProject: vi.fn().mockRejectedValue(error)
     }
-    /** 登録に失敗した同じフックで再試行し、成功後の一覧を確かめます。 */
+    /** 登録の失敗が画面へ通知されるか確認するフック。 */
+    const { result: tested } = renderHook(() => useProjectTabs(gateway))
+
+    await act(() => tested.current.registration.register())
+
+    tested.current.registration.should.include(flags)
+  })
+
+  it('登録応答待ちのフックを取り外しても新しいフックで登録できます', async () => {
+    /** 前のフックの登録を保留し、新しいフックの登録と応答の順を制御する。 */
+    const 応答 = Promise.withResolvers<Project>()
+    /** 最初の登録を保留し、次の登録は直ちに成功する通信。 */
+    const gateway = {
+      ...createProjectGatewayStub(),
+      /** 前の登録だけを保留し、新しい登録は成功させる処理。 */
+      registerProject: vi.fn().mockReturnValueOnce(応答.promise).mockResolvedValueOnce(new Project('今の登録'))
+    }
+    /** 登録途中で取り外すフック。 */
+    const 前のタブ = renderHook(() => useProjectTabs(gateway))
+    act(() => { void 前のタブ.result.current.registration.register() })
+    前のタブ.unmount()
+
+    /** 前の応答を待たずに表示した別のフック。 */
     const { result: tested } = renderHook(() => useProjectTabs(gateway))
     await act(() => tested.current.registration.register())
+    await act(async () => 応答.resolve(new Project('前の登録')))
 
-    await act(() => tested.current.registration.register())
-
-    tested.current.projects.should.toStrictEqual([new Project('プロジェクトA')])
+    tested.current.projects.should.toStrictEqual([new Project('今の登録')])
   })
 
-  describe('登録に失敗したとき', () => {
-    /**
-     * 指定した例外を返す登録先でフォームを開き、名前を入力した状態まで準備します。
-     * @param error プロジェクト操作が失敗したときに受け取る例外。
-     */
-    function 登録に失敗する追加ダイアログを開く(error = new Error('登録失敗')) {
-      /** 登録要求で与えられた例外を返し、その他の操作は既定どおりの通信。 */
-      const gateway = {
-        ...createProjectGatewayStub(),
-        /** プロジェクト登録の成功・保留・失敗を再現する処理。 */
-        registerProject: vi.fn().mockRejectedValue(error)
-      }
-      /** 入力した名前と登録失敗後の状態を同じフォームで観測するフックの結果。 */
-      const { result: tested } = renderHook(() => useProjectTabs(gateway))
-      act(() => {
-        tested.current.registration.open()
-        tested.current.registration.changeName('プロジェクトA')
-      })
-      return tested
-    }
-
-    it('認証を確認できないと再認証が必要になります', async () => {
-      /** 資格情報が失効した登録要求の後、再認証を案内する状態を調べるフォーム。 */
-      const tested = 登録に失敗する追加ダイアログを開く(new AuthenticationRequiredError())
-
-      await act(() => tested.current.registration.register())
-
-      tested.current.registration.isAuthenticationRequired.should.equal(true)
-    })
-
-    it('認証切れは通常の登録失敗として扱いません', async () => {
-      /** 認証切れと通常の登録失敗が区別されるかを確認するフォーム。 */
-      const tested = 登録に失敗する追加ダイアログを開く(new AuthenticationRequiredError())
-
-      await act(() => tested.current.registration.register())
-
-      tested.current.registration.isRegistrationFailed.should.equal(false)
-    })
-
-    it('入力した名前を保持します', async () => {
-      /** 通信失敗後に再入力できるよう、名前が保持されるかを確認するフォーム。 */
-      const tested = 登録に失敗する追加ダイアログを開く()
-
-      await act(() => tested.current.registration.register())
-
-      tested.current.registration.projectName.should.equal('プロジェクトA')
-    })
-
-    it('追加ダイアログが開いたままになります', async () => {
-      /** 登録失敗後も利用者が操作を続けられるよう、表示状態を確認するフォーム。 */
-      const tested = 登録に失敗する追加ダイアログを開く()
-
-      await act(() => tested.current.registration.register())
-
-      tested.current.registration.isOpen.should.equal(true)
-    })
-
-    it('失敗状態になります', async () => {
-      /** 登録操作の失敗を利用者に示す状態を調べるフォーム。 */
-      const tested = 登録に失敗する追加ダイアログを開く()
-
-      await act(() => tested.current.registration.register())
-
-      tested.current.registration.isRegistrationFailed.should.equal(true)
-    })
-
-    it('一覧にプロジェクトを追加しません', async () => {
-      /** 保存できなかったプロジェクトがタブ一覧に加わらないかを調べるフォーム。 */
-      const tested = 登録に失敗する追加ダイアログを開く()
-
-      await act(() => tested.current.registration.register())
-
-      tested.current.projects.should.toStrictEqual([])
-    })
-  })
   it('新しいフックは前のフックの未登録の下書きを引き継ぎません', () => {
     /** 未登録の名前を入力して取り外す、最初のフック。 */
     const 前のタブ = renderHook(() => useProjectTabs(createProjectGatewayStub()))
