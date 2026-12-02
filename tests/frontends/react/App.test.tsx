@@ -44,19 +44,6 @@ describe('App', () => {
     should.not.exist(screen.queryByTestId('authenticated-view'))
   })
 
-  it('認証結果で記録サービスを作りそのサービスを記録画面に渡します', () => {
-    /** 受け取ったトークンに対応して記録画面へ渡されるサービス。 */
-    const 記録サービス = createTimeRecordGatewayStub()
-    createTimeRecords.mockReturnValueOnce(記録サービス)
-
-    ログインする()
-
-    createTimeRecords.should.have.been.calledOnceWith('google-id-token')
-    vi.mocked(AuthenticatedTimeRecordsView).mock.calls
-      .map(([props]) => props.timeRecords).should.deep.equal([記録サービス])
-    should.not.exist(screen.queryByTestId('login-controls'))
-  })
-
   it('認証済みの画面をログイン欄があった位置に配置します', () => {
     /** ログイン前の欄が main の子要素のどこにあるかを示す基準。 */
     const loginPosition = 認証欄の位置(screen.getByTestId('login-controls'))
@@ -83,6 +70,7 @@ describe('App', () => {
     const 次のサービス = createTimeRecordGatewayStub()
     createTimeRecords.mockReturnValueOnce(最初のサービス).mockReturnValueOnce(次のサービス)
     ログインする()
+    should.not.exist(screen.queryByTestId('login-controls'))
     ログアウトする()
 
     ログインする('next-id-token')

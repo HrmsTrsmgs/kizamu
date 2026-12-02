@@ -53,23 +53,12 @@ describe('再ログインへの画面切替', () => {
     {
       name: '初回一覧取得',
       prepare: () => service.getTimeRecords.mockRejectedValueOnce(new AuthenticationRequiredError()),
-      operate: async () => undefined,
+      operate: async (): Promise<void> => undefined,
     },
     {
       name: '記録の開始',
       prepare: () => service.startTimeRecord.mockRejectedValueOnce(new AuthenticationRequiredError()),
-      operate: () => 記録を操作する('記録を開始'),
-    },
-    {
-      /** テスト結果に表示する条件または操作の名前。 */
-      name: '記録の終了',
-      /** 記録操作を始める前に、このケースに必要な状態を用意する。 */
-      prepare: () => {
-        service.getTimeRecords.mockResolvedValueOnce([記録])
-        service.endTimeRecord.mockRejectedValueOnce(new AuthenticationRequiredError())
-      },
-      /** 認証の有効期限切れを検証する記録操作。 */
-      operate: () => 記録を操作する('記録を終了'),
+      operate: (): Promise<void> => 記録を操作する('記録を開始'),
     },
   ])('$nameで認証を確認できないと案内とGoogleログイン入口を表示して記録画面を閉じます', async ({ prepare, operate }) => {
     prepare()

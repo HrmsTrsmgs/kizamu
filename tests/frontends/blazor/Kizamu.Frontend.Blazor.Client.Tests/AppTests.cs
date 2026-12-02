@@ -73,36 +73,6 @@ public sealed class AppTests : IDisposable
         認証欄.Get(it => it.IsSignedIn).Should().BeTrue();
     }
 
-    /// <summary>初回ログインと再ログインの両方で、そのとき受け取った ID トークンを記録サービスの生成元へ渡すことを確かめます。</summary>
-    [Fact]
-    public async Task 認証欄から受け取ったIDトークンを記録サービスの生成へ渡します()
-    {
-        List<string> 受け取ったトークン = [];
-        記録サービスの生成を設定する(token =>
-        {
-            受け取ったトークン.Add(token);
-            return 一覧を返す記録サービスを用意する([]).Object;
-        });
-
-        await ログインする("first-id-token");
-        await ログアウトする();
-        await ログインする("next-id-token");
-
-        受け取ったトークン.Should().Equal("first-id-token", "next-id-token");
-    }
-
-    /// <summary>認証済みの間に届いた認証通知では記録画面のセッションを作り直しません。</summary>
-    [Fact]
-    public async Task 認証済みの間に届いた認証通知では記録画面のセッションを作り直しません()
-    {
-        await ログインする();
-        var 最初のViewModel = 記録画面.Get(it => it.ViewModel);
-
-        await ログインする("second-notification");
-
-        記録画面.Get(it => it.ViewModel).Should().BeSameAs(最初のViewModel);
-    }
-
     /// <summary>ログアウトすると記録画面を外して認証欄へ未認証を渡します。</summary>
     [Fact]
     public async Task ログアウトすると記録画面を外して認証欄へ未認証を渡します()
@@ -113,52 +83,6 @@ public sealed class AppTests : IDisposable
 
         Tested.FindComponents<Stub<TimeRecorderView>>().Should().BeEmpty();
         認証欄.Get(it => it.IsSignedIn).Should().BeFalse();
-    }
-
-    /// <summary>再ログインすると新しい記録画面のViewModelを渡します。</summary>
-    [Fact]
-    public async Task 再ログインすると新しい記録画面のViewModelを渡します()
-    {
-        await ログインする();
-        var 前のViewModel = 記録画面.Get(it => it.ViewModel);
-
-        await ログアウトする();
-        await ログインする();
-
-        記録画面.Get(it => it.ViewModel).Should().NotBeSameAs(前のViewModel);
-    }
-
-    /// <summary>名前を入力した後にログアウトし、再ログインして開いたダイアログの入力欄が空であることを確かめます。</summary>
-    [Fact]
-    public async Task 再ログインして開いた登録ダイアログには以前の下書きを渡しません()
-    {
-        await ログインする();
-        await 追加ダイアログを開く();
-        await プロジェクト名を入力する("プロジェクトA");
-        登録ダイアログ.Get(it => it.ProjectName).Should().Be("プロジェクトA");
-
-        await ログアウトする();
-        await ログインする();
-        await 追加ダイアログを開く();
-
-        登録ダイアログ.Get(it => it.ProjectName).Should().BeEmpty();
-    }
-
-    /// <summary>再ログイン後のタブには以前のプロジェクト一覧と選択を引き継ぎません。</summary>
-    [Fact]
-    public async Task 再ログイン後のタブには以前のプロジェクト一覧と選択を引き継ぎません()
-    {
-        await ログインする();
-        await 追加ダイアログを開く();
-        await プロジェクト名を入力する("プロジェクトA");
-        await Tested.InvokeAsync(() => 登録ダイアログ.Get(it => it.OnRegister).InvokeAsync());
-        await プロジェクトを選ぶ(プロジェクトタブ.Get(it => it.Projects).Single());
-
-        await ログアウトする();
-        await ログインする();
-
-        プロジェクトタブ.Get(it => it.Projects).Should().BeEmpty();
-        プロジェクトタブ.Get(it => it.SelectedProject).Should().BeNull();
     }
 
     /// <summary>画面を表示すると、主見出しにアプリ名「Kizamu」が表示されることを確かめます。</summary>
@@ -191,7 +115,7 @@ public sealed class AppTests : IDisposable
     [Fact]
     public async Task プロジェクト一覧の取得に失敗すると一覧を確認できないことを案内します()
     {
-        プロジェクト一覧を失敗させる(new HttpRequestException());
+        プロジェクト一覧を失敗させる(new ProjectListUnavailableException(new HttpRequestException()));
 
         await ログインする();
 

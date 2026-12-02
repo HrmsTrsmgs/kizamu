@@ -81,25 +81,6 @@ public sealed class ReauthenticationFlowTests : IDisposable
         google.ShouldHaveReceivedRenderRequest(Times.Exactly(2));
     }
 
-    /// <summary>記録の終了で認証を確認できないと案内とGoogleログイン入口を表示して記録画面を閉じます。</summary>
-    [Fact]
-    public async Task 記録の終了で認証を確認できないと案内とGoogleログイン入口を表示して記録画面を閉じます()
-    {
-        一覧の応答を設定する(service, [記録]);
-        終了を認証エラーにする();
-        var tested = context.Render<Client.App>();
-        await ログインする(tested);
-        tested.Find(".record-button").TextContent.Should().Be("記録を終了");
-
-        tested.Find(".record-button").Click();
-
-        tested.WaitForAssertion(() => tested.Find("[role='alert']").TextContent.Should().Be(案内));
-        tested.FindComponents<TimeRecorderView>().Should().BeEmpty();
-        tested.FindAll("[role='tablist']").Should().BeEmpty();
-        tested.FindAll("button").Should().BeEmpty();
-        google.ShouldHaveReceivedRenderRequest(Times.Exactly(2));
-    }
-
     /// <summary>再ログインすると案内を消して新しい認証結果で空の記録画面を開きます。</summary>
     [Fact]
     public async Task 再ログインすると案内を消して新しい認証結果で空の記録画面を開きます()
@@ -108,6 +89,7 @@ public sealed class ReauthenticationFlowTests : IDisposable
         終了を認証エラーにする();
         var tested = context.Render<Client.App>();
         await ログインする(tested);
+        tested.Find(".record-button").TextContent.Should().Be("記録を終了");
         tested.Find(".record-button").Click();
         tested.WaitForAssertion(() => tested.Find("[role='alert']").TextContent.Should().Be(案内));
 

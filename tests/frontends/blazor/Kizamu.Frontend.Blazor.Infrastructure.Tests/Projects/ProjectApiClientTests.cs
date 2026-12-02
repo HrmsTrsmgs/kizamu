@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using Kizamu.Domain;
 using Kizamu.Frontend.Blazor.Infrastructure.Projects;
 using Kizamu.Frontend.Blazor.Presentation.Authentication;
+using Kizamu.Frontend.Blazor.Presentation.Projects;
 using Kizamu.Frontend.Blazor.TestSupport;
 using Moq;
 
@@ -143,6 +144,81 @@ public sealed class ProjectApiClientTests : IDisposable
     {
         handler.RespondWithJson(new[] { new { } });
         var 操作 = () => tested.GetProjectsAsync();
+
+        await 操作.Should().ThrowAsync<JsonException>();
+    }
+
+    /// <summary>具体的なHTTPクライアントを直接呼ぶと従来通りHTTPステータス付きの例外が伝わります。</summary>
+    [Fact]
+    public async Task HTTPクライアントの一覧取得ではHTTPエラーをそのまま受け取れます()
+    {
+        handler.RespondWithJson(Array.Empty<object>(), HttpStatusCode.Forbidden);
+
+        var 操作 = () => tested.GetProjectsAsync();
+
+        (await 操作.Should().ThrowAsync<HttpRequestException>()).Which.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    /// <summary>画面の一覧取得境界ではHTTPエラーを一覧取得失敗に分類し、原因を保持します。</summary>
+    [Theory]
+    [InlineData(HttpStatusCode.Forbidden)]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    public async Task 一覧取得のHTTPエラーを画面向けの一覧取得失敗として伝えます(HttpStatusCode statusCode)
+    {
+        handler.RespondWithJson(Array.Empty<object>(), statusCode);
+        IProjectGateway gateway = tested;
+
+        var 操作 = () => gateway.GetProjectsAsync();
+
+        (await 操作.Should().ThrowAsync<ProjectListUnavailableException>()).Which.InnerException
+            .Should().BeOfType<HttpRequestException>().Which.StatusCode.Should().Be(statusCode);
+    }
+
+    /// <summary>応答を受け取る前のHTTP通信失敗も一覧取得失敗に分類します。</summary>
+    [Fact]
+    public async Task 一覧取得の通信失敗を画面向けの一覧取得失敗として伝えます()
+    {
+        var error = new HttpRequestException();
+        handler.RespondWith(() => throw error);
+        IProjectGateway gateway = tested;
+
+        var 操作 = () => gateway.GetProjectsAsync();
+
+        (await 操作.Should().ThrowAsync<ProjectListUnavailableException>()).Which.InnerException.Should().BeSameAs(error);
+    }
+
+    /// <summary>画面用の一覧取得境界でも成功時にプロジェクト一覧へ変換します。</summary>
+    [Fact]
+    public async Task 一覧取得に成功すると画面用の境界からもプロジェクト一覧を返します()
+    {
+        handler.RespondWithJson(new[] { new { name = "開発", id = "development" } });
+        IProjectGateway gateway = tested;
+
+        var projects = await gateway.GetProjectsAsync();
+
+        projects.Should().BeEquivalentTo([new Project("開発", "development")]);
+    }
+
+    /// <summary>画面用の一覧取得境界で認証切れは通常の一覧取得失敗に変換しません。</summary>
+    [Fact]
+    public async Task 一覧取得の認証切れは画面用の境界でも再認証として伝えます()
+    {
+        handler.RespondWithJson(Array.Empty<object>(), HttpStatusCode.Unauthorized);
+        IProjectGateway gateway = tested;
+
+        var 操作 = () => gateway.GetProjectsAsync();
+
+        await 操作.Should().ThrowAsync<AuthenticationRequiredException>();
+    }
+
+    /// <summary>画面用の一覧取得境界でもJSONの読み取り失敗はJSON例外として伝えます。</summary>
+    [Fact]
+    public async Task 一覧の不正なJSONは画面用の境界でもJsonExceptionとして伝えます()
+    {
+        handler.RespondWithJson(new[] { new { } });
+        IProjectGateway gateway = tested;
+
+        var 操作 = () => gateway.GetProjectsAsync();
 
         await 操作.Should().ThrowAsync<JsonException>();
     }

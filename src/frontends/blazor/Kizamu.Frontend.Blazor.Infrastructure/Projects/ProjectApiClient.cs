@@ -24,6 +24,19 @@ public sealed class ProjectApiClient(HttpClient client, string token) : IProject
         return [.. response.Select(ToDomain)];
     }
 
+    /// <summary>一覧取得の通信失敗を、HTTPに依存しない画面側の失敗として通知します。</summary>
+    async Task<ImmutableArray<Project>> IProjectGateway.GetProjectsAsync()
+    {
+        try
+        {
+            return await GetProjectsAsync();
+        }
+        catch (HttpRequestException error)
+        {
+            throw new ProjectListUnavailableException(error);
+        }
+    }
+
     /// <summary>指定した名前のプロジェクトを登録します。</summary>
     /// <param name="name">プロジェクトの名前。</param>
     /// <returns>サーバーが登録したプロジェクト。</returns>

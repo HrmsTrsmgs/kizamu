@@ -9,6 +9,7 @@ public interface IProjectGateway
     /// <summary>ログインした利用者のプロジェクト一覧を取得します。</summary>
     /// <returns>取得した順序のプロジェクト一覧。</returns>
     /// <exception cref="Kizamu.Frontend.Blazor.Presentation.Authentication.AuthenticationRequiredException">現在の利用者の認証情報が受け入れられず、再ログインが必要な場合。</exception>
+    /// <exception cref="ProjectListUnavailableException">通信でプロジェクト一覧を取得できなかった場合。</exception>
     Task<ImmutableArray<Project>> GetProjectsAsync();
 
     /// <summary>指定した名前のプロジェクトを登録します。</summary>

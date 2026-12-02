@@ -1,7 +1,7 @@
-import { useCallback, useState } from 'react'
 import GoogleSignInButton, { type RenderGoogleButton } from './components/authentication/GoogleSignInButton'
 import HealthStatusView from './components/health/HealthStatusView'
 import AuthenticatedTimeRecordsView from './components/timeRecords/AuthenticatedTimeRecordsView'
+import { useRecordingSession } from './presentation/authentication/useRecordingSession'
 import type { HealthGateway } from './presentation/health/healthGateway'
 import type { ProjectGateway } from './presentation/projects/projectGateway'
 import type { TimeRecordGateway } from './presentation/timeRecords/timeRecordGateway'
@@ -18,39 +18,10 @@ type AppProps = {
   renderGoogleButton: RenderGoogleButton
 }
 
-/** 同じログインで作られ、ログアウト時に一緒に破棄される二つのサービス。 */
-type RecordingSession = {
-  /** このログインで作業記録を読み書きする接続先。再認証通知の発生元の識別にも使います。 */
-  timeRecords: TimeRecordGateway,
-  /** このログインでプロジェクトを取得・登録する接続先。 */
-  projectGateway: ProjectGateway
-}
-
 /** ログイン状態に応じて認証欄と記録画面を切り替え、フッターには接続状態を表示します。 */
 export default function App({ health, createTimeRecords, createProjects, renderGoogleButton }: AppProps) {
-  /** 現在のログインで使用するサービス。ログアウト時には両方を手放します。 */
-  const [session, setSession] = useState<RecordingSession>()
-  /** 再認証を要求した記録サービス。ログイン画面で案内を出すかの判定に使います。 */
-  const [authenticationRequiredFor, setAuthenticationRequiredFor] = useState<TimeRecordGateway>()
-  /** 受け取ったトークンで両方の接続先を作り直し、再認証の案内を解除します。 */
-  const receiveGoogleCredential = useCallback((
-    /** 認証結果として Google から受け取る ID トークン。 */
-    token: string
-  ) => {
-    setSession({ timeRecords: createTimeRecords(token), projectGateway: createProjects(token) })
-    setAuthenticationRequiredFor(undefined)
-  }, [createTimeRecords, createProjects])
-  /** 再認証を求めたサービスが現在のセッションに属するときだけログインを解除します。 */
-  const requireAuthentication = useCallback((
-    /** 再認証が必要になった記録サービス。現在のセッションとの照合に使う。 */
-    expiredSession: TimeRecordGateway
-  ) => {
-    setAuthenticationRequiredFor(expiredSession)
-    setSession(/** @param currentSession 状態更新が適用される時点のログインセッション。 */ currentSession => {
-      if (currentSession?.timeRecords !== expiredSession) return currentSession
-      return undefined
-    })
-  }, [])
+  /** 現在のセッションと、ログイン・ログアウト・再認証の通知先。 */
+  const { session, isAuthenticationRequired, signIn, signOut, requireAuthentication } = useRecordingSession(createTimeRecords, createProjects)
 
   return (
     <main>
@@ -62,11 +33,11 @@ export default function App({ health, createTimeRecords, createProjects, renderG
         ? <AuthenticatedTimeRecordsView
             timeRecords={session.timeRecords}
             projectGateway={session.projectGateway}
-            onSignOut={() => setSession(undefined)}
+            onSignOut={signOut}
             onAuthenticationRequired={requireAuthentication}
           />
-        : <GoogleSignInButton renderGoogleButton={renderGoogleButton} onCredential={receiveGoogleCredential} />}
-      {!session && authenticationRequiredFor && <p role="alert">認証を確認できませんでした。もう一度Googleでログインしてください。</p>}
+        : <GoogleSignInButton renderGoogleButton={renderGoogleButton} onCredential={signIn} />}
+      {isAuthenticationRequired && <p role="alert">認証を確認できませんでした。もう一度Googleでログインしてください。</p>}
       <footer className="app-footer">
         <HealthStatusView health={health} />
       </footer>
