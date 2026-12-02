@@ -93,18 +93,20 @@ function Invoke-FakeDocker([object[]]$Arguments, [object[]]$LoginInput) {
 }
 
 function Invoke-FakeWsl {
-    # PowerShell関数で代替すると、ネイティブ呼び出しの引数区切り -- は消費済みとなる。
     if (($args[0..1] -join ' ') -cne "-d $distribution") { throw 'WSLディストリビューションの指定が異なります。' }
-    if ($args[2] -eq 'wslpath') {
-        if ($args[3] -ne '-a') { throw 'WSLへのパス変換引数が異なります。' }
-        if ($args[4] -ceq $root.Replace('\', '/')) {
+    # 直書きの -- はPowerShell関数の呼び出しでは消費されるが、配列から渡す場合は残る。
+    $commandIndex = if ($args[2] -ceq '--') { 3 } else { 2 }
+    $command = @($args[$commandIndex..($args.Count-1)])
+    if ($command[0] -eq 'wslpath') {
+        if ($command[1] -ne '-a') { throw 'WSLへのパス変換引数が異なります。' }
+        if ($command[2] -ceq $root.Replace('\', '/')) {
             Complete-Call 'wslpath <root>'
         } else {
-            Register-AuthDirectory $args[4]
+            Register-AuthDirectory $command[2]
             Complete-Call 'wslpath <auth>'
         }
-    } elseif ($args[2] -eq 'docker') {
-        Invoke-FakeDocker -Arguments @($args[3..($args.Count-1)]) -LoginInput @($input)
+    } elseif ($command[0] -eq 'docker') {
+        Invoke-FakeDocker -Arguments @($command[1..($command.Count-1)]) -LoginInput @($input)
     } else {
         throw '予期しないWSLの呼び出しです。'
     }
@@ -152,14 +154,18 @@ function Expect-Registry {
     Expect-Call 'az acr show --name test-registry --query loginServer -o tsv' $registry
 }
 
-function Expect-Publish([switch]$BuildFailure) {
+function Expect-Publish([switch]$BuildFailure, [switch]$PushFailure, [switch]$LoginFailure, [switch]$RootPathFailure, [switch]$AuthPathFailure) {
     Expect-Registry
     if ($IsWindows) {
+        if ($RootPathFailure) { Expect-Call 'wslpath <root>' -ExitCode 7; return }
         Expect-Call 'wslpath <root>' '/fixture/root'
+        if ($AuthPathFailure) { Expect-Call 'wslpath <auth>' -ExitCode 7; return }
         Expect-Call 'wslpath <auth>' '/fixture/auth'
     }
     Expect-Call 'az acr login --name test-registry --expose-token --query accessToken -o tsv' 'fixture-login-input'
-    Expect-Call "docker --config <auth> login $registry --username 00000000-0000-0000-0000-000000000000 --password-stdin" 'mock-login-output'
+    $loginCommand = "docker --config <auth> login $registry --username 00000000-0000-0000-0000-000000000000 --password-stdin"
+    if ($LoginFailure) { Expect-Call $loginCommand -ExitCode 7; return }
+    Expect-Call $loginCommand 'mock-login-output'
     foreach ($row in $rows) {
         $target = "$registry/$($row.Repository):$tag"
         $build = "docker --config <auth> build --file <root>/$($row.Dockerfile) --tag $target"
@@ -169,6 +175,10 @@ function Expect-Publish([switch]$BuildFailure) {
             return
         }
         Expect-Call "$build <root>" "mock-build-$($row.Key)"
+        if ($PushFailure) {
+            Expect-Call "docker --config <auth> push $target" -ExitCode 7
+            return
+        }
         Expect-Call "docker --config <auth> push $target" "mock-push-$($row.Key)"
     }
 }
@@ -265,11 +275,25 @@ try {
 
     Expect-Publish -BuildFailure
     Invoke-DeploymentCase @{ ImageTag = $tag } -Publish -ExpectedError 'Dockerが失敗しました: build'
+    Expect-Publish -PushFailure
+    Invoke-DeploymentCase @{ ImageTag = $tag } -Publish -ExpectedError 'Dockerが失敗しました: push'
+    Expect-Publish -LoginFailure
+    Invoke-DeploymentCase @{ ImageTag = $tag } -Publish -ExpectedError 'レジストリへのサインインに失敗しました。'
+    if ($IsWindows) {
+        # ルートの変換失敗は認証パスをCLIへ渡す前なので、作成前後で一時領域の追加がないことを確認する。
+        $previous = @(Get-ChildItem -LiteralPath ([IO.Path]::GetTempPath()) -Directory -Filter 'kizamu-acr-*' | Select-Object -ExpandProperty FullName)
+        Expect-Publish -RootPathFailure
+        Invoke-DeploymentCase @{ ImageTag = $tag } -Publish -ExpectedError 'WSLのビルドパスを取得できませんでした。'
+        $remaining = @(Get-ChildItem -LiteralPath ([IO.Path]::GetTempPath()) -Directory -Filter 'kizamu-acr-*' | Where-Object { $_.FullName -notin $previous })
+        if ($remaining.Count -ne 0) { throw 'ルートの変換失敗後に認証領域が残っています。' }
+        Expect-Publish -AuthPathFailure
+        Invoke-DeploymentCase @{ ImageTag = $tag } -Publish -ExpectedError 'WSLの認証パスを取得できませんでした。'
+    }
     Expect-Call "az acr repository show --name test-registry --image kizamu-api:$tag --output none" -ExitCode 1
     Invoke-DeploymentCase @{ ImageTag = $tag; UseExistingImages = $true } -ExpectedError 'Azure CLIが失敗しました: az acr repository'
     Invoke-DeploymentCase @{ Preview = $true; UseExistingImages = $true } -ExpectedError '既存イメージの指定にはImageTagが必要です。'
     Invoke-DeploymentCase @{} -ExpectedError 'デプロイにはImageTagを指定してください。'
-    Write-Output '照合・ビルドの失敗時とタグ欠落時は後続処理を行わず、生成した一時領域を片付けます。'
+    Write-Output '照合・パス変換・ログイン・ビルド・pushの失敗時とタグ欠落時は後続処理を行わず、生成した一時領域を片付けます。'
 } finally {
     [IO.File]::Delete($configPath)
 }
