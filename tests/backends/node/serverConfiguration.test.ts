@@ -21,6 +21,7 @@ vi.mock('../../../src/backends/node/app.js', () => ({
 
 beforeEach(() => {
   vi.resetModules()
+  vi.stubEnv('HOST', undefined)
   listen.mockReset()
   listen.mockResolvedValue('http://localhost')
   vi.spyOn(console, 'log').mockImplementation(() => {})
