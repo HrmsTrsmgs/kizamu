@@ -18,11 +18,9 @@ static class RegisterProjectEndpoint
                     EndpointAuthentication.WithAuthenticatedOperationsAsync(
                         httpRequest, authentication.ForTokenAsync,
                         operations =>
-                        {
-                            var project = operations.Register(request.Name);
-                            return Results.Json(
-                                new ProjectResponse(project.Id, project.Name), statusCode: StatusCodes.Status201Created);
-                        }));
+                            Results.Json(
+                                ProjectResponseMapper.ToResponse(operations.Register(request.Name)),
+                                statusCode: StatusCodes.Status201Created)));
         }
     }
 }

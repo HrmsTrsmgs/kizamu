@@ -44,8 +44,9 @@ public sealed class DatabaseTimeRecordRepository : ITimeRecordRepository, IDispo
     {
         lock (sync)
         {
-            var record = database.TimeRecords.SingleOrDefault(record => record.Id == id)
-                ?? throw new TimeRecordNotFoundException();
+            var record =
+                database.TimeRecords.SingleOrDefault(record => record.Id == id)
+                    ?? throw new TimeRecordNotFoundException();
 
             var updated = update(ToTimeRecord(record));
             database.Entry(record).CurrentValues.SetValues(updated);

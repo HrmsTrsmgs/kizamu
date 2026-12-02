@@ -1,9 +1,9 @@
 import type { Project } from 'kizamu-domain-typescript'
 import {
-  initialProjectRegistrationViewState,
+  initialProjectRegistrationState,
   projectRegistrationReducer,
   type ProjectRegistrationViewAction,
-  type ProjectRegistrationViewState,
+  type ProjectRegistrationState,
 } from './projectRegistrationReducer'
 
 /** 一覧取得・選択・登録の結果をタブとダイアログへ渡す表示状態。 */
@@ -15,7 +15,7 @@ type ProjectTabsViewState = Readonly<{
   /** 一覧取得が失敗し、最新のプロジェクト一覧を確認できていない状態。 */
   isListUnconfirmed: boolean
   /** 登録ダイアログの入力・表示・エラー状態。 */
-  registration: ProjectRegistrationViewState
+  registration: ProjectRegistrationState
 }>
 
 /** タブにプロジェクトがなく、未指定タブが選ばれている初期状態。 */
@@ -23,7 +23,7 @@ export const initialProjectTabsViewState: ProjectTabsViewState = {
   projects: [],
   selectedProject: null,
   isListUnconfirmed: false,
-  registration: initialProjectRegistrationViewState,
+  registration: initialProjectRegistrationState,
 }
 
 /** プロジェクトの選択、一覧の取得結果、登録操作を表すイベント。 */

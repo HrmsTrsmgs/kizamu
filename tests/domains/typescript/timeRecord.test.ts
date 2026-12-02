@@ -15,22 +15,19 @@ describe('TimeRecord', () => {
   describe('プロジェクト付きの記録', () => {
     /** 復元した記録とその終了後の記録が同じ所属を持つことを確かめる参照先。 */
     let 開発: Project
+    /** 開発に属する未終了の記録を復元し、終了後も所属が保たれるかを確認する対象。 */
+    let tested: TimeRecord
 
     beforeEach(() => {
       開発 = new Project('開発')
+      tested = new TimeRecord(記録ID, 開始時刻, null, 開発)
     })
 
     it('プロジェクト付きの記録を復元すると指定された所属を取得できます', () => {
-      /** 復元時に渡したプロジェクトと所属を照合する記録。 */
-      const tested = new TimeRecord(記録ID, 開始時刻, null, 開発)
-
       tested.should.have.property('project', 開発)
     })
 
     it('プロジェクトの記録を終了しても所属は変わりません', () => {
-      /** 終了操作で所属の参照が引き継がれることを確かめるための進行中の記録。 */
-      const tested = new TimeRecord(記録ID, 開始時刻, null, 開発)
-
       tested.end(終了時刻).should.have.property('project', 開発)
     })
   })

@@ -163,8 +163,7 @@ describe('TimeRecorderViewModel', () => {
   it('初回一覧で記録中だった記録を終了すると元の位置で更新し他の履歴は残ります', async () => {
     /** 対象の記録の後にも残っているべき終了済みの履歴。 */
     const 後の履歴 = new TimeRecord('後の履歴', Temporal.Instant.from('2026-08-01T09:10:00Z'), Temporal.Instant.from('2026-08-01T09:20:00Z'))
-    service.getTimeRecords.mockResolvedValueOnce([過去の記録, 記録, 後の履歴])
-    await tested.loadTimeRecords()
+    await 初回一覧を読み込む([過去の記録, 記録, 後の履歴])
 
     await tested.toggleRecording()
 
@@ -196,6 +195,8 @@ describe('TimeRecorderViewModel', () => {
       name: '開始',
       /** この時点の記録一覧。 */
       records: [過去の記録],
+      /** 失敗しても操作欄に記録中の作業を表示しないことを示す期待値。 */
+      activeRecord: null,
       /** この条件でゲートウェイに要求する時間記録の操作。 */
       operation: 'startTimeRecord' as const,
       /** ケースでサービスから返す時間記録の応答。 */
@@ -210,6 +211,8 @@ describe('TimeRecorderViewModel', () => {
       name: '終了',
       /** この時点の記録一覧。 */
       records: [過去の記録, 記録],
+      /** 失敗した終了要求の後も操作欄に残るべき記録。 */
+      activeRecord: 記録,
       /** この条件でゲートウェイに要求する時間記録の操作。 */
       operation: 'endTimeRecord' as const,
       /** ケースでサービスから返す時間記録の応答。 */
@@ -219,7 +222,7 @@ describe('TimeRecorderViewModel', () => {
       /** 切り替え操作で終了要求が呼ばれると期待する回数。 */
       endCount: 1
     },
-  ])('記録の$name', ({ records, operation, response, startCount, endCount }) => {
+  ])('記録の$name', ({ records, activeRecord, operation, response, startCount, endCount }) => {
     beforeEach(async () => {
       await 初回一覧を読み込む(records)
     })
@@ -251,9 +254,7 @@ describe('TimeRecorderViewModel', () => {
       service.startTimeRecord.should.have.callCount(startCount)
       service.endTimeRecord.should.have.callCount(endCount)
       tested.getSnapshot().records.should.toStrictEqual(records)
-      tested.getSnapshot().should.have.property('activeRecord', records.find(
-        /** @param record 目的の記録かどうか判定する一覧の一件。 */
-        record => record.isRecording) ?? null)
+      tested.getSnapshot().should.have.property('activeRecord', activeRecord)
       tested.getSnapshot().canOperate.should.equal(false)
       tested.getSnapshot().isAuthenticationRequired.should.equal(true)
       tested.getSnapshot().isStateUnconfirmed.should.equal(false)
@@ -266,6 +267,7 @@ describe('TimeRecorderViewModel', () => {
 
       service.getTimeRecords.should.have.callCount(1)
       tested.getSnapshot().records.should.toStrictEqual(records)
+      tested.getSnapshot().should.have.property('activeRecord', activeRecord)
       tested.getSnapshot().isStateUnconfirmed.should.equal(true)
       tested.getSnapshot().isAuthenticationRequired.should.equal(false)
       tested.getSnapshot().canOperate.should.equal(false)

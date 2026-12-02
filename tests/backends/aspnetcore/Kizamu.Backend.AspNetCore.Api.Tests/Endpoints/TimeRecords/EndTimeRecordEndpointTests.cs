@@ -8,10 +8,10 @@ namespace Kizamu.Backend.AspNetCore.Api.Tests.Endpoints.TimeRecords;
 using static Kizamu.TestSupport.TestCancellation;
 
 /// <summary>記録終了の HTTP 応答と、成功・拒否の各場合に所有者の保存先に残る内容を検証します。</summary>
-[Collection<TimeRecordEndpointTestCollection>]
+[Collection<AuthenticatedEndpointTestCollection>]
 public sealed class EndTimeRecordEndpointTests(
     WebApplicationFactory<Program> factory,
-    TimeRecordEndpointTestBase.SigningKeyFixture signingKey)
+    AuthenticatedEndpointTestBase.SigningKeyFixture signingKey)
     : TimeRecordEndpointTestBase(factory, signingKey)
 {
     /// <summary>認証情報がない場合と期限切れの場合に、終了要求が 401 になり元の記録が残ることを確かめます。</summary>
@@ -54,7 +54,7 @@ public sealed class EndTimeRecordEndpointTests(
     [Fact]
     public async Task 所有者が保存先にない記録の終了を要求するとHTTPNotFoundが返ります()
     {
-        終了対象の記録を用意する(早い時刻, 遅い時刻);
+        保存済みの記録を用意する(早い時刻);
         var 存在しないID = Guid.NewGuid();
 
         using var response = await 同一オリジンの認証済みPOST要求を送る($"/api/time-records/{存在しないID}/end");

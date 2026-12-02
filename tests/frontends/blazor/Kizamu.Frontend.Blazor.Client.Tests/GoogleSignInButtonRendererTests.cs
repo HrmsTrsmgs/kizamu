@@ -29,9 +29,10 @@ public sealed class GoogleSignInButtonRendererTests
     [Fact]
     public async Task Googleログインボタンの描画時に設定されたクライアントIDをJSに渡します()
     {
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection([new("Google:ClientId", "google-client")])
-            .Build();
+        var configuration =
+            new ConfigurationBuilder()
+                .AddInMemoryCollection([new("Google:ClientId", "google-client")])
+                .Build();
         await using var tested = new Client.GoogleSignInButtonRenderer(js.JSRuntime, configuration);
 
         await tested.RenderButtonAsync(default, _ => Task.CompletedTask);

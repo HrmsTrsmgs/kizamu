@@ -7,18 +7,7 @@ import { readHeadingReferences } from '../../test/headingReferences'
 describe('ProjectRegistrationDialogを二つ表示したとき', () => {
   beforeEach(() => {
     /** 二つのダイアログに同じ入力条件を与え、ID の独立性を検証するデータ。 */
-    const props = {
-      /** 追加ダイアログの入力欄に保持するプロジェクト名。 */
-      projectName: '',
-      /** 登録要求が失敗し、ダイアログでエラーを表示するときに真。 */
-      isRegistrationFailed: false,
-      /** 入力欄の内容が変更されたときに新しい名前を受け取る。 */
-      onProjectNameChange: vi.fn(),
-      /** 利用者がダイアログで登録を選んだときの通知先。 */
-      onRegister: vi.fn(),
-      /** 利用者がダイアログでキャンセルを選んだときの通知先。 */
-      onCancel: vi.fn()
-    }
+    const props = createDialogProps()
 
     render(
       <>
@@ -113,14 +102,25 @@ it.each(['登録', 'キャンセル'])('%s ボタンを押すと対応する操�
  * @param overrides このケースで既定値から変更するコンポーネントのプロパティ。
  */
 function ダイアログを表示する(overrides: Partial<ComponentProps<typeof ProjectRegistrationDialog>> = {}) {
-  render(
-    <ProjectRegistrationDialog
-      projectName=""
-      isRegistrationFailed={false}
-      onProjectNameChange={vi.fn()}
-      onRegister={vi.fn()}
-      onCancel={vi.fn()}
-      {...overrides}
-    />,
-  )
+  render(<ProjectRegistrationDialog {...createDialogProps(overrides)} />)
+}
+
+/**
+ * 各ケースで独立した既定Propsを用意し、必要な入力・通知先だけを差し替えます。
+ * @param overrides このケースで変更するプロパティ。
+ */
+function createDialogProps(overrides: Partial<ComponentProps<typeof ProjectRegistrationDialog>> = {}) {
+  return {
+    /** 追加ダイアログの入力欄に保持するプロジェクト名。 */
+    projectName: '',
+    /** 登録要求が失敗し、ダイアログでエラーを表示するときに真。 */
+    isRegistrationFailed: false,
+    /** 入力欄の内容が変更されたときに新しい名前を受け取る。 */
+    onProjectNameChange: vi.fn(),
+    /** 利用者がダイアログで登録を選んだときの通知先。 */
+    onRegister: vi.fn(),
+    /** 利用者がダイアログでキャンセルを選んだときの通知先。 */
+    onCancel: vi.fn(),
+    ...overrides,
+  }
 }

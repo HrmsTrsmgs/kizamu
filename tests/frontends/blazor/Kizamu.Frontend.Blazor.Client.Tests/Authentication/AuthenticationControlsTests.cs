@@ -89,10 +89,7 @@ public sealed class AuthenticationControlsTests : IDisposable
     [Fact]
     public void Googleログインボタンの描画に失敗すると失敗とページ再読み込みを案内します()
     {
-        var renderer = new Mock<IGoogleSignInButtonRenderer>();
-        renderer.Setup(it => it.RenderButtonAsync(It.IsAny<ElementReference>(), It.IsAny<Func<string, Task>>()))
-            .ThrowsAsync(new JSException("Google SDK unavailable"));
-        context.Services.AddSingleton(renderer.Object);
+        google.FailRender(new JSException("Google SDK unavailable"));
 
         var tested = 認証欄を描画する();
 

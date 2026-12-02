@@ -19,9 +19,23 @@ public sealed class ProjectApiClient(HttpClient client, string token) : IProject
     public async Task<ImmutableArray<Project>> GetProjectsAsync()
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "api/projects");
-        var response = await AuthenticatedJsonApiClient.SendAsync(
-            client, token, request, ApiJsonContext.Default.ImmutableArrayProjectResponse);
+        var response =
+            await AuthenticatedJsonApiClient.SendAsync(
+                client, token, request, ApiJsonContext.Default.ImmutableArrayProjectResponse);
         return [.. response.Select(ToDomain)];
+    }
+
+    /// <summary>一覧取得の通信失敗を、HTTPに依存しない画面側の失敗として通知します。</summary>
+    async Task<ImmutableArray<Project>> IProjectGateway.GetProjectsAsync()
+    {
+        try
+        {
+            return await GetProjectsAsync();
+        }
+        catch (HttpRequestException error)
+        {
+            throw new ProjectListUnavailableException(error);
+        }
     }
 
     /// <summary>指定した名前のプロジェクトを登録します。</summary>
@@ -32,12 +46,14 @@ public sealed class ProjectApiClient(HttpClient client, string token) : IProject
     /// <exception cref="System.Text.Json.JsonException">登録応答を読み取れない場合、または必須の名前がない場合。</exception>
     public async Task<Project> RegisterProjectAsync(string name)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, "api/projects")
-        {
-            Content = JsonContent.Create(new ProjectRegistrationRequest(name), ApiJsonContext.Default.ProjectRegistrationRequest)
-        };
-        var response = await AuthenticatedJsonApiClient.SendAsync(
-            client, token, request, ApiJsonContext.Default.ProjectResponse);
+        using var request =
+            new HttpRequestMessage(HttpMethod.Post, "api/projects")
+            {
+                Content = JsonContent.Create(new ProjectRegistrationRequest(name), ApiJsonContext.Default.ProjectRegistrationRequest)
+            };
+        var response =
+            await AuthenticatedJsonApiClient.SendAsync(
+                client, token, request, ApiJsonContext.Default.ProjectResponse);
         return ToDomain(response);
     }
 

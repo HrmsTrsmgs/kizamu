@@ -1,9 +1,9 @@
 import { beforeEach, test, vi } from 'vitest'
 import { Temporal } from 'temporal-polyfill'
 import { TimeRecord, User } from 'kizamu-domain-typescript'
-import { TimeRecordOperationsFactory } from '../../../../src/backends/node/application/timeRecordOperationsFactory.js'
-import type { UserTimeRecordRepositoryProvider } from '../../../../src/backends/node/application/userTimeRecordRepositoryProvider.js'
-import { createTimeRecordRepositoryMock } from '../test/createTimeRecordRepositoryMock.js'
+import { TimeRecordOperationsFactory } from '../../../../../src/backends/node/application/timeRecords/timeRecordOperationsFactory.js'
+import type { UserTimeRecordRepositoryProvider } from '../../../../../src/backends/node/application/timeRecords/userTimeRecordRepositoryProvider.js'
+import { createTimeRecordRepositoryMock } from '../../test/createTimeRecordRepositoryMock.js'
 
 /** ファクトリーが生成した操作に同じ時計が渡されたかを確かめる固定時刻。 */
 const 操作時刻 = Temporal.Instant.from('2026-08-01T09:00:00Z')
@@ -29,8 +29,7 @@ test('利用者を指定するとその利用者の保存先を使う記録操�
   const 本人の記録 = TimeRecord.start('first', 操作時刻)
   /** 二人目の操作が正しい保存先に接続したことを区別する記録。 */
   const 別の利用者の記録 = TimeRecord.start('second', 操作時刻)
-  repositories.for.mockReturnValueOnce(一覧を返す保存先を用意する(本人の記録))
-    .mockReturnValueOnce(一覧を返す保存先を用意する(別の利用者の記録))
+  利用者ごとの保存先を設定する([本人, 本人の記録], [別の利用者, 別の利用者の記録])
 
   tested.for(本人).getRecords().should.toStrictEqual([本人の記録])
   tested.for(別の利用者).getRecords().should.toStrictEqual([別の利用者の記録])
@@ -52,4 +51,19 @@ function 一覧を返す保存先を用意する(record: TimeRecord) {
   const repository = createTimeRecordRepositoryMock()
   repository.all.mockReturnValue([record])
   return repository
+}
+
+/**
+ * 利用者とその利用者だけに保存された記録を対応づけます。
+ * @param entries 利用者と保存済み記録の組み合わせ。
+ */
+function 利用者ごとの保存先を設定する(...entries: [User, TimeRecord][]) {
+  /** 利用者の識別子ごとに用意した独立の保存先。 */
+  const byUser = new Map(entries.map(([user, record]) => [user.id, 一覧を返す保存先を用意する(record)]))
+  repositories.for.mockImplementation(/** @param user 本人用の保存先を取得する利用者。 */ user => {
+    /** 操作の対象となる利用者の保存先。 */
+    const repository = byUser.get(user.id)
+    if (!repository) throw new Error('Unexpected user in repository factory test')
+    return repository
+  })
 }

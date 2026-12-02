@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Project } from 'kizamu-domain-typescript'
 import { it, vi } from 'vitest'
 import App from '../../../src/frontends/react/src/App'
-import type { RenderGoogleButton } from '../../../src/frontends/react/src/components/authentication/GoogleSignInButton'
+import { createGoogleSignInButtonMock } from './test/createGoogleSignInButtonMock'
 import { AuthenticationRequiredError } from '../../../src/frontends/react/src/presentation/authentication/authenticationRequiredError'
 import type { ProjectGateway } from '../../../src/frontends/react/src/presentation/projects/projectGateway'
 import { createProjectGatewayStub } from './test/createProjectGatewayStub'
@@ -129,25 +129,17 @@ function 一覧を返すサービス(getProjects: ProjectGateway['getProjects'])
  * @param createProjects 受け取った ID トークンに対応するプロジェクトサービスを作る関数。
  */
 function ログイン画面を表示する(createProjects: (/** 認証結果として Google から受け取る ID トークン。 */ token: string) => ProjectGateway) {
-  /** ログイン入口を表示し、そのときの認証通知先を記録する描画モック。 */
-  const renderGoogleButton = vi.fn<RenderGoogleButton>(/** @param container Google のログインボタンを取り付ける DOM 要素。 */ container => {
-    /** ログイン状態の切り替わりを画面上で識別するための代替ボタン。 */
-    const button = document.createElement('button')
-    button.textContent = 'Googleでログイン'
-    container.append(button)
-  })
+  /** ログイン入口の描画と認証結果の通知に使う代役。 */
+  const google = createGoogleSignInButtonMock()
   render(
     <App
       health={{ checkHealth: async () => true }}
       createTimeRecords={() => createTimeRecordGatewayStub()}
       createProjects={createProjects}
-      renderGoogleButton={renderGoogleButton}
+      renderGoogleButton={google.renderGoogleButton}
     />,
   )
   return (/** 認証結果として Google から受け取る ID トークン。 */ token = 'google-id-token') => {
-    /** 最後に描画した入口から受け取った認証結果の通知先。 */
-    const notifyCredential = renderGoogleButton.mock.lastCall?.[1]
-    if (!notifyCredential) throw new Error('Googleのログイン欄が表示されていません')
-    act(() => notifyCredential(token))
+    google.notifyCredential(token)
   }
 }

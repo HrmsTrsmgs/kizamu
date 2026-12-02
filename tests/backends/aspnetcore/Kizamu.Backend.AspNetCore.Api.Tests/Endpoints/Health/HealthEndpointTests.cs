@@ -32,5 +32,6 @@ public sealed class HealthEndpointTests(WebApplicationFactory<Program> factory)
 
     /// <summary>応答本文に状態値が含まれることを、必須プロパティとして読み取るための型。</summary>
     /// <param name="Status">サーバーから返された状態値。</param>
-    sealed record HealthResponse([property: JsonRequired] string Status);
+    sealed record HealthResponse(
+        [property: JsonRequired] string Status);
 }

@@ -5,10 +5,10 @@ using Microsoft.AspNetCore.Mvc.Testing;
 namespace Kizamu.Backend.AspNetCore.Api.Tests.Endpoints.TimeRecords;
 
 /// <summary>作業記録 API が受け付ける HTTP 認証方式を検証します。</summary>
-[Collection<TimeRecordEndpointTestCollection>]
+[Collection<AuthenticatedEndpointTestCollection>]
 public sealed class TimeRecordEndpointAuthenticationTests(
     WebApplicationFactory<Program> factory,
-    TimeRecordEndpointTestBase.SigningKeyFixture signingKey)
+    AuthenticatedEndpointTestBase.SigningKeyFixture signingKey)
     : TimeRecordEndpointTestBase(factory, signingKey)
 {
     /// <summary>一覧取得に Basic 認証を使うと 401 が返ることを確かめます。</summary>

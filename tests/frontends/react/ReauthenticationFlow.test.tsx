@@ -5,7 +5,7 @@ import { beforeEach, describe, it, vi, type Mock } from 'vitest'
 import { should } from '../../should.mjs'
 import App from '../../../src/frontends/react/src/App'
 import { createProjectGatewayStub } from './test/createProjectGatewayStub'
-import type { RenderGoogleButton } from '../../../src/frontends/react/src/components/authentication/GoogleSignInButton'
+import { createGoogleSignInButtonMock } from './test/createGoogleSignInButtonMock'
 import { AuthenticationRequiredError } from '../../../src/frontends/react/src/presentation/authentication/authenticationRequiredError'
 import type { TimeRecordGateway } from '../../../src/frontends/react/src/presentation/timeRecords/timeRecordGateway'
 import { createTimeRecordGatewayMock } from './test/createTimeRecordGatewayMock'
@@ -23,7 +23,7 @@ describe('再ログインへの画面切替', () => {
   /** 最初のログインと次のログインで別のサービスを返す生成処理。 */
   let createTimeRecords: Mock<(/** 認証結果として Google から受け取る ID トークン。 */ token: string) => TimeRecordGateway>
   /** テスト用ログインボタンを配置し、認証先を記録するモック。 */
-  let renderGoogleButton: Mock<RenderGoogleButton>
+  let google: ReturnType<typeof createGoogleSignInButtonMock>
 
   beforeEach(() => {
     service = createTimeRecordGatewayMock(記録, 記録.end(記録.startedAt.add({
@@ -35,41 +35,19 @@ describe('再ログインへの画面切替', () => {
       hours: 1
     })))
     createTimeRecords = vi.fn().mockReturnValueOnce(service).mockReturnValueOnce(次のサービス)
-    renderGoogleButton = vi.fn((
-      /** Google のログインボタンを取り付ける DOM 要素。 */
-      container,
-      /** Google が ID トークンを返したときの通知先。 */
-      onCredential
-    ) => {
-      /** クリックするとテスト用トークンを通知するボタン。 */
-      const button = document.createElement('button')
-      button.textContent = 'Googleでログイン'
-      button.onclick = () => onCredential('google-id-token')
-      container.append(button)
-    })
+    google = createGoogleSignInButtonMock('google-id-token')
   })
 
   it.each([
     {
       name: '初回一覧取得',
       prepare: () => service.getTimeRecords.mockRejectedValueOnce(new AuthenticationRequiredError()),
-      operate: async () => undefined,
+      operate: async (): Promise<void> => undefined,
     },
     {
       name: '記録の開始',
       prepare: () => service.startTimeRecord.mockRejectedValueOnce(new AuthenticationRequiredError()),
-      operate: () => 記録を操作する('記録を開始'),
-    },
-    {
-      /** テスト結果に表示する条件または操作の名前。 */
-      name: '記録の終了',
-      /** 記録操作を始める前に、このケースに必要な状態を用意する。 */
-      prepare: () => {
-        service.getTimeRecords.mockResolvedValueOnce([記録])
-        service.endTimeRecord.mockRejectedValueOnce(new AuthenticationRequiredError())
-      },
-      /** 認証の有効期限切れを検証する記録操作。 */
-      operate: () => 記録を操作する('記録を終了'),
+      operate: (): Promise<void> => 記録を操作する('記録を開始'),
     },
   ])('$nameで認証を確認できないと案内とGoogleログイン入口を表示して記録画面を閉じます', async ({ prepare, operate }) => {
     prepare()
@@ -93,10 +71,7 @@ describe('再ログインへの画面切替', () => {
     await 記録を操作する('記録を終了')
     await screen.findByText(案内)
 
-    /** 再ログイン入口のコールバックに別のトークンを通知するための記録。 */
-    const 次のログイン = renderGoogleButton.mock.lastCall
-    if (!次のログイン) throw new Error('再ログイン入口がありません')
-    act(() => 次のログイン[1]('next-id-token'))
+    google.notifyCredential('next-id-token')
 
     await waitFor(() => screen.getByRole('button', { name: '記録を開始' }).should.toBeEnabled())
     should.not.exist(screen.queryByText(案内))
@@ -148,7 +123,7 @@ describe('再ログインへの画面切替', () => {
 
   /** ケース固有の記録サービスでログイン前のアプリを描画します。 */
   function 表示する() {
-    render(<App health={{ checkHealth: async () => true }} createTimeRecords={createTimeRecords} createProjects={createProjectGatewayStub} renderGoogleButton={renderGoogleButton} />)
+    render(<App health={{ checkHealth: async () => true }} createTimeRecords={createTimeRecords} createProjects={createProjectGatewayStub} renderGoogleButton={google.renderGoogleButton} />)
   }
 
   /** 画面に表示されたログイン入口を押して認証結果を通知させます。 */

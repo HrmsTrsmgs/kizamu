@@ -49,6 +49,7 @@ it('Googleログインボタンを取り外すと描画先の子要素を削除�
 })
 
 it('Googleログインボタンの描画に失敗すると失敗とページ再読み込みを案内します', () => {
+  /** Google SDKを利用できず描画要求が失敗する状態を再現する代役。 */
   const renderGoogleButton: RenderGoogleButton = () => { throw new Error('Google SDK unavailable') }
 
   render(<GoogleSignInButton renderGoogleButton={renderGoogleButton} onCredential={() => {}} />)

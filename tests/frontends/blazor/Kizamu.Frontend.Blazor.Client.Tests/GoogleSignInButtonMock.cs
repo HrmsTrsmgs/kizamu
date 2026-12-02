@@ -18,6 +18,11 @@ sealed class GoogleSignInButtonMock
             .Callback<ElementReference, Func<string, Task>>((_, callback) => onCredential = callback)
             .Returns(Task.CompletedTask);
 
+    /// <summary>ボタンの描画要求で指定の失敗が発生するように設定します。</summary>
+    public void FailRender(Exception error) =>
+        renderer.Setup(it => it.RenderButtonAsync(It.IsAny<ElementReference>(), It.IsAny<Func<string, Task>>()))
+            .ThrowsAsync(error);
+
     /// <summary>テスト対象の依存先として渡す、描画要求を受け付けるインターフェースです。</summary>
     public IGoogleSignInButtonRenderer Object => renderer.Object;
 

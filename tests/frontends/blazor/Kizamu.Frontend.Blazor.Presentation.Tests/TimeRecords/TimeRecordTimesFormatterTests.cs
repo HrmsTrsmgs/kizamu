@@ -1,5 +1,7 @@
 using AwesomeAssertions;
+using Kizamu.Domain;
 using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Kizamu.Frontend.Blazor.Presentation.Tests.TimeRecords;
 
@@ -25,5 +27,32 @@ public sealed class TimeRecordTimesFormatterTests
     public void 作業時間を通算の時間と分で表示します(int 経過分, string 表示)
     {
         TimeRecordTimesFormatter.FormatDuration(TimeSpan.FromMinutes(経過分)).Should().Be(表示);
+    }
+
+    /// <summary>記録中の作業時間は時計の現在時刻に従い、次の分に達すると一分進みます。</summary>
+    [Fact]
+    public void 記録中の作業時間は時計の現在時刻が次の分に達すると一分進みます()
+    {
+        var clock = new FakeTimeProvider(開始時刻.AddMinutes(90).AddSeconds(59));
+        var 記録 = TimeRecord.Start(開始時刻);
+
+        TimeRecordTimesFormatter.FormatDuration(記録, clock).Should().Be("1時間30分");
+
+        clock.Advance(TimeSpan.FromSeconds(1));
+
+        TimeRecordTimesFormatter.FormatDuration(記録, clock).Should().Be("1時間31分");
+    }
+
+    /// <summary>終了済みの作業時間は終了時刻を使い、現在時刻を読み取りません。</summary>
+    [Fact]
+    public void 終了済みの記録は現在時刻を取得せずに作業時間を表示します()
+    {
+        var clock = new FakeTimeProvider(開始時刻) { AutoAdvanceAmount = TimeSpan.FromSeconds(1) };
+        var 記録 = TimeRecord.Start(開始時刻).End(開始時刻.AddMinutes(90));
+
+        TimeRecordTimesFormatter.FormatDuration(記録, clock).Should().Be("1時間30分");
+
+        clock.AutoAdvanceAmount = TimeSpan.Zero;
+        clock.GetUtcNow().Should().Be(clock.Start);
     }
 }

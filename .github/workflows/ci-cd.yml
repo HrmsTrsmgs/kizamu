@@ -9,6 +9,9 @@ on:
 permissions:
   contents: read
 
+env:
+  BICEP_VERSION: v0.49.2
+
 jobs:
   verify:
     runs-on: ubuntu-24.04
@@ -31,7 +34,7 @@ jobs:
       - name: Validate Azure templates
         shell: pwsh
         run: |
-          az bicep install --version v0.49.2
+          az bicep install --version $env:BICEP_VERSION
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           az bicep build --file infra/azure/foundation.bicep --stdout > $null
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -62,7 +65,7 @@ jobs:
       - name: Install Bicep
         shell: pwsh
         run: |
-          az bicep install --version v0.49.2
+          az bicep install --version $env:BICEP_VERSION
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Configure environment, publish images and deploy
         shell: pwsh

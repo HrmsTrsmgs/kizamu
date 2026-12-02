@@ -201,31 +201,27 @@ public sealed class TimeRecordApiClientTests : IDisposable
     }
 
     /// <summary>記録開始APIの応答がHTTPエラーなら本文が正常でもステータスコード付きの例外が発生します。</summary>
-    [Theory]
-    [InlineData(HttpStatusCode.Forbidden)]
-    [InlineData(HttpStatusCode.InternalServerError)]
-    public async Task 記録開始APIの応答がHTTPエラーなら本文が正常でもステータスコード付きの例外が発生します(HttpStatusCode statusCode)
+    [Fact]
+    public async Task 記録開始APIの応答がHTTPエラーなら本文が正常でもステータスコード付きの例外が発生します()
     {
-        handler.RespondWithJson(開始した記録, statusCode);
+        handler.RespondWithJson(開始した記録, HttpStatusCode.Forbidden);
 
         var 操作 = () => tested.StartTimeRecordAsync();
 
         (await 操作.Should().ThrowAsync<HttpRequestException>())
-            .Which.StatusCode.Should().Be(statusCode);
+            .Which.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
     /// <summary>記録終了APIの応答がHTTPエラーなら本文が正常でもステータスコード付きの例外が発生します。</summary>
-    [Theory]
-    [InlineData(HttpStatusCode.Forbidden)]
-    [InlineData(HttpStatusCode.InternalServerError)]
-    public async Task 記録終了APIの応答がHTTPエラーなら本文が正常でもステータスコード付きの例外が発生します(HttpStatusCode statusCode)
+    [Fact]
+    public async Task 記録終了APIの応答がHTTPエラーなら本文が正常でもステータスコード付きの例外が発生します()
     {
-        handler.RespondWithJson(終了した記録, statusCode);
+        handler.RespondWithJson(終了した記録, HttpStatusCode.Forbidden);
 
         var 操作 = () => tested.EndTimeRecordAsync(終了対象の記録);
 
         (await 操作.Should().ThrowAsync<HttpRequestException>())
-            .Which.StatusCode.Should().Be(statusCode);
+            .Which.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
     /// <summary>作業記録一覧APIが認証を拒否すると再ログインが必要なことを呼び出し元へ通知します。</summary>

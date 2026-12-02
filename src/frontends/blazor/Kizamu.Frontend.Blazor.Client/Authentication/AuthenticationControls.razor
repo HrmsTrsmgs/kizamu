@@ -21,6 +21,7 @@
     ElementReference googleButton;
     /// <summary>未認証の表示に切り替わった後、一度だけボタンの初期化を要求します。</summary>
     bool renderGoogleButton = true;
+    /// <summary>ボタンの描画に失敗し、この画面でページの再読み込みを案内する必要があるかを示します。</summary>
     bool renderFailed;
 
     /// <summary>認証済みの記録画面を表示しているかどうかを取得または設定します。</summary>
@@ -46,22 +47,18 @@
     /// <returns>必要なボタン描画が完了した時点で完了するタスク。</returns>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!IsSignedIn)
+        if (IsSignedIn || !renderGoogleButton) return;
+
+        renderGoogleButton = false;
+        try
         {
-            if (renderGoogleButton)
-            {
-                renderGoogleButton = false;
-                try
-                {
-                    await GoogleButtonRenderer.RenderButtonAsync(
-                        googleButton, token => InvokeAsync(() => OnCredential.InvokeAsync(token)));
-                }
-                catch (JSException)
-                {
-                    renderFailed = true;
-                    StateHasChanged();
-                }
-            }
+            await GoogleButtonRenderer.RenderButtonAsync(
+                googleButton, token => InvokeAsync(() => OnCredential.InvokeAsync(token)));
+        }
+        catch (JSException)
+        {
+            renderFailed = true;
+            StateHasChanged();
         }
     }
 

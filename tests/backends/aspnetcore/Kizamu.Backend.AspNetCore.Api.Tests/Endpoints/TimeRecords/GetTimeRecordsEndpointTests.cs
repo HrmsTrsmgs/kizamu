@@ -9,10 +9,10 @@ namespace Kizamu.Backend.AspNetCore.Api.Tests.Endpoints.TimeRecords;
 using static Kizamu.TestSupport.TestCancellation;
 
 /// <summary>作業記録一覧の認証、利用者ごとの絞り込み、JSON に表れる保存内容を検証します。</summary>
-[Collection<TimeRecordEndpointTestCollection>]
+[Collection<AuthenticatedEndpointTestCollection>]
 public sealed class GetTimeRecordsEndpointTests(
     WebApplicationFactory<Program> factory,
-    TimeRecordEndpointTestBase.SigningKeyFixture signingKey)
+    AuthenticatedEndpointTestBase.SigningKeyFixture signingKey)
     : TimeRecordEndpointTestBase(factory, signingKey)
 {
     /// <summary>一覧要求のパス末尾にスラッシュがあってもなくても、未認証なら 401 になることを確かめます。</summary>

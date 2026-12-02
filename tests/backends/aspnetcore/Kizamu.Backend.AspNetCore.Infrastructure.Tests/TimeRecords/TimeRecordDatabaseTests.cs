@@ -4,6 +4,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Kizamu.Backend.AspNetCore.Infrastructure.Tests.TimeRecords;
 
+using static TimeRecordDatabaseTestSupport;
+
 /// <summary>SQLiteに保存した作業記録の項目を検証します。</summary>
 public sealed class TimeRecordDatabaseTests
 {
@@ -11,9 +13,8 @@ public sealed class TimeRecordDatabaseTests
     [Fact]
     public void 作業記録に保存した利用者IDをSQLiteから読み戻せます()
     {
-        using var データベース = OpenDatabase("Data Source=:memory:");
-        データベース.Database.OpenConnection();
-        データベース.Database.EnsureCreated();
+        using var データベース = CreateConfiguredDatabase("Data Source=:memory:");
+        PrepareInMemoryDatabase(データベース);
         var 記録ID = Guid.NewGuid();
 
         SaveRecord(データベース, 記録ID, "first-user");
@@ -28,22 +29,21 @@ public sealed class TimeRecordDatabaseTests
     {
         using var ファイル = new TemporarySqliteDatabaseFile();
         var 記録ID = Guid.NewGuid();
-        using (var 書き込み側 = OpenDatabase(ファイル.ConnectionString))
+        using (var 書き込み側 = CreateConfiguredDatabase(ファイル.ConnectionString))
         {
             書き込み側.Database.Migrate();
             SaveRecord(書き込み側, 記録ID, "first-user");
         }
 
-        using var 読み取り側 = OpenDatabase(ファイル.ConnectionString);
+        using var 読み取り側 = CreateConfiguredDatabase(ファイル.ConnectionString);
         ReadUserId(読み取り側, 記録ID).Should().Be("first-user");
     }
 
-    /// <summary>指定したSQLiteデータベースを利用するコンテキストを用意します。</summary>
-    static TimeRecordDatabase OpenDatabase(string connectionString)
+    /// <summary>接続を開いてスキーマを作り、コンテキストの寿命までインメモリデータベースを保持します。</summary>
+    static void PrepareInMemoryDatabase(TimeRecordDatabase database)
     {
-        var database = new TimeRecordDatabase();
-        database.Database.SetConnectionString(connectionString);
-        return database;
+        database.Database.OpenConnection();
+        database.Database.EnsureCreated();
     }
 
     /// <summary>指定した記録に利用者IDを設定して保存します。</summary>

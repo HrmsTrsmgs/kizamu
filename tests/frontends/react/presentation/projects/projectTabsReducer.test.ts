@@ -2,7 +2,7 @@
 import { Project } from 'kizamu-domain-typescript'
 import { describe, it } from 'vitest'
 import { initialProjectTabsViewState, projectTabsReducer } from '../../../../../src/frontends/react/src/presentation/projects/projectTabsReducer'
-import { initialProjectRegistrationViewState } from '../../../../../src/frontends/react/src/presentation/projects/projectRegistrationReducer'
+import { initialProjectRegistrationState } from '../../../../../src/frontends/react/src/presentation/projects/projectRegistrationReducer'
 
 describe('projectTabsReducer', () => {
   it('同名のプロジェクトがあっても選んだプロジェクトを保持します', () => {
@@ -42,19 +42,11 @@ describe('projectTabsReducer', () => {
     const 選択中のプロジェクト = new Project('プロジェクトA')
     /** 既存のタブを選んだまま、別名の登録フォームを開いている状態。 */
     const state = {
-      ...initialProjectTabsViewState,
+      ...入力済みダイアログの状態('プロジェクトB'),
       /** 認証中の利用者のプロジェクト一覧。 */
       projects: [選択中のプロジェクト],
       /** 選択中のプロジェクト。「未指定」のタブでは null。 */
       selectedProject: 選択中のプロジェクト,
-      /** プロジェクト追加ダイアログの開閉状態と名前の下書き。 */
-      registration: {
-        ...initialProjectRegistrationViewState,
-        /** 追加ダイアログの入力欄に保持するプロジェクト名。 */
-        projectName: 'プロジェクトB',
-        /** プロジェクト追加ダイアログを開いているときに真。 */
-        isOpen: true
-      },
     }
 
     /** 新規登録後のタブ状態。登録前に選択していた参照を確認します。 */
@@ -65,17 +57,7 @@ describe('projectTabsReducer', () => {
 
   it('名前を入力したプロジェクトの追加をキャンセルすると一覧に追加しません', () => {
     /** 名前を入力したが登録を完了していないダイアログ。 */
-    const opened = {
-      ...initialProjectTabsViewState,
-      /** プロジェクト追加ダイアログの開閉状態と名前の下書き。 */
-      registration: {
-        ...initialProjectRegistrationViewState,
-        /** 追加ダイアログの入力欄に保持するプロジェクト名。 */
-        projectName: 'プロジェクトA',
-        /** プロジェクト追加ダイアログを開いているときに真。 */
-        isOpen: true
-      },
-    }
+    const opened = 入力済みダイアログの状態('プロジェクトA')
 
     /** 下書きをキャンセルしたときの登録一覧を確かめる状態。 */
     const tested = projectTabsReducer(opened, { type: 'dialogCancelled' })
@@ -85,17 +67,7 @@ describe('projectTabsReducer', () => {
 
   it('登録操作でプロジェクトを一覧に追加し登録ダイアログの更新結果を反映します', () => {
     /** 空の一覧に最初のプロジェクトを登録する直前の下書き。 */
-    const named = {
-      ...initialProjectTabsViewState,
-      /** プロジェクト追加ダイアログの開閉状態と名前の下書き。 */
-      registration: {
-        ...initialProjectRegistrationViewState,
-        /** 追加ダイアログの入力欄に保持するプロジェクト名。 */
-        projectName: 'プロジェクトA',
-        /** プロジェクト追加ダイアログを開いているときに真。 */
-        isOpen: true
-      },
-    }
+    const named = 入力済みダイアログの状態('プロジェクトA')
 
     /** 登録による一覧追加とフォームの初期化を合わせて照合する結果。 */
     const tested = projectTabsReducer(named, { type: 'projectRegistered', project: new Project('プロジェクトA') })
@@ -108,24 +80,16 @@ describe('projectTabsReducer', () => {
       /** 一覧の取得に失敗し、表示内容を確定できないときに真。 */
       isListUnconfirmed: false,
       /** プロジェクト追加ダイアログの開閉状態と名前の下書き。 */
-      registration: initialProjectRegistrationViewState,
+      registration: { projectName: '', isOpen: false, error: 'none' },
     })
   })
 
   it('既にプロジェクトが登録済みなら次のプロジェクトを一覧の末尾へ追加します', () => {
     /** 一件を登録済みで、次に追加する名前を入力している状態。 */
     const named = {
-      ...initialProjectTabsViewState,
+      ...入力済みダイアログの状態('プロジェクトB'),
       /** 認証中の利用者のプロジェクト一覧。 */
       projects: [new Project('プロジェクトA')],
-      /** プロジェクト追加ダイアログの開閉状態と名前の下書き。 */
-      registration: {
-        ...initialProjectRegistrationViewState,
-        /** 追加ダイアログの入力欄に保持するプロジェクト名。 */
-        projectName: 'プロジェクトB',
-        /** プロジェクト追加ダイアログを開いているときに真。 */
-        isOpen: true
-      },
     }
 
     /** 二件目の追加後に、元の登録順が保たれているかを確かめる状態。 */
@@ -133,4 +97,58 @@ describe('projectTabsReducer', () => {
 
     tested.projects.should.toStrictEqual([new Project('プロジェクトA'), new Project('プロジェクトB')])
   })
+
+  describe.each([
+    {
+      /** 登録要求の通常失敗を表す通知。 */
+      type: 'projectRegistrationFailed'
+    },
+    {
+      /** 再認証を要求する通知。 */
+      type: 'projectAuthenticationRequired'
+    }
+  ] as const)('登録の失敗 ($type)', /** @param action ケースごとに一覧の状態へ反映する登録失敗通知。 */ action => {
+    it('空の一覧にプロジェクトを追加しません', () => {
+      projectTabsReducer(initialProjectTabsViewState, action).projects.should.toStrictEqual([])
+    })
+
+    it('既存の一覧にプロジェクトを追加しません', () => {
+      /** 登録要求の失敗前に表示していた既存の一覧。 */
+      const state = {
+        ...initialProjectTabsViewState,
+        /** 登録済みの一覧に存在するプロジェクト。 */
+        projects: [new Project('開発')]
+      }
+
+      projectTabsReducer(state, action).projects.should.toStrictEqual([new Project('開発')])
+    })
+  })
+
+  it('一覧取得中に登録が成功してから一覧応答が届くと取得結果を登録済みの前へ並べます', () => {
+    /** 一覧取得の応答より先に登録が確定したプロジェクトを含むタブ状態。 */
+    const registered = projectTabsReducer(initialProjectTabsViewState, {
+      type: 'projectRegistered', project: new Project('登録済み')
+    })
+
+    projectTabsReducer(registered, { type: 'projectsLoaded', projects: [new Project('調査'), new Project('開発')] }).projects
+      .should.toStrictEqual([new Project('調査'), new Project('開発'), new Project('登録済み')])
+  })
 })
+
+/**
+ * 初期のタブ状態で登録ダイアログを開き、指定した名前を入力済みにします。
+ * @param name 追加ダイアログの下書き。
+ */
+function 入力済みダイアログの状態(name: string) {
+  return {
+    ...initialProjectTabsViewState,
+    /** ダイアログを開いて指定した名前を入力した状態。 */
+    registration: {
+      ...initialProjectRegistrationState,
+      /** 登録操作を実行する前に入力しておく名前。 */
+      projectName: name,
+      /** 操作前から登録ダイアログを表示しておく状態。 */
+      isOpen: true
+    },
+  }
+}

@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { execFile, spawn, type ChildProcessByStdio } from 'node:child_process'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { createServer } from 'node:http'
+import { createServer, type Server } from 'node:http'
+import { constants as HttpStatus } from 'node:http2'
 import { basename, join } from 'node:path'
 import type { Readable } from 'node:stream'
 import { fileURLToPath } from 'node:url'
@@ -9,19 +10,128 @@ import { promisify } from 'node:util'
 import { beforeAll, describe, test } from 'vitest'
 
 test('公開用サーバーは設定した業務APIへ同一オリジンの要求を中継します', async () => {
-  /** 中継先が受け取ったパスとクエリを本文に返し、ステータス201も転送されるか確認するHTTPサーバー。 */
-  const backend = createServer((
-    /** クライアントから受け取った HTTP 要求。 */
+  await withProxyServer(createPathEchoBackend(HttpStatus.HTTP_STATUS_CREATED), async (
+    /** 公開用サーバーの待ち受けURL。 */
+    listeningUrl
+  ) => {
+    /** 公開用サーバーを経由して取得した業務APIの応答。 */
+    const response = await fetch(`${listeningUrl}/api/time-records?project=sample`, { signal: AbortSignal.timeout(3000) })
+
+    response.status.should.equal(HttpStatus.HTTP_STATUS_CREATED)
+    ;(response.headers.get('content-type') ?? '').should.include('application/json')
+    ;(await response.json()).should.deep.equal({ path: '/api/time-records?project=sample' })
+  })
+}, 30000)
+
+test('公開用サーバーは要求のメソッド・ホスト・ヘッダーと本文を業務APIへ中継します', async () => {
+  await withProxyServer(createRequestEchoBackend(), async (
+    /** 公開用サーバーの待ち受けURL。 */
+    listeningUrl,
+    /** 上流の業務APIの待ち受けURL。 */
+    backendUrl
+  ) => {
+    /** 公開用サーバー経由のPOST応答。 */
+    const response = await fetch(`${listeningUrl}/api/time-records`, {
+      method: 'POST',
+      headers: { 'x-example': 'sample' },
+      body: '記録本文',
+      signal: AbortSignal.timeout(3000)
+    })
+
+    ;(await response.json()).should.deep.equal({
+      method: 'POST',
+      host: new URL(backendUrl).host,
+      header: 'sample',
+      body: '記録本文'
+    })
+  })
+}, 30000)
+
+test.each(['http:', 'https:'] as const)('中継先への%s接続が失敗すると502を返します', async (
+  /** 接続先に指定する通信プロトコル。 */
+  protocol
+) => {
+  await withProxyServer(createDisconnectingBackend(), async (
+    /** 公開用サーバーの待ち受けURL。 */
+    listeningUrl
+  ) => {
+    /** 中継先へ接続できなかった場合のHTTP応答。 */
+    const response = await fetch(`${listeningUrl}/api/health`, { signal: AbortSignal.timeout(3000) })
+
+    response.status.should.equal(HttpStatus.HTTP_STATUS_BAD_GATEWAY)
+  }, protocol)
+}, 30000)
+
+/**
+ * 指定されたステータスと、受け取ったパス・クエリを返す業務APIの代役を作ります。
+ * @param statusCode 中継先が返すHTTPステータス。
+ */
+function createPathEchoBackend(statusCode: number) {
+  return createServer((
+    /** 公開用サーバーから中継された要求。 */
     request,
-    /** 転送先の代役がステータスと JSON 本文を書き込む HTTP 応答。 */
+    /** 到着先のパスとクエリをJSONで返す応答。 */
     response
   ) => {
-    response.writeHead(201, { 'content-type': 'application/json' })
+    response.writeHead(statusCode, { 'content-type': 'application/json' })
     response.end(JSON.stringify({
-      /** バックエンドが受け取るパスとクエリ文字列。 */
+      /** バックエンドが受け取ったパスとクエリ。 */
       path: request.url
     }))
   })
+}
+
+/** 要求のメソッド、Host、任意のヘッダーと本文を返す業務APIの代役を作ります。 */
+function createRequestEchoBackend() {
+  return createServer(async (
+    /** 中継されてきた要求。 */
+    request,
+    /** 実際に受信した要求の内容を返す応答。 */
+    response
+  ) => {
+    request.setEncoding('utf8')
+    /** バックエンドが受け取った本文の全体。 */
+    let body = ''
+    for await (const
+      /** 受信した要求本文の一部分。到着順に連結します。 */
+      chunk of request) body += chunk
+    response.writeHead(HttpStatus.HTTP_STATUS_OK, { 'content-type': 'application/json' })
+    response.end(JSON.stringify({
+      /** 実際に受け取った要求メソッド。 */
+      method: request.method,
+      /** 中継先が指定されたHost。 */
+      host: request.headers.host,
+      /** 要求元から受け取った任意のヘッダー。 */
+      header: request.headers['x-example'],
+      body
+    }))
+  })
+}
+
+/** 接続直後に切断し、業務APIとの通信に失敗する前提を作ります。 */
+function createDisconnectingBackend() {
+  /** 接続を直ちに切断することで通信エラーを起こすローカルの代役。 */
+  const backend = createServer()
+  backend.on('connection', /** @param socket 中継先へ接続したソケット。 */ socket => socket.destroy())
+  return backend
+}
+
+/**
+ * ローカルの中継先と公開用サーバーを起動し、検証後に両方を停止します。
+ * @param backend 中継先の代役。
+ * @param verify 公開用サーバーを経由して中継を確認する処理。
+ * @param protocol 上流との接続に使う通信プロトコル。
+ */
+async function withProxyServer(
+  backend: Server,
+  verify: (
+    /** 公開用サーバーの待ち受けURL。 */
+    listeningUrl: string,
+    /** 中継先の待ち受けURL。 */
+    backendUrl: string
+  ) => Promise<void>,
+  protocol: 'http:' | 'https:' = 'http:'
+) {
   await new Promise<void>(
     /** @param resolve バックエンドの待ち受け開始を知らせる関数。 */
     (resolve) => backend.listen(0, '127.0.0.1', resolve))
@@ -29,25 +139,15 @@ test('公開用サーバーは設定した業務APIへ同一オリジンの要�
     /** OSが割り当てたバックエンド用ポートを取得するための待受情報。 */
     const backendAddress = backend.address()
     if (!backendAddress || typeof backendAddress === 'string') throw new Error('業務APIのポートを取得できませんでした')
-
-    await withListeningServer(`http://127.0.0.1:${backendAddress.port}`, async (
-      /** テスト用サーバーが実際に待ち受けを開始した URL。 */
-      listeningUrl
-    ) => {
-      /** 公開用サーバーを経由して取得した業務APIの応答。 */
-      const response = await fetch(`${listeningUrl}/api/time-records?project=sample`, { signal: AbortSignal.timeout(3000) })
-
-      response.status.should.equal(201)
-      /** 中継後のレスポンス本文。バックエンドまでクエリが届いたかを照合します。 */
-      const content = {
-        /** 転送先から返った JSON 本文。 */
-        body: await response.json()
-      }
-      content.should.have.property('body').that.deep.equal({
-        /** バックエンドが受け取るパスとクエリ文字列。 */
-        path: '/api/time-records?project=sample'
-      })
-    })
+    /** 公開用サーバーに上流の接続先として設定するURL。 */
+    const backendUrl = `${protocol}//127.0.0.1:${backendAddress.port}`
+    /** 中継先へAPI要求を転送する公開用サーバー。 */
+    const server = await startListeningServer(backendUrl)
+    try {
+      await verify(server.url, backendUrl)
+    } finally {
+      await server.close()
+    }
   } finally {
     await new Promise<void>(
       /**
@@ -58,7 +158,7 @@ test('公開用サーバーは設定した業務APIへ同一オリジンの要�
       /** @param error テスト用バックエンドが停止に失敗した場合のエラー。 */
       (error) => error ? reject(error) : resolve()))
   }
-}, 30000)
+}
 
 describe('公開用サーバーの静的成果物配信', () => {
   /** 静的成果物の各テストで共用する、起動済みの公開用サーバーのURL。 */
@@ -79,7 +179,7 @@ describe('公開用サーバーの静的成果物配信', () => {
   test('ルートへアクセスするとReactの画面を配信します', async () => {
     /** ルートのHTML本文とメディア型を確認する応答。 */
     const page = await fetch(listeningUrl, { signal: AbortSignal.timeout(3000) })
-    page.status.should.equal(200)
+    page.status.should.equal(HttpStatus.HTTP_STATUS_OK)
     ;(page.headers.get('content-type') ?? '').should.match(/text\/html/)
     ;(await page.text()).should.include('<title>Kizamu</title>')
   })
@@ -90,53 +190,75 @@ describe('公開用サーバーの静的成果物配信', () => {
     /** クエリを付けても同じHTMLが配信されるかを確かめる応答。 */
     const pageWithQuery = await fetch(`${listeningUrl}/?x=1`, { signal: AbortSignal.timeout(3000) })
 
-    pageWithQuery.status.should.equal(200)
+    pageWithQuery.status.should.equal(HttpStatus.HTTP_STATUS_OK)
     ;(await pageWithQuery.text()).should.equal(await page.text())
   })
 
   test('画面から参照されるReactのJavaScriptを配信します', async () => {
-    /** 配布したHTMLからJavaScriptの実際の参照先を取り出すための応答。 */
-    const page = await fetch(listeningUrl, { signal: AbortSignal.timeout(3000) })
-    /** ビルド後のHTMLが参照しているJavaScriptのパス。 */
-    const scriptPath = (await page.text()).match(/<script[^>]+src="(\/assets\/[^"]+)"/)?.[1]
-    if (!scriptPath) throw new Error('画面にReactのJavaScriptの参照がありません')
-
-    /** HTMLから取り出したパスで取得し、メディア型と内容を確認するスクリプト。 */
-    const script = await fetch(new URL(scriptPath, listeningUrl), { signal: AbortSignal.timeout(3000) })
-    script.status.should.equal(200)
+    /** HTMLに記載されたJavaScriptのURLから取得した応答。 */
+    const script = await fetch(await getPageAssetUrl(listeningUrl, 'script'), { signal: AbortSignal.timeout(3000) })
+    script.status.should.equal(HttpStatus.HTTP_STATUS_OK)
     ;(script.headers.get('content-type') ?? '').should.match(/javascript/)
     ;(await script.text()).length.should.be.greaterThan(0)
   })
 
   test('画面から参照されるCSSを配信します', async () => {
-    /** ビルド済みのCSSがどのURLから配信されるかを読むためのHTML。 */
-    const page = await fetch(listeningUrl, { signal: AbortSignal.timeout(3000) })
-    /** 実際のlink要素から抽出したスタイルシートの配信先。 */
-    const stylesheetPath = (await page.text()).match(/<link\b(?=[^>]*\brel="stylesheet")[^>]*\bhref="([^"]+)"/)?.[1]
-    if (!stylesheetPath) throw new Error('画面にCSSの参照がありません')
-
-    /** 参照先URLから取得し、CSSのメディア型と本文を確認する応答。 */
-    const stylesheet = await fetch(new URL(stylesheetPath, listeningUrl), { signal: AbortSignal.timeout(3000) })
-    stylesheet.status.should.equal(200)
+    /** HTMLに記載されたCSSのURLから取得した応答。 */
+    const stylesheet = await fetch(await getPageAssetUrl(listeningUrl, 'stylesheet'), { signal: AbortSignal.timeout(3000) })
+    stylesheet.status.should.equal(HttpStatus.HTTP_STATUS_OK)
     ;(stylesheet.headers.get('content-type') ?? '').should.match(/text\/css/)
     ;(await stylesheet.text()).length.should.be.greaterThan(0)
   })
 
   test('PNG画像を画像として配信します', async () => {
     /** 配信前後で全バイトを照合できる、1ピクセルのPNG。 */
-    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/a2QAAAAASUVORK5CYII=', 'base64')
-    await withPngFixture(png, async (
+    const onePixelPng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/a2QAAAAASUVORK5CYII=', 'base64')
+    await withPngFixture(onePixelPng, async (
       /** テスト用 PNG を要求する公開パス。 */
       imagePath
     ) => {
       /** 一時配置した画像をHTTPで取得した応答。元のPNGと内容を比較します。 */
       const image = await fetch(new URL(imagePath, listeningUrl), { signal: AbortSignal.timeout(3000) })
-      image.status.should.equal(200)
+      image.status.should.equal(HttpStatus.HTTP_STATUS_OK)
       ;(image.headers.get('content-type') ?? '').should.match(/image\/png/)
-      Buffer.from(await image.arrayBuffer()).should.deep.equal(png)
+      Buffer.from(await image.arrayBuffer()).should.deep.equal(onePixelPng)
     })
   })
 })
+
+/** HTMLから各配信資産の参照先を抽出するための書式と、不在時の診断。 */
+const assetReferences = {
+  /** ビルドした画面が参照しているReactのJavaScript。 */
+  script: {
+    /** HTMLのscript要素から実際の配信パスを取り出す式。 */
+    pattern: /<script[^>]+src="(\/assets\/[^"]+)"/,
+    /** JavaScriptの参照が見つからない場合の診断。 */
+    missingMessage: '画面にReactのJavaScriptの参照がありません'
+  },
+  /** ビルドした画面のスタイルシート。 */
+  stylesheet: {
+    /** HTMLのlink要素から実際のCSS配信パスを取り出す式。 */
+    pattern: /<link\b(?=[^>]*\brel="stylesheet")[^>]*\bhref="([^"]+)"/,
+    /** CSSの参照が見つからない場合の診断。 */
+    missingMessage: '画面にCSSの参照がありません'
+  }
+}
+
+/**
+ * 画面のHTMLを取得し、指定された資産の実際の配信URLを返します。
+ * @param listeningUrl 公開用サーバーの待ち受けURL。
+ * @param asset 画面から参照先を取得する資産の種類。
+ */
+async function getPageAssetUrl(listeningUrl: string, asset: keyof typeof assetReferences) {
+  /** 配信されたHTMLを取得した応答。 */
+  const page = await fetch(listeningUrl, { signal: AbortSignal.timeout(3000) })
+  /** HTMLの参照先を取り出す書式と不在時の診断。 */
+  const { pattern, missingMessage } = assetReferences[asset]
+  /** HTMLで指定された資産のパス。 */
+  const assetPath = (await page.text()).match(pattern)?.[1]
+  if (!assetPath) throw new Error(missingMessage)
+  return new URL(assetPath, listeningUrl)
+}
 
 /**
  * 配布先にテスト用PNGを一時配置し、検証終了時に作成したディレクトリを片付けます。
@@ -153,21 +275,6 @@ async function withPngFixture(png: Buffer, verify: (/** テスト用 PNG を要�
     await verify(`/${basename(fixturePath)}/sample.png`)
   } finally {
     await rm(fixturePath, { recursive: true })
-  }
-}
-
-/**
- * 指定した業務APIへ中継する配信サーバーを起動し、検証後は終了まで待ちます。
- * @param apiBaseUrl 公開用サーバーが API 要求を転送するバックエンドのベース URL。
- * @param verify 準備したテスト環境を使って期待結果を確認する処理。
- */
-async function withListeningServer(apiBaseUrl: string, verify: (/** テスト用サーバーが実際に待ち受けを開始した URL。 */ listeningUrl: string) => Promise<void>) {
-  /** 検証先のURLと停止処理を一緒に保持する起動済みの配信サーバー。 */
-  const server = await startListeningServer(apiBaseUrl)
-  try {
-    await verify(server.url)
-  } finally {
-    await server.close()
   }
 }
 

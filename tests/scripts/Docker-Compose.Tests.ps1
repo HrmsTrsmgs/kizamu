@@ -5,13 +5,18 @@ if (-not $IsWindows) {
 }
 
 $calls = [System.Collections.Generic.List[object]]::new()
-function wsl.exe {
+$state = @{ FailPath = $false; FailDocker = $false }
+function Invoke-FakeWsl {
     $calls.Add(@($args))
-    $global:LASTEXITCODE = 0
     if ($args -contains 'wslpath') {
+        $global:LASTEXITCODE = [int]$state.FailPath
         '/mnt/c/kizamu/compose.yaml'
+    } else {
+        $global:LASTEXITCODE = [int]$state.FailDocker
+        'mock compose output'
     }
 }
+Set-Alias -Name wsl.exe -Value Invoke-FakeWsl -Scope Local -Force
 
 foreach ($case in @(
     @{ Script = 'Start-Docker.ps1'; Command = 'up -d' },
@@ -23,7 +28,8 @@ foreach ($case in @(
         throw "$($case.Script) が存在しません。"
     }
     $calls.Clear()
-    & $scriptPath -Distribution 'Ubuntu-Test'
+    $output = & $scriptPath -Distribution 'Ubuntu-Test'
+    if ($output -cne 'mock compose output') { throw 'Composeの標準出力が保持されていません。' }
 
     if ($calls.Count -ne 2) {
         throw "WSLの呼び出し回数が期待と異なります: $($calls.Count)"
@@ -36,3 +42,31 @@ foreach ($case in @(
         throw "Compose呼び出しが期待と異なります: $($calls[1] -join ' ')"
     }
 }
+
+$calls.Clear()
+& (Join-Path $PSScriptRoot '../../scripts/Start-Docker.ps1') | Out-Null
+if (($calls[1] -join ' ') -cne '--distribution Ubuntu --user root --exec docker compose -f /mnt/c/kizamu/compose.yaml up -d') {
+    throw '既定のWSLディストリビューションが異なります。'
+}
+
+foreach ($case in @(
+    @{ Script = 'Start-Docker.ps1'; Error = 'Dockerコンテナーの起動に失敗しました。' },
+    @{ Script = 'Build-Docker.ps1'; Error = 'Dockerイメージのビルドに失敗しました。' },
+    @{ Script = 'Stop-Docker.ps1'; Error = 'Dockerコンテナーの停止に失敗しました。' }
+)) {
+    $scriptPath = Join-Path $PSScriptRoot "../../scripts/$($case.Script)"
+    foreach ($failPath in @($false, $true)) {
+        $calls.Clear()
+        $state.FailPath = $failPath
+        $state.FailDocker = -not $failPath
+        $failure = $null
+        try { & $scriptPath -Distribution 'Ubuntu-Test' | Out-Null }
+        catch { $failure = $_.Exception.Message }
+        $expectedError = if ($failPath) { 'Composeファイルのパスを変換できませんでした。' } else { $case.Error }
+        $expectedCount = if ($failPath) { 1 } else { 2 }
+        if ($failure -cne $expectedError -or $calls.Count -ne $expectedCount) {
+            throw 'Composeの失敗時に期待する診断または停止位置が異なります。'
+        }
+    }
+}
+Write-Output 'Composeの3入口は既定・指定ディストリビューション、root実行、標準出力と失敗時の診断を維持します。'

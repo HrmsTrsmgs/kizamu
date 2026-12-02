@@ -52,8 +52,8 @@ public sealed class InMemoryUserTimeRecordRepositoryProviderTests
         二人の記録を保存する();
         var 終了時刻 = 本人の記録.StartedAt.AddHours(1);
 
-        var 他人の記録を更新する = () =>
-            tested.For(別の利用者).Update(本人の記録.Id, it => it.End(終了時刻));
+        var 他人の記録を更新する =
+            () => tested.For(別の利用者).Update(本人の記録.Id, it => it.End(終了時刻));
 
         他人の記録を更新する.Should().ThrowExactly<TimeRecordNotFoundException>();
         tested.For(本人).All.Should().Equal(本人の記録);

@@ -1,9 +1,10 @@
 import { constants as HttpStatus } from 'node:http2'
-import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
-import { TimeRecordAlreadyEndedError, type TimeRecordOperations } from '../../application/timeRecordOperations.js'
-import { TimeRecordNotFoundError } from '../../application/timeRecordRepository.js'
-import type { TimeRecordOperationsFactory } from '../../application/timeRecordOperationsFactory.js'
-import { getAuthenticatedUser, type IdTokenVerifier } from '../authentication/bearerAuthentication.js'
+import type { FastifyInstance, FastifyReply } from 'fastify'
+import { TimeRecordAlreadyEndedError, type TimeRecordOperations } from '../../application/timeRecords/timeRecordOperations.js'
+import { TimeRecordNotFoundError } from '../../application/timeRecords/timeRecordRepository.js'
+import type { TimeRecordOperationsFactory } from '../../application/timeRecords/timeRecordOperationsFactory.js'
+import type { IdTokenVerifier } from '../authentication/bearerAuthentication.js'
+import { withAuthenticatedUser } from '../authentication/withAuthenticatedUser.js'
 import { requireSameOrigin } from '../authentication/sameOrigin.js'
 import { toTimeRecordResponse } from './timeRecordResponse.js'
 
@@ -36,12 +37,9 @@ export function registerTimeRecordEndpoints(app: FastifyInstance, timeRecords: T
       /** ハンドラーがステータスと応答本文を返すための Fastify の応答。 */
       reply
     ) =>
-      withAuthenticatedRecords(request, reply, (
-        /** 認証した利用者の保存先に結び付いた記録操作。 */
-        operations
-      ) =>
-        operations.getRecords().map(toTimeRecordResponse),
-      ),
+      withAuthenticatedUser(request.headers.authorization, reply, verifier,
+        /** @param user 一覧の取得先を決める認証済みの利用者。 */
+        user => timeRecords.for(user).getRecords().map(toTimeRecordResponse)),
     )
   }
 
@@ -57,12 +55,9 @@ export function registerTimeRecordEndpoints(app: FastifyInstance, timeRecords: T
       /** ハンドラーがステータスと応答本文を返すための Fastify の応答。 */
       reply
     ) =>
-      withAuthenticatedRecords(request, reply, (
-        /** 認証した利用者の保存先に結び付いた記録操作。 */
-        operations
-      ) =>
-        reply.code(HttpStatus.HTTP_STATUS_CREATED).send(toTimeRecordResponse(operations.start())),
-      ),
+      withAuthenticatedUser(request.headers.authorization, reply, verifier,
+        /** @param user 新しい記録の保存先を決める認証済みの利用者。 */
+        user => reply.code(HttpStatus.HTTP_STATUS_CREATED).send(toTimeRecordResponse(timeRecords.for(user).start()))),
     )
     sameOriginApp.post<{
       /** 終了対象をURLから読み取るための経路パラメーター。 */
@@ -76,26 +71,10 @@ export function registerTimeRecordEndpoints(app: FastifyInstance, timeRecords: T
       /** ハンドラーがステータスと応答本文を返すための Fastify の応答。 */
       reply
     ) =>
-      withAuthenticatedRecords(request, reply,
-        /** @param operations 認証した利用者の保存先に結び付いた記録操作。 */
-        (operations) => endRecord(operations, request.params.id, reply)),
+      withAuthenticatedUser(request.headers.authorization, reply, verifier,
+        /** @param user 終了する記録の保存先を決める認証済みの利用者。 */
+        user => endRecord(timeRecords.for(user), request.params.id, reply)),
     )
-  }
-
-  /**
-   * 本人の保存先に対して操作を実行し、認証できなければHTTP 401を返します。
-   * @template TResult 認証が成功したときに各記録操作から返す結果の型。
-   * @param request クライアントから受け取った HTTP 要求。
-   * @param reply ハンドラーがステータスと応答本文を返すための Fastify の応答。
-   * @param operation 本人確認が成功した後、その利用者の記録に対して実行する処理。
-   */
-  async function withAuthenticatedRecords<TResult>(
-    request: FastifyRequest, reply: FastifyReply, operation: (/** 認証した利用者に対する記録操作。 */ records: TimeRecordOperations) => TResult,
-  ) {
-    /** 保存先を選ぶために Bearer トークンから特定した利用者。 */
-    const user = await getAuthenticatedUser(request.headers.authorization, verifier)
-    if (user === null) return reply.code(HttpStatus.HTTP_STATUS_UNAUTHORIZED).send()
-    return operation(timeRecords.for(user))
   }
 }
 

@@ -1,21 +1,21 @@
 using AwesomeAssertions;
-using Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords;
 using Microsoft.EntityFrameworkCore;
 
 namespace Kizamu.Backend.AspNetCore.Infrastructure.Tests.TimeRecords;
 
+using static TimeRecordDatabaseTestSupport;
+
 /// <summary>作業記録データベースのマイグレーションを検証します。</summary>
 public sealed class TimeRecordDatabaseMigrationTests
 {
-    /// <summary>空のSQLiteファイルへマイグレーションを適用し、未終了の作業記録を保存できることを確認します。</summary>
+    /// <summary>空のSQLiteファイルへ現行のマイグレーションを適用し、未終了の作業記録を保存できることを確認します。</summary>
     [Trait("Category", "Integration")]
     [Fact]
-    public void 空のSQLiteファイルに初期マイグレーションを適用すると未終了の作業記録を保存できます()
+    public void 空のSQLiteファイルに現行のマイグレーションを適用すると未終了の作業記録を保存できます()
     {
         using var ファイル = new TemporarySqliteDatabaseFile();
         File.Create(ファイル.FilePath).Dispose();
-        using var データベース = new TimeRecordDatabase();
-        データベース.Database.SetConnectionString(ファイル.ConnectionString);
+        using var データベース = CreateConfiguredDatabase(ファイル.ConnectionString);
 
         データベース.Database.Migrate();
 

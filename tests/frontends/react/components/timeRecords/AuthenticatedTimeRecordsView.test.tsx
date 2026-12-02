@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
+import type { ComponentProps } from 'react'
 import { Project, TimeRecord } from 'kizamu-domain-typescript'
 import { Temporal } from 'temporal-polyfill'
 import { beforeEach, describe, it, vi } from 'vitest'
@@ -58,7 +59,7 @@ describe('AuthenticatedTimeRecordsView', () => {
     /** 記録フックへ渡されるセッションのサービス。 */
     const timeRecords = createTimeRecordGatewayStub()
 
-    render(<AuthenticatedTimeRecordsView projectGateway={createProjectGatewayStub()} timeRecords={timeRecords} onSignOut={vi.fn()} onAuthenticationRequired={vi.fn()} />)
+    記録画面を表示する({ timeRecords })
 
     vi.mocked(useTimeRecorder).should.have.been.calledOnceWith(timeRecords)
     vi.mocked(TimeRecorderView).mock.calls.map(([props]) => props).should.toStrictEqual([recorder])
@@ -122,7 +123,7 @@ describe('AuthenticatedTimeRecordsView', () => {
     /** 再認証の発生元として親へ引き渡すサービス。 */
     const timeRecords = createTimeRecordGatewayStub()
 
-    render(<AuthenticatedTimeRecordsView projectGateway={createProjectGatewayStub()} timeRecords={timeRecords} onSignOut={vi.fn()} onAuthenticationRequired={onAuthenticationRequired} />)
+    記録画面を表示する({ timeRecords, onAuthenticationRequired })
 
     onAuthenticationRequired.should.have.been.calledOnceWith(timeRecords)
   })
@@ -130,7 +131,7 @@ describe('AuthenticatedTimeRecordsView', () => {
   it('ログアウトボタンを押すと親から受け取った操作を呼びます', () => {
     /** ログアウトボタンのクリックを受け取る親側のモック。 */
     const onSignOut = vi.fn()
-    記録画面を表示する(onSignOut)
+    記録画面を表示する({ onSignOut })
 
     fireEvent.click(screen.getByRole('button', { name: 'ログアウト' }))
 
@@ -139,9 +140,16 @@ describe('AuthenticatedTimeRecordsView', () => {
 
   /**
    * テスト用の取得先と通知先を渡してログイン後の画面を描画します。
-   * @param onSignOut 利用者がログアウトを選んだときの通知先。
+   * 記録サービスまたは通知先はケースで差し替えられます。
    */
-  function 記録画面を表示する(onSignOut = vi.fn()) {
-    render(<AuthenticatedTimeRecordsView projectGateway={createProjectGatewayStub()} timeRecords={createTimeRecordGatewayStub()} onSignOut={onSignOut} onAuthenticationRequired={vi.fn()} />)
+  function 記録画面を表示する(
+    { timeRecords = createTimeRecordGatewayStub(), onSignOut = vi.fn(), onAuthenticationRequired = vi.fn() }: Partial<Pick<ComponentProps<typeof AuthenticatedTimeRecordsView>, 'timeRecords' | 'onSignOut' | 'onAuthenticationRequired'>> = {},
+  ) {
+    render(<AuthenticatedTimeRecordsView
+      projectGateway={createProjectGatewayStub()}
+      timeRecords={timeRecords}
+      onSignOut={onSignOut}
+      onAuthenticationRequired={onAuthenticationRequired}
+    />)
   }
 })

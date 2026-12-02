@@ -31,34 +31,22 @@ public sealed class GoogleSignInFlowTests : IDisposable
         context.ComponentFactories.AddStub<HealthStatusView>();
     }
 
-    /// <summary>Google認証後の初回一覧取得では受け取ったIDトークンをBearer認証で送ります。</summary>
+    /// <summary>初回とログアウト後の再ログインのそれぞれで受け取ったIDトークンをBearer認証で送ります。</summary>
     [Fact]
-    public async Task Google認証後の初回一覧取得では受け取ったIDトークンをBearer認証で送ります()
-    {
-        var tested = context.Render<Client.App>();
-
-        await tested.InvokeAsync(() => google.NotifyCredentialAsync("google-id-token"));
-
-        tested.WaitForAssertion(() =>
-            handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Get, "/api/time-records", "Bearer google-id-token", Times.Once()));
-    }
-
-    /// <summary>再ログイン後は新しく受け取ったトークンで記録一覧を要求することを確認します。</summary>
-    [Fact]
-    public async Task ログアウト後に再ログインすると新しいIDトークンをBearer認証で送ります()
+    public async Task 初回とログアウト後の再ログインでそれぞれのIDトークンをBearer認証で送ります()
     {
         var tested = context.Render<Client.App>();
         await tested.InvokeAsync(() => google.NotifyCredentialAsync("google-id-token"));
-        tested.WaitForAssertion(() =>
-            handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Get, "/api/time-records", "Bearer google-id-token", Times.Once()));
+        tested.WaitForAssertion(
+            () => handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Get, "/api/time-records", "Bearer google-id-token", Times.Once()));
 
         handler.Invocations.Clear();
         tested.FindAll("button").Single(it => it.TextContent == "ログアウト").Click();
         tested.WaitForAssertion(() => google.ShouldHaveReceivedRenderRequest(Times.Exactly(2)));
         await tested.InvokeAsync(() => google.NotifyCredentialAsync("next-id-token"));
 
-        tested.WaitForAssertion(() =>
-            handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Get, "/api/time-records", "Bearer next-id-token", Times.Once()));
+        tested.WaitForAssertion(
+            () => handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Get, "/api/time-records", "Bearer next-id-token", Times.Once()));
     }
 
 

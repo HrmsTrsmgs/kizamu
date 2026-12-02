@@ -15,16 +15,20 @@ public sealed class RecordingViewSessionTests
     static readonly TimeRecord 終了済みの作業 = 記録中の作業.End(記録中の作業.StartedAt.AddHours(1));
     /// <summary>新しいセッションが開かれた後に、以前の要求を完了できるサービスです。</summary>
     readonly StubTimeRecordGateway 前の記録サービス = new(記録中の作業, 終了済みの作業);
+    /// <summary>応答が保留される記録サービスに対応した前のログイン状態です。</summary>
+    readonly RecordingViewSession 前のセッション;
     /// <summary>旧セッションの遅延応答から独立していることを確認するログイン状態です。</summary>
     readonly RecordingViewSession 新しいセッション =
         new(new StubTimeRecordGateway(記録中の作業, 終了済みの作業), ProjectGatewayMocks.Create());
+
+    /// <summary>各ケースで旧セッションと新しいセッションを独立して用意します。</summary>
+    public RecordingViewSessionTests() => 前のセッション = new(前の記録サービス, ProjectGatewayMocks.Create());
 
     /// <summary>前のセッションの初回一覧が後から届いても新しいセッションの記録は変わりません。</summary>
     [Fact]
     public async Task 前のセッションの初回一覧が後から届いても新しいセッションの記録は変わりません()
     {
         var 応答 = 前の記録サービス.DelayListResponse();
-        var 前のセッション = new RecordingViewSession(前の記録サービス, ProjectGatewayMocks.Create());
         var 前の初回取得 = 前のセッション.Recorder.LoadAsync();
         await 新しいセッション.Recorder.LoadAsync();
 
@@ -40,7 +44,6 @@ public sealed class RecordingViewSessionTests
     public async Task 前のセッションの開始結果が後から届いても新しいセッションの記録は変わりません()
     {
         var 応答 = 前の記録サービス.DelayStartResponse();
-        var 前のセッション = new RecordingViewSession(前の記録サービス, ProjectGatewayMocks.Create());
         await 前のセッション.Recorder.LoadAsync();
         var 前の開始操作 = 前のセッション.Recorder.ToggleRecordingAsync();
         await 新しいセッション.Recorder.LoadAsync();

@@ -1,8 +1,9 @@
 import { constants as HttpStatus } from 'node:http2'
 import { TimeRecord } from 'kizamu-domain-typescript'
 import { beforeEach, describe, test, vi } from 'vitest'
+import { authorization } from '../authentication/endpointAuthenticationTestSupport.js'
 import {
-  authorization, postFromSameOrigin, postWithFetchSite,
+  postFromSameOrigin, postWithFetchSite,
   setupTimeRecordEndpointTests, 記録ID, 別の記録ID, 開始時刻, 開始時刻のJSON, 終了時刻, 終了時刻のJSON, type TimeRecordResponse,
 } from './timeRecordEndpointTestSupport.js'
 
@@ -23,7 +24,6 @@ const 終了API = `/api/time-records/${記録ID}/end`
 describe('記録中の作業が保存済みのとき', () => {
   beforeEach(() => {
     api.repository().add(記録)
-    vi.setSystemTime(終了時刻.epochMilliseconds)
   })
 
   test.each([
@@ -59,6 +59,8 @@ describe('記録中の作業が保存済みのとき', () => {
   )
 
   test('記録を終了すると HTTP OK と終了した記録のJSONが返されます', async () => {
+    vi.setSystemTime(終了時刻.epochMilliseconds)
+
     /** 同一オリジンから認証して終了したときの、終了時刻を含む応答。 */
     const response = await postFromSameOrigin(api.app, 終了API)
 
@@ -78,6 +80,7 @@ describe('記録中の作業が保存済みのとき', () => {
     const response = await postWithFetchSite(api.app, 終了API, 'cross-site')
 
     response.statusCode.should.equal(HttpStatus.HTTP_STATUS_FORBIDDEN)
+    api.verifyToken.should.not.toHaveBeenCalled()
     api.repository().all().should.toStrictEqual([記録])
   })
 
@@ -124,7 +127,6 @@ test('終了済みの記録の終了を再び要求すると HTTP Conflict が�
 
 test('他の利用者が記録の終了を要求すると HTTP Not Found が返り、所有者の記録は変わりません', async () => {
   api.repository('first-user').add(記録)
-  vi.setSystemTime(終了時刻.epochMilliseconds)
 
   /** 他の利用者の資格情報で本人の記録IDを指定したときの応答。 */
   const response = await postFromSameOrigin(api.app, 終了API, 'second-user')
