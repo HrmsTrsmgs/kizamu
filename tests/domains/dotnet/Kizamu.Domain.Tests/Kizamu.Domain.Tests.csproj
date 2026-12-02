@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <ItemGroup>
-    <ProjectReference Include="..\..\..\TestSupport\Kizamu.TestSupport.csproj" />
-    <ProjectReference Include="..\..\..\..\src\domains\dotnet\Kizamu.Domain\Kizamu.Domain.csproj" />
-  </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\TestSupport\Kizamu.TestSupport.csproj" />
+        <ProjectReference Include="..\..\..\..\src\domains\dotnet\Kizamu.Domain\Kizamu.Domain.csproj" />
+    </ItemGroup>
 
 </Project>
