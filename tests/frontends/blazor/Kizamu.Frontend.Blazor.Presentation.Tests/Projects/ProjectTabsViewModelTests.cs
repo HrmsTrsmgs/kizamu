@@ -130,6 +130,26 @@ public sealed class ProjectTabsViewModelTests
         tested.Tabs.Should().ContainSingle(it => it != null && it.Id == 登録済みID);
     }
 
+    /// <summary>初回一覧に表示済みのプロジェクトと同じIDが登録の応答で届いても、タブには一度だけ表示されます。</summary>
+    [Fact]
+    public async Task 初回一覧に表示されたプロジェクトは同じIDの登録応答が届いても一度だけ表示されます()
+    {
+        const string 登録済みID = "development";
+        var 登録結果 = new Project("開発", 登録済みID);
+        var 応答 = new TaskCompletionSource<ImmutableArray<Project>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var gateway = 一覧の応答を保留する(応答.Task);
+        登録の応答を設定する(gateway, 登録結果);
+        var tested = new ProjectTabsViewModel(gateway.Object);
+
+        var 初回取得 = tested.LoadAsync();
+        応答.SetResult([new(登録結果.Name, 登録済みID)]);
+        await 初回取得;
+        tested.Registration.ProjectName = 登録結果.Name;
+        await tested.Registration.RegisterAsync();
+
+        tested.Tabs.Should().ContainSingle(it => it != null && it.Id == 登録済みID);
+    }
+
     /// <summary>プロジェクトの登録が成功したときに返るプロジェクトを設定します。</summary>
     static void 登録の応答を設定する(Mock<IProjectGateway> gateway, Project project) =>
         gateway.Setup(it => it.RegisterProjectAsync(project.Name)).ReturnsAsync(project);

@@ -17,7 +17,7 @@ public sealed class ProjectTabsViewModel
     public ProjectTabsViewModel(IProjectGateway gateway)
     {
         this.gateway = gateway;
-        Registration = new(gateway, tabs.Add);
+        Registration = new(gateway, AddProject);
     }
 
     /// <summary>同じ一覧へプロジェクトを追加する登録ダイアログの状態と操作を取得します。</summary>
