@@ -17,12 +17,9 @@ function Set-Role([string]$PrincipalId, [string]$Role, [string]$Scope) {
 }
 
 function Invoke-GitHubBody([string]$Route, [hashtable]$Body, [string]$Method) {
-    $file = Join-Path ([IO.Path]::GetTempPath()) ([IO.Path]::GetRandomFileName() + '.json')
-    try {
-        $Body | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $file -Encoding utf8
-        Invoke-Gh api --method $Method $Route --input $file | Out-Null
-    } finally {
-        if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file -Force }
+    Invoke-WithTemporaryJson -Data $Body -Depth 10 -Action {
+        param([string]$JsonPath)
+        Invoke-Gh api --method $Method $Route --input $JsonPath | Out-Null
     }
 }
 

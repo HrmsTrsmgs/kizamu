@@ -136,11 +136,11 @@ Set-Alias -Name Invoke-WebRequest -Value Invoke-FakeWebRequest -Scope Local -For
 Set-Alias -Name Invoke-RestMethod -Value Invoke-FakeRestMethod -Scope Local -Force
 Set-Alias -Name Start-Sleep -Value Invoke-UnexpectedSleep -Scope Local -Force
 
-function Expect-Template([string]$Name, [bool]$Preview) {
+function Expect-Template([string]$Name, [bool]$Preview, [int]$ExitCode = 0) {
     if ($Preview) {
-        Expect-Call "az deployment group what-if --resource-group test-group --template-file $Name.bicep --parameters <json> --no-pretty-print --query changes[?changeType!='Ignore'].{resource:resourceId,change:changeType,properties:delta[].path} -o json" "plan-$Name"
+        Expect-Call "az deployment group what-if --resource-group test-group --template-file $Name.bicep --parameters <json> --no-pretty-print --query changes[?changeType!='Ignore'].{resource:resourceId,change:changeType,properties:delta[].path} -o json" "plan-$Name" -ExitCode $ExitCode
     } else {
-        Expect-Call "az deployment group create --resource-group test-group --name kizamu-$Name --template-file $Name.bicep --parameters <json> --mode Incremental --output none"
+        Expect-Call "az deployment group create --resource-group test-group --name kizamu-$Name --template-file $Name.bicep --parameters <json> --mode Incremental --output none" -ExitCode $ExitCode
     }
 }
 
@@ -272,6 +272,15 @@ try {
         if ($output -notcontains "mock-build-$($row.Key)" -or $output -notcontains "mock-push-$($row.Key)") { throw 'ビルドまたはpushの出力が転送されていません。' }
     }
     Write-Output '通常配備では4イメージを順にビルド・pushし、画面用2件だけにGoogle設定を渡します。'
+
+    Expect-Template 'foundation' $true -ExitCode 7
+    Invoke-DeploymentCase @{ Preview = $true } -ExpectedError 'Azure CLIが失敗しました: az deployment group'
+    Expect-ExistingImages
+    Expect-Template 'foundation' $false
+    Expect-Registry
+    Expect-Template 'apps' $false -ExitCode 7
+    Invoke-DeploymentCase @{ ImageTag = $tag; UseExistingImages = $true } -ExpectedError 'Azure CLIが失敗しました: az deployment group'
+    Write-Output 'プレビュー・配備のBicep操作で失敗した場合も、一時JSONを削除してCLIの例外を返します。'
 
     Expect-Publish -BuildFailure
     Invoke-DeploymentCase @{ ImageTag = $tag } -Publish -ExpectedError 'Dockerが失敗しました: build'

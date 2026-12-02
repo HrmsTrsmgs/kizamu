@@ -32,6 +32,22 @@ function Get-AzureImageDefinitions {
     )
 }
 
+# JSONを必要とするCLIへの受け渡しが終わるまで一時ファイルを保持する。
+function Invoke-WithTemporaryJson {
+    param(
+        $Data,
+        [int]$Depth,
+        [scriptblock]$Action
+    )
+    $file = Join-Path ([IO.Path]::GetTempPath()) ([IO.Path]::GetRandomFileName() + '.json')
+    try {
+        $Data | ConvertTo-Json -Depth $Depth | Set-Content -LiteralPath $file -Encoding utf8
+        & $Action $file
+    } finally {
+        if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file -Force }
+    }
+}
+
 function Invoke-AzureTemplate {
     param(
         $Config,
@@ -42,15 +58,12 @@ function Invoke-AzureTemplate {
     )
     $parameters = @{ config = @{ value = $Config } }
     foreach ($key in $AdditionalParameters.Keys) { $parameters[$key] = @{ value = $AdditionalParameters[$key] } }
-    $file = Join-Path ([IO.Path]::GetTempPath()) ([IO.Path]::GetRandomFileName() + '.json')
-    try {
-        @{ parameters = $parameters } | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $file -Encoding utf8
+    Invoke-WithTemporaryJson -Data @{ parameters = $parameters } -Depth 20 -Action {
+        param([string]$JsonPath)
         if ($Preview) {
-            Invoke-Az deployment group what-if --resource-group $Config.resourceGroup --template-file $Template --parameters "@$file" --no-pretty-print --query "changes[?changeType!='Ignore'].{resource:resourceId,change:changeType,properties:delta[].path}" -o json
+            Invoke-Az deployment group what-if --resource-group $Config.resourceGroup --template-file $Template --parameters "@$JsonPath" --no-pretty-print --query "changes[?changeType!='Ignore'].{resource:resourceId,change:changeType,properties:delta[].path}" -o json
         } else {
-            Invoke-Az deployment group create --resource-group $Config.resourceGroup --name $Name --template-file $Template --parameters "@$file" --mode Incremental --output none
+            Invoke-Az deployment group create --resource-group $Config.resourceGroup --name $Name --template-file $Template --parameters "@$JsonPath" --mode Incremental --output none
         }
-    } finally {
-        if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file -Force }
     }
 }

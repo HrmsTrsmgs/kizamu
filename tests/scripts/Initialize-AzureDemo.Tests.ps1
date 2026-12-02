@@ -174,17 +174,17 @@ try {
         Expect-Oidc $legacy
         if ($case.Create) {
             Expect-Environment 1 '{"status":404}'
-            Expect-Cli "gh api --method PUT $environmentRoute --input <json>" -Body '{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}'
+            Expect-Cli "gh api --method PUT $environmentRoute --input <json>" 'discarded-github-output' -Body '{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}'
         } else {
             Expect-Environment 0 $customPolicies ($case.AddMain ? $noPolicies : $mainOnly)
         }
         if ($case.AddMain) {
-            Expect-Cli "gh api --method POST $environmentRoute/deployment-branch-policies --input <json>" -Body '{"name":"main","type":"branch"}'
+            Expect-Cli "gh api --method POST $environmentRoute/deployment-branch-policies --input <json>" 'discarded-github-output' -Body '{"name":"main","type":"branch"}'
         }
         Expect-AzureSetup $case.ExistingRoles $case.Registered
         $output = Invoke-Setup
-        if (($output -join "`n") -notlike '*AzureとGitHubの初回セットアップが完了しました。*') {
-            throw '初回セットアップ完了の表示がありません。'
+        if (($output -join "`n") -notlike '*AzureとGitHubの初回セットアップが完了しました。*' -or $output -contains 'discarded-github-output') {
+            throw '初回セットアップの表示またはGitHubの出力抑制が異なります。'
         }
     }
     Write-Output '環境・main規則・プロバイダー・ロールの既存状態に応じて必要な操作だけを実行します。'
