@@ -1,8 +1,9 @@
 import { constants as HttpStatus } from 'node:http2'
 import { TimeRecord } from 'kizamu-domain-typescript'
 import { beforeEach, describe, test, vi } from 'vitest'
+import { authorization } from '../authentication/endpointAuthenticationTestSupport.js'
 import {
-  authorization, postFromSameOrigin, postWithFetchSite,
+  postFromSameOrigin, postWithFetchSite,
   setupTimeRecordEndpointTests, 記録ID, 別の記録ID, 開始時刻, 開始時刻のJSON, 終了時刻, 終了時刻のJSON, type TimeRecordResponse,
 } from './timeRecordEndpointTestSupport.js'
 

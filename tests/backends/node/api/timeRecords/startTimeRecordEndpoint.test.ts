@@ -1,8 +1,9 @@
 import { constants as HttpStatus } from 'node:http2'
 import { test } from 'vitest'
+import { 同一オリジンを示さないヘッダー値 } from '../authentication/endpointAuthenticationTestSupport.js'
 import {
   postFromSameOrigin, postWithFetchSite, postWithoutAuthorization,
-  setupTimeRecordEndpointTests, 同一オリジンを示さないヘッダー値, 記録ID, 開始時刻のJSON, type TimeRecordResponse,
+  setupTimeRecordEndpointTests, 記録ID, 開始時刻のJSON, type TimeRecordResponse,
 } from './timeRecordEndpointTestSupport.js'
 
 /** 時計とID発行を固定し、開始時のJSONと保存内容を確認するHTTPテスト環境。 */

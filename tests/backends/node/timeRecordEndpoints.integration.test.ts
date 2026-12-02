@@ -2,8 +2,9 @@ import { afterEach, beforeEach, test, vi } from 'vitest'
 import { User } from 'kizamu-domain-typescript'
 import { createApp } from '../../../src/backends/node/app.js'
 import { GoogleIdTokenVerifier } from '../../../src/backends/node/infrastructure/authentication/googleIdTokenVerifier.js'
+import { authorization } from './api/authentication/endpointAuthenticationTestSupport.js'
 import {
-  authorization, postFromSameOrigin, 開始時刻, 開始時刻のJSON, type TimeRecordResponse,
+  postFromSameOrigin, 開始時刻, 開始時刻のJSON, type TimeRecordResponse,
 } from './api/timeRecords/timeRecordEndpointTestSupport.js'
 
 /** 開始要求を処理し、続いて作り直したアプリで一覧を取得するための参照。 */

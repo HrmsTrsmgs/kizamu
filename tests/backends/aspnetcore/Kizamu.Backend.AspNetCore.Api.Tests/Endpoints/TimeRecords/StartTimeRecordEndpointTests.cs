@@ -9,10 +9,10 @@ namespace Kizamu.Backend.AspNetCore.Api.Tests.Endpoints.TimeRecords;
 using static Kizamu.TestSupport.TestCancellation;
 
 /// <summary>記録開始の HTTP 応答と、認証・要求元により開始を拒否したときの保存状態を検証します。</summary>
-[Collection<TimeRecordEndpointTestCollection>]
+[Collection<AuthenticatedEndpointTestCollection>]
 public sealed class StartTimeRecordEndpointTests(
     WebApplicationFactory<Program> factory,
-    TimeRecordEndpointTestBase.SigningKeyFixture signingKey)
+    AuthenticatedEndpointTestBase.SigningKeyFixture signingKey)
     : TimeRecordEndpointTestBase(factory, signingKey)
 {
     /// <summary>認証情報のない開始要求が 401 になり、記録が追加されないことを確かめます。</summary>

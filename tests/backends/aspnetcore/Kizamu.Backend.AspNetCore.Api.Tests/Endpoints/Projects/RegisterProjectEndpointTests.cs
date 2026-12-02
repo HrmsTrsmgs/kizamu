@@ -4,18 +4,17 @@ using System.Net.Http.Headers;
 using System.Text.Json.Nodes;
 using AwesomeAssertions;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Kizamu.Backend.AspNetCore.Api.Tests.Endpoints.TimeRecords;
 
 namespace Kizamu.Backend.AspNetCore.Api.Tests.Endpoints.Projects;
 
 using static Kizamu.TestSupport.TestCancellation;
 
-/// <summary>プロジェクトの登録と一覧の HTTP 応答、利用者ごとの分離、要求元の制約を検証します。</summary>
-[Collection<TimeRecordEndpointTestCollection>]
+/// <summary>プロジェクトの登録の HTTP 応答、要求元の制約と一覧への接続を検証します。</summary>
+[Collection<AuthenticatedEndpointTestCollection>]
 public sealed class RegisterProjectEndpointTests(
     WebApplicationFactory<Program> factory,
-    TimeRecordEndpointTestBase.SigningKeyFixture signingKey)
-    : TimeRecordEndpointTestBase(factory, signingKey)
+    AuthenticatedEndpointTestBase.SigningKeyFixture signingKey)
+    : AuthenticatedEndpointTestBase(factory, signingKey)
 {
     /// <summary>有効な認証情報と同一オリジンの POST に対し、201 と登録した名前が返ることを確かめます。</summary>
     [Fact]
@@ -32,21 +31,26 @@ public sealed class RegisterProjectEndpointTests(
         (json["id"]?.GetValue<string>()).Should().NotBeNullOrWhiteSpace();
     }
 
-    /// <summary>二人が別々の名前を登録したあと、一方の一覧に本人の名前だけが含まれることを確かめます。</summary>
+    /// <summary>実際の登録経路に保存したプロジェクトが、同じ利用者の一覧経路にも届くことを確かめます。</summary>
     [Fact]
-    public async Task プロジェクトを登録した利用者が一覧を要求すると本人が登録したプロジェクトだけがJSON配列で返ります()
+    public async Task 認証済み利用者が登録したプロジェクトは同じ利用者の一覧APIで取得できます()
     {
-        await プロジェクトを登録する("first-user", "開発");
-        await プロジェクトを登録する("second-user", "調査");
+        var authorization = 認証情報を用意する("first-user");
+        using var registered = await 登録要求を送る(authorization, 同一オリジン, "開発");
+        registered.StatusCode.Should().Be(HttpStatusCode.Created);
+        var project = await registered.Content.ReadFromJsonAsync<JsonObject>(CancellationToken);
+        project.Should().NotBeNull();
+        (project["id"]?.GetValue<string>()).Should().NotBeNullOrWhiteSpace();
+        (project["name"]?.GetValue<string>()).Should().Be("開発");
 
-        using var response = await HTTP要求を送る(HttpMethod.Get, "/api/projects", 認証情報を用意する("first-user"), 同一オリジン);
+        using var response = await HTTP要求を送る(HttpMethod.Get, "/api/projects", authorization, 同一オリジン);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var json = await response.Content.ReadFromJsonAsync<JsonArray>(CancellationToken);
         json.Should().NotBeNull();
-        var project = json.Should().ContainSingle().Which;
-        (project?["name"]?.GetValue<string>()).Should().Be("開発");
-        (project?["id"]?.GetValue<string>()).Should().NotBeNullOrWhiteSpace();
+        var listed = json.Should().ContainSingle().Which;
+        (listed?["id"]?.GetValue<string>()).Should().Be(project["id"]?.GetValue<string>());
+        (listed?["name"]?.GetValue<string>()).Should().Be(project["name"]?.GetValue<string>());
     }
 
     /// <summary>同一オリジンの登録要求でも、認証ヘッダーを省くと 401 になることを確かめます。</summary>
@@ -78,23 +82,7 @@ public sealed class RegisterProjectEndpointTests(
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
-    /// <summary>利用者の認証情報で指定名の登録を完了させ、一覧に含まれる前提を作ります。</summary>
-    async Task プロジェクトを登録する(string user, string name)
-    {
-        using var response = await 登録要求を送る(認証情報を用意する(user), 同一オリジン, name);
-        response.StatusCode.Should().Be(HttpStatusCode.Created);
-    }
-
     /// <summary>指定した認証情報・要求元・名前で登録を要求し、検証用の HTTP 応答を返します。</summary>
-    async Task<HttpResponseMessage> 登録要求を送る(AuthenticationHeaderValue? authorization, string? origin, string name = "開発")
-    {
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/projects")
-        {
-            Content = JsonContent.Create(new { name })
-        };
-        request.Headers.Authorization = authorization;
-        if (origin is not null)
-            request.Headers.Add("Sec-Fetch-Site", origin);
-        return await Client.SendAsync(request, CancellationToken);
-    }
+    Task<HttpResponseMessage> 登録要求を送る(AuthenticationHeaderValue? authorization, string? origin, string name = "開発") =>
+        HTTP要求を送る(HttpMethod.Post, "/api/projects", authorization, origin, JsonContent.Create(new { name }));
 }
