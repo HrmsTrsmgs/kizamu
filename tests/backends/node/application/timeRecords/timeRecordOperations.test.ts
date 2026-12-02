@@ -115,20 +115,15 @@ test.each([
   state.all.should.have.callCount(1)
 })
 
-test('保存先が変更されると次の一覧取得は新しい記録を含み取得済みの一覧は変わりません', () => {
-  /** 最初と次のどちらの一覧にも含まれる記録。 */
+test('一覧を取得するたびに保存先のallを呼び出しその回の応答を返します', () => {
+  /** 保存先が一回目と二回目のどちらの応答にも含める記録。 */
   const first = TimeRecord.start('first', 開始時刻)
-  /** 二回目に取得した一覧だけに含まれる記録。 */
+  /** 保存先が二回目の応答にだけ含める記録。 */
   const second = TimeRecord.start('second', 次の開始時刻)
   state.all.mockReturnValueOnce([first]).mockReturnValueOnce([first, second])
 
-  /** 保存先の内容が変わる前に取得した一件の一覧。 */
-  const 一覧 = tested.getRecords()
-  /** 保存先の二度目の応答から取得した二件の一覧。 */
-  const 次の一覧 = tested.getRecords()
-
-  一覧.should.toStrictEqual([first])
-  次の一覧.should.toStrictEqual([first, second])
+  tested.getRecords().should.toStrictEqual([first])
+  tested.getRecords().should.toStrictEqual([first, second])
   state.all.should.have.callCount(2)
 })
 

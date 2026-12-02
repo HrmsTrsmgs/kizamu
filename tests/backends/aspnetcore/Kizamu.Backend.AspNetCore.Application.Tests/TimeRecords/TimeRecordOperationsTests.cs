@@ -152,13 +152,15 @@ public sealed class TimeRecordOperationsTests
         tested.GetRecords().Should().Equal(new GetTimeRecordResult(記録.Id, 早い時刻, 中間の時刻));
     }
 
-    /// <summary>保存先の件数が増えても、取得済みの一覧は取得時点の内容を保つことを確かめます。</summary>
+    /// <summary>保存先が列挙する同じ可変の記録一覧に追加があっても、Applicationの取得済み結果は取得時点の内容を保つことを確かめます。</summary>
     [Fact]
     public void 保存先の一覧が変わっても取得済みの読取結果は取得時点の記録を含みます()
     {
-        保存先の一覧の変化を用意する([最初の記録], [最初の記録, 次の記録]);
+        List<TimeRecord> 保存済みの記録 = [最初の記録];
+        保存済みの一覧を用意する(保存済みの記録);
 
         var 一覧 = tested.GetRecords();
+        保存済みの記録.Add(次の記録);
         var 次の一覧 = tested.GetRecords();
 
         一覧.Should().Equal(new GetTimeRecordResult(最初の記録.Id, 早い時刻, null));
@@ -174,10 +176,6 @@ public sealed class TimeRecordOperationsTests
     /// <summary>一覧の読み取りに対し、指定順の保存済み記録を返すようにします。</summary>
     void 保存済みの一覧を用意する(IEnumerable<TimeRecord> records) =>
         repository.SetupGet(it => it.All).Returns(records);
-
-    /// <summary>一覧を続けて読むと異なる記録集合が返る状態を用意します。</summary>
-    void 保存先の一覧の変化を用意する(IEnumerable<TimeRecord> before, IEnumerable<TimeRecord> after) =>
-        repository.SetupSequence(it => it.All).Returns(before).Returns(after);
 
     /// <summary>追加を受け付け、そのとき渡された記録を後から照合できるようにします。</summary>
     void 記録の追加を受け付ける() =>
