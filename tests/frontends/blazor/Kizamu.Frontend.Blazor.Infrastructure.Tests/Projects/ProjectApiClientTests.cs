@@ -7,7 +7,6 @@ using Kizamu.Frontend.Blazor.Infrastructure.Projects;
 using Kizamu.Frontend.Blazor.Presentation.Authentication;
 using Kizamu.Frontend.Blazor.TestSupport;
 using Moq;
-using Moq.Protected;
 
 namespace Kizamu.Frontend.Blazor.Infrastructure.Tests.Projects;
 
@@ -155,15 +154,12 @@ public sealed class ProjectApiClientTests : IDisposable
     Task<(string? MediaType, string Body)> CaptureRegistrationRequest()
     {
         var captured = new TaskCompletionSource<(string?, string)>();
-        handler.Protected()
-            .Setup<Task<HttpResponseMessage>>("SendAsync", ItExpr.IsAny<HttpRequestMessage>(), ItExpr.IsAny<CancellationToken>())
-            .Returns(
-                async (HttpRequestMessage request, CancellationToken cancellationToken) =>
-                {
-                    var content = request.Content ?? throw new InvalidOperationException("Registration requires request content.");
-                    captured.SetResult((content.Headers.ContentType?.MediaType, await content.ReadAsStringAsync(cancellationToken)));
-                    return new(HttpStatusCode.Created) { Content = JsonContent.Create(new { name = "開発" }) };
-                });
+        handler.RespondWith(async (request, cancellationToken) =>
+        {
+            var content = request.Content ?? throw new InvalidOperationException("Registration requires request content.");
+            captured.SetResult((content.Headers.ContentType?.MediaType, await content.ReadAsStringAsync(cancellationToken)));
+            return new(HttpStatusCode.Created) { Content = JsonContent.Create(new { name = "開発" }) };
+        });
         return captured.Task;
     }
 }

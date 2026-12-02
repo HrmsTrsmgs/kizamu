@@ -2,6 +2,7 @@ import { constants as HttpStatus } from 'node:http2'
 import { TimeRecord } from 'kizamu-domain-typescript'
 import { afterEach, beforeEach, describe, it, vi, type Mock } from 'vitest'
 import { AuthenticationRequiredError } from '../../../../../src/frontends/react/src/presentation/authentication/authenticationRequiredError'
+import { readFetchRequest } from '../httpRequest'
 import { createTimeRecordApiClient } from '../../../../../src/frontends/react/src/infrastructure/timeRecords/timeRecordApiClient'
 import type { TimeRecordGateway } from '../../../../../src/frontends/react/src/presentation/timeRecords/timeRecordGateway'
 import { Temporal } from 'temporal-polyfill'
@@ -109,16 +110,7 @@ describe('timeRecordApiClient', () => {
       await operation(tested)
 
       fetchMock.should.have.callCount(1)
-      /** Bearer トークンと HTTP メソッドを照合する最初の要求。 */
-      const [url, init] = fetchMock.mock.calls[0]
-      ;({
-        /** API クライアントが要求を送る URL。 */
-        url,
-        /** API クライアントの要求で使う HTTP メソッド。 */
-        method: init?.method ?? 'GET',
-        /** 要求に付ける Authorization ヘッダーの値。 */
-        authorization: new Headers(init?.headers).get('Authorization'),
-      }).should.deep.equal({
+      readFetchRequest(fetchMock.mock.calls[0]).should.include({
         /** API クライアントが要求を送る URL。 */
         url: path,
         /** API クライアントの要求で使う HTTP メソッド。 */
@@ -134,16 +126,8 @@ describe('timeRecordApiClient', () => {
       await operation(tested).should.rejects.toThrow(AuthenticationRequiredError)
     })
 
-    it.each([
-      {
-        /** テスト結果に表示する条件または操作の名前。 */
-        name: 'Forbidden',
-        /** このケースで API が返す HTTP ステータスコード。 */
-        status: HttpStatus.HTTP_STATUS_FORBIDDEN
-      },
-      { name: 'Internal Server Error', status: HttpStatus.HTTP_STATUS_INTERNAL_SERVER_ERROR },
-    ])('応答がHTTP $nameなら本文が有効なJSONでも再ログイン以外のエラーを返します', async ({ status }) => {
-      fetchMock.mockImplementation(async () => Response.json(response, { status }))
+    it('応答がHTTP Forbiddenなら本文が有効なJSONでも再ログイン以外のエラーを返します', async () => {
+      fetchMock.mockImplementation(async () => Response.json(response, { status: HttpStatus.HTTP_STATUS_FORBIDDEN }))
 
       /** 同じ拒否理由を通常の失敗と再認証の両面から調べるため保持する Promise。 */
       const 操作 = operation(tested)

@@ -2,6 +2,7 @@ import { constants as HttpStatus } from 'node:http2'
 import { Project } from 'kizamu-domain-typescript'
 import { afterEach, beforeEach, describe, it, vi, type Mock } from 'vitest'
 import { AuthenticationRequiredError } from '../../../../../src/frontends/react/src/presentation/authentication/authenticationRequiredError'
+import { readFetchRequest } from '../httpRequest'
 import { createProjectApiClient } from '../../../../../src/frontends/react/src/infrastructure/projects/projectApiClient'
 
 describe('projectApiClient', () => {
@@ -15,27 +16,13 @@ describe('projectApiClient', () => {
     vi.stubGlobal('fetch', fetchMock)
     fetchMock.mockImplementation(async () => Response.json({
       /** モック応答が返すプロジェクト名。 */
-      name: '開発',
+      name: '登録済み',
       /** 応答でプロジェクトを識別する値。 */
-      id: 'development'
+      id: 'registered'
     }, { status: HttpStatus.HTTP_STATUS_CREATED }))
   })
 
   afterEach(() => vi.unstubAllGlobals())
-
-  it('プロジェクト登録APIが返した識別子をモデルから取得できます', async () => {
-    fetchMock.mockResolvedValueOnce(Response.json({
-      /** モック応答が返すプロジェクト名。 */
-      name: '開発',
-      /** 応答でプロジェクトを識別する値。 */
-      id: 'development'
-    }, { status: HttpStatus.HTTP_STATUS_CREATED }))
-
-    /** サーバーが返した識別子を照合する登録結果。 */
-    const project = await tested.registerProject('開発')
-
-    project.should.have.property('id', 'development')
-  })
 
   it('プロジェクト一覧APIへ認証情報を送ります', async () => {
     fetchMock.mockResolvedValueOnce(Response.json([]))
@@ -43,24 +30,14 @@ describe('projectApiClient', () => {
     await tested.getProjects()
 
     fetchMock.should.have.callCount(1)
-    /** 一覧取得が送った最初の要求の宛先とオプション。 */
-    const [url, init] = fetchMock.mock.calls[0]
-    ;({
+    readFetchRequest(fetchMock.mock.calls[0]).should.include({
       /** API クライアントが要求を送る URL。 */
-      url,
+      url: '/api/projects',
       /** API クライアントの要求で使う HTTP メソッド。 */
-      method: init?.method ?? 'GET',
+      method: 'GET',
       /** 要求に付ける Authorization ヘッダーの値。 */
-      authorization: new Headers(init?.headers).get('Authorization')
+      authorization: 'Bearer id-token'
     })
-      .should.deep.equal({
-        /** API クライアントが要求を送る URL。 */
-        url: '/api/projects',
-        /** API クライアントの要求で使う HTTP メソッド。 */
-        method: 'GET',
-        /** 要求に付ける Authorization ヘッダーの値。 */
-        authorization: 'Bearer id-token'
-      })
   })
 
   it('プロジェクト一覧APIが返した名前と識別子を持つプロジェクトを応答順に取得できます', async () => {
@@ -116,20 +93,7 @@ describe('projectApiClient', () => {
     await tested.registerProject('開発')
 
     fetchMock.should.have.callCount(1)
-    /** 登録処理が送った最初の要求の宛先とオプション。 */
-    const [url, init] = fetchMock.mock.calls[0]
-    ;({
-      /** API クライアントが要求を送る URL。 */
-      url,
-      /** API クライアントの要求で使う HTTP メソッド。 */
-      method: init?.method,
-      /** 要求に付ける Authorization ヘッダーの値。 */
-      authorization: new Headers(init?.headers).get('Authorization'),
-      /** 要求本文の形式を示す Content-Type ヘッダーの値。 */
-      contentType: new Headers(init?.headers).get('Content-Type'),
-      /** 登録要求に含まれる JSON 本文。 */
-      body: init?.body,
-    }).should.deep.equal({
+    readFetchRequest(fetchMock.mock.calls[0]).should.deep.equal({
       /** API クライアントが要求を送る URL。 */
       url: '/api/projects',
       /** API クライアントの要求で使う HTTP メソッド。 */
@@ -192,13 +156,6 @@ describe('projectApiClient', () => {
   )
 
   it('プロジェクト登録APIの応答をプロジェクトへ変換します', async () => {
-    fetchMock.mockImplementation(async () => Response.json({
-      /** モック応答が返すプロジェクト名。 */
-      name: '登録済み',
-      /** 応答でプロジェクトを識別する値。 */
-      id: 'registered'
-    }, { status: HttpStatus.HTTP_STATUS_CREATED }))
-
     ;(await tested.registerProject('開発')).should.toStrictEqual(new Project('登録済み', 'registered'))
   })
 })
