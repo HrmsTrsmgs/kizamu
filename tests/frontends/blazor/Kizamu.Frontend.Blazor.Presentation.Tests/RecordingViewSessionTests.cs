@@ -43,8 +43,8 @@ public sealed class RecordingViewSessionTests
     [Fact]
     public async Task 前のセッションの開始結果が後から届いても新しいセッションの記録は変わりません()
     {
-        var 応答 = 前の記録サービス.DelayStartResponse();
-        await 前のセッション.Recorder.LoadAsync();
+        var 応答 = await ArrangeFor前のセッションの開始結果が後から届いても新しいセッションの記録は変わりません();
+
         var 前の開始操作 = 前のセッション.Recorder.ToggleRecordingAsync();
         await 新しいセッション.Recorder.LoadAsync();
 
@@ -53,5 +53,13 @@ public sealed class RecordingViewSessionTests
 
         前のセッション.Recorder.Records.Should().Equal(記録中の作業);
         新しいセッション.Recorder.Records.Should().BeEmpty();
+    }
+
+    /// <summary>旧セッションの一覧取得を済ませ、開始要求の応答を後で返せるようにします。</summary>
+    async Task<TaskCompletionSource<TimeRecord>> ArrangeFor前のセッションの開始結果が後から届いても新しいセッションの記録は変わりません()
+    {
+        var response = 前の記録サービス.DelayStartResponse();
+        await 前のセッション.Recorder.LoadAsync();
+        return response;
     }
 }

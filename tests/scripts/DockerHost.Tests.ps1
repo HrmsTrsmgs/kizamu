@@ -18,6 +18,12 @@ function Invoke-RecordingDocker {
 Set-Alias -Name wsl.exe -Value Invoke-RecordingWsl -Scope Local -Force
 Set-Alias -Name docker -Value Invoke-RecordingDocker -Scope Local -Force
 
+# 次のCLI呼び出しで返す出力と終了コードを準備する。
+function Arrange-DockerReply([object[]]$Output, [int]$ExitCode = 0) {
+    $exchange.Output = $Output
+    $exchange.ExitCode = $ExitCode
+}
+
 function Assert-SingleCall([string]$Command, [string[]]$Arguments, [string[]]$InputLines = @()) {
     if ($calls.Count -ne 1) { throw 'CLIの呼び出し回数が異なります。' }
     $call = $calls[0]
@@ -30,32 +36,29 @@ function Assert-SingleCall([string]$Command, [string[]]$Arguments, [string[]]$In
 
 $windowsPath = 'C:\path with spaces\repo'
 $windowsHost = New-DockerHost -Distribution 'FixtureLinux' -IsWindowsHost $true
-$exchange.Output = @('/mnt/c/path with spaces/repo')
-$exchange.ExitCode = 0
+Arrange-DockerReply @('/mnt/c/path with spaces/repo')
 if ((Resolve-DockerPath -DockerHost $windowsHost -Path $windowsPath -FailureMessage 'conversion failed' -RequirePath) -cne '/mnt/c/path with spaces/repo') {
     throw 'Windowsのパス変換結果が異なります。'
 }
 Assert-SingleCall 'wsl.exe' @('-d', 'FixtureLinux', '--', 'wslpath', '-a', 'C:/path with spaces/repo')
 
-$exchange.Output = @('line one', 'line two')
-$exchange.ExitCode = 9
+Arrange-DockerReply @('line one', 'line two') 9
 $output = @(Invoke-DockerCommand $windowsHost @('build', '-f', '/mnt/c/path with spaces/repo/Dockerfile', '-t', 'fixture:tag'))
 if ($LASTEXITCODE -ne 9 -or ($output -join ',') -cne 'line one,line two') { throw 'WSLの出力または終了コードが伝わりません。' }
 Assert-SingleCall 'wsl.exe' @('-d', 'FixtureLinux', '--', 'docker', 'build', '-f', '/mnt/c/path with spaces/repo/Dockerfile', '-t', 'fixture:tag')
 
-$exchange.ExitCode = 0
-$exchange.Output = @('mock login')
+Arrange-DockerReply @('mock login')
 $output = @('first-line', 'second-line') | Invoke-DockerCommand $windowsHost @('--config', '/tmp/auth dir', 'login', 'fixture.invalid', '--password-stdin')
 if ($LASTEXITCODE -ne 0 -or $output -cne 'mock login') { throw '標準入力を使うWSL呼び出しの結果が異なります。' }
 Assert-SingleCall 'wsl.exe' @('-d', 'FixtureLinux', '--', 'docker', '--config', '/tmp/auth dir', 'login', 'fixture.invalid', '--password-stdin') @('first-line', 'second-line')
 Write-Output '通常のWSL Dockerはパスのスラッシュ変換、引数、標準入力・出力、終了コードを保ちます。'
 
 $rootHost = New-DockerHost -Distribution 'FixtureLinux' -IsWindowsHost $true -RunAsRoot
-$exchange.Output = @('/mnt/c/path with spaces/repo/compose.yaml')
+Arrange-DockerReply @('/mnt/c/path with spaces/repo/compose.yaml')
 $output = Resolve-DockerPath -DockerHost $rootHost -Path "$windowsPath\compose.yaml" -FailureMessage 'compose conversion failed'
 if ($output -cne '/mnt/c/path with spaces/repo/compose.yaml') { throw 'Composeファイルのパス変換結果が異なります。' }
 Assert-SingleCall 'wsl.exe' @('--distribution', 'FixtureLinux', '--exec', 'wslpath', '-a', "$windowsPath\compose.yaml")
-$exchange.Output = @('compose output')
+Arrange-DockerReply @('compose output')
 $output = Invoke-DockerCommand $rootHost @('compose', '-f', '/mnt/c/path with spaces/repo/compose.yaml', 'up', '-d')
 if ($output -cne 'compose output') { throw 'Composeの標準出力が異なります。' }
 Assert-SingleCall 'wsl.exe' @('--distribution', 'FixtureLinux', '--user', 'root', '--exec', 'docker', 'compose', '-f', '/mnt/c/path with spaces/repo/compose.yaml', 'up', '-d')
@@ -63,16 +66,15 @@ Write-Output 'Composeは従来のパス引数とrootユーザーを保ちます�
 
 foreach ($runAsRoot in @($false, $true)) {
     $nativeHost = New-DockerHost -Distribution 'IgnoredOnNative' -IsWindowsHost $false -RunAsRoot:$runAsRoot
-    $exchange.ExitCode = 11
+    Arrange-DockerReply @('native output') 11
     $global:LASTEXITCODE = 11
     if ((Resolve-DockerPath -DockerHost $nativeHost -Path '/fixture dir/repo' -FailureMessage 'conversion failed' -RequirePath) -cne '/fixture dir/repo' -or $calls.Count -ne 0) {
         throw 'ネイティブ実行時にパスが変換されました。'
     }
-    $exchange.Output = @('native output')
     $output = Invoke-DockerCommand $nativeHost @('build', '-f', '/fixture dir/repo/Dockerfile', '-t', 'fixture:tag')
     if ($LASTEXITCODE -ne 11 -or $output -cne 'native output') { throw 'ネイティブDockerの出力または終了コードが異なります。' }
     Assert-SingleCall 'docker' @('build', '-f', '/fixture dir/repo/Dockerfile', '-t', 'fixture:tag')
-    $exchange.ExitCode = 0
+    Arrange-DockerReply @('native output')
     $output = 'fixture-input' | Invoke-DockerCommand $nativeHost @('login', 'fixture.invalid', '--password-stdin')
     if ($LASTEXITCODE -ne 0 -or $output -cne 'native output') { throw 'ネイティブDockerの標準入力を使う呼び出しの結果が異なります。' }
     Assert-SingleCall 'docker' @('login', 'fixture.invalid', '--password-stdin') @('fixture-input')
@@ -85,8 +87,7 @@ foreach ($case in @(
     @{ ExitCode = 0; Output = @(); RequirePath = $true; Failure = 'path failed' },
     @{ ExitCode = 0; Output = @(); RequirePath = $false; Failure = $null }
 )) {
-    $exchange.ExitCode = $case.ExitCode
-    $exchange.Output = $case.Output
+    Arrange-DockerReply $case.Output $case.ExitCode
     $failure = $null
     $output = @()
     try {

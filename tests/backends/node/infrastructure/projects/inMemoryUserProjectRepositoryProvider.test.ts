@@ -6,11 +6,17 @@ import { InMemoryUserProjectRepositoryProvider } from '../../../../../src/backen
 const 本人 = new User('first-user')
 /** 本人の保存内容から隔離する別の利用者。 */
 const 別の利用者 = new User('second-user')
+/** 本人が登録する既定のプロジェクト。 */
+let 開発: Project
+/** 別の登録と区別するプロジェクト。 */
+let 調査: Project
 /** 各ケースで空の状態から利用者別の保存先を割り当てるプロバイダー。 */
 let tested: InMemoryUserProjectRepositoryProvider
 
 beforeEach(() => {
   tested = new InMemoryUserProjectRepositoryProvider()
+  開発 = new Project('開発', 'development')
+  調査 = new Project('調査', 'research')
 })
 
 test('同じ識別子の利用者には同じ保存先が提供されます', () => {
@@ -26,30 +32,20 @@ test('初めて取得した保存先にはプロジェクトがありません',
 })
 
 test('同じ識別子の別の利用者インスタンスでも保存済みプロジェクトを取得できます', () => {
-  /** 本人の保存先に一度だけ登録するプロジェクト。 */
-  const project = new Project('開発', 'development')
-  tested.for(本人).add(project)
+  arrangeSavedProjects(本人, 開発)
 
-  tested.for(new User(本人.id)).all().should.toStrictEqual([project])
+  tested.for(new User(本人.id)).all().should.toStrictEqual([開発])
 })
 
 test('それぞれの保存先から本人のプロジェクトだけを取得できます', () => {
-  /** 一人目に登録するプロジェクト。 */
-  const 開発 = new Project('開発', 'development')
-  /** 二人目に登録する別のプロジェクト。 */
-  const 調査 = new Project('調査', 'research')
-  tested.for(本人).add(開発)
-  tested.for(別の利用者).add(調査)
+  arrangeSavedProjects(本人, 開発)
+  arrangeSavedProjects(別の利用者, 調査)
 
   tested.for(本人).all().should.toStrictEqual([開発])
   tested.for(別の利用者).all().should.toStrictEqual([調査])
 })
 
 test('プロジェクトは登録した順に一覧に並びます', () => {
-  /** 二番目とは名前も識別子も異なる、一番目に登録するプロジェクト。 */
-  const 調査 = new Project('調査', 'research')
-  /** 最初に登録したものより後に一覧へ追加するプロジェクト。 */
-  const 開発 = new Project('開発', 'development')
   tested.for(本人).add(調査)
   tested.for(本人).add(開発)
 
@@ -57,11 +53,7 @@ test('プロジェクトは登録した順に一覧に並びます', () => {
 })
 
 test('一覧の取得後にプロジェクトを追加しても取得済み一覧は変わりません', () => {
-  /** 本人の保存先に先に登録するプロジェクト。 */
-  const 開発 = new Project('開発', 'development')
-  /** 後で追加し、次の一覧だけに含まれるプロジェクト。 */
-  const 調査 = new Project('調査', 'research')
-  tested.for(本人).add(開発)
+  arrangeSavedProjects(本人, 開発)
   /** 一件だけ登録済みの時点で取得した一覧。 */
   const 一覧 = tested.for(本人).all()
 
@@ -72,7 +64,12 @@ test('一覧の取得後にプロジェクトを追加しても取得済み一�
 })
 
 test('同じ利用者でも別のプロバイダーの保存先には元のプロジェクトが入りません', () => {
-  tested.for(本人).add(new Project('開発', 'development'))
+  arrangeSavedProjects(本人, 開発)
 
   new InMemoryUserProjectRepositoryProvider().for(本人).all().should.toStrictEqual([])
 })
+
+/** 指定した利用者の保存先にプロジェクトを追加しておきます。 */
+function arrangeSavedProjects(user: User, project: Project) {
+  tested.for(user).add(project)
+}

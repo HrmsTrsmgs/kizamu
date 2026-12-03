@@ -4,7 +4,10 @@ import { User } from 'kizamu-domain-typescript'
 import { afterEach, beforeEach, expect, test, vi, type Mock } from 'vitest'
 import type { IdTokenVerifier } from '../../../../../src/backends/node/api/authentication/bearerAuthentication.js'
 import { withAuthenticatedUser } from '../../../../../src/backends/node/api/authentication/withAuthenticatedUser.js'
+import { arrangeUnidentifiedUser } from './endpointAuthenticationTestSupport.js'
 
+/** 検証器が本人として返す共通の利用者。 */
+const verifiedUser = new User('verified-user')
 /** 共通処理を実際のHTTP応答に接続し、各ケースで閉じるためのサーバー。 */
 let app: FastifyInstance
 /** 認証に成功・失敗したときの本人情報を指定する検証器。 */
@@ -16,8 +19,8 @@ let observedError: Error | undefined
 
 beforeEach(() => {
   app = Fastify()
-  verifyToken = vi.fn()
-  operation = vi.fn()
+  verifyToken = vi.fn<IdTokenVerifier['verify']>().mockResolvedValue(verifiedUser)
+  operation = vi.fn<(user: User) => string>().mockReturnValue('操作結果')
   observedError = undefined
   app.get('/',
     /**
@@ -44,17 +47,12 @@ afterEach(async () => {
 })
 
 test('本人を確認できるとその利用者を処理へ渡して処理の結果を返します', async () => {
-  /** 検証器が本人として返した利用者。 */
-  const user = new User('verified-user')
-  verifyToken.mockResolvedValue(user)
-  operation.mockReturnValue('操作結果')
-
   /** 認証を経由して実行した操作の応答。 */
   const response = await 要求を送る('Bearer valid-token')
 
   verifyToken.should.toHaveBeenCalledWith('valid-token')
   operation.should.have.callCount(1)
-  expect(operation.mock.calls[0]?.[0]).toBe(user)
+  expect(operation.mock.calls[0]?.[0]).toBe(verifiedUser)
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
   response.body.should.equal('操作結果')
 })
@@ -63,7 +61,7 @@ test.each([undefined, 'Bearer invalid'])('本人を確認できない場合（%s
   /** 認証情報の省略または検証できないBearer資格情報。 */
   authorization
 ) => {
-  verifyToken.mockResolvedValue(null)
+  arrangeUnidentifiedUser(verifyToken)
 
   /** 本人が特定できない要求に対する応答。 */
   const response = await 要求を送る(authorization)
@@ -75,8 +73,7 @@ test.each([undefined, 'Bearer invalid'])('本人を確認できない場合（%s
 
 test('検証器で障害が発生すると処理を呼ばず元の例外をFastifyへ伝えます', async () => {
   /** 認証処理からそのまま伝わることを照合する障害。 */
-  const failure = new Error('verification failure')
-  verifyToken.mockRejectedValue(failure)
+  const failure = arrangeVerificationFailure()
 
   /** 検証器の障害で中断された要求への応答。 */
   const response = await 要求を送る('Bearer valid-token')
@@ -87,10 +84,8 @@ test('検証器で障害が発生すると処理を呼ばず元の例外をFasti
 })
 
 test('本人用の処理で障害が発生すると元の例外をFastifyへ伝えます', async () => {
-  verifyToken.mockResolvedValue(new User('verified-user'))
   /** 認証後の処理からそのまま伝わることを照合する障害。 */
-  const failure = new Error('operation failure')
-  operation.mockImplementation(() => { throw failure })
+  const failure = arrangeOperationFailure()
 
   /** 本人用の処理で起きた障害への応答。 */
   const response = await 要求を送る('Bearer valid-token')
@@ -98,6 +93,22 @@ test('本人用の処理で障害が発生すると元の例外をFastifyへ伝�
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_INTERNAL_SERVER_ERROR)
   expect(observedError).toBe(failure)
 })
+
+/** 検証器で発生させ、例外の同一性も照合できる障害を返します。 */
+function arrangeVerificationFailure() {
+  /** 検証器が送出する障害。 */
+  const failure = new Error('verification failure')
+  verifyToken.mockRejectedValue(failure)
+  return failure
+}
+
+/** 本人確認後の処理で発生させ、例外の同一性も照合できる障害を返します。 */
+function arrangeOperationFailure() {
+  /** 本人用の処理が送出する障害。 */
+  const failure = new Error('operation failure')
+  operation.mockImplementation(() => { throw failure })
+  return failure
+}
 
 /**
  * Authorizationの値や欠落だけを変えて共通処理を登録した経路に要求します。

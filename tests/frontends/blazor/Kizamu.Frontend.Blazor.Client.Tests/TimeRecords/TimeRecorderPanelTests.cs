@@ -13,6 +13,10 @@ public sealed class TimeRecorderPanelTests : IDisposable
     static readonly DateTimeOffset 開始時刻 = DateTimeOffset.Parse("2026-08-01T09:00:00Z");
     /// <summary>ケースごとにコンポーネントと依存サービスを分離する描画環境です。</summary>
     readonly BunitContext context = new();
+    /// <summary>記録中の状態と時刻表示への受け渡しを検証する記録です。</summary>
+    readonly TimeRecord 進行中の記録 = TimeRecord.Start(開始時刻);
+    /// <summary>記録操作を親へ通知した回数です。</summary>
+    int 呼び出し回数;
 
     /// <summary>時刻表示をスタブにして、操作欄から渡った記録と表示指定を検査できるようにします。</summary>
     public TimeRecorderPanelTests()
@@ -26,7 +30,7 @@ public sealed class TimeRecorderPanelTests : IDisposable
     [InlineData(true, "記録中")]
     public void 進行中の記録の有無に応じた状態を表示します(bool 記録中, string 状態表示)
     {
-        var tested = パネルを描画する(activeRecord: 記録中 ? TimeRecord.Start(開始時刻) : null);
+        var tested = Arrangeパネル(activeRecord: 記録中 ? 進行中の記録 : null);
 
         tested.Find(".status-badge").TextContent.Trim().Should().Be(状態表示);
     }
@@ -37,7 +41,7 @@ public sealed class TimeRecorderPanelTests : IDisposable
     [InlineData(true, "記録を終了")]
     public void 進行中の記録の有無に応じた操作ボタンを表示します(bool 記録中, string ボタンの文言)
     {
-        var tested = パネルを描画する(activeRecord: 記録中 ? TimeRecord.Start(開始時刻) : null);
+        var tested = Arrangeパネル(activeRecord: 記録中 ? 進行中の記録 : null);
 
         tested.Find("button").TextContent.Should().Be(ボタンの文言);
     }
@@ -48,7 +52,7 @@ public sealed class TimeRecorderPanelTests : IDisposable
     [InlineData(true)]
     public void 記録操作が許可されている場合だけボタンを有効にします(bool 操作できる)
     {
-        var tested = パネルを描画する(canOperate: 操作できる);
+        var tested = Arrangeパネル(canOperate: 操作できる);
 
         tested.Find("button").HasAttribute("disabled").Should().Be(!操作できる);
     }
@@ -57,7 +61,7 @@ public sealed class TimeRecorderPanelTests : IDisposable
     [Fact]
     public void 最新状態が未確認の場合はページの再読み込みを案内します()
     {
-        var tested = パネルを描画する(isStateUnconfirmed: true);
+        var tested = Arrangeパネル(isStateUnconfirmed: true);
 
         tested.Find("[role=alert]").TextContent.Should().Be(
             "通信に失敗し、最新状態を確認できません。ページを再読み込みしてください。");
@@ -68,7 +72,7 @@ public sealed class TimeRecorderPanelTests : IDisposable
     [Fact]
     public void 最新状態が確認できている場合は警告を表示しません()
     {
-        var tested = パネルを描画する();
+        var tested = Arrangeパネル();
 
         tested.FindAll("[role=alert]").Should().BeEmpty();
     }
@@ -77,8 +81,7 @@ public sealed class TimeRecorderPanelTests : IDisposable
     [Fact]
     public void 記録中はラベル付きの時刻表示に進行中の記録を渡します()
     {
-        var 進行中の記録 = TimeRecord.Start(開始時刻);
-        var tested = パネルを描画する(activeRecord: 進行中の記録);
+        var tested = Arrangeパネル(activeRecord: 進行中の記録);
 
         var 時刻表示 = tested.FindComponent<Stub<TimeRecordTimesView>>().Instance.Parameters;
         時刻表示.Get(it => it.Record).Should().BeSameAs(進行中の記録);
@@ -89,7 +92,7 @@ public sealed class TimeRecorderPanelTests : IDisposable
     [Fact]
     public void 待機中は時刻表示を配置しません()
     {
-        var tested = パネルを描画する();
+        var tested = Arrangeパネル();
 
         tested.FindComponents<Stub<TimeRecordTimesView>>().Should().BeEmpty();
     }
@@ -98,27 +101,25 @@ public sealed class TimeRecorderPanelTests : IDisposable
     [Fact]
     public void 記録操作ボタンを押すと渡された操作を呼びます()
     {
-        var 呼び出し回数 = 0;
-        var tested = パネルを描画する(toggleRecording: () => 呼び出し回数++);
+        var tested = Arrangeパネル();
 
         tested.Find("button").Click();
 
         呼び出し回数.Should().Be(1);
     }
 
-    /// <summary>記録・操作可否・未確認状態とボタンの通知先を指定して操作欄を描画します。</summary>
-    IRenderedComponent<TimeRecorderPanel> パネルを描画する(
+    /// <summary>ケース内で描画したコンポーネントとその描画環境を解放します。</summary>
+    public void Dispose() => context.Dispose();
+
+    /// <summary>記録・操作可否・未確認状態を指定し、親への操作通知回数を記録する操作欄を描画します。</summary>
+    IRenderedComponent<TimeRecorderPanel> Arrangeパネル(
         TimeRecord? activeRecord = null,
         bool canOperate = true,
-        bool isStateUnconfirmed = false,
-        Action? toggleRecording = null) =>
+        bool isStateUnconfirmed = false) =>
         context.Render<TimeRecorderPanel>(
             parameters => parameters
                 .Add(it => it.ActiveRecord, activeRecord)
                 .Add(it => it.CanOperate, canOperate)
                 .Add(it => it.IsStateUnconfirmed, isStateUnconfirmed)
-                .Add(it => it.OnToggleRecording, toggleRecording ?? (() => { })));
-
-    /// <summary>ケース内で描画したコンポーネントとその描画環境を解放します。</summary>
-    public void Dispose() => context.Dispose();
+                .Add(it => it.OnToggleRecording, () => 呼び出し回数++));
 }

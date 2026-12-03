@@ -89,7 +89,8 @@ function Test-CheckPortsAvailable {
     }
 }
 
-function Test-ShowFrontendForManualCheck {
+# 実際のブラウザーを開かず、表示したURLと完了入力を待ったことを記録する。
+function Invoke-WithManualCheckFixture([scriptblock]$Test) {
     $manualCheck = @{ OpenedUri = $null; WaitedForInput = $false }
 
     function Start-Process {
@@ -102,11 +103,19 @@ function Test-ShowFrontendForManualCheck {
         $manualCheck.WaitedForInput = $true
     }
 
-    Show-FrontendForManualCheck -Uri 'http://localhost:5214'
-    if ($manualCheck.OpenedUri -ne 'http://localhost:5214' -or -not $manualCheck.WaitedForInput) {
-        throw '指定したURLを開き、画面確認の完了入力を待ちません。'
+    & $Test $manualCheck
+}
+
+function Test-ShowFrontendForManualCheck {
+    Invoke-WithManualCheckFixture {
+        param($ManualCheck)
+
+        Show-FrontendForManualCheck -Uri 'http://localhost:5214'
+        if ($ManualCheck.OpenedUri -ne 'http://localhost:5214' -or -not $ManualCheck.WaitedForInput) {
+            throw '指定したURLを開き、画面確認の完了入力を待ちません。'
+        }
+        Write-Output '指定したURLを開き手動確認の完了入力を待ちます。'
     }
-    Write-Output '指定したURLを開き手動確認の完了入力を待ちます。'
 }
 
 Test-LoggedCheckServer

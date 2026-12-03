@@ -51,28 +51,15 @@ describe('検証時刻を指定するとき', () => {
     /** その時刻でトークンを検証したときに期待する利用者。 */
     利用者
   ) => {
-    /** その1ミリ秒前・ちょうど・1ミリ秒後の三つの検証時刻を作る境界。 */
-    const 有効期限 = new Date('2026-01-01T01:00:00Z')
-    /** 固定した有効期限を持ち、検証時刻だけをずらして使うトークン。 */
-    const token = createToken({ expiresAt: 有効期限 })
-
-    vi.setSystemTime(有効期限.getTime() + 期限との差)
+    /** 検証時刻を期限から指定された差に合わせた、有効期限固定のトークン。 */
+    const token = arrangeTokenAtExpirationBoundary(期限との差)
 
     await tested.verify(token).should.resolves.toStrictEqual(利用者)
   })
 
   test('公開鍵の有効期間内は再利用し、期限後は再取得してGoogle IDトークンを検証します', async () => {
-    /** 60秒のキャッシュ期間を通知し、実際に何度再取得されたかを観測する鍵の取得処理。 */
-    const fetchPublicKey = vi.fn<typeof fetch>(async () =>
-      googleTokens.publicKeyResponse({ headers: {
-        /** 公開鍵応答をキャッシュできる秒数を含む HTTP ヘッダー。 */
-        'Cache-Control': 'public, max-age=60'
-      } }),
-    )
-    /** 制御した時計の下で、公開鍵のキャッシュと再取得を確認する検証器。 */
-    const tested = new GoogleIdTokenVerifier(googleIdTokenDefaults.clientId, fetchPublicKey)
-    /** 鍵のキャッシュ有効期間の前後で同じ条件の検証を繰り返すためのトークン。 */
-    const token = createToken()
+    /** キャッシュ期間60秒と、同じ条件の検証に使うトークンを用意します。 */
+    const { tested, fetchPublicKey, token } = arrangeVerifierWithCachedKey(60)
 
     await tested.verify(token).should.resolves.toStrictEqual(new User('google-user'))
     await tested.verify(token).should.resolves.toStrictEqual(new User('google-user'))
@@ -82,6 +69,35 @@ describe('検証時刻を指定するとき', () => {
     await tested.verify(token).should.resolves.toStrictEqual(new User('google-user'))
     fetchPublicKey.should.have.callCount(2)
   })
+
+  /**
+   * 固定の有効期限を持つトークンを発行してから、検証時刻を境界の前後へ移します。
+   * @param offset 期限から検証時刻までの差（ミリ秒）。
+   */
+  function arrangeTokenAtExpirationBoundary(offset: number) {
+    /** 時刻をずらす基準となる有効期限。 */
+    const expiresAt = new Date('2026-01-01T01:00:00Z')
+    /** 時計を変更する前の時点で発行したトークン。 */
+    const token = createToken({ expiresAt })
+    vi.setSystemTime(expiresAt.getTime() + offset)
+    return token
+  }
+
+  /**
+   * 公開鍵のキャッシュ期間を指定し、その再取得を観測できる検証器を用意します。
+   * @param maxAge 公開鍵応答をキャッシュできる秒数。
+   */
+  function arrangeVerifierWithCachedKey(maxAge: number) {
+    /** 指定のキャッシュ期間を返し、取得回数を記録する代役。 */
+    const fetchPublicKey = vi.fn<typeof fetch>(async () =>
+      googleTokens.publicKeyResponse({ headers: { 'Cache-Control': 'public, max-age=' + maxAge } }),
+    )
+    return {
+      tested: new GoogleIdTokenVerifier(googleIdTokenDefaults.clientId, fetchPublicKey),
+      fetchPublicKey,
+      token: createToken(),
+    }
+  }
 })
 
 test('Google IDトークンのメールアドレスが同じでも、subが異なれば別の利用者として識別します', async () => {
@@ -111,14 +127,19 @@ test.each([
 })
 
 test('Googleの公開鍵取得先がHTTP Unauthorizedを返すと検証処理は公開鍵取得の障害を通知します', async () => {
-  /** 公開鍵の取得自体がHTTP 401で失敗する経路を再現する取得処理。 */
-  const fetchPublicKeys = vi.fn<typeof fetch>(async () => new Response(null, { status: HttpStatus.HTTP_STATUS_UNAUTHORIZED }))
-  /** 鍵を取得できなかったときの障害の通知を調べる検証器。 */
-  const tested = new GoogleIdTokenVerifier(googleIdTokenDefaults.clientId, fetchPublicKeys)
+  /** 公開鍵の取得が指定したHTTP状態で失敗する検証器。 */
+  const { tested, fetchPublicKeys } = arrangeVerifierWithKeyFetchFailure(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
 
   await tested.verify('placeholder').should.rejects.toThrow('Failed to fetch Google public keys.')
   fetchPublicKeys.should.toHaveBeenCalled()
 })
+
+/** 指定したHTTP状態で公開鍵の取得に失敗する検証器を用意します。 */
+function arrangeVerifierWithKeyFetchFailure(status: number) {
+  /** 公開鍵の取得に失敗したことを返す取得処理。 */
+  const fetchPublicKeys = vi.fn<typeof fetch>(async () => new Response(null, { status }))
+  return { tested: new GoogleIdTokenVerifier(googleIdTokenDefaults.clientId, fetchPublicKeys), fetchPublicKeys }
+}
 
 /** 指定したクレームと鍵で署名するテスト用トークンを作ります。指定を省くと既定の有効な条件を使います。 */
 function createToken({

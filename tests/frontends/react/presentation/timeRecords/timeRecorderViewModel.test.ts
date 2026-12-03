@@ -31,17 +31,19 @@ describe('TimeRecorderViewModel', () => {
   it('選んだプロジェクトと同じ識別子を持つ所属の記録だけを取得できます', async () => {
     /** 選んだプロジェクトと同じ識別子の所属を持つ記録。 */
     const 対象 = new TimeRecord('対象', 開始時刻, 終了時刻, new Project('開発', 'development'))
-    /** 選択と異なる識別子の所属を持ち、一覧から除外される記録。 */
-    const 別のプロジェクトの記録 = new TimeRecord('別', 開始時刻, 終了時刻, new Project('調査', 'research'))
-    await 初回一覧を読み込む([過去の記録, 対象, 別のプロジェクトの記録])
+    await arrangeLoadedRecords([
+      過去の記録, 対象,
+      new TimeRecord('別', 開始時刻, 終了時刻, new Project('調査', 'research')),
+    ])
 
     tested.recordsFor(new Project('別の名前', 'development')).should.toStrictEqual([対象])
   })
 
   it('未指定を選ぶと所属のない記録だけを取得できます', async () => {
-    /** 未指定の一覧に含まれない、所属のある記録。 */
-    const 所属付きの記録 = new TimeRecord('所属付き', 開始時刻, 終了時刻, new Project('開発', 'development'))
-    await 初回一覧を読み込む([所属付きの記録, 過去の記録])
+    await arrangeLoadedRecords([
+      new TimeRecord('所属付き', 開始時刻, 終了時刻, new Project('開発', 'development')),
+      過去の記録,
+    ])
 
     tested.recordsFor(undefined).should.toStrictEqual([過去の記録])
   })
@@ -55,8 +57,7 @@ describe('TimeRecorderViewModel', () => {
 
   it('初回一覧の応答を待つ間は記録を開始できず取得後に開始できます', async () => {
     /** 初回一覧の確定を遅らせ、その間の開始操作を試せるようにする応答。 */
-    const 応答 = Promise.withResolvers<(typeof 記録)[]>()
-    service.getTimeRecords.mockReturnValueOnce(応答.promise)
+    const 応答 = arrangePendingList()
     /** 応答待ちの状態から開始可能な状態への切り替わりを待つ初回要求。 */
     const 初回取得 = tested.loadTimeRecords()
 
@@ -72,8 +73,7 @@ describe('TimeRecorderViewModel', () => {
 
   it('初回取得の要求中も完了後も一覧を再取得しません', async () => {
     /** 最初の一覧を返す前と後の両方で、重複要求の有無を観測するための応答。 */
-    const 応答 = Promise.withResolvers<readonly TimeRecord[]>()
-    service.getTimeRecords.mockReturnValueOnce(応答.promise)
+    const 応答 = arrangePendingList()
     /** 二度目以降の一覧要求と区別して完了を待つ最初の読み込み。 */
     const 初回取得 = tested.loadTimeRecords()
 
@@ -89,7 +89,7 @@ describe('TimeRecorderViewModel', () => {
   })
 
   it('初回一覧の取得に失敗すると最新状態が未確認になり開始を要求できません', async () => {
-    service.getTimeRecords.mockRejectedValueOnce(new Error('一覧取得失敗'))
+    arrangeListFailure(new Error('一覧取得失敗'))
 
     await tested.loadTimeRecords()
 
@@ -103,14 +103,14 @@ describe('TimeRecorderViewModel', () => {
   it('認証エラーを受け取る前は再ログインが必要な状態ではありません', async () => {
     tested.getSnapshot().isAuthenticationRequired.should.equal(false)
 
-    await 初回一覧を読み込む([過去の記録])
+    await arrangeLoadedRecords([過去の記録])
     await tested.toggleRecording()
 
     tested.getSnapshot().isAuthenticationRequired.should.equal(false)
   })
 
   it('初回一覧で認証エラーを受け取ると再ログインが必要になり記録操作を止めます', async () => {
-    service.getTimeRecords.mockRejectedValueOnce(new AuthenticationRequiredError())
+    arrangeListFailure(new AuthenticationRequiredError())
 
     await tested.loadTimeRecords()
     await tested.toggleRecording()
@@ -125,7 +125,7 @@ describe('TimeRecorderViewModel', () => {
   })
 
   it('初回取得に失敗した後は一覧を再取得しません', async () => {
-    service.getTimeRecords.mockRejectedValueOnce(new Error('一覧取得失敗'))
+    arrangeListFailure(new Error('一覧取得失敗'))
     await tested.loadTimeRecords()
 
     await tested.loadTimeRecords()
@@ -136,7 +136,7 @@ describe('TimeRecorderViewModel', () => {
   })
 
   it('初回取得した記録は応答順で一覧に並びます', async () => {
-    service.getTimeRecords.mockResolvedValueOnce([過去の記録, 記録])
+    arrangeListResponse([過去の記録, 記録])
 
     await tested.loadTimeRecords()
 
@@ -144,14 +144,16 @@ describe('TimeRecorderViewModel', () => {
   })
 
   it('初回一覧に記録中の作業があると操作欄にその記録を表示します', async () => {
-    await 初回一覧を読み込む([過去の記録, 記録])
+    arrangeListResponse([過去の記録, 記録])
+
+    await tested.loadTimeRecords()
 
     tested.getSnapshot().should.have.property('activeRecord', 記録)
     tested.getSnapshot().canOperate.should.equal(true)
   })
 
   it('記録を開始すると確定した記録を一覧の末尾と操作欄に反映します', async () => {
-    await 初回一覧を読み込む([過去の記録])
+    await arrangeLoadedRecords([過去の記録])
 
     await tested.toggleRecording()
 
@@ -163,7 +165,7 @@ describe('TimeRecorderViewModel', () => {
   it('初回一覧で記録中だった記録を終了すると元の位置で更新し他の履歴は残ります', async () => {
     /** 対象の記録の後にも残っているべき終了済みの履歴。 */
     const 後の履歴 = new TimeRecord('後の履歴', Temporal.Instant.from('2026-08-01T09:10:00Z'), Temporal.Instant.from('2026-08-01T09:20:00Z'))
-    await 初回一覧を読み込む([過去の記録, 記録, 後の履歴])
+    await arrangeLoadedRecords([過去の記録, 記録, 後の履歴])
 
     await tested.toggleRecording()
 
@@ -172,7 +174,7 @@ describe('TimeRecorderViewModel', () => {
   })
 
   it('この画面で開始した記録を終了すると操作欄は待機中になり次の記録を開始できます', async () => {
-    await 初回一覧を読み込む([過去の記録])
+    await arrangeLoadedRecords([過去の記録])
     await tested.toggleRecording()
 
     await tested.toggleRecording()
@@ -182,7 +184,7 @@ describe('TimeRecorderViewModel', () => {
 
     /** 先の記録とは別の、まだ記録中の作業。 */
     const 次の記録 = TimeRecord.start('次の記録', 終了時刻)
-    service.startTimeRecord.mockResolvedValueOnce(次の記録)
+    arrangeOperationResponse('startTimeRecord', 次の記録)
     await tested.toggleRecording()
 
     tested.getSnapshot().records.should.toStrictEqual([過去の記録, 終了済み記録, 次の記録])
@@ -224,13 +226,12 @@ describe('TimeRecorderViewModel', () => {
     },
   ])('記録の$name', ({ records, activeRecord, operation, response, startCount, endCount }) => {
     beforeEach(async () => {
-      await 初回一覧を読み込む(records)
+      await arrangeLoadedRecords(records)
     })
 
     it('通信中は追加の要求を送らず応答後に操作を許可します', async () => {
       /** 開始または終了の応答をテスト側で確定させるまで保留するための値。 */
-      const 応答 = Promise.withResolvers<typeof 記録>()
-      service[operation].mockReturnValueOnce(応答.promise)
+      const 応答 = arrangePendingOperation(operation)
 
       /** 応答待ちの間に次の操作を重ねた後で、先に開始した操作の完了を待ちます。 */
       const 操作 = tested.toggleRecording()
@@ -245,7 +246,7 @@ describe('TimeRecorderViewModel', () => {
     })
 
     it('認証エラーを受け取ると一覧を保持して再ログインが必要になり記録操作を止めます', async () => {
-      service[operation].mockRejectedValueOnce(new AuthenticationRequiredError())
+      arrangeOperationFailure(operation, new AuthenticationRequiredError())
 
       await tested.toggleRecording()
       await tested.toggleRecording()
@@ -261,7 +262,7 @@ describe('TimeRecorderViewModel', () => {
     })
 
     it('失敗すると再取得せず確定した一覧を保持して記録操作を止めます', async () => {
-      service[operation].mockRejectedValueOnce(new Error('記録操作失敗'))
+      arrangeOperationFailure(operation, new Error('記録操作失敗'))
 
       await tested.toggleRecording()
 
@@ -279,10 +280,8 @@ describe('TimeRecorderViewModel', () => {
   })
 
   it('購読者に初回取得中と応答確定後のスナップショットを順に通知します', async () => {
-    /** 購読者が受け取った状態を到着順に保存し、処理中と確定後を区別します。 */
-    const 通知内容: ReturnType<TimeRecorderViewModel['getSnapshot']>[] = []
-    tested.subscribe(() => 通知内容.push(tested.getSnapshot()))
-    service.getTimeRecords.mockResolvedValueOnce([記録])
+    /** 初回取得で届く通知を到着順に観測します。 */
+    const 通知内容 = arrangeSnapshotSubscription([記録])
 
     await tested.loadTimeRecords()
 
@@ -315,13 +314,8 @@ describe('TimeRecorderViewModel', () => {
   })
 
   it('購読を解除した通知先には変更を通知せず他の購読者への通知は続けます', async () => {
-    /** 途中で購読を解除し、その後の変更が届かないことを確かめる通知先。 */
-    const 解除する通知先 = vi.fn()
-    /** もう一方の購読を解除しても、更新を受け続ける通知先。 */
-    const 継続する通知先 = vi.fn()
-    /** 最初の購読だけを解除するために登録時に返された関数。 */
-    const 解除する = tested.subscribe(解除する通知先)
-    tested.subscribe(継続する通知先)
+    /** 登録した二つの購読先と一方だけ解除する操作。 */
+    const { 解除する通知先, 継続する通知先, 解除する } = arrangeTwoSubscribers()
     await tested.loadTimeRecords()
 
     解除する()
@@ -331,12 +325,72 @@ describe('TimeRecorderViewModel', () => {
     継続する通知先.should.have.callCount(4)
   })
 
+  /** 初回一覧の応答をテスト側から完了できるようにします。 */
+  function arrangePendingList() {
+    /** 保留中の記録一覧応答。 */
+    const response = Promise.withResolvers<readonly TimeRecord[]>()
+    service.getTimeRecords.mockReturnValueOnce(response.promise)
+    return response
+  }
+
   /**
-   * 指定した記録を初回の取得結果として返し、画面状態への反映まで待ちます。
+   * 指定した記録を初回の取得結果として返し、画面状態への反映まで待ちます.
    * @param records 表示に反映する時間記録の一覧。
    */
-  async function 初回一覧を読み込む(records: TimeRecord[]) {
-    service.getTimeRecords.mockResolvedValueOnce(records)
+  async function arrangeLoadedRecords(records: TimeRecord[]) {
+    arrangeListResponse(records)
     await tested.loadTimeRecords()
+  }
+
+  /** 次の一覧取得で指定した記録を返します。 */
+  function arrangeListResponse(records: TimeRecord[]) {
+    service.getTimeRecords.mockResolvedValueOnce(records)
+  }
+
+  /** 次の一覧取得で指定した例外が起きるようにします。 */
+  function arrangeListFailure(error: Error) {
+    service.getTimeRecords.mockRejectedValueOnce(error)
+  }
+
+  /** 記録の開始・終了のいずれかをテストから選ぶ操作名。 */
+  type RecordingOperation = 'startTimeRecord' | 'endTimeRecord'
+
+  /** 指定した操作の次の応答として記録を返します。 */
+  function arrangeOperationResponse(operation: RecordingOperation, record: TimeRecord) {
+    service[operation].mockResolvedValueOnce(record)
+  }
+
+  /** 指定した操作の次の要求で例外を発生させます。 */
+  function arrangeOperationFailure(operation: RecordingOperation, error: Error) {
+    service[operation].mockRejectedValueOnce(error)
+  }
+
+  /** 指定した記録操作を保留し、任意の時点で応答できるようにします。 */
+  function arrangePendingOperation(operation: RecordingOperation) {
+    /** 保留した記録操作の応答。 */
+    const response = Promise.withResolvers<TimeRecord>()
+    service[operation].mockReturnValueOnce(response.promise)
+    return response
+  }
+
+  /** 初回一覧応答を指定し、購読者に届く状態を順に記録します。 */
+  function arrangeSnapshotSubscription(records: TimeRecord[]) {
+    /** 購読者が受け取った状態の履歴。 */
+    const snapshots: ReturnType<TimeRecorderViewModel['getSnapshot']>[] = []
+    tested.subscribe(() => snapshots.push(tested.getSnapshot()))
+    arrangeListResponse(records)
+    return snapshots
+  }
+
+  /** 二つの独立した通知先を購読し、一方だけ解除できるようにします。 */
+  function arrangeTwoSubscribers() {
+    /** 途中で購読を解除する通知先。 */
+    const 解除する通知先 = vi.fn()
+    /** 残りの変更を受け続ける通知先。 */
+    const 継続する通知先 = vi.fn()
+    /** 最初の購読を解除する関数。 */
+    const 解除する = tested.subscribe(解除する通知先)
+    tested.subscribe(継続する通知先)
+    return { 解除する通知先, 継続する通知先, 解除する }
   }
 })

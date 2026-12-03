@@ -2,6 +2,7 @@ import { render } from '@testing-library/react'
 import { TimeRecord } from 'kizamu-domain-typescript'
 import { Temporal } from 'temporal-polyfill'
 import { it, vi } from 'vitest'
+import type { ComponentProps } from 'react'
 import TimeRecordListView from '../../../../../src/frontends/react/src/components/timeRecords/TimeRecordListView'
 import TimeRecorderPanel from '../../../../../src/frontends/react/src/components/timeRecords/TimeRecorderPanel'
 import { TimeRecorderView } from '../../../../../src/frontends/react/src/components/timeRecords/TimeRecorderView'
@@ -15,22 +16,12 @@ vi.mock('../../../../../src/frontends/react/src/components/timeRecords/TimeRecor
   default: vi.fn(() => null)
 }))
 
+/** 操作欄が表示対象として受け取る進行中の記録。 */
+const activeRecord = TimeRecord.start('active', Temporal.Instant.from('2026-08-01T09:00:00Z'))
+
 it('記録の一覧を一覧表示へ渡し進行中の記録と操作をパネルへ渡します', () => {
-  /** 操作欄が表示対象として受け取る進行中の記録。 */
-  const activeRecord = TimeRecord.start('active', Temporal.Instant.from('2026-08-01T09:00:00Z'))
-  /** 一覧コンポーネントへそのまま渡される記録の配列。 */
-  const records = [activeRecord]
-  /** 一覧とは別に操作欄へ渡す状態とボタン操作。 */
-  const panel = {
-    /** 現在記録中の一件。記録中の項目がなければ null。 */
-    activeRecord,
-    /** 記録の開始または終了を受け付けられるときに真。 */
-    canOperate: false,
-    /** 記録の状態をサーバーに確認できなかったときに真。 */
-    isStateUnconfirmed: true,
-    /** 記録中なら終了を、待機中なら開始を要求する。 */
-    toggleRecording: vi.fn()
-  }
+  /** 一覧と操作欄の子コンポーネントに渡すデータ。 */
+  const { records, panel } = arrangeViewProps(activeRecord, { canOperate: false, isStateUnconfirmed: true })
 
   render(<TimeRecorderView records={records} {...panel} />)
 
@@ -40,3 +31,13 @@ it('記録の一覧を一覧表示へ渡し進行中の記録と操作をパネ�
   }])
   vi.mocked(TimeRecorderPanel).mock.calls.map(([props]) => props).should.toStrictEqual([panel])
 })
+
+/** 同じ進行中の記録を一覧と操作欄へ渡し、パネルの表示状態とボタン操作を準備します。 */
+function arrangeViewProps(activeRecord: TimeRecord, state: Pick<ComponentProps<typeof TimeRecorderPanel>, 'canOperate' | 'isStateUnconfirmed'>) {
+  return {
+    /** 一覧コンポーネントへ渡す記録の配列。 */
+    records: [activeRecord],
+    /** 操作欄に渡す状態とボタン操作。 */
+    panel: { activeRecord, ...state, toggleRecording: vi.fn() },
+  }
+}

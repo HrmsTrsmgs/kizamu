@@ -1,5 +1,5 @@
 import Fastify, { type FastifyInstance } from 'fastify'
-import { User } from 'kizamu-domain-typescript'
+import { TimeRecord, User } from 'kizamu-domain-typescript'
 import { Temporal } from 'temporal-polyfill'
 import { afterEach, beforeEach, vi, type Mock } from 'vitest'
 import type { IdTokenVerifier } from '../../../../../src/backends/node/api/authentication/bearerAuthentication.js'
@@ -60,6 +60,25 @@ export function setupTimeRecordEndpointTests() {
     }
   })
 
+  /**
+   * 利用者を指定して、HTTPを経由せず本人の保存先を取得します。
+   * @param user 保存した利用者の識別子。省略時は既定の利用者。
+   */
+  function repository(user = defaultUser) {
+    return repositories.for(new User(user))
+  }
+
+  /**
+   * 指定した利用者の保存先へ記録を引数の順に追加します。
+   * @param user 保存した利用者の識別子。
+   * @param records 保存済みの記録。
+   */
+  function arrangeSavedRecordsFor(user: string, ...records: TimeRecord[]) {
+    /** 本人の保存先。 */
+    const savedRecords = repository(user)
+    for (const record of records) savedRecords.add(record)
+  }
+
   return {
     /** 現在のケースでルートを登録したアプリを返します。 */
     get app() {
@@ -70,12 +89,16 @@ export function setupTimeRecordEndpointTests() {
       return verifyToken
     },
     /**
-     * 指定した利用者の保存先を返し、HTTPを経由せず前提と結果を確認できるようにします。
-     * @param user 認証ヘッダーと保存先を対応付けるテスト用の利用者識別子。
+     * 既定の利用者の保存先に記録を引数の順で追加します。
+     * @param records 保存済みとして扱う記録。
+     * @returns 期待値の照合に使用する保存済みの記録。
      */
-    repository(user = defaultUser) {
-      return repositories.for(new User(user))
+    arrangeSavedRecords(...records: TimeRecord[]) {
+      arrangeSavedRecordsFor(defaultUser, ...records)
+      return records
     },
+    arrangeSavedRecordsFor,
+    repository,
   }
 }
 

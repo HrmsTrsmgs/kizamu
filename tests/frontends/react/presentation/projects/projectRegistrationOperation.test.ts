@@ -19,14 +19,12 @@ describe('createProjectRegistrationOperation', () => {
 
   beforeEach(() => {
     tested = createProjectRegistrationOperation()
-    registerProject = vi.fn<ProjectGateway['registerProject']>()
+    registerProject = vi.fn<ProjectGateway['registerProject']>().mockResolvedValue(new Project('登録済み'))
     gateway = { ...createProjectGatewayStub(), registerProject }
     notify = vi.fn()
   })
 
   it('指定したプロジェクト名で登録を要求します', async () => {
-    registerProject.mockResolvedValueOnce(new Project('登録済み'))
-
     await tested('プロジェクトA', gateway, notify)
 
     registerProject.should.have.been.calledOnceWith('プロジェクトA')
@@ -34,8 +32,7 @@ describe('createProjectRegistrationOperation', () => {
 
   it('登録に成功するとサーバーから受け取ったプロジェクトを通知します', async () => {
     /** 入力とは異なり、サーバーで確定した名前と識別子を持つ登録結果。 */
-    const 登録結果 = new Project('登録済み', 'project-id')
-    registerProject.mockResolvedValueOnce(登録結果)
+    const 登録結果 = arrangeRegistrationResult(new Project('登録済み', 'project-id'))
 
     await tested('プロジェクトA', gateway, notify)
 
@@ -44,8 +41,7 @@ describe('createProjectRegistrationOperation', () => {
 
   it('登録の応答を待っている間は別の名前でも重ねて登録しません', async () => {
     /** 最初の登録を保留し、次の操作まで応答を制御する。 */
-    const 応答 = Promise.withResolvers<Project>()
-    registerProject.mockReturnValue(応答.promise)
+    const 応答 = arrangePendingRegistration()
 
     /** 先に要求した登録と、その応答を待っている間に実行する二度目の登録。 */
     const 最初の登録 = tested('プロジェクトA', gateway, notify)
@@ -76,9 +72,11 @@ describe('createProjectRegistrationOperation', () => {
       expected: 'projectAuthenticationRequired'
     }
   ])('$name の場合', ({ error, expected }) => {
-    it('失敗の種別を通知します', async () => {
+    beforeEach(() => {
       registerProject.mockRejectedValueOnce(error)
+    })
 
+    it('失敗の種別を通知します', async () => {
       await tested('プロジェクトA', gateway, notify)
 
       notify.should.have.been.calledOnceWith({ type: expected })
@@ -86,8 +84,7 @@ describe('createProjectRegistrationOperation', () => {
 
     it('失敗の後に再び登録できます', async () => {
       /** 再試行の応答として返す登録結果。 */
-      const 登録結果 = new Project('登録済み')
-      registerProject.mockRejectedValueOnce(error).mockResolvedValueOnce(登録結果)
+      const 登録結果 = arrangeRegistrationResult(new Project('登録済み'))
       await tested('プロジェクトA', gateway, notify)
 
       await tested('プロジェクトB', gateway, notify)
@@ -100,7 +97,7 @@ describe('createProjectRegistrationOperation', () => {
   it('登録に成功した後も次のプロジェクトを登録できます', async () => {
     /** 続く二つの登録で確定する別のプロジェクト。 */
     const 二件目 = new Project('登録済みB')
-    registerProject.mockResolvedValueOnce(new Project('登録済みA')).mockResolvedValueOnce(二件目)
+    arrangeSuccessfulRegistrations(new Project('登録済みA'), 二件目)
     await tested('プロジェクトA', gateway, notify)
 
     await tested('プロジェクトB', gateway, notify)
@@ -108,4 +105,23 @@ describe('createProjectRegistrationOperation', () => {
     registerProject.mock.calls.should.toStrictEqual([['プロジェクトA'], ['プロジェクトB']])
     notify.should.have.been.lastCalledWith({ type: 'projectRegistered', project: 二件目 })
   })
+
+  /** 次の登録要求が指定したプロジェクトで成功するようにします。 */
+  function arrangeRegistrationResult(project: Project) {
+    registerProject.mockResolvedValueOnce(project)
+    return project
+  }
+
+  /** 登録要求に引数の順で異なる登録結果を返します。 */
+  function arrangeSuccessfulRegistrations(...projects: Project[]) {
+    for (const project of projects) arrangeRegistrationResult(project)
+  }
+
+  /** 登録要求の応答を保留し、テストから完了させられるようにします。 */
+  function arrangePendingRegistration() {
+    /** 保留中の登録応答。 */
+    const response = Promise.withResolvers<Project>()
+    registerProject.mockReturnValue(response.promise)
+    return response
+  }
 })

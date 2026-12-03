@@ -10,6 +10,10 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
 {
     /// <summary>ケースごとにコンポーネントと依存サービスを分離する描画環境です。</summary>
     readonly BunitContext context = new();
+    /// <summary>ダイアログから親へ通知された変更後の名前です。</summary>
+    readonly List<string> 名前の通知 = [];
+    /// <summary>ダイアログから親へ通知されたボタン操作です。</summary>
+    readonly List<string> 操作の通知 = [];
     /// <summary>見出しや入力欄の参照先を比較するため、同じ画面に二つのフォームを描画します。</summary>
     IRenderedComponent<IComponent> 二つのダイアログ =>
         field ??=
@@ -55,7 +59,7 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
     [Fact]
     public void 登録失敗時は通知を表示します()
     {
-        var tested = ダイアログを描画する(isRegistrationFailed: true);
+        var tested = Arrangeダイアログ(isRegistrationFailed: true);
 
         tested.Find("[role=alert]").TextContent.Should().Be("プロジェクトの登録結果を確認できませんでした。");
     }
@@ -64,7 +68,7 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
     [Fact]
     public void 登録失敗していないときは通知を表示しません()
     {
-        var tested = ダイアログを描画する();
+        var tested = Arrangeダイアログ();
 
         tested.FindAll("[role=alert]").Should().BeEmpty();
     }
@@ -73,7 +77,7 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
     [Fact]
     public void 渡されたプロジェクト名を入力欄に表示します()
     {
-        var tested = ダイアログを描画する(projectName: "プロジェクトA");
+        var tested = Arrangeダイアログ(projectName: "プロジェクトA");
 
         tested.Find("input").GetAttribute("value").Should().Be("プロジェクトA");
     }
@@ -82,8 +86,7 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
     [Fact]
     public void 変更したプロジェクト名を親へ通知します()
     {
-        List<string> 名前の通知 = [];
-        var tested = ダイアログを描画する(onNameChanged: 名前の通知.Add);
+        var tested = Arrangeダイアログ();
 
         tested.Find("input").Change("プロジェクトB");
 
@@ -96,32 +99,25 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
     [InlineData("キャンセル")]
     public void 押したボタンに対応する操作を親へ通知します(string ボタン名)
     {
-        List<string> 操作の通知 = [];
-        var tested =
-            ダイアログを描画する(
-                onRegister: () => 操作の通知.Add("登録"),
-                onCancel: () => 操作の通知.Add("キャンセル"));
+        var tested = Arrangeダイアログ();
 
         tested.FindAll("button").Single(it => it.TextContent == ボタン名).Click();
 
         操作の通知.Should().Equal(ボタン名);
     }
 
-    /// <summary>下書き・失敗状態・ボタンや入力の通知先を指定して登録フォームを描画します。</summary>
-    IRenderedComponent<ProjectRegistrationDialog> ダイアログを描画する(
+    /// <summary>ケース内で描画したコンポーネントとその描画環境を解放します。</summary>
+    public void Dispose() => context.Dispose();
+
+    /// <summary>下書きと失敗状態を指定し、親への入力・ボタン操作通知を記録するフォームを描画します。</summary>
+    IRenderedComponent<ProjectRegistrationDialog> Arrangeダイアログ(
         string projectName = "",
-        bool isRegistrationFailed = false,
-        Action<string>? onNameChanged = null,
-        Action? onRegister = null,
-        Action? onCancel = null) =>
+        bool isRegistrationFailed = false) =>
         context.Render<ProjectRegistrationDialog>(
             parameters => parameters
                 .Add(it => it.ProjectName, projectName)
                 .Add(it => it.IsRegistrationFailed, isRegistrationFailed)
-                .Add(it => it.ProjectNameChanged, onNameChanged ?? (_ => { }))
-                .Add(it => it.OnRegister, onRegister ?? (() => { }))
-                .Add(it => it.OnCancel, onCancel ?? (() => { })));
-
-    /// <summary>ケース内で描画したコンポーネントとその描画環境を解放します。</summary>
-    public void Dispose() => context.Dispose();
+                .Add(it => it.ProjectNameChanged, 名前の通知.Add)
+                .Add(it => it.OnRegister, () => 操作の通知.Add("登録"))
+                .Add(it => it.OnCancel, () => 操作の通知.Add("キャンセル")));
 }

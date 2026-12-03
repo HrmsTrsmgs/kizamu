@@ -26,22 +26,17 @@ describe('再ログインへの画面切替', () => {
   let google: ReturnType<typeof createGoogleSignInButtonMock>
 
   beforeEach(() => {
-    service = createTimeRecordGatewayMock(記録, 記録.end(記録.startedAt.add({
-      /** テストで基準時刻をずらす時間数。 */
-      hours: 1
-    })))
-    次のサービス = createTimeRecordGatewayMock(記録, 記録.end(記録.startedAt.add({
-      /** テストで基準時刻をずらす時間数。 */
-      hours: 1
-    })))
+    service = arrangeRecordingGateway()
+    次のサービス = arrangeRecordingGateway()
     createTimeRecords = vi.fn().mockReturnValueOnce(service).mockReturnValueOnce(次のサービス)
     google = createGoogleSignInButtonMock('google-id-token')
+    arrangeApp()
   })
 
   it.each([
     {
       name: '初回一覧取得',
-      prepare: () => service.getTimeRecords.mockRejectedValueOnce(new AuthenticationRequiredError()),
+      prepare: () => arrangeFailedList(new AuthenticationRequiredError()),
       operate: async (): Promise<void> => undefined,
     },
     {
@@ -51,7 +46,6 @@ describe('再ログインへの画面切替', () => {
     },
   ])('$nameで認証を確認できないと案内とGoogleログイン入口を表示して記録画面を閉じます', async ({ prepare, operate }) => {
     prepare()
-    表示する()
     ログインする()
 
     await operate()
@@ -64,12 +58,7 @@ describe('再ログインへの画面切替', () => {
   })
 
   it('再ログインすると案内を消して新しい認証結果で空の記録画面を開きます', async () => {
-    service.getTimeRecords.mockResolvedValueOnce([記録])
-    service.endTimeRecord.mockRejectedValueOnce(new AuthenticationRequiredError())
-    表示する()
-    ログインする()
-    await 記録を操作する('記録を終了')
-    await screen.findByText(案内)
+    await arrangeReauthenticationRequiredAfterEnd(記録)
 
     google.notifyCredential('next-id-token')
 
@@ -82,8 +71,7 @@ describe('再ログインへの画面切替', () => {
   })
 
   it('通常の通信失敗では未確認の案内とログアウト操作を維持します', async () => {
-    service.getTimeRecords.mockRejectedValueOnce(new Error('通信失敗'))
-    表示する()
+    arrangeFailedList(new Error('通信失敗'))
 
     ログインする()
 
@@ -95,9 +83,7 @@ describe('再ログインへの画面切替', () => {
 
   it('前の画面の一覧が後から認証エラーになっても再ログインした記録画面を閉じません', async () => {
     /** 再ログイン後に認証失敗を返せるよう保留した旧セッションの一覧取得。 */
-    const 前の一覧応答 = Promise.withResolvers<readonly TimeRecord[]>()
-    service.getTimeRecords.mockReturnValueOnce(前の一覧応答.promise)
-    表示する()
+    const 前の一覧応答 = arrangePendingList()
     ログインする()
     fireEvent.click(screen.getByRole('button', { name: 'ログアウト' }))
     ログインする()
@@ -110,6 +96,28 @@ describe('再ログインへの画面切替', () => {
     should.not.exist(screen.queryByRole('button', { name: 'Googleでログイン' }))
   })
 
+  /** 現在のセッションで一覧取得に指定した失敗を返します。 */
+  function arrangeFailedList(error: Error) {
+    service.getTimeRecords.mockRejectedValueOnce(error)
+  }
+
+  /** 旧セッションの一覧応答を保留し、テストから到着時点を制御できるようにします。 */
+  function arrangePendingList() {
+    /** 旧セッションで保留した一覧応答。 */
+    const response = Promise.withResolvers<readonly TimeRecord[]>()
+    service.getTimeRecords.mockReturnValueOnce(response.promise)
+    return response
+  }
+
+  /** 記録の終了で認証が切れ、再ログインの案内が表示された状態にします。 */
+  async function arrangeReauthenticationRequiredAfterEnd(record: TimeRecord) {
+    service.getTimeRecords.mockResolvedValueOnce([record])
+    service.endTimeRecord.mockRejectedValueOnce(new AuthenticationRequiredError())
+    ログインする()
+    await 記録を操作する('記録を終了')
+    await screen.findByText(案内)
+  }
+
   /**
    * 指定した開始または終了ボタンが有効になった後にクリックします。
    * @param name クリックする記録操作ボタンのアクセシブルな名前。
@@ -121,8 +129,16 @@ describe('再ログインへの画面切替', () => {
     fireEvent.click(button)
   }
 
+  /** 既定の開始・終了応答を持つ独立した記録サービスを用意します。 */
+  function arrangeRecordingGateway() {
+    return createTimeRecordGatewayMock(記録, 記録.end(記録.startedAt.add({
+      /** テストで基準時刻をずらす時間数。 */
+      hours: 1
+    })))
+  }
+
   /** ケース固有の記録サービスでログイン前のアプリを描画します。 */
-  function 表示する() {
+  function arrangeApp() {
     render(<App health={{ checkHealth: async () => true }} createTimeRecords={createTimeRecords} createProjects={createProjectGatewayStub} renderGoogleButton={google.renderGoogleButton} />)
   }
 

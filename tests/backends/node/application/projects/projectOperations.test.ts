@@ -11,11 +11,12 @@ describe('ProjectOperations', () => {
 
   beforeEach(() => {
     repository = createProjectRepositoryMock()
+    arrangeRepositoryKeepingRegisteredProjects()
     tested = new ProjectOperations(repository)
   })
 
   test('保存済みのプロジェクトの一覧を取得できます', () => {
-    repository.all.mockReturnValue([new Project('開発'), new Project('調査')])
+    arrangeListedProjects(new Project('開発'), new Project('調査'))
 
     tested.getProjects().map(
       /** @param it 一覧から名前を取り出すプロジェクト。 */
@@ -33,7 +34,6 @@ describe('ProjectOperations', () => {
   })
 
   test('登録したプロジェクトは一覧でも同じ識別子を返します', () => {
-    登録を保持する保存先を用意する()
     /** 一覧と照合する識別子を含む登録結果。 */
     const 登録結果 = tested.register('開発')
 
@@ -47,7 +47,6 @@ describe('ProjectOperations', () => {
   })
 
   test('異なる二つのプロジェクトを登録すると別々の識別子を返します', () => {
-    登録を保持する保存先を用意する()
     /** 一件目に発行された識別子を持つプロジェクト。 */
     const 開発 = tested.register('開発')
 
@@ -58,8 +57,13 @@ describe('ProjectOperations', () => {
     調査.should.have.property('id').that.is.a('string').and.matches(/\S/).and.not.equal(開発.id)
   })
 
+  /** 一覧の取得で指定した保存済みのプロジェクトを返します。 */
+  function arrangeListedProjects(...projects: Project[]) {
+    repository.all.mockReturnValue(projects)
+  }
+
   /** 登録したプロジェクトを記憶し、後の一覧取得で追加順に返します。 */
-  function 登録を保持する保存先を用意する() {
+  function arrangeRepositoryKeepingRegisteredProjects() {
     /** 登録したプロジェクトの保存領域。 */
     const projects: Project[] = []
     repository.add.mockImplementation(/** @param project 登録要求で保存先へ渡されたプロジェクト。 */ project => { projects.push(project) })

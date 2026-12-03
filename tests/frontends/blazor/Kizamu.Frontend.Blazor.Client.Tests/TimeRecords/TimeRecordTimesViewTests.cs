@@ -20,9 +20,9 @@ public sealed class TimeRecordTimesViewTests : IDisposable
     readonly FakeTimeProvider clock = new(開始時刻);
 
     /// <summary>終了時刻を指定し、経過時間が現在時刻に左右されない表示を用意します。</summary>
-    IRenderedComponent<TimeRecordTimesView> 終了済みの表示 => field ??= 表示する(開始時刻, 終了時刻);
+    IRenderedComponent<TimeRecordTimesView> 終了済みの表示 => field ??= Arrange表示(開始時刻, 終了時刻);
     /// <summary>終了時刻を指定せず、時計を進めて経過時間を更新できる表示を用意します。</summary>
-    IRenderedComponent<TimeRecordTimesView> 記録中の表示 => field ??= 表示する(開始時刻, null);
+    IRenderedComponent<TimeRecordTimesView> 記録中の表示 => field ??= Arrange表示(開始時刻, null);
 
     /// <summary>表示用の時計を差し替え、経過時間の更新をテストから進められるようにします。</summary>
     public TimeRecordTimesViewTests() => context.Services.AddSingleton<TimeProvider>(clock);
@@ -106,11 +106,7 @@ public sealed class TimeRecordTimesViewTests : IDisposable
     [InlineData(false)]
     public void 操作欄にだけ時刻のアクセシブルな名前を付けます(bool 操作欄)
     {
-        var tested =
-            context.Render<TimeRecordTimesView>(
-                it => it
-                    .Add(it => it.Record, new TimeRecord(Guid.Empty, 開始時刻, 終了時刻))
-                    .Add(it => it.Labelled, 操作欄));
+        var tested = Arrange表示(開始時刻, 終了時刻, labelled: 操作欄);
 
         var 時刻のアクセシブルな名前 =
             from time in tested.FindAll("time")
@@ -119,11 +115,12 @@ public sealed class TimeRecordTimesViewTests : IDisposable
             操作欄 ? "開始時刻" : null, 操作欄 ? "終了時刻" : null);
     }
 
-    /// <summary>指定した開始・終了時刻を持つ作業記録を使い、時刻表示を描画します。</summary>
-    IRenderedComponent<TimeRecordTimesView> 表示する(DateTimeOffset 開始時刻, DateTimeOffset? 終了時刻) =>
-        context.Render<TimeRecordTimesView>(
-            it => it.Add(it => it.Record, new TimeRecord(Guid.Empty, 開始時刻, 終了時刻)));
-
     /// <summary>ケース内で描画したコンポーネントとその描画環境を解放します。</summary>
     public void Dispose() => context.Dispose();
+
+    /// <summary>指定した開始・終了時刻を持つ作業記録を使い、時刻表示を描画します。</summary>
+    IRenderedComponent<TimeRecordTimesView> Arrange表示(DateTimeOffset 開始時刻, DateTimeOffset? 終了時刻, bool labelled = false) =>
+        context.Render<TimeRecordTimesView>(
+            it => it.Add(it => it.Record, new TimeRecord(Guid.Empty, 開始時刻, 終了時刻))
+                .Add(it => it.Labelled, labelled));
 }

@@ -32,7 +32,7 @@ describe('TimeRecorderPanel', () => {
       status: '記録中'
     },
   ])('進行中の記録の有無に応じて $status と表示します', ({ activeRecord, status }) => {
-    パネルを表示する({ activeRecord })
+    arrangePanel({ activeRecord })
 
     screen.getByText(status, { selector: '.status-badge' }).should.toBeInTheDocument()
   })
@@ -51,7 +51,7 @@ describe('TimeRecorderPanel', () => {
       buttonName: '記録を終了'
     },
   ])('進行中の記録の有無に応じて $buttonName ボタンを表示します', ({ activeRecord, buttonName }) => {
-    パネルを表示する({ activeRecord })
+    arrangePanel({ activeRecord })
 
     screen.getByRole('button', { name: buttonName }).should.toBeInTheDocument()
   })
@@ -65,15 +65,14 @@ describe('TimeRecorderPanel', () => {
     },
     { canOperate: true, disabled: false },
   ])('操作の可否が $canOperate の場合にボタンの無効状態を $disabled にします', ({ canOperate, disabled }) => {
-    パネルを表示する({ canOperate })
+    arrangePanel({ canOperate })
 
     screen.getByRole<HTMLButtonElement>('button').disabled.should.equal(disabled)
   })
 
   it('記録操作ボタンを押すと渡された操作を呼びます', () => {
-    /** 開始・終了ボタンのクリック通知を観測するモック。 */
-    const toggleRecording = vi.fn()
-    パネルを表示する({ toggleRecording })
+    /** パネルのクリック通知を観測する既定の通知先。 */
+    const { toggleRecording } = arrangePanel()
 
     fireEvent.click(screen.getByRole('button', { name: '記録を開始' }))
 
@@ -81,20 +80,20 @@ describe('TimeRecorderPanel', () => {
   })
 
   it('最新状態が未確認の場合はページの再読み込みを案内します', () => {
-    パネルを表示する({ isStateUnconfirmed: true })
+    arrangePanel({ isStateUnconfirmed: true })
 
     screen.getByRole('alert').should.toHaveTextContent('通信に失敗し、最新状態を確認できません。ページを再読み込みしてください。')
     should.not.exist(screen.queryByRole('button', { name: '再取得' }))
   })
 
   it('最新状態が確認できている場合は警告を表示しません', () => {
-    パネルを表示する()
+    arrangePanel()
 
     should.not.exist(screen.queryByRole('alert'))
   })
 
   it('記録中はラベル付きの時刻表示に進行中の記録を渡します', () => {
-    パネルを表示する({ activeRecord: 記録 })
+    arrangePanel({ activeRecord: 記録 })
 
     vi.mocked(TimeRecordTimesView).mock.calls.map(([props]) => props)
       .should.toStrictEqual([{
@@ -106,7 +105,7 @@ describe('TimeRecorderPanel', () => {
   })
 
   it('待機中は時刻表示を配置しません', () => {
-    パネルを表示する()
+    arrangePanel()
 
     vi.mocked(TimeRecordTimesView).should.have.callCount(0)
   })
@@ -116,6 +115,9 @@ describe('TimeRecorderPanel', () => {
  * 待機中で操作可能なパネルを描画し、必要な条件だけを上書きします。
  * @param overrides このケースで既定値から変更するコンポーネントのプロパティ。
  */
-function パネルを表示する(overrides: Partial<ComponentProps<typeof TimeRecorderPanel>> = {}) {
-  render(<TimeRecorderPanel activeRecord={null} canOperate isStateUnconfirmed={false} toggleRecording={vi.fn()} {...overrides} />)
+function arrangePanel(overrides: Partial<Omit<ComponentProps<typeof TimeRecorderPanel>, 'toggleRecording'>> = {}) {
+  /** パネルのクリック通知を観測できる既定の通知先。 */
+  const toggleRecording = vi.fn()
+  render(<TimeRecorderPanel activeRecord={null} canOperate isStateUnconfirmed={false} toggleRecording={toggleRecording} {...overrides} />)
+  return { toggleRecording }
 }

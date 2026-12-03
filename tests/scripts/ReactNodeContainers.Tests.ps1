@@ -124,6 +124,14 @@ $logFrontend = 'docker logs kizamu-test-frontend-<id>'
 $logBackend = 'docker logs kizamu-test-backend-<id>'
 $removeAll = @($removeFrontend, $removeBackend, $removeNetwork, $removeFrontendImage, $removeBackendImage)
 
+# 検証用コンテナの起動成功まで（または指定された手順数まで）の正常なCLI応答を準備する。
+function Arrange-ContainerStartup([int]$Count = $operations.Count) {
+    Expect-Path
+    for ($index = 0; $index -lt $Count; $index++) {
+        Expect-Call $operations[$index].Command $operations[$index].Result
+    }
+}
+
 $httpChecks = @(
     @{
         Command = 'web http://127.0.0.1:5321/api/health 1'
@@ -142,10 +150,32 @@ $httpChecks = @(
     }
 )
 
-Expect-Path
-foreach ($operation in $operations) { Expect-Call $operation.Command $operation.Result }
-foreach ($check in $httpChecks) { Expect-Call $check.Command $check.Response }
-foreach ($command in $removeAll) { Expect-Call $command 'cleanup output' }
+# 稼働確認・HTML・JavaScriptの順に正常応答を返す。
+function Expect-HealthyHttpChecks {
+    foreach ($check in $httpChecks) { Expect-Call $check.Command $check.Response }
+}
+
+# 指定の確認だけを異常応答にし、それ以降は要求しないことを照合する。
+function Expect-HttpChecksThroughFailure($FailedCheck, [int]$StatusCode) {
+    foreach ($check in $httpChecks) {
+        if ($check -eq $FailedCheck) {
+            $response = $check.Response.Clone()
+            $response.StatusCode = $StatusCode
+            Expect-Call $check.Command $response
+            break
+        }
+        Expect-Call $check.Command $check.Response
+    }
+}
+
+# ケースで期待する破棄・診断コマンドを指定順に登録する。
+function Expect-Cleanup([string[]]$Commands, [string]$Result) {
+    foreach ($command in $Commands) { Expect-Call $command $Result }
+}
+
+Arrange-ContainerStartup
+Expect-HealthyHttpChecks
+Expect-Cleanup $removeAll 'cleanup output'
 $output = @(Invoke-Case 'Test-ReactNodeContainers.ps1')
 if ($output -notcontains 'backend output' -or $output -notcontains 'frontend output' -or ($output -join ' ') -notlike '*Reactの画面とNode APIへの中継を確認しました。*' -or $output -contains 'cleanup output') {
     throw 'コンテナ確認の出力が異なります。'
@@ -162,27 +192,17 @@ foreach ($case in @(
     @{ FailedIndex = 6; Error = 'Reactコンテナを起動できませんでした。'; Cleanup = @($logFrontend, $logBackend) + $removeAll },
     @{ FailedIndex = 7; Error = 'Reactの公開ポートを取得できませんでした: bad port'; Result = 'bad port'; Cleanup = @($logFrontend, $logBackend) + $removeAll }
 )) {
-    Expect-Path
-    for ($i = 0; $i -lt $case.FailedIndex; $i++) { Expect-Call $operations[$i].Command $operations[$i].Result }
+    Arrange-ContainerStartup -Count $case.FailedIndex
     Expect-Call $operations[$case.FailedIndex].Command $case.Result -ExitCode 1
-    foreach ($command in $case.Cleanup) { Expect-Call $command 'diagnostic' }
+    Expect-Cleanup $case.Cleanup 'diagnostic'
     Invoke-Case 'Test-ReactNodeContainers.ps1' -ExpectedError $case.Error
 }
 Write-Output '各資源の作成・起動・ポート取得の失敗時も、作成済みの資源だけをログ確認・破棄します。'
 
 foreach ($failedCheck in $httpChecks) {
-    Expect-Path
-    foreach ($operation in $operations) { Expect-Call $operation.Command $operation.Result }
-    foreach ($check in $httpChecks) {
-        if ($check -eq $failedCheck) {
-            $response = $check.Response.Clone()
-            $response.StatusCode = [int][System.Net.HttpStatusCode]::NoContent
-            Expect-Call $check.Command $response
-            break
-        }
-        Expect-Call $check.Command $check.Response
-    }
-    foreach ($command in @($logFrontend, $logBackend) + $removeAll) { Expect-Call $command 'diagnostic' }
+    Arrange-ContainerStartup
+    Expect-HttpChecksThroughFailure $failedCheck ([int][System.Net.HttpStatusCode]::NoContent)
+    Expect-Cleanup (@($logFrontend, $logBackend) + $removeAll) 'diagnostic'
     Invoke-Case 'Test-ReactNodeContainers.ps1' -ExpectedError $failedCheck.Error
 }
 Write-Output '稼働確認・HTML・JavaScriptの各応答がHTTP OKでなければ、対応する失敗診断で停止します。'

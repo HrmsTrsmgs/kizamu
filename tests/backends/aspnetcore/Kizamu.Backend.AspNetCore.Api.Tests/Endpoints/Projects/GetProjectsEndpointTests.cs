@@ -22,8 +22,8 @@ public sealed class GetProjectsEndpointTests(
     [Fact]
     public async Task プロジェクトを登録した利用者が一覧を要求すると本人が登録したプロジェクトだけがJSON配列で返ります()
     {
-        保存先("first-user").Add(new Project("開発", "first-project"));
-        保存先("second-user").Add(new Project("調査", "second-project"));
+        Arrange保存済みのプロジェクト("first-user", new Project("開発", "first-project"));
+        Arrange保存済みのプロジェクト("second-user", new Project("調査", "second-project"));
 
         using var response = await HTTP要求を送る(HttpMethod.Get, "/api/projects", 認証情報を用意する("first-user"), 同一オリジン);
 
@@ -39,8 +39,8 @@ public sealed class GetProjectsEndpointTests(
     [Fact]
     public async Task プロジェクト一覧を保存順で返し識別子がない項目ではidがnullになります()
     {
-        保存先("first-user").Add(new Project("review", "second-project"));
-        保存先("first-user").Add(new Project("development"));
+        Arrange保存済みのプロジェクト("first-user", new Project("review", "second-project"));
+        Arrange保存済みのプロジェクト("first-user", new Project("development"));
 
         using var response = await HTTP要求を送る(HttpMethod.Get, "/api/projects", 認証情報を用意する("first-user"), 同一オリジン);
 
@@ -50,7 +50,7 @@ public sealed class GetProjectsEndpointTests(
         json.ToJsonString().Should().Be("""[{"id":"second-project","name":"review"},{"id":null,"name":"development"}]""");
     }
 
-    /// <summary>指定利用者のプロジェクトを、登録要求を経由せず直接準備するための保存先です。</summary>
-    IProjectRepository 保存先(string user) =>
-        ConfiguredFactory.Services.GetRequiredService<IUserProjectRepositoryProvider>().For(new User(user));
+    /// <summary>登録用のHTTP要求を経由せず、指定利用者の保存済みプロジェクトを用意します。</summary>
+    void Arrange保存済みのプロジェクト(string user, Project project) =>
+        ConfiguredFactory.Services.GetRequiredService<IUserProjectRepositoryProvider>().For(new User(user)).Add(project);
 }

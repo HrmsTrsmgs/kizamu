@@ -5,7 +5,7 @@ import { afterEach, beforeEach, test } from 'vitest'
 import { registerProjectEndpoints } from '../../../../../src/backends/node/api/projects/projectEndpoints.js'
 import { ProjectOperationsFactory } from '../../../../../src/backends/node/application/projects/projectOperationsFactory.js'
 import { InMemoryUserProjectRepositoryProvider } from '../../../../../src/backends/node/infrastructure/projects/inMemoryUserProjectRepositoryProvider.js'
-import { authorization, createTokenVerifierMock, 同一オリジンを示さないヘッダー値 } from '../authentication/endpointAuthenticationTestSupport.js'
+import { arrangeNextUnidentifiedUser, authorization, createTokenVerifierMock, 同一オリジンを示さないヘッダー値 } from '../authentication/endpointAuthenticationTestSupport.js'
 
 /** 各ケースでプロジェクトのHTTP経路だけを登録するサーバー。 */
 let app: FastifyInstance
@@ -50,7 +50,7 @@ test('認証情報なしでプロジェクト登録を要求すると HTTP Unaut
 })
 
 test('無効なBearer認証情報でプロジェクト登録を要求すると HTTP Unauthorized が返ります', async () => {
-  verifyToken.mockResolvedValueOnce(null)
+  arrangeNextUnidentifiedUser(verifyToken)
 
   /** 無効なBearer資格情報で登録を要求した応答。 */
   const response = await 登録要求を送る({ authorization: 'Bearer invalid', 'sec-fetch-site': 'same-origin' })
@@ -73,8 +73,8 @@ test.each(同一オリジンを示さないヘッダー値)('同一オリジン�
 })
 
 test('プロジェクトを登録した利用者が一覧を要求すると本人が登録したプロジェクトだけがJSON配列で返ります', async () => {
-  repositories.for(new User('first-user')).add(new Project('開発', 'first-project'))
-  repositories.for(new User('second-user')).add(new Project('調査', 'second-project'))
+  arrangeSavedProjects('first-user', new Project('開発', 'first-project'))
+  arrangeSavedProjects('second-user', new Project('調査', 'second-project'))
 
   /** 保存済みの二人のうち一人目の資格情報で取得した一覧応答。 */
   const response = await app.inject({
@@ -87,8 +87,7 @@ test('プロジェクトを登録した利用者が一覧を要求すると本�
 })
 
 test('プロジェクト一覧を保存順で返し識別子がない項目ではidを省略します', async () => {
-  repositories.for(new User('first-user')).add(new Project('review', 'second-project'))
-  repositories.for(new User('first-user')).add(new Project('development'))
+  arrangeSavedProjects('first-user', new Project('review', 'second-project'), new Project('development'))
 
   /** 識別子の有無が異なる保存済みプロジェクトの一覧応答。 */
   const response = await app.inject({
@@ -118,6 +117,17 @@ test('同一オリジンを示さないプロジェクト一覧要求は本人�
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_FORBIDDEN)
   verifyToken.should.not.toHaveBeenCalled()
 })
+
+/**
+ * 指定した利用者の保存先にプロジェクトを引数の順で登録します。
+ * @param user 保存した利用者の識別子。
+ * @param projects 保存済みとして扱うプロジェクト。
+ */
+function arrangeSavedProjects(user: string, ...projects: Project[]) {
+  /** 指定された利用者の保存先。 */
+  const repository = repositories.for(new User(user))
+  for (const project of projects) repository.add(project)
+}
 
 /**
  * プロジェクト登録を要求し、本文と経路の共通準備を引き受けます。
