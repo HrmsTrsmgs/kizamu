@@ -18,6 +18,13 @@ function Invoke-FakeWsl {
 }
 Set-Alias -Name wsl.exe -Value Invoke-FakeWsl -Scope Local -Force
 
+# 直前の呼び出し履歴に依存せず、パス変換・Composeの終了状態を指定する。
+function Arrange-ComposeResult([bool]$FailPath = $false, [bool]$FailDocker = $false) {
+    $calls.Clear()
+    $state.FailPath = $FailPath
+    $state.FailDocker = $FailDocker
+}
+
 foreach ($case in @(
     @{ Script = 'Start-Docker.ps1'; Command = 'up -d' },
     @{ Script = 'Build-Docker.ps1'; Command = 'build' },
@@ -27,7 +34,7 @@ foreach ($case in @(
     if (-not (Test-Path $scriptPath)) {
         throw "$($case.Script) が存在しません。"
     }
-    $calls.Clear()
+    Arrange-ComposeResult
     $output = & $scriptPath -Distribution 'Ubuntu-Test'
     if ($output -cne 'mock compose output') { throw 'Composeの標準出力が保持されていません。' }
 
@@ -43,7 +50,7 @@ foreach ($case in @(
     }
 }
 
-$calls.Clear()
+Arrange-ComposeResult
 & (Join-Path $PSScriptRoot '../../scripts/Start-Docker.ps1') | Out-Null
 if (($calls[1] -join ' ') -cne '--distribution Ubuntu --user root --exec docker compose -f /mnt/c/kizamu/compose.yaml up -d') {
     throw '既定のWSLディストリビューションが異なります。'
@@ -56,9 +63,7 @@ foreach ($case in @(
 )) {
     $scriptPath = Join-Path $PSScriptRoot "../../scripts/$($case.Script)"
     foreach ($failPath in @($false, $true)) {
-        $calls.Clear()
-        $state.FailPath = $failPath
-        $state.FailDocker = -not $failPath
+        Arrange-ComposeResult -FailPath:$failPath -FailDocker:(-not $failPath)
         $failure = $null
         try { & $scriptPath -Distribution 'Ubuntu-Test' | Out-Null }
         catch { $failure = $_.Exception.Message }

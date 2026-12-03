@@ -1,6 +1,7 @@
 import { constants as HttpStatus } from 'node:http2'
 import { TimeRecord } from 'kizamu-domain-typescript'
-import { afterEach, beforeEach, describe, it, vi, type Mock } from 'vitest'
+import { describe, it } from 'vitest'
+import { setupFetchMock } from '../fetchMock'
 import { AuthenticationRequiredError } from '../../../../../src/frontends/react/src/presentation/authentication/authenticationRequiredError'
 import { readFetchRequest } from '../httpRequest'
 import { createTimeRecordApiClient } from '../../../../../src/frontends/react/src/infrastructure/timeRecords/timeRecordApiClient'
@@ -91,26 +92,17 @@ const 記録APIの操作: readonly TimeRecordRequestCase[] = [
 ]
 
 describe('timeRecordApiClient', () => {
-  /** ネットワークを使わず、要求内容を収集し指定した HTTP 応答を返すモック。 */
-  let fetchMock: Mock<typeof fetch>
-
-  beforeEach(() => {
-    fetchMock = vi.fn<typeof fetch>()
-    vi.stubGlobal('fetch', fetchMock)
-  })
-
-  afterEach(() => {
-    vi.unstubAllGlobals()
-  })
+  /** ネットワークを使わず、要求内容を収集し指定したHTTP応答を返すモック。 */
+  const http = setupFetchMock()
 
   describe.each(記録APIの操作)('$name', ({ operation, path, method, response }) => {
     it('操作に対応するURLとHTTPメソッドでBearer形式のIDトークンを送ります', async () => {
-      fetchMock.mockImplementation(async () => Response.json(response))
+      http.arrangeJsonResponse(response)
 
       await operation(tested)
 
-      fetchMock.should.have.callCount(1)
-      readFetchRequest(fetchMock.mock.calls[0]).should.include({
+      http.request.should.have.callCount(1)
+      readFetchRequest(http.request.mock.calls[0]).should.include({
         /** API クライアントが要求を送る URL。 */
         url: path,
         /** API クライアントの要求で使う HTTP メソッド。 */
@@ -121,13 +113,13 @@ describe('timeRecordApiClient', () => {
     })
 
     it('HTTP401の応答なら再ログインが必要なことを呼び出し元へ通知します', async () => {
-      fetchMock.mockImplementation(async () => Response.json(response, { status: HttpStatus.HTTP_STATUS_UNAUTHORIZED }))
+      http.arrangeJsonResponse(response, HttpStatus.HTTP_STATUS_UNAUTHORIZED)
 
       await operation(tested).should.rejects.toThrow(AuthenticationRequiredError)
     })
 
     it('応答がHTTP Forbiddenなら本文が有効なJSONでも再ログイン以外のエラーを返します', async () => {
-      fetchMock.mockImplementation(async () => Response.json(response, { status: HttpStatus.HTTP_STATUS_FORBIDDEN }))
+      http.arrangeJsonResponse(response, HttpStatus.HTTP_STATUS_FORBIDDEN)
 
       /** 同じ拒否理由を通常の失敗と再認証の両面から調べるため保持する Promise。 */
       const 操作 = operation(tested)
@@ -138,47 +130,43 @@ describe('timeRecordApiClient', () => {
   })
 
   it('一覧APIの応答を復元したTimeRecordの一覧として返します', async () => {
-    fetchMock.mockImplementation(async () => Response.json([記録中の応答]))
+    http.arrangeJsonResponse([記録中の応答])
 
     ;(await tested.getTimeRecords()).should.toStrictEqual([記録中の記録])
   })
 
   it('一覧APIでHTTP通信に成功してもJSONの変換に失敗した場合は呼び出し元にエラーを返します', async () => {
-    fetchMock.mockImplementation(async () => Response.json([終了時刻のない応答]))
+    http.arrangeJsonResponse([終了時刻のない応答])
 
     await tested.getTimeRecords().should.rejects.toThrow()
   })
 
   it('開始応答の識別子と開始時刻から記録中のTimeRecordを返します', async () => {
-    fetchMock.mockImplementation(async () => Response.json(記録中の応答))
+    http.arrangeJsonResponse(記録中の応答)
 
     ;(await tested.startTimeRecord()).should.toStrictEqual(記録中の記録)
   })
 
   it('開始APIでHTTP通信に成功してもJSONの変換に失敗した場合は呼び出し元にエラーを返します', async () => {
-    fetchMock.mockImplementation(async () => Response.json(終了時刻のない応答))
+    http.arrangeJsonResponse(終了時刻のない応答)
 
     await tested.startTimeRecord().should.rejects.toThrow()
   })
 
   it('終了応答の識別子と開始・終了時刻から終了済みのTimeRecordを返します', async () => {
-    fetchMock.mockImplementation(async () => Response.json(終了済みの応答))
+    http.arrangeJsonResponse(終了済みの応答)
 
     ;(await tested.endTimeRecord(記録中の記録)).should.toStrictEqual(記録中の記録.end(Temporal.Instant.from(終了時刻)))
   })
 
   it('終了要求が成功しても応答の記録IDが指定と異なる場合は、呼び出し元にエラーを返します', async () => {
-    fetchMock.mockImplementation(async () => Response.json({
-      ...終了済みの応答,
-      /** 時間記録の識別子。 */
-      id: 次の記録ID
-    }))
+    http.arrangeJsonResponse({ ...終了済みの応答, id: 次の記録ID })
 
     await tested.endTimeRecord(記録中の記録).should.rejects.toThrow()
   })
 
   it('終了要求が成功しても応答の終了時刻がnullなら呼び出し元にエラーを返します', async () => {
-    fetchMock.mockImplementation(async () => Response.json(記録中の応答))
+    http.arrangeJsonResponse(記録中の応答)
 
     await tested.endTimeRecord(記録中の記録).should.rejects.toThrow()
   })

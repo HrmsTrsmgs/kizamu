@@ -30,7 +30,7 @@ public sealed class GetTimeRecordsEndpointTests(
     [Fact]
     public async Task GoogleクライアントIDが設定されていなくても未認証の記録一覧要求にはHTTPUnauthorizedが返ります()
     {
-        await using var factoryWithoutClientId = クライアントID未設定のFactoryを用意する();
+        await using var factoryWithoutClientId = ArrangeForGoogleクライアントIDが設定されていなくても未認証の記録一覧要求にはHTTPUnauthorizedが返ります();
         using var apiClient = factoryWithoutClientId.CreateClient();
 
         using var response = await apiClient.GetAsync("/api/time-records", CancellationToken);
@@ -38,13 +38,23 @@ public sealed class GetTimeRecordsEndpointTests(
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
+    /// <summary>共通のテストホストから Google クライアント ID の設定だけを外したホストを作ります。</summary>
+    WebApplicationFactory<Program> ArrangeForGoogleクライアントIDが設定されていなくても未認証の記録一覧要求にはHTTPUnauthorizedが返ります() =>
+        ConfiguredFactory.WithWebHostBuilder(
+            builder => builder.ConfigureAppConfiguration(
+                (_, configuration) => configuration.AddInMemoryCollection(
+                    new Dictionary<string, string?>
+                    {
+                        ["GOOGLE_CLIENT_ID"] = null
+                    })));
+
     /// <summary>各利用者の一覧に本人の記録だけが保存順で返り、記録中と終了済みの時刻が区別されることを確かめます。</summary>
     [Fact]
     public async Task 記録が保存済みの二人が一覧を要求すると各自の記録だけがJSON配列で返ります()
     {
-        var firstRecord = 保存済みの記録を用意する(遅い時刻, user: "first-user");
-        var endedRecord = 保存済みの記録を用意する(早い時刻, 遅い時刻, user: "first-user");
-        var secondRecord = 保存済みの記録を用意する(早い時刻, user: "second-user");
+        var firstRecord = Arrange保存済みの記録(遅い時刻, user: "first-user");
+        var endedRecord = Arrange保存済みの記録(早い時刻, 遅い時刻, user: "first-user");
+        var secondRecord = Arrange保存済みの記録(早い時刻, user: "second-user");
 
         using var firstResponse = await 認証済みの一覧要求を送る("first-user");
         using var secondResponse = await 認証済みの一覧要求を送る("second-user");
@@ -88,14 +98,4 @@ public sealed class GetTimeRecordsEndpointTests(
         (await response.Content.ReadFromJsonAsync<TimeRecordResponse[]>(CancellationToken)).Should().Equal(
             new TimeRecordResponse(startedRecord.Id, startedRecord.StartedAt, 遅い時刻));
     }
-
-    /// <summary>共通のテストホストから Google クライアント ID の設定だけを外したホストを作ります。</summary>
-    WebApplicationFactory<Program> クライアントID未設定のFactoryを用意する() =>
-        ConfiguredFactory.WithWebHostBuilder(
-            builder => builder.ConfigureAppConfiguration(
-                (_, configuration) => configuration.AddInMemoryCollection(
-                    new Dictionary<string, string?>
-                    {
-                        ["GOOGLE_CLIENT_ID"] = null
-                    })));
 }

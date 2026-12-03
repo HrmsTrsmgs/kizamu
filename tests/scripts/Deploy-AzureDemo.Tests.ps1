@@ -183,6 +183,23 @@ function Expect-Publish([switch]$BuildFailure, [switch]$PushFailure, [switch]$Lo
     }
 }
 
+# 既存イメージの照合からアプリ配備までの共通手順を期待値として登録する。
+function Expect-ExistingImageDeployment([int]$AppExitCode = 0) {
+    Expect-ExistingImages
+    Expect-Template 'foundation' $false
+    Expect-Registry
+    Expect-Template 'apps' $false -ExitCode $AppExitCode
+}
+
+# 最初の公開画面が指定したHTTP状態を返し続け、既定間隔で再試行する場合の呼び出し。
+function Expect-PublicHealthFailure([string]$App, [int]$StatusCode, [int]$Attempts) {
+    Expect-Call "az containerapp show --resource-group test-group --name $App --query properties.configuration.ingress.fqdn -o tsv" "$App.example.invalid"
+    for ($attempt = 0; $attempt -lt $Attempts; $attempt++) {
+        Expect-Call "web https://$App.example.invalid/ 60" @{ StatusCode = $StatusCode; Content = 'Kizamu' }
+        if ($attempt -lt ($Attempts - 1)) { Expect-Call 'sleep 5' }
+    }
+}
+
 function Expect-PublicHealthChecks {
     foreach ($app in $publicApps) {
         Expect-Call "az containerapp show --resource-group test-group --name $app --query properties.configuration.ingress.fqdn -o tsv" "$app.example.invalid"
@@ -252,24 +269,14 @@ try {
     Write-Output 'タグなしのプレビューは各種別の既存の4イメージをそのまま参照します。'
 
     $expectedImages = $taggedImages
-    Expect-ExistingImages
-    Expect-Template 'foundation' $false
-    Expect-Registry
-    Expect-Template 'apps' $false
+    Expect-ExistingImageDeployment
     Expect-PublicHealthChecks
     $output = @(Invoke-DeploymentCase @{ ImageTag = $tag; UseExistingImages = $true })
     if (($output -join ' ') -notlike '*react-node-app OK https://react-node-app.example.invalid*') { throw '公開経路の確認結果がありません。' }
     Write-Output '既存イメージを照合して配備する場合はビルド・pushせず4公開画面を順に確認します。'
 
-    Expect-ExistingImages
-    Expect-Template 'foundation' $false
-    Expect-Registry
-    Expect-Template 'apps' $false
-    Expect-Call 'az containerapp show --resource-group test-group --name blazor-aspnet-app --query properties.configuration.ingress.fqdn -o tsv' 'blazor-aspnet-app.example.invalid'
-    for ($attempt = 0; $attempt -lt 6; $attempt++) {
-        Expect-Call 'web https://blazor-aspnet-app.example.invalid/ 60' @{ StatusCode = [int][System.Net.HttpStatusCode]::NoContent; Content = 'Kizamu' }
-        if ($attempt -lt 5) { Expect-Call 'sleep 5' }
-    }
+    Expect-ExistingImageDeployment
+    Expect-PublicHealthFailure 'blazor-aspnet-app' ([int][System.Net.HttpStatusCode]::NoContent) 6
     Invoke-DeploymentCase @{ ImageTag = $tag; UseExistingImages = $true } -ExpectedError 'blazor-aspnet-app の公開経路を確認できませんでした: 画面の応答が不正です。'
     Write-Output 'HTTP OK以外の画面応答では従来どおり再試行し、失敗を報告します。'
 
@@ -287,10 +294,7 @@ try {
 
     Expect-Template 'foundation' $true -ExitCode 7
     Invoke-DeploymentCase @{ Preview = $true } -ExpectedError 'Azure CLIが失敗しました: az deployment group'
-    Expect-ExistingImages
-    Expect-Template 'foundation' $false
-    Expect-Registry
-    Expect-Template 'apps' $false -ExitCode 7
+    Expect-ExistingImageDeployment -AppExitCode 7
     Invoke-DeploymentCase @{ ImageTag = $tag; UseExistingImages = $true } -ExpectedError 'Azure CLIが失敗しました: az deployment group'
     Write-Output 'プレビュー・配備のBicep操作で失敗した場合も、一時JSONを削除してCLIの例外を返します。'
 

@@ -33,27 +33,9 @@ public abstract class TimeRecordEndpointTestBase : AuthenticatedEndpointTestBase
     protected ITimeRecordRepository 保存先(string user = 既定の利用者) =>
         ConfiguredFactory.Services.GetRequiredService<IUserTimeRecordRepositoryProvider>().For(new(user));
 
-    /// <summary>指定した利用者の保存先に新しい識別子の記録を直接追加し、追加した記録を返します。</summary>
-    protected TimeRecord 保存済みの記録を用意する(
-        DateTimeOffset startedAt, DateTimeOffset? endedAt = null, string user = 既定の利用者)
-    {
-        var record = new TimeRecord(Guid.NewGuid(), startedAt, endedAt);
-        保存先(user).Add(record);
-        return record;
-    }
-
     /// <summary>指定した利用者のトークンで一覧取得を要求します。</summary>
     protected Task<HttpResponseMessage> 認証済みの一覧要求を送る(string user = 既定の利用者) =>
         HTTP要求を送る(HttpMethod.Get, "/api/time-records", 認証情報を用意する(user));
-
-    /// <summary>終了前の記録を保存し、次の終了要求が指定時刻に処理されるよう時計を合わせます。</summary>
-    protected TimeRecord 終了対象の記録を用意する(
-        DateTimeOffset startedAt, DateTimeOffset endRequestedAt, string user = 既定の利用者)
-    {
-        var startedRecord = 保存済みの記録を用意する(startedAt, user: user);
-        TimeProvider.SetUtcNow(endRequestedAt);
-        return startedRecord;
-    }
 
     /// <summary>識別子と開始・終了時刻のすべてが JSON に含まれることを検査する応答型です。</summary>
     /// <param name="Id">作業記録の識別子。</param>
@@ -63,4 +45,22 @@ public abstract class TimeRecordEndpointTestBase : AuthenticatedEndpointTestBase
         [property: JsonRequired] Guid Id,
         [property: JsonRequired] DateTimeOffset StartedAt,
         [property: JsonRequired] DateTimeOffset? EndedAt);
+
+    /// <summary>指定した利用者の保存先に新しい識別子の記録を直接追加し、追加した記録を返します。</summary>
+    protected TimeRecord Arrange保存済みの記録(
+        DateTimeOffset startedAt, DateTimeOffset? endedAt = null, string user = 既定の利用者)
+    {
+        var record = new TimeRecord(Guid.NewGuid(), startedAt, endedAt);
+        保存先(user).Add(record);
+        return record;
+    }
+
+    /// <summary>終了前の記録を保存し、次の終了要求が指定時刻に処理されるよう時計を合わせます。</summary>
+    protected TimeRecord Arrange終了対象の記録(
+        DateTimeOffset startedAt, DateTimeOffset endRequestedAt, string user = 既定の利用者)
+    {
+        var startedRecord = Arrange保存済みの記録(startedAt, user: user);
+        TimeProvider.SetUtcNow(endRequestedAt);
+        return startedRecord;
+    }
 }

@@ -163,6 +163,8 @@ async function withProxyServer(
 describe('公開用サーバーの静的成果物配信', () => {
   /** 静的成果物の各テストで共用する、起動済みの公開用サーバーのURL。 */
   let listeningUrl: string
+  /** 配信前後で全バイトを照合できる1ピクセルのPNG。 */
+  const onePixelPng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/a2QAAAAASUVORK5CYII=', 'base64')
 
   beforeAll(async () => {
     /** テストを起動したnpmでReactの配布ファイルをビルドするためのエントリーポイント。 */
@@ -211,8 +213,6 @@ describe('公開用サーバーの静的成果物配信', () => {
   })
 
   test('PNG画像を画像として配信します', async () => {
-    /** 配信前後で全バイトを照合できる、1ピクセルのPNG。 */
-    const onePixelPng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/a2QAAAAASUVORK5CYII=', 'base64')
     await withPngFixture(onePixelPng, async (
       /** テスト用 PNG を要求する公開パス。 */
       imagePath

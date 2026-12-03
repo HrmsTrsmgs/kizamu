@@ -64,11 +64,8 @@ describe('App', () => {
   })
 
   it('再ログイン時の認証結果で新しい記録サービスを作り記録画面に渡します', () => {
-    /** 最初のトークンに対応付ける接続先。 */
-    const 最初のサービス = createTimeRecordGatewayStub()
-    /** 再ログイン後のトークンに対応付ける別の接続先。 */
-    const 次のサービス = createTimeRecordGatewayStub()
-    createTimeRecords.mockReturnValueOnce(最初のサービス).mockReturnValueOnce(次のサービス)
+    /** 最初のログインと再ログインで使う独立した接続先。 */
+    const { 最初のサービス, 次のサービス } = arrangeSuccessiveServices()
     ログインする()
     should.not.exist(screen.queryByTestId('login-controls'))
     ログアウトする()
@@ -93,6 +90,16 @@ describe('App', () => {
   it('デモ用のカウンターを表示しません', () => {
     should.not.exist(screen.queryByText(/count is/i))
   })
+
+  /** 二回のログインに対し異なる記録サービスを返すようにします。 */
+  function arrangeSuccessiveServices() {
+    /** 初回のログインに対応するサービス。 */
+    const 最初のサービス = createTimeRecordGatewayStub()
+    /** 再ログインに対応するサービス。 */
+    const 次のサービス = createTimeRecordGatewayStub()
+    createTimeRecords.mockReturnValueOnce(最初のサービス).mockReturnValueOnce(次のサービス)
+    return { 最初のサービス, 次のサービス }
+  }
 })
 
 /**

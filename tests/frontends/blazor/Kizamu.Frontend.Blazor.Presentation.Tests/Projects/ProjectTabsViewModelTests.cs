@@ -23,20 +23,27 @@ public sealed class ProjectTabsViewModelTests
     [Fact]
     public async Task サーバーから取得したプロジェクトが順序どおり一覧に反映されます()
     {
-        var プロジェクト = new[] { new Project("プロジェクトA"), new Project("プロジェクトB") };
-        gateway.RespondWithList(Task.FromResult<ImmutableArray<Project>>([.. プロジェクト]));
+        var プロジェクト =
+            ArrangeForサーバーから取得したプロジェクトが順序どおり一覧に反映されます(
+                new Project("プロジェクトA"), new Project("プロジェクトB"));
 
         await tested.LoadAsync();
 
         tested.Projects.Should().Equal(プロジェクト);
     }
 
+    /// <summary>指定した順序でプロジェクト一覧を返す応答を用意します。</summary>
+    Project[] ArrangeForサーバーから取得したプロジェクトが順序どおり一覧に反映されます(params Project[] projects)
+    {
+        gateway.RespondWithList(Task.FromResult<ImmutableArray<Project>>([.. projects]));
+        return projects;
+    }
+
     /// <summary>プロジェクト一覧の応答待ちに再度取得を求めても要求は一度だけ送ります。</summary>
     [Fact]
     public async Task プロジェクト一覧の応答待ちに再度取得を求めても要求は一度だけ送ります()
     {
-        var 応答 = new TaskCompletionSource<ImmutableArray<Project>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        gateway.RespondWithList(応答.Task);
+        var 応答 = Arrange一覧応答の保留();
 
         var 最初の取得 = tested.LoadAsync();
         var 重ねた取得 = tested.LoadAsync();
@@ -76,8 +83,7 @@ public sealed class ProjectTabsViewModelTests
     [Fact]
     public async Task 一覧を通信で取得できなかった場合は一覧未確認の状態になります()
     {
-        gateway.RespondWithList(
-            Task.FromException<ImmutableArray<Project>>(new ProjectListUnavailableException(new InvalidOperationException())));
+        Arrange一覧取得の失敗(new ProjectListUnavailableException(new InvalidOperationException()));
 
         await tested.LoadAsync();
 
@@ -88,8 +94,7 @@ public sealed class ProjectTabsViewModelTests
     [Fact]
     public async Task 一覧の取得に再挑戦して成功すると未確認の状態を解除します()
     {
-        gateway.RespondWithList(
-            Task.FromException<ImmutableArray<Project>>(new ProjectListUnavailableException(new InvalidOperationException())));
+        Arrange一覧取得の失敗(new ProjectListUnavailableException(new InvalidOperationException()));
         await tested.LoadAsync();
         gateway.RespondWithList(Task.FromResult<ImmutableArray<Project>>([new("開発")]));
 
@@ -103,8 +108,7 @@ public sealed class ProjectTabsViewModelTests
     [Fact]
     public async Task 一覧の通信失敗を待つ重複要求は追加の通信を行いません()
     {
-        var 応答 = new TaskCompletionSource<ImmutableArray<Project>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        gateway.RespondWithList(応答.Task);
+        var 応答 = Arrange一覧応答の保留();
         var 最初の取得 = tested.LoadAsync();
         var 重ねた取得 = tested.LoadAsync();
 
@@ -120,8 +124,7 @@ public sealed class ProjectTabsViewModelTests
     [Fact]
     public async Task 一覧の認証切れは呼び出し元へ伝えます()
     {
-        gateway.RespondWithList(
-            Task.FromException<ImmutableArray<Project>>(new AuthenticationRequiredException()));
+        Arrange一覧取得の失敗(new AuthenticationRequiredException());
 
         var 操作 = () => tested.LoadAsync();
 
@@ -134,11 +137,23 @@ public sealed class ProjectTabsViewModelTests
     public async Task 一覧の分類対象外の例外は呼び出し元へ伝えます()
     {
         var error = new InvalidOperationException();
-        gateway.RespondWithList(Task.FromException<ImmutableArray<Project>>(error));
+        Arrange一覧取得の失敗(error);
 
         var 操作 = () => tested.LoadAsync();
 
         (await 操作.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(error);
         tested.IsListUnconfirmed.Should().BeFalse();
     }
+
+    /// <summary>プロジェクト一覧の応答をテストから後で完了できるようにします。</summary>
+    TaskCompletionSource<ImmutableArray<Project>> Arrange一覧応答の保留()
+    {
+        var response = new TaskCompletionSource<ImmutableArray<Project>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        gateway.RespondWithList(response.Task);
+        return response;
+    }
+
+    /// <summary>一覧の取得要求が指定の例外を返すようにします。</summary>
+    void Arrange一覧取得の失敗(Exception error) =>
+        gateway.RespondWithList(Task.FromException<ImmutableArray<Project>>(error));
 }

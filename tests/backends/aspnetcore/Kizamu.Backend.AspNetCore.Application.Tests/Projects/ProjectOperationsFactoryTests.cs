@@ -12,8 +12,7 @@ public sealed class ProjectOperationsFactoryTests
     public void 利用者を指定すると本人の保存先に登録する操作が得られます()
     {
         var 本人 = new User("first-user");
-        var repository = new Mock<IProjectRepository>();
-        var tested = 本人の保存先を使うファクトリを用意する(本人, repository.Object);
+        var (tested, repository) = ArrangeFor利用者を指定すると本人の保存先に登録する操作が得られます(本人);
 
         tested.For(本人).Register("開発");
 
@@ -21,10 +20,12 @@ public sealed class ProjectOperationsFactoryTests
     }
 
     /// <summary>指定した利用者にだけ保存先を提供するファクトリを作ります。</summary>
-    static ProjectOperationsFactory 本人の保存先を使うファクトリを用意する(User user, IProjectRepository repository)
+    static (ProjectOperationsFactory Factory, Mock<IProjectRepository> Repository)
+        ArrangeFor利用者を指定すると本人の保存先に登録する操作が得られます(User user)
     {
+        var repository = new Mock<IProjectRepository>();
         var repositories = new Mock<IUserProjectRepositoryProvider>(MockBehavior.Strict);
-        repositories.Setup(it => it.For(user)).Returns(repository);
-        return new(repositories.Object);
+        repositories.Setup(it => it.For(user)).Returns(repository.Object);
+        return (new(repositories.Object), repository);
     }
 }

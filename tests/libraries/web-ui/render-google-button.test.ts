@@ -25,7 +25,7 @@ describe('Googleログインボタンの描画', () => {
     state?: string
   }) => void>()
   /** Googleから届いたIDトークンが呼び出し元へ渡ることを確かめる通知先。 */
-  const onCredential = vi.fn<(/** 認証結果として Google から受け取る ID トークン。 */ token: string) => void>()
+  const onCredential = arrangeCredentialReceiver()
 
   beforeEach(async () => {
     vi.resetModules()
@@ -69,7 +69,7 @@ describe('Googleログインボタンの描画', () => {
 
   it('再描画前の応答を新しい通知先へ渡しません', () => {
     /** 再描画によって選ばれる認証結果の新しい通知先。 */
-    const 再描画後の通知先 = vi.fn<(/** 現在のボタンのIDトークン。 */ token: string) => void>()
+    const 再描画後の通知先 = arrangeCredentialReceiver()
     tested(container, 'test-client', onCredential)
     tested(document.createElement('div'), 'test-client', 再描画後の通知先)
 
@@ -87,8 +87,15 @@ describe('Googleログインボタンの描画', () => {
   })
 
   describe('描画先に既存の要素があるとき', () => {
+    /** 描画を依頼された瞬間に残っていた子要素数。 */
+    let 描画時の要素数: number[]
+
     beforeEach(() => {
       container.append(document.createElement('button'))
+      描画時の要素数 = []
+      renderButton.mockImplementationOnce(/** @param element Googleの描画処理が子要素を確認するコンテナー。 */ element => {
+        描画時の要素数.push(element.children.length)
+      })
     })
 
     it.each([
@@ -112,12 +119,6 @@ describe('Googleログインボタンの描画', () => {
         残る要素数: 0
       },
     ])('$name', ({ options, 残る要素数 }) => {
-      /** 描画を依頼された瞬間の子要素数。既存要素の消去が描画より先だったかを判定します。 */
-      const 描画時の要素数: number[] = []
-      renderButton.mockImplementationOnce(/** @param element Google のボタン描画時に子要素を確認するコンテナー。 */ element => {
-        描画時の要素数.push(element.children.length)
-      })
-
       tested(container, 'test-client', onCredential, options)
 
       renderButton.should.have.callCount(1)
@@ -132,4 +133,9 @@ describe('Googleログインボタンの描画', () => {
 
     onCredential.should.have.been.calledOnceWith('id-token')
   })
+
+  /** 描画したボタンから認証結果が渡るたびにIDトークンを記録する通知先を用意します。 */
+  function arrangeCredentialReceiver() {
+    return vi.fn<(token: string) => void>()
+  }
 })

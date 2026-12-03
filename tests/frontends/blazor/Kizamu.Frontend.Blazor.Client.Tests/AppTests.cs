@@ -51,7 +51,7 @@ public sealed class AppTests : IDisposable
         context.ComponentFactories.AddStub<ProjectRegistrationDialog>();
         context.ComponentFactories.AddStub<TimeRecorderView>();
         context.ComponentFactories.AddStub<HealthStatusView>("<p data-testid='health-status'></p>");
-        記録サービスの生成を設定する(_ => 一覧を返す記録サービスを用意する([]).Object);
+        Arrange記録サービスの生成(_ => 一覧を返す記録サービスを用意する([]).Object);
         context.Services.AddSingleton<Func<string, IProjectGateway>>(_ => ProjectGatewayMocks.Create());
     }
 
@@ -104,18 +104,23 @@ public sealed class AppTests : IDisposable
     public async Task ログインした利用者のプロジェクト一覧を受け取った認証結果で取得してタブへ渡します()
     {
         const string 認証結果 = "account-token";
-        認証結果に対応する一覧を用意する(認証結果, [new("開発")]);
+        ArrangeForログインした利用者のプロジェクト一覧を受け取った認証結果で取得してタブへ渡します(認証結果, [new("開発")]);
 
         await ログインする(認証結果);
 
         Tested.WaitForAssertion(() => プロジェクトタブ.Get(it => it.Projects).Should().ContainSingle().Which.Name.Should().Be("開発"));
     }
 
+    /// <summary>指定した認証結果でログインしたときに返すプロジェクト一覧を設定します。</summary>
+    void ArrangeForログインした利用者のプロジェクト一覧を受け取った認証結果で取得してタブへ渡します(string token, ImmutableArray<Project> projects) =>
+        Arrange認証結果ごとのプロジェクトサービス(
+            token, () => ProjectGatewayMocks.CreateWithListResponse(Task.FromResult(projects)), ProjectGatewayMocks.Create);
+
     /// <summary>プロジェクト一覧の取得に失敗すると一覧を確認できないことを案内します。</summary>
     [Fact]
     public async Task プロジェクト一覧の取得に失敗すると一覧を確認できないことを案内します()
     {
-        プロジェクト一覧を失敗させる(new ProjectListUnavailableException(new HttpRequestException()));
+        Arrangeプロジェクト一覧の失敗(new ProjectListUnavailableException(new HttpRequestException()));
 
         await ログインする();
 
@@ -127,7 +132,7 @@ public sealed class AppTests : IDisposable
     [Fact]
     public async Task プロジェクト一覧の取得で認証を確認できないと再ログインを案内します()
     {
-        プロジェクト一覧を失敗させる(new AuthenticationRequiredException());
+        Arrangeプロジェクト一覧の失敗(new AuthenticationRequiredException());
 
         await ログインする();
 
@@ -144,7 +149,7 @@ public sealed class AppTests : IDisposable
     public async Task ログアウトした利用者の遅い一覧応答は再ログイン後のタブに混ざりません()
     {
         const string 前の認証結果 = "previous-token";
-        var (前のサービス, 前の応答を返す) = 認証結果に対応する一覧の応答を保留する(前の認証結果, [new("今の一覧")]);
+        var (前のサービス, 前の応答を返す) = ArrangeForログアウトした利用者の遅い一覧応答は再ログイン後のタブに混ざりません(前の認証結果, [new("今の一覧")]);
         var 前のログイン = ログインする(前の認証結果);
         try
         {
@@ -159,6 +164,17 @@ public sealed class AppTests : IDisposable
         }
 
         Tested.WaitForAssertion(() => プロジェクトタブ.Get(it => it.Projects).Should().ContainSingle().Which.Name.Should().Be("今の一覧"));
+    }
+
+    /// <summary>以前のログインの一覧応答を後から完了できるようにし、次のログインには別の一覧を返します。</summary>
+    (IProjectGateway Gateway, Action<ImmutableArray<Project>> Respond) ArrangeForログアウトした利用者の遅い一覧応答は再ログイン後のタブに混ざりません(
+        string token, ImmutableArray<Project> nextProjects)
+    {
+        var response = new TaskCompletionSource<ImmutableArray<Project>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var gateway = ProjectGatewayMocks.CreateWithListResponse(response.Task);
+        Arrange認証結果ごとのプロジェクトサービス(
+            token, () => gateway, () => ProjectGatewayMocks.CreateWithListResponse(Task.FromResult(nextProjects)));
+        return (gateway, response.SetResult);
     }
 
     /// <summary>プロジェクト追加の操作を受けるとダイアログを配置します。</summary>
@@ -176,8 +192,7 @@ public sealed class AppTests : IDisposable
     [Fact]
     public async Task キャンセルの操作を受けるとダイアログを外します()
     {
-        await ログインする();
-        await 追加ダイアログを開く();
+        await Arrange追加ダイアログ();
 
         await Tested.InvokeAsync(() => 登録ダイアログ.Get(it => it.OnCancel).InvokeAsync());
 
@@ -188,7 +203,7 @@ public sealed class AppTests : IDisposable
     [Fact]
     public async Task 登録時に認証を確認できないと再ログインを案内します()
     {
-        await 登録に失敗する追加ダイアログを開く(new AuthenticationRequiredException());
+        await Arrange登録に失敗する追加ダイアログ(new AuthenticationRequiredException());
 
         await Tested.InvokeAsync(() => 登録ダイアログ.Get(it => it.OnRegister).InvokeAsync());
 
@@ -199,7 +214,7 @@ public sealed class AppTests : IDisposable
     [Fact]
     public async Task 登録失敗状態をダイアログへ渡します()
     {
-        await 登録に失敗する追加ダイアログを開く(new InvalidOperationException());
+        await Arrange登録に失敗する追加ダイアログ(new InvalidOperationException());
 
         await Tested.InvokeAsync(() => 登録ダイアログ.Get(it => it.OnRegister).InvokeAsync());
 
@@ -210,13 +225,18 @@ public sealed class AppTests : IDisposable
     [Fact]
     public async Task ダイアログから登録すると入力した名前のプロジェクトをタブへ渡します()
     {
-        await ログインする();
-        await 追加ダイアログを開く();
-        await プロジェクト名を入力する("プロジェクトA");
+        await ArrangeForダイアログから登録すると入力した名前のプロジェクトをタブへ渡します("プロジェクトA");
 
         await Tested.InvokeAsync(() => 登録ダイアログ.Get(it => it.OnRegister).InvokeAsync());
 
         プロジェクトタブ.Get(it => it.Projects).Should().ContainSingle().Which.Name.Should().Be("プロジェクトA");
+    }
+
+    /// <summary>開いた登録ダイアログに指定したプロジェクト名を入力しておきます。</summary>
+    async Task ArrangeForダイアログから登録すると入力した名前のプロジェクトをタブへ渡します(string projectName)
+    {
+        await Arrange追加ダイアログ();
+        await プロジェクト名を入力する(projectName);
     }
 
     /// <summary>タブで選んだプロジェクトをタブと記録画面の両方へ渡します。</summary>
@@ -244,16 +264,6 @@ public sealed class AppTests : IDisposable
     Task 追加ダイアログを開く() =>
         Tested.InvokeAsync(() => プロジェクトタブ.Get(it => it.OnAddProject).InvokeAsync());
 
-    /// <summary>指定した例外で登録が失敗するサービスを使うフォームを用意します。</summary>
-    async Task 登録に失敗する追加ダイアログを開く(Exception error)
-    {
-        var gateway = ProjectGatewayMocks.CreateWithListResponse(Task.FromResult(ImmutableArray<Project>.Empty));
-        gateway.FailRegistration(error);
-        プロジェクトサービスの生成を設定する(_ => gateway);
-        await ログインする();
-        await 追加ダイアログを開く();
-    }
-
     /// <summary>ダイアログから親への変更通知に名前を渡し、下書きを更新します。</summary>
     Task プロジェクト名を入力する(string name) =>
         Tested.InvokeAsync(() => 登録ダイアログ.Get(it => it.ProjectNameChanged).InvokeAsync(name));
@@ -262,39 +272,39 @@ public sealed class AppTests : IDisposable
     Task プロジェクトを選ぶ(Project? project) =>
         Tested.InvokeAsync(() => プロジェクトタブ.Get(it => it.OnSelectProject).InvokeAsync(project));
 
+    /// <summary>ケース内で描画したコンポーネントとその描画環境を解放します。</summary>
+    public void Dispose() => context.Dispose();
+
+    /// <summary>指定した例外で登録が失敗するサービスを使うフォームを用意します。</summary>
+    async Task Arrange登録に失敗する追加ダイアログ(Exception error)
+    {
+        var gateway = ProjectGatewayMocks.CreateWithListResponse(Task.FromResult(ImmutableArray<Project>.Empty));
+        gateway.FailRegistration(error);
+        Arrangeプロジェクトサービスの生成(_ => gateway);
+        await Arrange追加ダイアログ();
+    }
+
+    /// <summary>既定の利用者がログインして追加ダイアログを開いた状態を用意します。</summary>
+    async Task Arrange追加ダイアログ()
+    {
+        await ログインする();
+        await 追加ダイアログを開く();
+    }
+
     /// <summary>認証結果ごとにどの記録サービスを使うかをテスト側で指定します。</summary>
-    void 記録サービスの生成を設定する(Func<string, ITimeRecordGateway> create) =>
+    void Arrange記録サービスの生成(Func<string, ITimeRecordGateway> create) =>
         context.Services.AddSingleton(create);
 
     /// <summary>ログイン時に生成されるプロジェクトサービスをテスト用に差し替えます。</summary>
-    void プロジェクトサービスの生成を設定する(Func<string, IProjectGateway> create) =>
+    void Arrangeプロジェクトサービスの生成(Func<string, IProjectGateway> create) =>
         context.Services.AddSingleton(create);
 
-    /// <summary>指定した認証結果でログインしたときに返すプロジェクト一覧を設定します。</summary>
-    void 認証結果に対応する一覧を用意する(string token, ImmutableArray<Project> projects) =>
-        認証結果でプロジェクトサービスを切り替える(
-            token, () => ProjectGatewayMocks.CreateWithListResponse(Task.FromResult(projects)), ProjectGatewayMocks.Create);
-
-    /// <summary>以前のログインの一覧応答を後から完了できるようにし、次のログインには別の一覧を返します。</summary>
-    (IProjectGateway Gateway, Action<ImmutableArray<Project>> Respond) 認証結果に対応する一覧の応答を保留する(
-        string token, ImmutableArray<Project> nextProjects)
-    {
-        var response = new TaskCompletionSource<ImmutableArray<Project>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var gateway = ProjectGatewayMocks.CreateWithListResponse(response.Task);
-        認証結果でプロジェクトサービスを切り替える(
-            token, () => gateway, () => ProjectGatewayMocks.CreateWithListResponse(Task.FromResult(nextProjects)));
-        return (gateway, response.SetResult);
-    }
-
     /// <summary>トークンの一致・不一致で別のサービスを生成し、異なるログインの応答を分離します。</summary>
-    void 認証結果でプロジェクトサービスを切り替える(
+    void Arrange認証結果ごとのプロジェクトサービス(
         string token, Func<IProjectGateway> matchingGateway, Func<IProjectGateway> otherGateway) =>
-        プロジェクトサービスの生成を設定する(it => it == token ? matchingGateway() : otherGateway());
+        Arrangeプロジェクトサービスの生成(it => it == token ? matchingGateway() : otherGateway());
 
     /// <summary>ログイン後の一覧取得が指定の例外で失敗する応答を用意します。</summary>
-    void プロジェクト一覧を失敗させる(Exception error) =>
-        プロジェクトサービスの生成を設定する(_ => ProjectGatewayMocks.CreateWithListResponse(Task.FromException<ImmutableArray<Project>>(error)));
-
-    /// <summary>ケース内で描画したコンポーネントとその描画環境を解放します。</summary>
-    public void Dispose() => context.Dispose();
+    void Arrangeプロジェクト一覧の失敗(Exception error) =>
+        Arrangeプロジェクトサービスの生成(_ => ProjectGatewayMocks.CreateWithListResponse(Task.FromException<ImmutableArray<Project>>(error)));
 }

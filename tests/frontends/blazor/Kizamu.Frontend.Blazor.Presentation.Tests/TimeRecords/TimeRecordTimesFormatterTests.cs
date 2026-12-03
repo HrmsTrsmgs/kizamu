@@ -10,6 +10,8 @@ public sealed class TimeRecordTimesFormatterTests
 {
     /// <summary>記録の開始、時刻表示、経過時間の期待値をそろえる固定の基準時刻です。</summary>
     static readonly DateTimeOffset 開始時刻 = DateTimeOffset.Parse("2026-08-01T09:00:00Z");
+    /// <summary>作業時間の開始時刻を共通にして、終了状態だけを変えて比較できる記録です。</summary>
+    readonly TimeRecord 記録中 = TimeRecord.Start(開始時刻);
 
     /// <summary>開始時刻と終了時刻を日本時間の年月日時分で表示します。</summary>
     [Fact]
@@ -34,13 +36,12 @@ public sealed class TimeRecordTimesFormatterTests
     public void 記録中の作業時間は時計の現在時刻が次の分に達すると一分進みます()
     {
         var clock = new FakeTimeProvider(開始時刻.AddMinutes(90).AddSeconds(59));
-        var 記録 = TimeRecord.Start(開始時刻);
 
-        TimeRecordTimesFormatter.FormatDuration(記録, clock).Should().Be("1時間30分");
+        TimeRecordTimesFormatter.FormatDuration(記録中, clock).Should().Be("1時間30分");
 
         clock.Advance(TimeSpan.FromSeconds(1));
 
-        TimeRecordTimesFormatter.FormatDuration(記録, clock).Should().Be("1時間31分");
+        TimeRecordTimesFormatter.FormatDuration(記録中, clock).Should().Be("1時間31分");
     }
 
     /// <summary>終了済みの作業時間は終了時刻を使い、現在時刻を読み取りません。</summary>
@@ -48,7 +49,7 @@ public sealed class TimeRecordTimesFormatterTests
     public void 終了済みの記録は現在時刻を取得せずに作業時間を表示します()
     {
         var clock = new FakeTimeProvider(開始時刻) { AutoAdvanceAmount = TimeSpan.FromSeconds(1) };
-        var 記録 = TimeRecord.Start(開始時刻).End(開始時刻.AddMinutes(90));
+        var 記録 = 記録中.End(開始時刻.AddMinutes(90));
 
         TimeRecordTimesFormatter.FormatDuration(記録, clock).Should().Be("1時間30分");
 

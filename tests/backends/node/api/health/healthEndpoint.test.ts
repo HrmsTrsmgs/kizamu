@@ -5,8 +5,7 @@ import { registerHealthEndpoint } from '../../../../../src/backends/node/api/hea
 
 test('GET /api/health は HTTP OK と status が ok の JSON を返します', async () => {
   /** ソケットを開かずに登録済みの経路を呼び出すためのテスト用サーバー。 */
-  const app = Fastify()
-  registerHealthEndpoint(app)
+  const app = arrangeHealthApp()
   try {
     /** 状態コード、メディア型、JSON 本文を検証するための GET 応答。 */
     const response = await app.inject({ method: 'GET', url: '/api/health' })
@@ -24,3 +23,11 @@ test('GET /api/health は HTTP OK と status が ok の JSON を返します', a
     await app.close()
   }
 })
+
+/** 稼働確認の経路を呼べるテスト用サーバーを用意します。 */
+function arrangeHealthApp() {
+  /** 稼働確認の経路を登録して返すFastifyアプリ。 */
+  const app = Fastify()
+  registerHealthEndpoint(app)
+  return app
+}

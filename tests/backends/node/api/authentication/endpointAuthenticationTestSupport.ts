@@ -22,3 +22,19 @@ export function createTokenVerifierMock() {
     /** @param token 代役の検証器が利用者の識別子として受け取るトークン。 */
     async token => new User(token))
 }
+
+/**
+ * 検証器が本人を特定できない状態にします。
+ * @param verifyToken 認証結果を差し替える本人確認の代役。
+ */
+export function arrangeUnidentifiedUser(verifyToken: ReturnType<typeof createTokenVerifierMock>) {
+  verifyToken.mockResolvedValue(null)
+}
+
+/**
+ * 次の認証要求だけで本人を特定できないようにします。
+ * @param verifyToken 次の認証結果を差し替える本人確認の代役。
+ */
+export function arrangeNextUnidentifiedUser(verifyToken: ReturnType<typeof createTokenVerifierMock>) {
+  verifyToken.mockResolvedValueOnce(null)
+}

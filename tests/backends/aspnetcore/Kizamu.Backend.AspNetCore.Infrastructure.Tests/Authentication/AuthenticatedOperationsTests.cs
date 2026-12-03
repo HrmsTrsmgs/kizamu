@@ -11,12 +11,12 @@ using static Kizamu.Backend.AspNetCore.Infrastructure.Tests.Authentication.Authe
 /// <summary>トークンによる本人確認と、本人用の操作を作る処理をつなぐ共通契約を検証します。</summary>
 public sealed class AuthenticatedOperationsTests
 {
+    /// <summary>通常は指定したトークンから本人を確認できる検証器です。</summary>
+    readonly GoogleIdTokenVerifier verifier = CreateVerifier("valid-token", "verified-user");
     /// <summary>有効なトークンが示す本人を操作の作成元に渡し、その結果を返すことを確かめます。</summary>
     [Fact]
     public async Task 本人を確認できた場合はその利用者に対応する操作が返される()
     {
-        var verifier = CreateVerifier("valid-token", "verified-user");
-
         (await AuthenticatedOperations.ForTokenAsync("valid-token", verifier, user => "操作: " + user.Id)).Should().Be("操作: verified-user");
     }
 
@@ -24,8 +24,6 @@ public sealed class AuthenticatedOperationsTests
     [Fact]
     public async Task 本人を確認できない場合は操作を生成せずnullが返される()
     {
-        var verifier = CreateVerifier("valid-token", "verified-user");
-
         (await AuthenticatedOperations.ForTokenAsync<object>(
             "invalid-token", verifier, 操作の生成は行われない)).Should().BeNull();
     }
@@ -35,18 +33,21 @@ public sealed class AuthenticatedOperationsTests
     public async Task 検証器で障害が発生したときは操作を生成せず元の例外が伝わる()
     {
         var failure = new InvalidOperationException("verification failure");
-        var verifier = new GoogleIdTokenVerifier(_ => Task.FromException<JsonWebToken.Payload>(failure), new FakeTimeProvider());
+        var brokenVerifier = ArrangeFor検証器で障害が発生したときは操作を生成せず元の例外が伝わる(failure);
 
-        var action = () => AuthenticatedOperations.ForTokenAsync<object>("valid-token", verifier, 操作の生成は行われない);
+        var action = () => AuthenticatedOperations.ForTokenAsync<object>("valid-token", brokenVerifier, 操作の生成は行われない);
 
         (await action.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(failure);
     }
+
+    /// <summary>本人の検証が障害で失敗する検証器を準備します。</summary>
+    static GoogleIdTokenVerifier ArrangeFor検証器で障害が発生したときは操作を生成せず元の例外が伝わる(Exception failure) =>
+        new(_ => Task.FromException<JsonWebToken.Payload>(failure), new FakeTimeProvider());
 
     /// <summary>認証の成功後に操作を生成する側の障害が発生したときも、元の例外が伝わることを確かめます。</summary>
     [Fact]
     public async Task 本人用の操作を生成するときに障害が発生した場合は元の例外が伝わる()
     {
-        var verifier = CreateVerifier("valid-token", "verified-user");
         var failure = new InvalidOperationException("operation failure");
 
         var action = () => AuthenticatedOperations.ForTokenAsync<object>("valid-token", verifier, _ => throw failure);

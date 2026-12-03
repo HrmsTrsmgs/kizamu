@@ -55,8 +55,7 @@ describe('記録中の記録の終了', () => {
   const record = TimeRecord.start('record', 開始時刻)
 
   beforeEach(() => {
-    保存済みの記録を用意する(record)
-    now = 終了時刻
+    arrangeSavedRecordForEnd(record, 終了時刻)
   })
 
   test('指定した記録を終了すると、その識別子と開始時刻と今回の終了時刻が返されます', () => {
@@ -66,10 +65,8 @@ describe('記録中の記録の終了', () => {
 })
 
 test('終了済みの記録の終了を要求すると終了済みのエラーが投げられます', () => {
-  /** 再終了でエラーになる条件を用意する、終了時刻を持つ記録。 */
-  const record = new TimeRecord('record', 開始時刻, 終了時刻)
-  保存済みの記録を用意する(record)
-  now = 再終了時刻
+  /** 再終了の要求対象として保存済みの記録。 */
+  const record = arrangeSavedRecordForEnd(new TimeRecord('record', 開始時刻, 終了時刻), 再終了時刻)
 
   /** 既に終了した記録の終了を要求し、操作層が通知する例外を確かめます。 */
   const 終了する = () => tested.end(record.id)
@@ -78,7 +75,7 @@ test('終了済みの記録の終了を要求すると終了済みのエラー�
 })
 
 test('保存先にない記録の終了を要求すると不在のエラーが投げられます', () => {
-  state.update.mockImplementation(() => { throw new TimeRecordNotFoundError() })
+  arrangeUpdateFailure(new TimeRecordNotFoundError())
 
   /** 保存先にないIDで終了を要求し、不在が伝わることを確かめます。 */
   const 終了する = () => tested.end('missing-id')
@@ -88,8 +85,7 @@ test('保存先にない記録の終了を要求すると不在のエラーが�
 
 test('終了時に保存先で予期しない障害が起きると元のエラーを呼び出し元に返します', () => {
   /** 保存先が送出したものと同一の例外が伝わるかを照合する基準。 */
-  const failure = new Error('storage failure')
-  state.update.mockImplementation(() => { throw failure })
+  const failure = arrangeUpdateFailure(new Error('storage failure'))
 
   /** 予期しない保存障害が呼び出し元まで届くかを調べる終了操作。 */
   const 終了する = () => tested.end('record')
@@ -109,7 +105,7 @@ test.each([
     ],
   },
 ])('保存先が$nameを返すとそのまま記録一覧として取得できます', ({ records }) => {
-  state.all.mockReturnValue(records)
+  arrangeListedRecords(records)
 
   tested.getRecords().should.toStrictEqual(records)
   state.all.should.have.callCount(1)
@@ -120,7 +116,7 @@ test('一覧を取得するたびに保存先のallを呼び出しその回の�
   const first = TimeRecord.start('first', 開始時刻)
   /** 保存先が二回目の応答にだけ含める記録。 */
   const second = TimeRecord.start('second', 次の開始時刻)
-  state.all.mockReturnValueOnce([first]).mockReturnValueOnce([first, second])
+  arrangeSuccessiveRecordLists([first], [first, second])
 
   tested.getRecords().should.toStrictEqual([first])
   tested.getRecords().should.toStrictEqual([first, second])
@@ -130,12 +126,32 @@ test('一覧を取得するたびに保存先のallを呼び出しその回の�
 /**
  * 保存先へ渡された更新関数を指定の記録に適用し、Domainの終了規則の結果を返すようにします。
  * @param record 保存済みとしてテストの前提にする時間記録。
+ * @param endTime 操作が現在時刻として受け取る終了時点。
+ * @returns 終了要求で使う保存済みの記録。
  */
-function 保存済みの記録を用意する(record: TimeRecord) {
+function arrangeSavedRecordForEnd(record: TimeRecord, endTime: Temporal.Instant) {
+  now = endTime
   state.update.mockImplementation(
     /**
      * @param _ 更新対象の識別子。この代役は用意した記録に更新処理を適用する。
      * @param update 現在の記録を受け取り、同じ識別子で保存する更新後の記録を返す関数。
      */
     (_, update) => update(record))
+  return record
+}
+
+/** 更新時に指定した障害を発生させ、同一性の照合で使えるように返します。 */
+function arrangeUpdateFailure(failure: Error) {
+  state.update.mockImplementation(() => { throw failure })
+  return failure
+}
+
+/** 一覧取得で指定した保存済みの記録を返します。 */
+function arrangeListedRecords(records: TimeRecord[]) {
+  state.all.mockReturnValue(records)
+}
+
+/** 一覧取得のたびに引数の順で異なる応答を返します。 */
+function arrangeSuccessiveRecordLists(...lists: TimeRecord[][]) {
+  for (const records of lists) state.all.mockReturnValueOnce(records)
 }

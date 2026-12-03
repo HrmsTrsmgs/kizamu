@@ -25,7 +25,7 @@ test('有効なBearer認証の方式名が小文字でも記録一覧を取得�
 })
 
 test('認証の検証処理に障害が起きると記録一覧の取得要求には HTTP Internal Server Error が返されます', async () => {
-  api.verifyToken.mockRejectedValueOnce(new Error('verification service failure'))
+  arrangeVerificationFailure()
 
   /** 検証器が処理中に例外を返したときの一覧応答。 */
   const response = await getTimeRecordsResponse(api.app)
@@ -48,12 +48,11 @@ test('末尾にスラッシュがある記録一覧の取得要求には HTTP No
 })
 
 test('二件の記録が保存済みなら、記録中と終了済みの記録を保存順のJSON配列で返します', async () => {
-  /** 先に保存する未終了記録。後から追加する記録より開始時刻を遅くします。 */
-  const 最初の記録 = TimeRecord.start(記録ID, 終了時刻)
-  /** 後から保存する終了済み記録。開始時刻順と保存順を取り違えないための比較対象。 */
-  const 次の記録 = new TimeRecord(別の記録ID, 開始時刻, 終了時刻)
-  api.repository().add(最初の記録)
-  api.repository().add(次の記録)
+  /** 開始時刻が遅い未終了記録を先に、早い終了済み記録を次に保存します。 */
+  const [最初の記録, 次の記録] = api.arrangeSavedRecords(
+    TimeRecord.start(記録ID, 終了時刻),
+    new TimeRecord(別の記録ID, 開始時刻, 終了時刻),
+  )
 
   /** 開始時刻とは逆の順で追加した二件を、保存順で照合する一覧応答。 */
   const response = await getTimeRecordsResponse(api.app)
@@ -80,8 +79,8 @@ test('二件の記録が保存済みなら、記録中と終了済みの記録�
 })
 
 test('記録が保存済みの二人が一覧を要求すると各自の記録だけがJSON配列で返ります', async () => {
-  api.repository('first-user').add(TimeRecord.start(記録ID, 開始時刻))
-  api.repository('second-user').add(TimeRecord.start(別の記録ID, 終了時刻))
+  api.arrangeSavedRecordsFor('first-user', TimeRecord.start(記録ID, 開始時刻))
+  api.arrangeSavedRecordsFor('second-user', TimeRecord.start(別の記録ID, 終了時刻))
 
   /** 一人目の認証情報で取得し、本人の記録だけが返るか照合する応答。 */
   const firstResponse = await getTimeRecordsResponse(api.app, 'first-user')
@@ -119,3 +118,8 @@ test('まだ記録を保存していない利用者が一覧を取得すると�
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
   response.json<TimeRecordResponse[]>().should.deep.equal([])
 })
+
+/** 次の要求の認証で検証器の例外を発生させます。 */
+function arrangeVerificationFailure() {
+  api.verifyToken.mockRejectedValueOnce(new Error('verification service failure'))
+}

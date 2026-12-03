@@ -14,7 +14,8 @@ function Assert-TemporaryFileRemoved([string]$FilePath) {
     if (-not $FilePath -or (Test-Path -LiteralPath $FilePath)) { throw '生成した一時JSONが使用後も残っています。' }
 }
 
-function Test-WriteFailure {
+# JSON書き込みの途中までファイルを作り、同じ例外を返す代役で実行する。
+function Invoke-WithFailingJsonWrite([scriptblock]$Test) {
     $observed = @{ Path = $null; ActionCalled = $false }
     $expectedFailure = [IO.IOException]::new('fixture write failure')
     function Invoke-FailingSetContent {
@@ -24,16 +25,24 @@ function Test-WriteFailure {
         throw $expectedFailure
     }
     Set-Alias -Name Set-Content -Value Invoke-FailingSetContent -Scope Local -Force
-    $failure = $null
-    try {
-        Invoke-WithTemporaryJson -Data @{ label = 'sample' } -Depth 10 -Action { $observed.ActionCalled = $true }
-    } catch {
-        $failure = $_.Exception
+    & $Test $observed $expectedFailure
+}
+
+function Test-WriteFailure {
+    Invoke-WithFailingJsonWrite {
+        param($Observed, [IO.IOException]$ExpectedFailure)
+
+        $failure = $null
+        try {
+            Invoke-WithTemporaryJson -Data @{ label = 'sample' } -Depth 10 -Action { $Observed.ActionCalled = $true }
+        } catch {
+            $failure = $_.Exception
+        }
+        if (-not [object]::ReferenceEquals($failure, $ExpectedFailure) -or $Observed.ActionCalled) {
+            throw 'JSON書き込みに失敗した場合の例外または後続処理が異なります。'
+        }
+        Assert-TemporaryFileRemoved $Observed.Path
     }
-    if (-not [object]::ReferenceEquals($failure, $expectedFailure) -or $observed.ActionCalled) {
-        throw 'JSON書き込みに失敗した場合の例外または後続処理が異なります。'
-    }
-    Assert-TemporaryFileRemoved $observed.Path
 }
 
 $sentinel = [IO.Path]::GetTempFileName()

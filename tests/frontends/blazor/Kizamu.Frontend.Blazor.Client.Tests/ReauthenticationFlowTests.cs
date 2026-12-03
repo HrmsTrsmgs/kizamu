@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using AwesomeAssertions;
 using Bunit;
 using Kizamu.Domain;
@@ -25,6 +24,8 @@ public sealed class ReauthenticationFlowTests : IDisposable
     static readonly TimeRecord 記録 = TimeRecord.Start(DateTimeOffset.Parse("2026-08-01T09:00:00Z"));
     /// <summary>ケースごとにコンポーネントと依存サービスを分離する描画環境です。</summary>
     readonly BunitContext context = new();
+    /// <summary>指定されたサービス応答を設定した後に描画し、ケース内で使い回す画面です。</summary>
+    IRenderedComponent<Client.App> Tested => field ??= context.Render<Client.App>();
     /// <summary>JavaScriptを起動せずに描画要求と認証結果の通知を扱うボタンの代役です。</summary>
     readonly GoogleSignInButtonMock google = new();
     /// <summary>最初のログインに対応し、認証切れや通信失敗を再現する記録サービスです。</summary>
@@ -53,14 +54,13 @@ public sealed class ReauthenticationFlowTests : IDisposable
     public async Task 初回一覧で認証を確認できないと案内とGoogleログイン入口を表示して記録画面を閉じます()
     {
         一覧の応答を失敗させる(service, new AuthenticationRequiredException());
-        var tested = context.Render<Client.App>();
 
-        await ログインする(tested);
+        await ログインする();
 
-        tested.WaitForAssertion(() => tested.Find("[role='alert']").TextContent.Should().Be(案内));
-        tested.FindComponents<TimeRecorderView>().Should().BeEmpty();
-        tested.FindAll("[role='tablist']").Should().BeEmpty();
-        tested.FindAll("button").Should().BeEmpty();
+        Tested.WaitForAssertion(() => Tested.Find("[role='alert']").TextContent.Should().Be(案内));
+        Tested.FindComponents<TimeRecorderView>().Should().BeEmpty();
+        Tested.FindAll("[role='tablist']").Should().BeEmpty();
+        Tested.FindAll("button").Should().BeEmpty();
         google.ShouldHaveReceivedRenderRequest(Times.Exactly(2));
     }
 
@@ -68,39 +68,49 @@ public sealed class ReauthenticationFlowTests : IDisposable
     [Fact]
     public async Task 記録の開始で認証を確認できないと案内とGoogleログイン入口を表示して記録画面を閉じます()
     {
-        開始を認証エラーにする();
-        var tested = context.Render<Client.App>();
-        await ログインする(tested);
+        await ArrangeFor記録の開始で認証を確認できないと案内とGoogleログイン入口を表示して記録画面を閉じます();
 
-        tested.Find(".record-button").Click();
+        Tested.Find(".record-button").Click();
 
-        tested.WaitForAssertion(() => tested.Find("[role='alert']").TextContent.Should().Be(案内));
-        tested.FindComponents<TimeRecorderView>().Should().BeEmpty();
-        tested.FindAll("[role='tablist']").Should().BeEmpty();
-        tested.FindAll("button").Should().BeEmpty();
+        Tested.WaitForAssertion(() => Tested.Find("[role='alert']").TextContent.Should().Be(案内));
+        Tested.FindComponents<TimeRecorderView>().Should().BeEmpty();
+        Tested.FindAll("[role='tablist']").Should().BeEmpty();
+        Tested.FindAll("button").Should().BeEmpty();
         google.ShouldHaveReceivedRenderRequest(Times.Exactly(2));
+    }
+
+    /// <summary>記録開始時にサービスが認証切れを通知するログイン済みの画面を用意します。</summary>
+    async Task ArrangeFor記録の開始で認証を確認できないと案内とGoogleログイン入口を表示して記録画面を閉じます()
+    {
+        service.Setup(it => it.StartTimeRecordAsync()).ThrowsAsync(new AuthenticationRequiredException());
+        await ログインする();
     }
 
     /// <summary>再ログインすると案内を消して新しい認証結果で空の記録画面を開きます。</summary>
     [Fact]
     public async Task 再ログインすると案内を消して新しい認証結果で空の記録画面を開きます()
     {
-        一覧の応答を設定する(service, [記録]);
-        終了を認証エラーにする();
-        var tested = context.Render<Client.App>();
-        await ログインする(tested);
-        tested.Find(".record-button").TextContent.Should().Be("記録を終了");
-        tested.Find(".record-button").Click();
-        tested.WaitForAssertion(() => tested.Find("[role='alert']").TextContent.Should().Be(案内));
+        await ArrangeFor再ログインすると案内を消して新しい認証結果で空の記録画面を開きます();
+        Tested.Find(".record-button").TextContent.Should().Be("記録を終了");
+        Tested.Find(".record-button").Click();
+        Tested.WaitForAssertion(() => Tested.Find("[role='alert']").TextContent.Should().Be(案内));
 
-        await ログインする(tested, "next-id-token");
+        await ログインする("next-id-token");
 
-        tested.FindAll("[role='alert']").Should().BeEmpty();
-        tested.Find(".record-button").TextContent.Should().Be("記録を開始");
-        tested.Find(".record-button").HasAttribute("disabled").Should().BeFalse();
-        tested.Find(".records-list").Children.Should().BeEmpty();
+        Tested.FindAll("[role='alert']").Should().BeEmpty();
+        Tested.Find(".record-button").TextContent.Should().Be("記録を開始");
+        Tested.Find(".record-button").HasAttribute("disabled").Should().BeFalse();
+        Tested.Find(".records-list").Children.Should().BeEmpty();
         受け取ったトークン.Should().Equal("google-id-token", "next-id-token");
         次のサービス.ShouldHaveReceivedListRequest(Times.Once());
+    }
+
+    /// <summary>終了操作が認証切れを通知する、進行中の記録を持つログイン済みの画面を用意します。</summary>
+    async Task ArrangeFor再ログインすると案内を消して新しい認証結果で空の記録画面を開きます()
+    {
+        一覧の応答を設定する(service, [記録]);
+        service.Setup(it => it.EndTimeRecordAsync(記録)).ThrowsAsync(new AuthenticationRequiredException());
+        await ログインする();
     }
 
     /// <summary>通常の通信失敗では未確認の案内とログアウト操作を維持します。</summary>
@@ -108,13 +118,12 @@ public sealed class ReauthenticationFlowTests : IDisposable
     public async Task 通常の通信失敗では未確認の案内とログアウト操作を維持します()
     {
         一覧の応答を失敗させる(service, new HttpRequestException());
-        var tested = context.Render<Client.App>();
 
-        await ログインする(tested);
+        await ログインする();
 
-        tested.Find("[role='alert']").TextContent.Should().Be("通信に失敗し、最新状態を確認できません。ページを再読み込みしてください。");
-        tested.Find("button").TextContent.Should().Be("ログアウト");
-        tested.FindComponents<TimeRecorderView>().Should().ContainSingle();
+        Tested.Find("[role='alert']").TextContent.Should().Be("通信に失敗し、最新状態を確認できません。ページを再読み込みしてください。");
+        Tested.Find("button").TextContent.Should().Be("ログアウト");
+        Tested.FindComponents<TimeRecorderView>().Should().ContainSingle();
         google.ShouldHaveReceivedRenderRequest(Times.Once());
     }
 
@@ -122,33 +131,25 @@ public sealed class ReauthenticationFlowTests : IDisposable
     [Fact]
     public async Task 前の画面の一覧が後から認証エラーになっても再ログインした記録画面を閉じません()
     {
-        var 前の一覧応答 = new TaskCompletionSource<ImmutableArray<TimeRecord>>();
-        一覧の応答を設定する(service, 前の一覧応答.Task);
-        var tested = context.Render<Client.App>();
-        var 前のログイン = ログインする(tested);
-        tested.Find("button").Click();
-        await ログインする(tested, "next-id-token");
+        var 前の一覧応答 = Arrange一覧応答の保留(service);
+
+
+        var 前のログイン = ログインする();
+        Tested.Find("button").Click();
+        await ログインする("next-id-token");
 
         前の一覧応答.SetException(new AuthenticationRequiredException());
         await 前のログイン;
 
-        tested.FindAll("[role='alert']").Should().BeEmpty();
-        tested.Find(".record-button").HasAttribute("disabled").Should().BeFalse();
-        tested.FindComponents<TimeRecorderView>().Should().ContainSingle();
+        Tested.FindAll("[role='alert']").Should().BeEmpty();
+        Tested.Find(".record-button").HasAttribute("disabled").Should().BeFalse();
+        Tested.FindComponents<TimeRecorderView>().Should().ContainSingle();
         google.ShouldHaveReceivedRenderRequest(Times.Exactly(2));
     }
 
     /// <summary>指定のトークンを認証結果として画面に通知し、ログイン処理の完了を待ちます。</summary>
-    Task ログインする(IRenderedComponent<Client.App> tested, string token = "google-id-token") =>
-        tested.InvokeAsync(() => google.NotifyCredentialAsync(token));
-
-    /// <summary>記録開始時にサービスが認証切れを通知するように設定します。</summary>
-    void 開始を認証エラーにする() =>
-        service.Setup(it => it.StartTimeRecordAsync()).ThrowsAsync(new AuthenticationRequiredException());
-
-    /// <summary>進行中の記録を終了しようとしたときに認証切れを通知するように設定します。</summary>
-    void 終了を認証エラーにする() =>
-        service.Setup(it => it.EndTimeRecordAsync(記録)).ThrowsAsync(new AuthenticationRequiredException());
+    Task ログインする(string token = "google-id-token") =>
+        Tested.InvokeAsync(() => google.NotifyCredentialAsync(token));
 
     /// <summary>ケース内で描画したコンポーネントとその描画環境を解放します。</summary>
     public void Dispose() => context.Dispose();

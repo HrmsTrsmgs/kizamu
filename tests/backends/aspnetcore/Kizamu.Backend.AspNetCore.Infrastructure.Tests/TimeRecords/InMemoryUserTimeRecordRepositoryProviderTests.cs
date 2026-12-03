@@ -39,7 +39,7 @@ public sealed class InMemoryUserTimeRecordRepositoryProviderTests
     [Fact]
     public void 二人の利用者の保存先にはそれぞれ本人の記録だけが含まれます()
     {
-        二人の記録を保存する();
+        Arrange二人の保存済み記録();
 
         tested.For(本人).All.Should().Equal(本人の記録);
         tested.For(別の利用者).All.Should().Equal(別の利用者の記録);
@@ -49,7 +49,7 @@ public sealed class InMemoryUserTimeRecordRepositoryProviderTests
     [Fact]
     public void 自分の記録を持つ利用者の保存先から他人の記録を更新することはできません()
     {
-        二人の記録を保存する();
+        Arrange二人の保存済み記録();
         var 終了時刻 = 本人の記録.StartedAt.AddHours(1);
 
         var 他人の記録を更新する =
@@ -64,17 +64,20 @@ public sealed class InMemoryUserTimeRecordRepositoryProviderTests
     [Fact]
     public void 同じ識別子の利用者に並行して記録を追加するとすべて同じ保存先に残ります()
     {
-        TimeRecord[] 記録 =
-            [.. from _ in Enumerable.Range(0, 32)
-                select TimeRecord.Start(DateTimeOffset.UnixEpoch)];
+        var 記録 = ArrangeFor同じ識別子の利用者に並行して記録を追加するとすべて同じ保存先に残ります(32);
 
         Parallel.ForEach(記録, record => tested.For(new("same-user")).Add(record));
 
         tested.For(new("same-user")).All.Should().BeEquivalentTo(記録);
     }
 
+    /// <summary>並行して追加するための異なる識別子を持つ指定件数の記録を生成します。</summary>
+    static TimeRecord[] ArrangeFor同じ識別子の利用者に並行して記録を追加するとすべて同じ保存先に残ります(int count) =>
+        [.. from _ in Enumerable.Range(0, count)
+            select TimeRecord.Start(DateTimeOffset.UnixEpoch)];
+
     /// <summary>所有者の異なる二つの記録を、それぞれ本人の保存先に直接追加します。</summary>
-    void 二人の記録を保存する()
+    void Arrange二人の保存済み記録()
     {
         tested.For(本人).Add(本人の記録);
         tested.For(別の利用者).Add(別の利用者の記録);
