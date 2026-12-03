@@ -60,7 +60,11 @@ export function projectTabsReducer(state: ProjectTabsViewState, action: ProjectT
       return { ...state, selectedProject: action.project }
     case 'projectsLoaded': {
       const [, ...registered] = state.tabs
-      return { ...state, tabs: [null, ...action.projects, ...registered], isListUnconfirmed: false }
+      const projects = action.projects.map(project =>
+        registered.find(registeredProject => registeredProject.id !== undefined && registeredProject.id === project.id) ?? project)
+      const notLoaded = registered.filter(registeredProject =>
+        !action.projects.some(project => registeredProject.id !== undefined && project.id === registeredProject.id))
+      return { ...state, tabs: [null, ...projects, ...notLoaded], isListUnconfirmed: false }
     }
     case 'projectsLoadFailed':
       return { ...state, isListUnconfirmed: true }

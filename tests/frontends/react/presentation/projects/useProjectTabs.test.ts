@@ -22,23 +22,31 @@ describe('useProjectTabs', () => {
     await waitFor(() => tested.current.tabs.should.toStrictEqual([null, ...一覧]))
   })
 
-  /** 初回一覧を保留したフックを表示し、再描画・応答の完了・取得回数の観測を個別に行えるようにします。 */
-  function 一覧の応答を保留した状態で表示する() {
+  /**
+   * 初回一覧を保留したフックを表示し、再描画・応答の完了・タブ状態と取得回数の観測を個別に行えるようにします。
+   * @param gateway 一覧取得を差し替える前のプロジェクト通信。
+   */
+  function 一覧の応答を保留した状態で表示する(gateway = createProjectGatewayStub()) {
     /** 初回一覧を返すタイミングを呼び出し側から決めるための保留中の応答。 */
     const 応答 = Promise.withResolvers<readonly Project[]>()
     /** 一覧応答を保留し、その間に要求された回数を記録する取得処理。 */
     const 一覧を取得する = vi.fn(() => 応答.promise)
     /** 一覧だけを保留できるよう差し替えたプロジェクト通信。 */
-    const gateway = {
-      ...createProjectGatewayStub(),
+    const 一覧だけを保留する通信 = {
+      ...gateway,
       /** 現在の利用者のプロジェクト一覧を返すテスト用の取得処理。 */
       getProjects: 一覧を取得する
     }
-    /** 同じフックを一覧取得の途中で再描画するための操作。 */
-    const { rerender: 再描画する } = renderHook(() => useProjectTabs(gateway))
-    /** 空の一覧を返し、Reactへの状態反映まで待つ操作。 */
-    const 応答を返す = () => act(async () => 応答.resolve([]))
+    /** 一覧取得の途中で状態の観測と再描画を行うフックの結果。 */
+    const { result: tested, rerender: 再描画する } = renderHook(() => useProjectTabs(一覧だけを保留する通信))
+    /**
+     * 一覧を返し、Reactへの状態反映まで待ちます。
+     * @param 一覧 保留中の要求に返すプロジェクト一覧。
+     */
+    const 応答を返す = (一覧: readonly Project[] = []) => act(async () => 応答.resolve(一覧))
     return {
+      /** 一覧取得と登録操作の完了後にタブ状態を観測するフックの結果。 */
+      tested,
       /** サービスの変化を反映するためにフックを再描画する。 */
       再描画する,
       /** 保留していた一覧取得の Promise を完了させる。 */
@@ -76,6 +84,30 @@ describe('useProjectTabs', () => {
 
     gateway.registerProject.should.have.been.calledOnceWith('プロジェクトA')
     tested.current.tabs.should.toStrictEqual([null, 登録結果])
+  })
+
+  it('初回一覧の応答を待つ間に登録したプロジェクトは同じIDの一覧応答が届いてもタブに一件だけ表示されます', async () => {
+    /** 登録応答と初回一覧応答で同じプロジェクトに割り当てられた保存済みID。 */
+    const 登録済みID = 'development'
+    /** 登録したプロジェクトに保存済みIDを付けて返す通信の代役。 */
+    const gateway = {
+      ...createProjectGatewayStub(),
+      /** 指定されたプロジェクト名を保存して返します。 */
+      registerProject: async (name: string) => new Project(name, 登録済みID)
+    }
+    /** 初回一覧の到着とタブの状態を確認するための操作と観測先。 */
+    const { tested, 応答を返す } = 一覧の応答を保留した状態で表示する(gateway)
+
+    act(() => {
+      tested.current.registration.open()
+      tested.current.registration.changeName('開発')
+    })
+    await act(() => tested.current.registration.register())
+    await 応答を返す([new Project('開発', 登録済みID)])
+
+    tested.current.tabs.filter(
+      /** @param project タブに対応するプロジェクト。未指定タブの場合はnull。 */
+      project => project?.id === 登録済みID).should.have.length(1)
   })
 
   it('登録の応答を待っている間は重ねて登録しません', async () => {
