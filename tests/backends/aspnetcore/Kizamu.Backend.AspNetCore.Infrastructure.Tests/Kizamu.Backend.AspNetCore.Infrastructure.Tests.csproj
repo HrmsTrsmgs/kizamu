@@ -1,15 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <ItemGroup>
-    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
-  </ItemGroup>
+    <ItemGroup>
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+        <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    </ItemGroup>
 
-  <ItemGroup>
-    <ProjectReference Include="..\..\..\TestSupport\Kizamu.TestSupport.csproj" />
-    <ProjectReference Include="..\TestSupport\Kizamu.Backend.AspNetCore.TestSupport.csproj" />
-    <ProjectReference Include="..\..\..\..\src\domains\dotnet\Kizamu.Domain\Kizamu.Domain.csproj" />
-    <ProjectReference Include="..\..\..\..\src\backends\aspnetcore\Kizamu.Backend.AspNetCore.Infrastructure\Kizamu.Backend.AspNetCore.Infrastructure.csproj" />
-  </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\TestSupport\Kizamu.TestSupport.csproj" />
+        <ProjectReference Include="..\TestSupport\Kizamu.Backend.AspNetCore.TestSupport.csproj" />
+        <ProjectReference Include="..\..\..\..\src\domains\dotnet\Kizamu.Domain\Kizamu.Domain.csproj" />
+        <ProjectReference Include="..\..\..\..\src\backends\aspnetcore\Kizamu.Backend.AspNetCore.Infrastructure\Kizamu.Backend.AspNetCore.Infrastructure.csproj" />
+    </ItemGroup>
 
   <ItemGroup>
     <None Update="DataExchange\TestData\KizamuDataSample.docx;DataExchange\TestData\KizamuDataSample.xlsx" CopyToOutputDirectory="PreserveNewest" />

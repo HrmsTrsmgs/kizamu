@@ -15,7 +15,7 @@
 </section>
 
 @code {
-    // 同じページにある別の一覧とは見出しIDを共有しない。
+    /// <summary>このコンポーネントの領域とその見出しを結び付ける固有のIDです。</summary>
     readonly string titleId = $"records-title-{Guid.NewGuid():N}";
 
     /// <summary>一覧に表示する記録を取得または設定します。渡された順序で表示します。</summary>

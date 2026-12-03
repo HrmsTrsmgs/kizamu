@@ -1,16 +1,21 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <ItemGroup>
-    <ProjectReference Include="..\Kizamu.Backend.AspNetCore.Application\Kizamu.Backend.AspNetCore.Application.csproj" />
-    <ProjectReference Include="..\..\..\domains\dotnet\Kizamu.Domain\Kizamu.Domain.csproj" />
-    <ProjectReference Include="..\..\..\libraries\data-exchange\Kizamu.DataExchange.Templates.csproj" />
-  </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\Kizamu.Backend.AspNetCore.Application\Kizamu.Backend.AspNetCore.Application.csproj" />
+        <ProjectReference Include="..\..\..\libraries\data-exchange\Kizamu.DataExchange.Templates.csproj" />
+        <ProjectReference Include="..\..\..\domains\dotnet\Kizamu.Domain\Kizamu.Domain.csproj" />
+    </ItemGroup>
 
-  <ItemGroup>
-    <InternalsVisibleTo Include="Kizamu.Backend.AspNetCore.Infrastructure.Tests" />
-    <PackageReference Include="Google.Apis.Auth" />
-    <PackageReference Include="ClosedXML" />
-
-  </ItemGroup>
+    <ItemGroup>
+        <InternalsVisibleTo Include="Kizamu.Backend.AspNetCore.Infrastructure.Tests" />
+        <PackageReference Include="ClosedXML" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+            <PrivateAssets>all</PrivateAssets>
+        </PackageReference>
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+        <PackageReference Include="Google.Apis.Auth" />
+    </ItemGroup>
 
 </Project>

@@ -1,5 +1,6 @@
 namespace Kizamu.Backend.AspNetCore.Api.Endpoints.Authentication;
 
+/// <summary>Bearer トークンを受け取る経路で、利用者の認証と業務操作の呼び出し順を統一します。</summary>
 static class EndpointAuthentication
 {
     /// <summary>認証に成功した利用者の操作を実行し、有効な認証情報がなければ401を返します。</summary>

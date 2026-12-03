@@ -9,10 +9,10 @@ namespace Kizamu.Backend.AspNetCore.Application.TimeRecords;
 public interface ITimeRecordRepository
 {
     /// <summary>
-    /// 取得時点の作業記録を保存順に取得します。
+    /// 保存した作業記録を保存順に列挙します。
     /// </summary>
-    /// <returns>取得後の変更によって内容が変わらない一覧。</returns>
-    TimeRecord[] CopyAll();
+    /// <remarks>記録の追加・更新と並行した列挙は保証しません。</remarks>
+    IEnumerable<TimeRecord> All { get; }
 
     /// <summary>
     /// 識別子に一致する作業記録へ、一つの操作として変更を適用して保存します。

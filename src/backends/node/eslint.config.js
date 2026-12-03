@@ -10,4 +10,22 @@ export default defineConfig(
     files: ['**/*.ts'],
     languageOptions: { globals: globals.node },
   },
+  {
+    files: ['application/**/*.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: ['**/api/**', '**/infrastructure/**'] }],
+    },
+  },
+  {
+    files: ['infrastructure/**/*.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: ['**/api/**'] }],
+    },
+  },
+  {
+    files: ['api/**/*.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: ['**/infrastructure/**'] }],
+    },
+  },
 )

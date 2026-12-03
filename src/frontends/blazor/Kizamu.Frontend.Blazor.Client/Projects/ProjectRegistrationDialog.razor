@@ -3,6 +3,10 @@
         <h2 id="@TitleId">プロジェクトを追加</h2>
         <label for="@NameInputId">プロジェクト名</label>
         <input id="@NameInputId" @bind:get="ProjectName" @bind:set="ProjectNameChanged.InvokeAsync" />
+        @if (IsRegistrationFailed)
+        {
+            <p role="alert">プロジェクトの登録結果を確認できませんでした。</p>
+        }
         <div class="project-dialog-actions">
             <button class="project-cancel-button" type="button" @onclick="OnCancel">キャンセル</button>
             <button class="project-register-button" type="button" @onclick="OnRegister">登録</button>
@@ -11,11 +15,17 @@
 </div>
 
 @code {
-    // 見出しと名前入力欄を、ダイアログのインスタンスごとに区別する。
+    /// <summary>同時に表示したダイアログ間で見出しと入力欄の参照を取り違えないための識別子です。</summary>
     readonly string dialogId = $"project-registration-{Guid.NewGuid():N}";
 
+    /// <summary>このダイアログを読み上げる際の見出しを指すIDです。</summary>
     string TitleId => $"{dialogId}-title";
+    /// <summary>名前のラベルと入力欄を結び付けるIDです。</summary>
     string NameInputId => $"{dialogId}-name";
+
+    /// <summary>登録失敗の通知を表示するかどうかを取得または設定します。</summary>
+    [Parameter]
+    public bool IsRegistrationFailed { get; set; }
 
     /// <summary>名前の入力欄に表示する下書きを取得または設定します。</summary>
     [Parameter, EditorRequired]

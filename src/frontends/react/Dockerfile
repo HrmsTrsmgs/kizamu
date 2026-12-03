@@ -1,5 +1,7 @@
-FROM node:24.18.0-bookworm-slim AS build
+FROM node:24.18.0-bookworm-slim AS base
 WORKDIR /app
+
+FROM base AS build
 COPY package.json package-lock.json ./
 COPY tsconfig.base.json tsconfig.node-next.json ./
 COPY src/domains/typescript/ src/domains/typescript/
@@ -10,16 +12,14 @@ ARG GOOGLE_CLIENT_ID
 ENV VITE_GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID
 RUN npm run build --workspace=kizamu-frontend-react
 
-FROM node:24.18.0-bookworm-slim AS dependencies
-WORKDIR /app
+FROM base AS dependencies
 COPY package.json package-lock.json ./
 COPY src/domains/typescript/package.json src/domains/typescript/package.json
 COPY src/libraries/web-ui/package.json src/libraries/web-ui/package.json
 COPY src/frontends/react/package.json src/frontends/react/package.json
 RUN npm ci --omit=dev --workspace=kizamu-frontend-react
 
-FROM node:24.18.0-bookworm-slim
-WORKDIR /app
+FROM base
 ENV NODE_ENV=production
 COPY --from=dependencies /app/node_modules/ node_modules/
 COPY --from=dependencies /app/src/ src/

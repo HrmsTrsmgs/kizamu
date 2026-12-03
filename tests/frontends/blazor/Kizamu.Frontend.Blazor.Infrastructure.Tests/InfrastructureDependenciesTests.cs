@@ -4,8 +4,10 @@ using Kizamu.Frontend.Blazor.Infrastructure.TimeRecords;
 
 namespace Kizamu.Frontend.Blazor.Infrastructure.Tests;
 
+/// <summary>Blazorの通信実装が参照するKizamuの層を、アセンブリの直接参照から検証します。</summary>
 public sealed class InfrastructureDependenciesTests
 {
+    /// <summary>Blazorの通信実装が参照するKizamuのアセンブリはPresentationとDomainだけです。</summary>
     [Fact]
     public void Blazorの通信実装が参照するKizamuのアセンブリはPresentationとDomainだけです()
     {
