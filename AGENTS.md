@@ -23,7 +23,7 @@
 
 共通AGENTSの対応版は `2026-11-30.1`、TDDの対応版は `2026-12-02.1`。正本 `codex-workflows` の出典コミットは `b35eff436ad00ea9034ecb1f96ae0da9c9762ce6`。
 
-共通AGENTSの参照版には、テスト本文と補助メソッドの境界を明記した `66c2aa7f53c656e129affa5a205d581ba6f0ef9b` の規則も反映している。 この規則は導入済みの共通AGENTSを使う場合にも適用する。
+共通AGENTSの参照版の「テストの設計と準備」は、共通正本 `43b33d6d32ef1a2f02487a0cbd8176b891809608`（版 `2026-12-03.3`）に同期している。この節の規則は導入済みの共通AGENTSを使う場合にも優先して適用する。
 
 個人共通AGENTSと `tdd-workflow` は、それぞれ入口に記載された版が一致する場合に使う。未導入・版違い・版不明の場合は、その用途を [同梱の共通指示](docs/ai-instructions/common.md) または [同梱のTDD手順](docs/ai-instructions/tdd-context/run.md) で完結させる。私用の共通リポジトリへのアクセスは不要。
 
