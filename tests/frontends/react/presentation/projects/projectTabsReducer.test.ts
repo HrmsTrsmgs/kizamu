@@ -112,6 +112,15 @@ describe('projectTabsReducer', () => {
     })
   })
 
+  it('一覧にあるプロジェクトと同じIDの登録応答が届いてもタブを重複させません', () => {
+    const 一覧の項目 = new Project('開発', 'development')
+    const state = { ...initialProjectTabsViewState, tabs: [null, 一覧の項目] as const }
+
+    const tested = projectTabsReducer(state, { type: 'projectRegistered', project: new Project('開発', 'development') })
+
+    tested.tabs.should.deep.equal([null, 一覧の項目])
+  })
+
   it('既にプロジェクトが登録済みなら次のプロジェクトを一覧の末尾へ追加します', () => {
     /** 一件を登録済みで、次に追加する名前を入力している状態。 */
     const named = {

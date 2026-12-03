@@ -72,6 +72,7 @@ export function projectTabsReducer(state: ProjectTabsViewState, action: ProjectT
       return {
         ...state,
         tabs: action.type === 'projectRegistered'
+          && !state.tabs.some(registeredProject => registeredProject?.id !== undefined && registeredProject.id === action.project.id)
           ? [...state.tabs, action.project]
           : state.tabs,
         registration: projectRegistrationReducer(state.registration, action),
