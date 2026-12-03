@@ -3,18 +3,14 @@
   <ItemGroup>
     <ProjectReference Include="..\Kizamu.Backend.AspNetCore.Application\Kizamu.Backend.AspNetCore.Application.csproj" />
     <ProjectReference Include="..\..\..\domains\dotnet\Kizamu.Domain\Kizamu.Domain.csproj" />
+    <ProjectReference Include="..\..\..\libraries\data-exchange\Kizamu.DataExchange.Templates.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="Kizamu.Backend.AspNetCore.Infrastructure.Tests" />
     <PackageReference Include="Google.Apis.Auth" />
-    <PackageReference Include="Marimo.DocumentAsData.Core" />
-    <PackageReference Include="Marimo.SpreadsheetAsData.Core" />
-  </ItemGroup>
+    <PackageReference Include="ClosedXML" />
 
-  <ItemGroup>
-    <EmbeddedResource Include="TimeRecords\Templates\TimeRecord.docx" />
-    <EmbeddedResource Include="TimeRecords\Templates\TimeRecord.xlsx" />
   </ItemGroup>
 
 </Project>

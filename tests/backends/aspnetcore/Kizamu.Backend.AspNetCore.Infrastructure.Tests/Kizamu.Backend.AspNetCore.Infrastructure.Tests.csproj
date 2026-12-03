@@ -11,4 +11,8 @@
     <ProjectReference Include="..\..\..\..\src\backends\aspnetcore\Kizamu.Backend.AspNetCore.Infrastructure\Kizamu.Backend.AspNetCore.Infrastructure.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Update="DataExchange\TestData\KizamuDataSample.docx;DataExchange\TestData\KizamuDataSample.xlsx" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

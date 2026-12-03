@@ -7,8 +7,11 @@ namespace Kizamu.Backend.AspNetCore.Infrastructure.Tests;
 public sealed class InfrastructureDependenciesTests
 {
     [Fact]
-    public void Infrastructureが参照するKizamuの層はApplicationとDomainだけです()
+    public void Infrastructureが参照するKizamuのアセンブリはApplicationとDomainと入出力ひな型だけです()
     {
-        new AssemblyReferenceInspector(typeof(InMemoryTimeRecordRepository)).Kizamu.Should().BeEquivalentTo("Kizamu.Backend.AspNetCore.Application", "Kizamu.Domain");
+        new AssemblyReferenceInspector(typeof(InMemoryTimeRecordRepository)).Kizamu.Should().BeEquivalentTo(
+            "Kizamu.Backend.AspNetCore.Application",
+            "Kizamu.Domain",
+            "Kizamu.DataExchange.Templates");
     }
 }

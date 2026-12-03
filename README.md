@@ -473,4 +473,4 @@ BlazorサーバーのAPI中継には、Microsoft提供の [Yarp.ReverseProxy](ht
 
 サーバーでのプロジェクト情報と記録の関連付け、記録の修正、作業ツリー、時間配分、Clockify連携、永続化、集計は未実装です。直近の作業状況は実装計画の「現在の次作業」を参照してください。
 
-Word（DOCX）とExcel（XLSX）の入出力機能は開発中です。ASP.NET Coreのファイル処理で、WordにはDocumentAsData、ExcelにはSpreadsheetAsDataを使用し、終了済みの記録1件の開始・終了時刻を出力して読み戻せることを確認しています。画面からの入出力と取り込み結果の保存は未実装です。PDF入出力は別途検討します。
+Word（DOCX）とExcel（XLSX）の入出力機能は開発中です。[Wordの標準ひな型](src/libraries/data-exchange/templates/KizamuData.docx)と[Excelの標準ひな型](src/libraries/data-exchange/templates/KizamuData.xlsx)に、作業記録の開始・終了日時とプロジェクト名の欄があります。型付きコードは、専用プロジェクト Kizamu.DataExchange.Templates のビルド時に、DocumentAsDataとSpreadsheetAsDataで生成します。標準Excelひな型に作業記録2件を書き、開始・終了日時が各明細に入ることを確認しています。画面からのひな型配布と出力、Wordへの出力、取り込みと保存は未実装です。PDF入出力は別途検討します。
