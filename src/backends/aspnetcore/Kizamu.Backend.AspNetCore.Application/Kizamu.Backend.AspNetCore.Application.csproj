@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <ItemGroup>
-    <PackageReference Include="Riok.Mapperly" ExcludeAssets="runtime" PrivateAssets="all" />
-    <ProjectReference Include="..\..\..\domains\dotnet\Kizamu.Domain\Kizamu.Domain.csproj" />
-  </ItemGroup>
+    <ItemGroup>
+        <PackageReference Include="Riok.Mapperly" ExcludeAssets="runtime" PrivateAssets="all" />
+        <ProjectReference Include="..\..\..\domains\dotnet\Kizamu.Domain\Kizamu.Domain.csproj" />
+    </ItemGroup>
 
 </Project>

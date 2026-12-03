@@ -19,7 +19,7 @@
     </div>
     <div class="record-time">
         <span>作業時間</span>
-        <span class="time-record-duration-value">@TimeRecordTimesFormatter.FormatDuration(Record.DurationAt(Record.EndedAt ?? Clock.GetUtcNow()))</span>
+        <span class="time-record-duration-value">@TimeRecordTimesFormatter.FormatDuration(Record, Clock)</span>
     </div>
 </div>
 
@@ -32,6 +32,7 @@
     [Parameter]
     public bool Labelled { get; set; }
 
+    /// <summary>記録中の表示を再描画するタイマー。パラメーター変更をまたいで使い、画面を閉じるときに破棄します。</summary>
     TimeRecordDurationRefreshTimer? refreshTimer;
 
     /// <summary>同じ日時点を表示用の時刻とHTMLの日時属性に対応付け、操作欄にだけ名前を付けます。</summary>
@@ -40,6 +41,7 @@
             @TimeRecordTimesFormatter.FormatDateTime(instant)
         </time>;
 
+    /// <summary>更新対象の記録が変わったとき、進行中の場合だけ経過時間の定期更新を設定します。</summary>
     protected override void OnParametersSet()
     {
         refreshTimer ??= new(Clock, () => InvokeAsync(StateHasChanged));

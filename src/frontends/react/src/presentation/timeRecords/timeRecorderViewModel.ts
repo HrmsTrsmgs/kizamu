@@ -1,22 +1,45 @@
-import type { TimeRecord } from 'kizamu-domain-typescript'
+import type { Project, TimeRecord } from 'kizamu-domain-typescript'
 import { AuthenticationRequiredError } from '../authentication/authenticationRequiredError'
 import type { TimeRecordGateway } from './timeRecordGateway'
 
+/** 記録操作の可否と、失敗時に画面が示す案内を決める通信状態。 */
 type RecorderStatus = 'notLoaded' | 'busy' | 'ready' | 'stateUnconfirmed' | 'authenticationRequired'
 
 /** 記録一覧と操作の進行状況を管理し、変更を購読者へ通知します。 */
 export class TimeRecorderViewModel {
+  /** 初回取得の重複や、状態が未確定な間の開始・終了を防ぐ現在の状態。 */
   private status: RecorderStatus = 'notLoaded'
+  /** 状態が更新された後に呼ぶ、現在登録中の通知先。 */
   private readonly listeners = new Set<() => void>()
+  /** 次の更新までは同じ参照を購読者へ返す表示状態。 */
   private snapshot = this.view([])
 
+  /**
+   * 初回の一覧取得が完了するまで記録操作を保留した状態で開始します。
+   * @param service このセッションの記録を取得・開始・終了する通信先。
+   */
   constructor(private readonly service: TimeRecordGateway) {}
 
+  /** 現在の表示状態を返します。変更が通知されるまで同じ参照を保ちます。 */
   getSnapshot = () => this.snapshot
 
-  subscribe = (listener: () => void) => {
+  /** 状態変更の通知先を登録し、その購読を解除する関数を返します。 */
+  subscribe = (
+    /** 記録画面の状態が更新されたときの通知先。 */
+    listener: () => void
+  ) => {
     this.listeners.add(listener)
     return () => { this.listeners.delete(listener) }
+  }
+
+  /**
+   * 指定したプロジェクトに属する記録を取得します。
+   * @param project 表示する記録の所属先。undefined は未指定の一覧を表します。
+   */
+  recordsFor(project: Project | undefined): readonly TimeRecord[] {
+    return this.snapshot.records.filter(
+      /** @param record 選んだプロジェクトに属するか照合する記録。 */
+      record => record.project?.id === project?.id)
   }
 
   /** セッションの最初の一度だけ記録一覧を取得します。 */
@@ -27,41 +50,70 @@ export class TimeRecorderViewModel {
 
   /** 記録中なら終了し、待機中なら開始します。 */
   toggleRecording = async () => {
+    /** この操作の開始前に確定していた記録一覧と、開始・終了を判断する状態。 */
     const { activeRecord, records, canOperate } = this.snapshot
     if (!canOperate) return
 
     await this.runOperation(async () => {
       if (activeRecord) {
+        /** 一覧の同じ ID の項目と置き換える、終了が確定した記録。 */
         const ended = await this.service.endTimeRecord(activeRecord)
-        return records.map(record => record.id === ended.id ? ended : record)
+        return records.map(
+          /** @param record 処理の対象となる一件の時間記録。 */
+          record => record.id === ended.id ? ended : record)
       }
 
       return [...records, await this.service.startTimeRecord()]
     })
   }
 
+  /**
+   * 応答待ちの間は操作を止め、成功時だけ一覧を更新します。失敗時は再認証と状態未確認を区別します。
+   * @param request 操作を行い、成功時に画面へ反映する記録一覧を返す関数。
+   */
   private async runOperation(request: () => Promise<readonly TimeRecord[]>) {
     this.update('busy')
     try {
       this.update('ready', await request())
-    } catch (error) {
+    } catch (
+      /** 記録操作の失敗理由。認証の失効と状態を確認できない場合を区別する。 */
+      error) {
       this.update(error instanceof AuthenticationRequiredError ? 'authenticationRequired' : 'stateUnconfirmed')
     }
   }
 
+  /**
+   * 新しい状態から表示を確定した後に、購読中の各通知先を呼びます。
+   * @param status 今回の更新で画面に反映する記録操作の状態。
+   * @param records 表示に反映する時間記録の一覧。
+   */
   private update(status: RecorderStatus, records = this.snapshot.records) {
     this.status = status
     this.snapshot = this.view(records)
-    for (const listener of this.listeners) listener()
+    for (const
+      /** スナップショットの更新を知らせる購読者。 */
+      listener of this.listeners) listener()
   }
 
+  /**
+   * 確定済みの記録一覧と通信状態を、表示と操作可否に変換します。
+   * @param records 表示に反映する時間記録の一覧。
+   */
   private view(records: readonly TimeRecord[]) {
-    const activeRecord = records.find(record => record.isRecording) ?? null
+    /** 一覧内で最初に見つかった進行中の記録。該当がなければ null。 */
+    const activeRecord = records.find(
+      /** @param record 目的の記録かどうか判定する一覧の一件。 */
+      record => record.isRecording) ?? null
     return {
+      /** この時点の記録一覧。 */
       records,
+      /** 現在記録中の一件。記録中の項目がなければ null。 */
       activeRecord,
+      /** 記録の開始または終了を受け付けられるときに真。 */
       canOperate: this.status === 'ready',
+      /** 記録の状態をサーバーに確認できなかったときに真。 */
       isStateUnconfirmed: this.status === 'stateUnconfirmed',
+      /** 記録操作を続けるために再認証が必要なときに真。 */
       isAuthenticationRequired: this.status === 'authenticationRequired',
     }
   }

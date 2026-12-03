@@ -3,18 +3,28 @@ import type { Temporal } from 'temporal-polyfill'
 import { useTimeRecordTimes } from '../../presentation/timeRecords/useTimeRecordTimes'
 import { formatHtmlDateTime } from './htmlDateTime'
 
+/** 開始・終了・所要時間の表示対象と、時刻要素の読み上げ方。 */
 type TimeRecordTimesViewProps = {
+  /** 表示する作業記録。終了時刻がない間は記録中と表示します。 */
   record: TimeRecord
+  /** 操作欄で開始・終了の時刻要素に個別のアクセシブル名を付ける指定。 */
   labelled?: boolean
 }
 
+/** 開始・終了時刻と所要時間を表示し、進行中は終了時刻の位置に記録中と表示します。 */
 export default function TimeRecordTimesView({
   record,
   labelled = false,
 }: TimeRecordTimesViewProps) {
+  /** この記録について画面に表示する日時と作業時間の文字列。 */
   const times = useTimeRecordTimes(record)
 
-  // Only the recorder panel gives each time element a separate accessible name.
+  /**
+   * 機械可読な日時と表示文字列を同じ時刻要素に設定し、操作欄だけに個別の名前を付けます。
+   * @param instant 画面に表示する時間記録の絶対時刻。
+   * @param text 時刻の表示文字列。表示値がない場合は null。
+   * @param accessibleName 時刻の用途を示すアクセシブルな名前。
+   */
   function renderTime(instant: Temporal.Instant, text: string | null, accessibleName: string) {
     return (
       <time aria-label={labelled ? accessibleName : undefined} dateTime={formatHtmlDateTime(instant)}>

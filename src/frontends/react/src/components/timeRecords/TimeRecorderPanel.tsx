@@ -2,20 +2,28 @@ import { useId } from 'react'
 import type { TimeRecord } from 'kizamu-domain-typescript'
 import TimeRecordTimesView from './TimeRecordTimesView'
 
+/** 記録操作欄に表示する進行状態と操作。 */
 type TimeRecorderPanelProps = {
+  /** 進行中の記録。null のときは開始を待つ状態です。 */
   activeRecord: TimeRecord | null
+  /** 確定した状態に基づいて開始・終了ボタンを押せるかどうか。 */
   canOperate: boolean
+  /** 最新の記録状態を確認できず、再読み込みを案内するかどうか。 */
   isStateUnconfirmed: boolean
+  /** 有効な操作ボタンを押したときに記録の開始または終了を要求します。 */
   toggleRecording: () => void
 }
 
+/** 進行中の記録の有無に応じて、未指定タブに開始または終了の操作を表示します。 */
 export default function TimeRecorderPanel({
   activeRecord,
   canOperate,
   isStateUnconfirmed,
   toggleRecording,
 }: TimeRecorderPanelProps) {
+  /** 操作欄が名前として参照する見出しの ID。 */
   const titleId = useId()
+  /** 終了ボタンと記録中の表示を選ぶ条件。 */
   const isRecording = activeRecord !== null
 
   return (

@@ -13,9 +13,6 @@ public sealed class AuthenticatedTimeRecordOperationsProvider(
     /// <summary>検証に成功した利用者の記録操作を取得します。</summary>
     /// <param name="idToken">Googleから取得したIDトークン。</param>
     /// <returns>本人の記録操作。トークンが無効な場合はnull。</returns>
-    public async Task<TimeRecordOperations?> ForTokenAsync(string idToken)
-    {
-        var user = await verifier.VerifyAsync(idToken);
-        return user is null ? null : timeRecords.For(user);
-    }
+    public Task<TimeRecordOperations?> ForTokenAsync(string idToken) =>
+        AuthenticatedOperations.ForTokenAsync(idToken, verifier, timeRecords.For);
 }

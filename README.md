@@ -99,7 +99,7 @@ ASP.NET CoreとNodeはどちらも既定でポート5213を使います。いず
 | [tests/](tests/) | 各画面、API、作業記録モデルのテスト |
 | [docs/](docs/) | [製品の考え方](docs/concept.md)、[ロードマップ](docs/roadmap.md)、[設計上の判断](docs/decisions.md) |
 
-.NETの実装は `Kizamu.<所属>.<技術>.<役割>` の名前で揃えています。たとえば、ASP.NET Coreの記録APIは `Kizamu.Backend.AspNetCore.Api`、Blazorの画面は `Kizamu.Frontend.Blazor.Client`、画面を配信する側は `Kizamu.Frontend.Blazor.Server` です。TypeScriptのパッケージは実装ごとに分け、依存関係のインストールはルートのnpm workspacesで行います。
+.NETの実装は `Kizamu.<所属>.<技術>.<役割>` の名前で揃えています。たとえば、ASP.NET Coreの記録APIは `Kizamu.Backend.AspNetCore.Api`、Blazorの画面は `Kizamu.Frontend.Blazor.Client`、画面を配信する側は `Kizamu.Frontend.Blazor.Server` です。TypeScriptのパッケージは実装ごとに分け、依存関係のインストールはルートのnpm workspacesで行います。 Nodeバックエンドでは、ESLintがAPI、Application、Infrastructureの間で規則に反する静的importを検出します。
 
 画面と記録APIをつなぐ仕組みは[設計上の判断](docs/decisions.md)にまとめています。記録の開始・終了には認証に加えて、対応ブラウザーが付ける `Sec-Fetch-Site: same-origin` が必要です。配信サーバーを構成する場合は、元のヘッダーを保ったままAPIに中継します。
 
@@ -120,7 +120,10 @@ npm ci
 npm run lint
 npm test
 npm run build
+npm run coverage
 ```
+
+`npm run coverage` は4つのVitestテスト群を実行し、`.artifacts/coverage/` にNode、共有Domain、React、共通UIのHTMLレポートを出力します。各レポートには対応する製品コードだけが載り、テストから読み込まれなかった実行可能なコードも集計対象です。通常のテストだけを実行する場合は `npm test` を使います。
 
 .NETのカバレッジを出力する例です。
 
@@ -128,13 +131,24 @@ npm run build
 dotnet test --project tests/domains/dotnet/Kizamu.Domain.Tests --coverlet --coverlet-output-format cobertura --results-directory TestResults
 ```
 
-再起動後の復元は結合テストの対象です。現在は永続化が未実装のため、そのテストはスキップされます。
+SQLiteファイルを使うテストは通常実行から分けています。.NETのInfrastructure結合テストでは、初期マイグレーションを適用したファイルに記録を保存できることと、ファイルを開き直して未終了の記録を復元できることを確認します。API再起動後の復元テストは.NET・Nodeともにスキップされます。
 
 ```powershell
 dotnet test --project tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api.Tests --no-build --no-restore --filter-trait "Category=Integration"
 dotnet test --project tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure.Tests --no-build --no-restore --filter-trait "Category=Integration"
 npm run test:integration
 ```
+
+### SQLiteファイルの初期化
+
+作業記録の保存先を新しく作る場合は、空のSQLiteファイルにEF Coreの初期マイグレーションを適用できます。リポジトリのルートで、作成先を指すSQLite接続文字列をPowerShellの `$connectionString` に設定して実行します。
+
+```powershell
+dotnet tool restore
+dotnet ef database update --project src/backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure --connection $connectionString
+```
+
+この手順は新しいファイル、またはEF Coreのマイグレーション履歴を持つファイル向けです。従来の `EnsureCreated` で作ったファイルには、その履歴がありません。
 
 ## 実装とリリースの方針
 
@@ -166,7 +180,7 @@ ReactとNodeのイメージを作る場合は `./scripts/Build-ReactNodeImages.p
 
 ## 今後の開発
 
-プロジェクトと記録の関連付け、記録の修正、永続保存、集計、Clockify連携は今後の項目です。検討中の機能と開発の順序は[ロードマップ](docs/roadmap.md)で確認できます。
+プロジェクトと記録の関連付け、記録の修正、永続保存、重複時間の按分、Clockify連携は今後の項目です。Word・ExcelはKizamu所定の形式で時間記録を入出力できるようにする予定です。公開ベータとMVPの範囲は[ロードマップ](docs/roadmap.md)を参照してください。
 
 ## ライセンス
 
