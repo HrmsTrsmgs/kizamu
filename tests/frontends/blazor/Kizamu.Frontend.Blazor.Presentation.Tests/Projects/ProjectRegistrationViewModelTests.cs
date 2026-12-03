@@ -13,36 +13,44 @@ public sealed class ProjectRegistrationViewModelTests
     /// <summary>登録成功時に一覧へ渡されたプロジェクトを保持し、失敗時に追加されないことも確認します。</summary>
     readonly List<Project> 登録されたプロジェクト = [];
 
+    /// <summary>登録応答をケースごとに指定するサービスです。</summary>
+    readonly IProjectGateway gateway = new Mock<IProjectGateway>().Object;
+    /// <summary>登録条件と登録先への通知を観測する検証対象です。</summary>
+    readonly ProjectRegistrationViewModel tested;
+
+    /// <summary>登録の応答をケースごとに設定するダイアログを用意します。</summary>
+    public ProjectRegistrationViewModelTests() => tested = new(gateway, 登録されたプロジェクト.Add);
+
     /// <summary>サーバーが登録したプロジェクトを登録先へ渡します。</summary>
     [Fact]
     public async Task サーバーが登録したプロジェクトを登録先へ渡します()
     {
         var 登録結果 = new Project("登録済み");
-        var gateway = new Mock<IProjectGateway>();
-        gateway.Setup(it => it.RegisterProjectAsync("プロジェクトA")).ReturnsAsync(登録結果);
-        var registration = new ProjectRegistrationViewModel(gateway.Object, 登録されたプロジェクト.Add)
-        {
-            ProjectName = "プロジェクトA"
-        };
+        ArrangeForサーバーが登録したプロジェクトを登録先へ渡します("プロジェクトA", 登録結果);
 
-        await registration.RegisterAsync();
+        await tested.RegisterAsync();
 
         登録されたプロジェクト.Should().ContainSingle().Which.Should().BeSameAs(登録結果);
+    }
+
+    /// <summary>指定の名前を下書きに入力し、同じ登録要求に対する確定済みプロジェクトを設定します。</summary>
+    void ArrangeForサーバーが登録したプロジェクトを登録先へ渡します(string name, Project registered)
+    {
+        gateway.RespondWithRegistration(name, registered);
+        tested.ProjectName = name;
     }
 
     /// <summary>プロジェクトの追加を始めると名前を入力するダイアログが開きます。</summary>
     [Fact]
     public void プロジェクトの追加を始めると名前を入力するダイアログが開きます()
     {
-        var tested = new ProjectRegistrationViewModel(ProjectGatewayMocks.Create(), _ => { });
-
         tested.Open();
 
         tested.IsOpen.Should().BeTrue();
     }
 
     /// <summary>入力済みのフォームから登録またはキャンセルした際の、下書き・一覧・ダイアログの状態を検証します。</summary>
-    public sealed class 名前入力済みのダイアログ
+    public sealed class 名前入力済みのダイアログTests
     {
         /// <summary>登録成功時に一覧へ渡されたプロジェクトを保持し、失敗時に追加されないことも確認します。</summary>
         readonly List<Project> 登録されたプロジェクト = [];
@@ -50,11 +58,9 @@ public sealed class ProjectRegistrationViewModelTests
         readonly ProjectRegistrationViewModel tested;
 
         /// <summary>登録先を用意してフォームを開き、プロジェクト名の下書きを入力します。</summary>
-        public 名前入力済みのダイアログ()
+        public 名前入力済みのダイアログTests()
         {
-            tested = new(ProjectGatewayMocks.Create(), 登録されたプロジェクト.Add);
-            tested.Open();
-            tested.ProjectName = "プロジェクトA";
+            tested = Arrange名前入力済みのダイアログ(ProjectGatewayMocks.Create(), 登録されたプロジェクト.Add);
         }
 
         /// <summary>プロジェクトの追加をキャンセルすると追加ダイアログが閉じます。</summary>
@@ -115,111 +121,136 @@ public sealed class ProjectRegistrationViewModelTests
         }
     }
 
-    /// <summary>登録に失敗すると入力した名前を保持します。</summary>
-    [Fact]
-    public async Task 登録に失敗すると入力した名前を保持します()
+    /// <summary>通常の登録失敗後に保つダイアログの状態と一覧を検証します。</summary>
+    public sealed class 登録に失敗するダイアログTests
     {
-        var registration = 登録に失敗する追加ダイアログを開く();
+        /// <summary>登録失敗後にプロジェクトが追加されなかったことを照合する登録先です。</summary>
+        readonly List<Project> 登録されたプロジェクト = [];
+        /// <summary>通常の登録失敗を返す入力済みのダイアログです。</summary>
+        readonly ProjectRegistrationViewModel tested;
 
-        await registration.RegisterAsync();
+        /// <summary>登録に失敗するサービスを設定し、名前の入力までを準備します。</summary>
+        public 登録に失敗するダイアログTests()
+        {
+            tested = Arrange登録に失敗する名前入力済みのダイアログ(new InvalidOperationException(), 登録されたプロジェクト.Add);
+        }
 
-        registration.ProjectName.Should().Be("プロジェクトA");
+        /// <summary>登録に失敗すると入力した名前を保持します。</summary>
+        [Fact]
+        public async Task 登録に失敗すると入力した名前を保持します()
+        {
+            await tested.RegisterAsync();
+
+            tested.ProjectName.Should().Be("プロジェクトA");
+        }
+
+        /// <summary>登録に失敗すると追加ダイアログが開いたままになります。</summary>
+        [Fact]
+        public async Task 登録に失敗すると追加ダイアログが開いたままになります()
+        {
+            await tested.RegisterAsync();
+
+            tested.IsOpen.Should().BeTrue();
+        }
+
+        /// <summary>登録に失敗すると登録先へプロジェクトを渡しません。</summary>
+        [Fact]
+        public async Task 登録に失敗すると登録先へプロジェクトを渡しません()
+        {
+            await tested.RegisterAsync();
+
+            登録されたプロジェクト.Should().BeEmpty();
+        }
+
+        /// <summary>登録に失敗すると失敗状態になります。</summary>
+        [Fact]
+        public async Task 登録に失敗すると失敗状態になります()
+        {
+            await tested.RegisterAsync();
+
+            tested.IsRegistrationFailed.Should().BeTrue();
+        }
     }
 
-    /// <summary>登録に失敗すると追加ダイアログが開いたままになります。</summary>
-    [Fact]
-    public async Task 登録に失敗すると追加ダイアログが開いたままになります()
+    /// <summary>認証が切れた登録要求の結果の種類を検証します。</summary>
+    public sealed class 認証切れのダイアログTests
     {
-        var registration = 登録に失敗する追加ダイアログを開く();
+        /// <summary>認証切れの失敗を返す入力済みのダイアログです。</summary>
+        readonly ProjectRegistrationViewModel tested;
 
-        await registration.RegisterAsync();
+        /// <summary>認証切れになるサービスを設定し、名前の入力までを準備します。</summary>
+        public 認証切れのダイアログTests()
+        {
+            tested = Arrange登録に失敗する名前入力済みのダイアログ(new AuthenticationRequiredException(), _ => { });
+        }
 
-        registration.IsOpen.Should().BeTrue();
-    }
+        /// <summary>登録時に認証を確認できないと再認証が必要になります。</summary>
+        [Fact]
+        public async Task 登録時に認証を確認できないと再認証が必要になります()
+        {
+            await tested.RegisterAsync();
 
-    /// <summary>登録に失敗すると登録先へプロジェクトを渡しません。</summary>
-    [Fact]
-    public async Task 登録に失敗すると登録先へプロジェクトを渡しません()
-    {
-        var registration = 登録に失敗する追加ダイアログを開く();
+            tested.IsAuthenticationRequired.Should().BeTrue();
+        }
 
-        await registration.RegisterAsync();
+        /// <summary>認証切れは通常の登録失敗として扱いません。</summary>
+        [Fact]
+        public async Task 認証切れは通常の登録失敗として扱いません()
+        {
+            await tested.RegisterAsync();
 
-        登録されたプロジェクト.Should().BeEmpty();
-    }
-
-    /// <summary>登録に失敗すると失敗状態になります。</summary>
-    [Fact]
-    public async Task 登録に失敗すると失敗状態になります()
-    {
-        var registration = 登録に失敗する追加ダイアログを開く();
-
-        await registration.RegisterAsync();
-
-        registration.IsRegistrationFailed.Should().BeTrue();
-    }
-
-    /// <summary>登録時に認証を確認できないと再認証が必要になります。</summary>
-    [Fact]
-    public async Task 登録時に認証を確認できないと再認証が必要になります()
-    {
-        var registration = 登録に失敗する追加ダイアログを開く(new AuthenticationRequiredException());
-
-        await registration.RegisterAsync();
-
-        registration.IsAuthenticationRequired.Should().BeTrue();
-    }
-
-    /// <summary>認証切れは通常の登録失敗として扱いません。</summary>
-    [Fact]
-    public async Task 認証切れは通常の登録失敗として扱いません()
-    {
-        var registration = 登録に失敗する追加ダイアログを開く(new AuthenticationRequiredException());
-
-        await registration.RegisterAsync();
-
-        registration.IsRegistrationFailed.Should().BeFalse();
+            tested.IsRegistrationFailed.Should().BeFalse();
+        }
     }
 
     /// <summary>登録の応答を待っている間は重ねて登録しません。</summary>
     [Fact]
     public async Task 登録の応答を待っている間は重ねて登録しません()
     {
-        var 応答 = new TaskCompletionSource<Project>();
-        var gateway = new Mock<IProjectGateway>();
-        gateway.Setup(it => it.RegisterProjectAsync(It.IsAny<string>())).Returns(応答.Task);
-        var registration = new ProjectRegistrationViewModel(gateway.Object, 登録されたプロジェクト.Add);
+        var 応答 = ArrangeFor登録の応答を待っている間は重ねて登録しません();
 
-        var 最初の登録 = registration.RegisterAsync();
-        var 二度目の登録 = registration.RegisterAsync();
+        var 最初の登録 = tested.RegisterAsync();
+        var 二度目の登録 = tested.RegisterAsync();
         応答.SetResult(new Project("プロジェクトA"));
         await Task.WhenAll(最初の登録, 二度目の登録);
 
-        gateway.Verify(it => it.RegisterProjectAsync(It.IsAny<string>()), Times.Once());
+        gateway.ShouldHaveReceivedRegistrationRequest("", Times.Once());
+    }
+
+    /// <summary>プロジェクト登録の応答を保留し、後から確定したプロジェクトを返せるようにします。</summary>
+    TaskCompletionSource<Project> ArrangeFor登録の応答を待っている間は重ねて登録しません()
+    {
+        var response = new TaskCompletionSource<Project>();
+        gateway.RespondWithRegistration(response.Task);
+        return response;
     }
 
     /// <summary>登録の失敗後は再度登録できます。</summary>
     [Fact]
     public async Task 登録の失敗後は再度登録できます()
     {
-        var gateway = new Mock<IProjectGateway>();
-        gateway.SetupSequence(it => it.RegisterProjectAsync(It.IsAny<string>()))
-            .ThrowsAsync(new InvalidOperationException())
-            .ReturnsAsync(new Project("プロジェクトA"));
-        var registration = new ProjectRegistrationViewModel(gateway.Object, 登録されたプロジェクト.Add);
-        await registration.RegisterAsync();
+        gateway.RespondAfterRegistrationFailure(new InvalidOperationException(), new Project("プロジェクトA"));
+        await tested.RegisterAsync();
 
-        await registration.RegisterAsync();
+        await tested.RegisterAsync();
 
         登録されたプロジェクト.Should().ContainSingle();
+        gateway.ShouldHaveReceivedRegistrationRequest("", Times.Exactly(2));
     }
 
-    /// <summary>指定した例外で登録が失敗するサービスを使うフォームを用意します。</summary>
-    ProjectRegistrationViewModel 登録に失敗する追加ダイアログを開く(Exception? error = null)
+    /// <summary>登録で指定した失敗を返す、名前入力済みのフォームを用意します。</summary>
+    static ProjectRegistrationViewModel Arrange登録に失敗する名前入力済みのダイアログ(
+        Exception error, Action<Project> addProject)
     {
-        var gateway = new Mock<IProjectGateway>();
-        gateway.Setup(it => it.RegisterProjectAsync(It.IsAny<string>())).ThrowsAsync(error ?? new InvalidOperationException());
-        var registration = new ProjectRegistrationViewModel(gateway.Object, 登録されたプロジェクト.Add);
+        var gateway = new Mock<IProjectGateway>().Object;
+        gateway.FailRegistration(error);
+        return Arrange名前入力済みのダイアログ(gateway, addProject);
+    }
+
+    /// <summary>フォームを開き、プロジェクト名を入力した状態を用意します。</summary>
+    static ProjectRegistrationViewModel Arrange名前入力済みのダイアログ(IProjectGateway gateway, Action<Project> addProject)
+    {
+        var registration = new ProjectRegistrationViewModel(gateway, addProject);
         registration.Open();
         registration.ProjectName = "プロジェクトA";
         return registration;

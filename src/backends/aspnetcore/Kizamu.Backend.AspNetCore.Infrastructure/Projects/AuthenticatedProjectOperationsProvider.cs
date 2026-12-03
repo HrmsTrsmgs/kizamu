@@ -13,9 +13,6 @@ public sealed class AuthenticatedProjectOperationsProvider(
     /// <summary>有効なトークンが示す利用者のプロジェクト操作を取得します。</summary>
     /// <param name="idToken">Google から取得した ID トークン。</param>
     /// <returns>本人のプロジェクト操作。トークンが無効な場合は null。</returns>
-    public async Task<ProjectOperations?> ForTokenAsync(string idToken)
-    {
-        var user = await verifier.VerifyAsync(idToken);
-        return user is null ? null : projects.For(user);
-    }
+    public Task<ProjectOperations?> ForTokenAsync(string idToken) =>
+        AuthenticatedOperations.ForTokenAsync(idToken, verifier, projects.For);
 }

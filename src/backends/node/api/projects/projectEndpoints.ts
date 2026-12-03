@@ -1,8 +1,10 @@
 import { constants as HttpStatus } from 'node:http2'
 import type { FastifyInstance } from 'fastify'
-import type { ProjectOperationsFactory } from '../../application/projectOperationsFactory.js'
-import { getAuthenticatedUser, type IdTokenVerifier } from '../authentication/bearerAuthentication.js'
+import type { ProjectOperationsFactory } from '../../application/projects/projectOperationsFactory.js'
+import type { IdTokenVerifier } from '../authentication/bearerAuthentication.js'
+import { withAuthenticatedUser } from '../authentication/withAuthenticatedUser.js'
 import { requireSameOrigin } from '../authentication/sameOrigin.js'
+import { toProjectResponse } from './projectResponse.js'
 
 /**
  * 認証した利用者のプロジェクト一覧と登録の経路を設定します。両方で同一オリジンの要求を受け付けます。
@@ -16,12 +18,11 @@ export function registerProjectEndpoints(app: FastifyInstance, projects: Project
     request,
     /** 認証の成否に応じたステータスと結果を返す Fastify の応答。 */
     reply
-  ) => {
-    /** 一覧の取得先を決める認証済みの利用者。特定できない場合は一覧を返しません。 */
-    const user = await getAuthenticatedUser(request.headers.authorization, verifier)
-    if (user === null) return reply.code(HttpStatus.HTTP_STATUS_UNAUTHORIZED).send()
-    return reply.code(HttpStatus.HTTP_STATUS_OK).send(projects.for(user).getProjects())
-  })
+  ) =>
+    withAuthenticatedUser(request.headers.authorization, reply, verifier,
+      /** @param user 一覧の取得先を決める認証済みの利用者。 */
+      user => reply.code(HttpStatus.HTTP_STATUS_OK).send(projects.for(user).getProjects().map(toProjectResponse))),
+  )
 
   app.post<{
     /** プロジェクト登録の要求本文。 */
@@ -34,10 +35,9 @@ export function registerProjectEndpoints(app: FastifyInstance, projects: Project
     request,
     /** 認証の成否に応じたステータスと結果を返す Fastify の応答。 */
     reply
-  ) => {
-    /** プロジェクトの登録先を決める利用者。認証に失敗すると登録を中止します。 */
-    const user = await getAuthenticatedUser(request.headers.authorization, verifier)
-    if (user === null) return reply.code(HttpStatus.HTTP_STATUS_UNAUTHORIZED).send()
-    return reply.code(HttpStatus.HTTP_STATUS_CREATED).send(projects.for(user).register(request.body.name))
-  })
+  ) =>
+    withAuthenticatedUser(request.headers.authorization, reply, verifier,
+      /** @param user プロジェクトの登録先を決める認証済みの利用者。 */
+      user => reply.code(HttpStatus.HTTP_STATUS_CREATED).send(toProjectResponse(projects.for(user).register(request.body.name)))),
+  )
 }

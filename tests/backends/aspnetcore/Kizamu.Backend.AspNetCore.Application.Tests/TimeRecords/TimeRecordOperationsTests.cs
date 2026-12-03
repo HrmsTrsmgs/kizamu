@@ -37,8 +37,8 @@ public sealed class TimeRecordOperationsTests
     [Fact]
     public void 記録を二回開始するとそれぞれの開始時点の現在時刻が返ります()
     {
-        記録の追加を受け付ける();
-        timeProvider.SetUtcNow(早い時刻);
+        Arrange開始要求(早い時刻);
+
         tested.Start().StartedAt.Should().Be(早い時刻);
 
         timeProvider.SetUtcNow(中間の時刻);
@@ -49,8 +49,7 @@ public sealed class TimeRecordOperationsTests
     [Fact]
     public void 記録を開始するたびに返した識別子と開始時刻を持つ終了時刻未設定の記録を保存します()
     {
-        記録の追加を受け付ける();
-        timeProvider.SetUtcNow(早い時刻);
+        Arrange開始要求(早い時刻);
 
         var first = tested.Start();
         timeProvider.SetUtcNow(中間の時刻);
@@ -76,22 +75,27 @@ public sealed class TimeRecordOperationsTests
     public void 先に保存した記録を終了するとその識別子と開始時刻と今回の終了時刻が返ります(
         DateTimeOffset startedAt, DateTimeOffset requestedAt)
     {
-        var 記録 = new TimeRecord(Guid.NewGuid(), startedAt, null);
-        保存済みの記録を用意する(記録);
-        timeProvider.SetUtcNow(requestedAt);
+        var 記録 = Arrange終了対象の記録(startedAt, requestedAt);
 
         tested.End(記録.Id).Should().Be(new EndTimeRecordResult(記録.Id, startedAt, requestedAt));
         repository.ShouldHaveReceivedUpdateRequest(記録.Id, Times.Once());
         更新後の記録.Should().Equal(new TimeRecord(記録.Id, startedAt, requestedAt));
     }
 
+    /// <summary>プロジェクトに属する記録の終了結果も、現在の契約の識別子・開始時刻・終了時刻を返すことを確かめます。</summary>
+    [Fact]
+    public void プロジェクトに属する記録を終了しても結果には識別子と時刻が返ります()
+    {
+        var 記録 = Arrange終了対象の記録(早い時刻, 遅い時刻, project: new Project("開発", "project"));
+
+        tested.End(記録.Id).Should().Be(new EndTimeRecordResult(記録.Id, 早い時刻, 遅い時刻));
+    }
+
     /// <summary>終了済みの記録を再び終了しようとしたとき、Application の終了済み例外で通知することを確かめます。</summary>
     [Fact]
     public void 終了済みの記録の終了を要求すると終了済みの例外が投げられます()
     {
-        var 記録 = new TimeRecord(Guid.NewGuid(), 早い時刻, 中間の時刻);
-        保存済みの記録を用意する(記録);
-        timeProvider.SetUtcNow(遅い時刻);
+        var 記録 = Arrange終了対象の記録(早い時刻, 遅い時刻, endedAt: 中間の時刻);
 
         var 終了する = () => tested.End(記録.Id);
 
@@ -102,19 +106,26 @@ public sealed class TimeRecordOperationsTests
     [Fact]
     public void 保存先にない記録の終了を要求するとTimeRecordNotFoundExceptionが投げられます()
     {
-        var id = Guid.NewGuid();
-        保存先に記録がない状態を用意する(id);
+        var id = ArrangeFor保存先にない記録の終了を要求するとTimeRecordNotFoundExceptionが投げられます();
 
         var 終了する = () => tested.End(id);
 
         終了する.Should().ThrowExactly<TimeRecordNotFoundException>();
     }
 
+    /// <summary>不在の記録の識別子を発行し、その識別子への更新が不在の例外を返すようにします。</summary>
+    Guid ArrangeFor保存先にない記録の終了を要求するとTimeRecordNotFoundExceptionが投げられます()
+    {
+        var id = Guid.NewGuid();
+        repository.Setup(it => it.Update(id, It.IsAny<Func<TimeRecord, TimeRecord>>())).Throws<TimeRecordNotFoundException>();
+        return id;
+    }
+
     /// <summary>保存先の一覧が空なら、取得結果も空になることを確かめます。</summary>
     [Fact]
     public void 保存した記録がなければ記録一覧は空です()
     {
-        保存済みの一覧を用意する([]);
+        Arrange保存済みの一覧([]);
 
         tested.GetRecords().Should().BeEmpty();
     }
@@ -124,20 +135,41 @@ public sealed class TimeRecordOperationsTests
     public void 記録一覧では記録中と終了済みの各記録の識別子と時刻を保存順に取得できます()
     {
         var 終了時刻 = 中間の時刻.AddHours(1);
-        保存済みの一覧を用意する([次の記録.End(終了時刻), 最初の記録]);
+        Arrange保存済みの一覧([次の記録.End(終了時刻), 最初の記録]);
 
         tested.GetRecords().Should().Equal(
             new GetTimeRecordResult(次の記録.Id, 中間の時刻, 終了時刻),
             new GetTimeRecordResult(最初の記録.Id, 早い時刻, null));
     }
 
-    /// <summary>保存先の件数が増えても、取得済みの一覧は取得時点の内容を保つことを確かめます。</summary>
+    /// <summary>プロジェクトに属する保存済み記録も、現在の一覧結果では識別子と時刻を返すことを確かめます。</summary>
+    [Fact]
+    public void プロジェクトに属する記録の一覧結果にも識別子と時刻が返ります()
+    {
+        var 記録 =
+            ArrangeForプロジェクトに属する記録の一覧結果にも識別子と時刻が返ります(
+                早い時刻, 中間の時刻, new Project("開発", "project"));
+
+        tested.GetRecords().Should().Equal(new GetTimeRecordResult(記録.Id, 早い時刻, 中間の時刻));
+    }
+
+    /// <summary>指定した所属と時刻を持つ一件を一覧に用意します。</summary>
+    TimeRecord ArrangeForプロジェクトに属する記録の一覧結果にも識別子と時刻が返ります(
+        DateTimeOffset startedAt, DateTimeOffset endedAt, Project project)
+    {
+        var record = new TimeRecord(Guid.NewGuid(), startedAt, endedAt, project);
+        Arrange保存済みの一覧([record]);
+        return record;
+    }
+
+    /// <summary>保存先が列挙する同じ可変の記録一覧に追加があっても、Applicationの取得済み結果は取得時点の内容を保つことを確かめます。</summary>
     [Fact]
     public void 保存先の一覧が変わっても取得済みの読取結果は取得時点の記録を含みます()
     {
-        保存先の一覧の変化を用意する([最初の記録], [最初の記録, 次の記録]);
+        var 保存済みの記録 = ArrangeFor保存先の一覧が変わっても取得済みの読取結果は取得時点の記録を含みます(最初の記録);
 
         var 一覧 = tested.GetRecords();
+        保存済みの記録.Add(次の記録);
         var 次の一覧 = tested.GetRecords();
 
         一覧.Should().Equal(new GetTimeRecordResult(最初の記録.Id, 早い時刻, null));
@@ -146,25 +178,31 @@ public sealed class TimeRecordOperationsTests
             new GetTimeRecordResult(次の記録.Id, 中間の時刻, null));
     }
 
-    /// <summary>指定した識別子への更新が不在の例外を返す状態にします。</summary>
-    void 保存先に記録がない状態を用意する(Guid id) =>
-        repository.Setup(it => it.Update(id, It.IsAny<Func<TimeRecord, TimeRecord>>())).Throws<TimeRecordNotFoundException>();
+    /// <summary>後から変更できる保存先の一覧に指定した記録を用意します。</summary>
+    List<TimeRecord> ArrangeFor保存先の一覧が変わっても取得済みの読取結果は取得時点の記録を含みます(TimeRecord record)
+    {
+        List<TimeRecord> records = [record];
+        Arrange保存済みの一覧(records);
+        return records;
+    }
 
     /// <summary>一覧の読み取りに対し、指定順の保存済み記録を返すようにします。</summary>
-    void 保存済みの一覧を用意する(IEnumerable<TimeRecord> records) =>
+    void Arrange保存済みの一覧(IEnumerable<TimeRecord> records) =>
         repository.SetupGet(it => it.All).Returns(records);
 
-    /// <summary>一覧を続けて読むと異なる記録集合が返る状態を用意します。</summary>
-    void 保存先の一覧の変化を用意する(IEnumerable<TimeRecord> before, IEnumerable<TimeRecord> after) =>
-        repository.SetupSequence(it => it.All).Returns(before).Returns(after);
-
-    /// <summary>追加を受け付け、そのとき渡された記録を後から照合できるようにします。</summary>
-    void 記録の追加を受け付ける() =>
+    /// <summary>記録を追加できる保存先を用意し、最初の開始要求の時刻を合わせます。</summary>
+    void Arrange開始要求(DateTimeOffset requestedAt)
+    {
         repository.Setup(it => it.Add(It.IsAny<TimeRecord>()))
             .Callback<TimeRecord>(追加された記録.Add);
+        timeProvider.SetUtcNow(requestedAt);
+    }
 
-    /// <summary>指定した記録に実際の更新関数を適用し、保存先が受け取る新しい記録を捕捉します。</summary>
-    void 保存済みの記録を用意する(TimeRecord record) =>
+    /// <summary>指定した状態の記録を保存済みにし、終了要求の時刻と更新後の記録を捕捉する保存先を用意します。</summary>
+    TimeRecord Arrange終了対象の記録(
+        DateTimeOffset startedAt, DateTimeOffset requestedAt, DateTimeOffset? endedAt = null, Project? project = null)
+    {
+        var record = new TimeRecord(Guid.NewGuid(), startedAt, endedAt, project);
         repository.Setup(it => it.Update(record.Id, It.IsAny<Func<TimeRecord, TimeRecord>>()))
             .Returns((Guid _, Func<TimeRecord, TimeRecord> update) =>
             {
@@ -172,6 +210,9 @@ public sealed class TimeRecordOperationsTests
                 更新後の記録.Add(updated);
                 return updated;
             });
+        timeProvider.SetUtcNow(requestedAt);
+        return record;
+    }
 }
 
 /// <summary>作業記録操作が保存先へ依頼した更新を確認するためのテスト専用の検証です。</summary>

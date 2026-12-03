@@ -1,6 +1,6 @@
 import { constants as HttpStatus } from 'node:http2'
 import type { FastifyInstance } from 'fastify'
-import { afterEach, beforeEach, describe, expect, expectTypeOf, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expectTypeOf, test, vi } from 'vitest'
 import { createApp } from '../../../src/backends/node/app.js'
 import type { IdTokenVerifier } from '../../../src/backends/node/api/authentication/bearerAuthentication.js'
 import { GoogleIdTokenVerifier } from '../../../src/backends/node/infrastructure/authentication/googleIdTokenVerifier.js'
@@ -47,92 +47,29 @@ describe('Googleの署名検証と実際の記録サービスをつないだア�
     }
   })
 
-  test('認証済み利用者がプロジェクトを登録すると HTTP Created と識別子付きのJSONが返されます', async () => {
-    /** 有効な本人の資格情報でプロジェクトを登録した結果。 */
-    const response = await tested.inject({
-      method: 'POST', url: '/api/projects', headers: 認証済みのヘッダー(), payload: {
-        /** この要求または応答で扱うプロジェクト名。 */
-        name: '開発'
-      },
+  test('認証済み利用者が登録したプロジェクトは同じ利用者の一覧APIで取得できます', async () => {
+    /** 登録と一覧の両操作を同じ利用者に結び付ける資格情報。 */
+    const headers = 認証済みのヘッダー('first-user')
+    /** 登録経路を実際の保存先に接続した応答。 */
+    const registered = await tested.inject({
+      method: 'POST', url: '/api/projects', headers, payload: { name: '開発' },
     })
-
-    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_CREATED)
-    /** 登録応答から検証する名前と識別子。 */
-    const project = response.json<{
-      /** API から返ったプロジェクト名。 */
-      name: string,
-      /** 文字列の識別子であることをテストで確かめる応答値。 */
-      id: unknown
+    registered.statusCode.should.equal(HttpStatus.HTTP_STATUS_CREATED)
+    /** 登録結果に含まれた、一覧でも同じ値になる識別子と名前。 */
+    const project = registered.json<{
+      /** 登録APIから返った識別子。 */
+      id: unknown,
+      /** 登録APIから返った名前。 */
+      name: string
     }>()
-    project.name.should.equal('開発')
-    expect(project.id).to.be.a('string').and.match(/\S/)
-  })
+    project.should.have.property('id').that.is.a('string').and.matches(/\S/)
+    project.should.have.property('name', '開発')
 
-  test('プロジェクトを登録した利用者が一覧を要求すると本人が登録したプロジェクトだけがJSON配列で返ります', async () => {
-    await プロジェクトを登録する('first-user', '開発')
-    await プロジェクトを登録する('second-user', '調査')
-
-    /** 二人分の登録後、一人目の資格情報で取得したプロジェクト一覧。 */
-    const response = await tested.inject({ method: 'GET', url: '/api/projects', headers: 認証済みのヘッダー('first-user') })
+    /** 同じ利用者で一覧経路を呼び出した応答。 */
+    const response = await tested.inject({ method: 'GET', url: '/api/projects', headers })
 
     response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
-    /** 本人の一覧応答から検証する名前と識別子の組。 */
-    const projects = response.json<{
-      /** API から返ったプロジェクト名。 */
-      name: string,
-      /** 文字列の識別子であることをテストで確かめる応答値。 */
-      id: unknown
-    }[]>()
-    projects.should.have.length(1)
-    projects[0]?.name.should.equal('開発')
-    expect(projects[0]?.id).to.be.a('string').and.match(/\S/)
-  })
-
-  test('認証情報なしでプロジェクト登録を要求すると HTTP Unauthorized が返ります', async () => {
-    /** 同一オリジンだが資格情報を欠く登録要求に対する応答。 */
-    const response = await tested.inject({
-      method: 'POST', url: '/api/projects', headers: { 'sec-fetch-site': 'same-origin' }, payload: {
-        /** この要求または応答で扱うプロジェクト名。 */
-        name: '開発'
-      },
-    })
-
-    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
-  })
-
-  test('無効なBearer認証情報でプロジェクト登録を要求すると HTTP Unauthorized が返ります', async () => {
-    /** 無効なBearer資格情報でプロジェクト登録を要求した結果。 */
-    const response = await tested.inject({
-      method: 'POST', url: '/api/projects', headers: {
-        /** 要求に付ける Authorization ヘッダーの値。 */
-        authorization: 'Bearer invalid',
-        'sec-fetch-site': 'same-origin'
-      }, payload: {
-        /** この要求または応答で扱うプロジェクト名。 */
-        name: '開発'
-      },
-    })
-
-    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
-  })
-
-  test.each(['same-site', 'cross-site', 'none', 'unknown', undefined])('同一オリジンを示さずにプロジェクト登録を要求すると HTTP Forbidden が返ります (%s)', async (
-    /** 要求元の条件を指定する Sec-Fetch-Site ヘッダーの値。 */
-    origin
-  ) => {
-    /** 有効な資格情報を保持したまま、要求元の条件を変えた登録応答。 */
-    const response = await tested.inject({
-      method: 'POST', url: '/api/projects', headers: {
-        /** 要求に付ける Authorization ヘッダーの値。 */
-        authorization: 認証済みのヘッダー().authorization,
-        ...(origin === undefined ? {} : { 'sec-fetch-site': origin })
-      }, payload: {
-        /** この要求または応答で扱うプロジェクト名。 */
-        name: '開発'
-      },
-    })
-
-    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_FORBIDDEN)
+    response.json().should.toStrictEqual([project])
   })
 
   test('同じ認証済み利用者が開始と終了のAPIを呼ぶと一覧APIのJSONに終了済みの記録が残ります', async () => {
@@ -168,6 +105,28 @@ describe('Googleの署名検証と実際の記録サービスをつないだア�
     ])
   })
 
+  test('同じ利用者でも別に起動したアプリの一覧には元のアプリで登録したプロジェクトは含まれません', async () => {
+    /** 独立した二つのアプリに、同じ本人としてアクセスする資格情報。 */
+    const headers = 認証済みのヘッダー()
+    /** 元のアプリのプロジェクト登録が成功した応答。 */
+    const registered = await tested.inject({
+      method: 'POST', url: '/api/projects', headers, payload: { name: '開発' },
+    })
+    registered.statusCode.should.equal(HttpStatus.HTTP_STATUS_CREATED)
+    /** 元のアプリとは別に起動した、同じ認証条件のアプリ。 */
+    const independentApp = createTestApp()
+
+    try {
+      /** 元のアプリとは別の保存先から取得する一覧応答。 */
+      const response = await independentApp.inject({ method: 'GET', url: '/api/projects', headers })
+
+      response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
+      response.json().should.toStrictEqual([])
+    } finally {
+      await independentApp.close()
+    }
+  })
+
   test('同じ利用者でも、別に起動したアプリの一覧には元のアプリで開始した記録は含まれません', async () => {
     /** 二つの独立したアプリに、同じ利用者としてアクセスするためのヘッダー。 */
     const headers = 認証済みのヘッダー()
@@ -193,22 +152,6 @@ describe('Googleの署名検証と実際の記録サービスをつないだア�
     /** テスト鍵の公開情報を取得し、対象クライアント向けの署名を検証する実際の検証器。 */
     const verifier = new GoogleIdTokenVerifier(googleIdTokenDefaults.clientId, async () => googleTokens.publicKeyResponse())
     return createApp(verifier)
-  }
-
-  /**
-   * 名前と所有者の異なる一覧を準備するため、指定した利用者として登録成功まで確認します。
-   * @param subject Google ID トークンの sub で識別する利用者。
-   * @param name 登録または入力するプロジェクト名。
-   */
-  async function プロジェクトを登録する(subject: string, name: string) {
-    /** 各利用者のプロジェクトを準備する登録要求の応答。作成済みであることを確認します。 */
-    const response = await tested.inject({
-      method: 'POST', url: '/api/projects', headers: 認証済みのヘッダー(subject), payload: {
-        /** この要求または応答で扱うプロジェクト名。 */
-        name
-      },
-    })
-    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_CREATED)
   }
 
   /**

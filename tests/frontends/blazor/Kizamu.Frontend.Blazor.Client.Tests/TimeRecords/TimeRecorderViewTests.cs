@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using AwesomeAssertions;
 using Bunit;
 using Bunit.TestDoubles;
@@ -31,8 +30,9 @@ public sealed class TimeRecorderViewTests : IDisposable
 
     /// <summary>ケース中の操作と検証に使い回す、初回アクセス時に描画した画面です。</summary>
     IRenderedComponent<TimeRecorderView> Tested =>
-        field ??= context.Render<TimeRecorderView>(
-            parameters => parameters.Add(it => it.ViewModel, new TimeRecorderViewModel(service.Object)));
+        field ??=
+            context.Render<TimeRecorderView>(
+                parameters => parameters.Add(it => it.ViewModel, new TimeRecorderViewModel(service.Object)));
 
     /// <summary>記録画面から操作欄に渡された現在の記録、操作可否、開始・終了操作を読み取ります。</summary>
     CapturedParameterView<TimeRecorderPanel> 操作パネル =>
@@ -53,8 +53,7 @@ public sealed class TimeRecorderViewTests : IDisposable
     [Fact]
     public void 初回取得中は操作不可を渡し取得後は操作可能を渡します()
     {
-        var 応答 = new TaskCompletionSource<ImmutableArray<TimeRecord>>();
-        一覧の応答を保留する(応答.Task);
+        var 応答 = Arrange一覧応答の保留(service);
 
         操作パネル.Get(it => it.CanOperate).Should().BeFalse();
 
@@ -66,8 +65,7 @@ public sealed class TimeRecorderViewTests : IDisposable
     [Fact]
     public async Task パネルから記録を終了すると操作対象を解除し終了した記録を一覧に渡します()
     {
-        一覧の応答を設定する(service, [開始した記録]);
-        終了時の応答を設定する();
+        ArrangeForパネルから記録を終了すると操作対象を解除し終了した記録を一覧に渡します();
         操作パネル.Get(it => it.ActiveRecord).Should().BeSameAs(開始した記録);
 
         await パネルの記録操作を呼ぶ();
@@ -76,11 +74,18 @@ public sealed class TimeRecorderViewTests : IDisposable
         一覧の記録.Should().ContainSingle().Which.Should().BeSameAs(終了した記録);
     }
 
+    /// <summary>初回一覧に進行中の作業を用意し、終了すると同じ識別子で終了時刻の入った記録を返します。</summary>
+    void ArrangeForパネルから記録を終了すると操作対象を解除し終了した記録を一覧に渡します()
+    {
+        一覧の応答を設定する(service, [開始した記録]);
+        service.Setup(it => it.EndTimeRecordAsync(開始した記録)).ReturnsAsync(終了した記録);
+    }
+
     /// <summary>最新状態が未確認であれば未確認と操作不可をパネルに渡します。</summary>
     [Fact]
     public void 最新状態が未確認であれば未確認と操作不可をパネルに渡します()
     {
-        初回一覧の取得を失敗させる();
+        一覧の応答を失敗させる(service, new HttpRequestException());
 
         操作パネル.Get(it => it.IsStateUnconfirmed).Should().BeTrue();
         操作パネル.Get(it => it.CanOperate).Should().BeFalse();
@@ -104,18 +109,6 @@ public sealed class TimeRecorderViewTests : IDisposable
         一覧の記録.Should().ContainSingle().Which.Should().BeSameAs(開始した記録);
         service.ShouldHaveReceivedListRequest(Times.Once());
     }
-
-    /// <summary>一覧取得の完了をテストから制御し、応答待ちや遅れて届いた結果を再現します。</summary>
-    void 一覧の応答を保留する(Task<ImmutableArray<TimeRecord>> response) =>
-        service.Setup(it => it.GetTimeRecordsAsync()).Returns(response);
-
-    /// <summary>進行中の作業を終了すると同じ識別子で終了時刻の入った記録を受け取るように設定します。</summary>
-    void 終了時の応答を設定する() =>
-        service.Setup(it => it.EndTimeRecordAsync(開始した記録)).ReturnsAsync(終了した記録);
-
-    /// <summary>最初の一覧取得で通信に失敗したときの画面を用意します。</summary>
-    void 初回一覧の取得を失敗させる() =>
-        service.Setup(it => it.GetTimeRecordsAsync()).ThrowsAsync(new HttpRequestException());
 
     /// <summary>操作欄へ渡された開始・終了コールバックを呼び、画面側の処理を実行します。</summary>
     Task パネルの記録操作を呼ぶ() =>

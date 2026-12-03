@@ -1,8 +1,9 @@
 import { constants as HttpStatus } from 'node:http2'
 import { TimeRecord } from 'kizamu-domain-typescript'
 import { beforeEach, describe, test, vi } from 'vitest'
+import { arrangeNextUnidentifiedUser, authorization } from '../authentication/endpointAuthenticationTestSupport.js'
 import {
-  authorization, postFromSameOrigin, postWithFetchSite,
+  postFromSameOrigin, postWithFetchSite,
   setupTimeRecordEndpointTests, 記録ID, 別の記録ID, 開始時刻, 開始時刻のJSON, 終了時刻, 終了時刻のJSON, type TimeRecordResponse,
 } from './timeRecordEndpointTestSupport.js'
 
@@ -22,8 +23,7 @@ const 終了API = `/api/time-records/${記録ID}/end`
 
 describe('記録中の作業が保存済みのとき', () => {
   beforeEach(() => {
-    api.repository().add(記録)
-    vi.setSystemTime(終了時刻.epochMilliseconds)
+    api.arrangeSavedRecords(記録)
   })
 
   test.each([
@@ -45,7 +45,7 @@ describe('記録中の作業が保存済みのとき', () => {
   ])(
     '$conditionで記録の終了を要求すると HTTP Unauthorized が返り、所有者の記録は変わりません',
     async ({ headers }) => {
-      api.verifyToken.mockResolvedValueOnce(null)
+      arrangeNextUnidentifiedUser(api.verifyToken)
 
       /** 認証できなかった終了要求の結果。所有者の保存内容と合わせて確認します。 */
       const response = await api.app.inject({
@@ -59,6 +59,8 @@ describe('記録中の作業が保存済みのとき', () => {
   )
 
   test('記録を終了すると HTTP OK と終了した記録のJSONが返されます', async () => {
+    arrangeCurrentTime(終了時刻)
+
     /** 同一オリジンから認証して終了したときの、終了時刻を含む応答。 */
     const response = await postFromSameOrigin(api.app, 終了API)
 
@@ -78,6 +80,7 @@ describe('記録中の作業が保存済みのとき', () => {
     const response = await postWithFetchSite(api.app, 終了API, 'cross-site')
 
     response.statusCode.should.equal(HttpStatus.HTTP_STATUS_FORBIDDEN)
+    api.verifyToken.should.not.toHaveBeenCalled()
     api.repository().all().should.toStrictEqual([記録])
   })
 
@@ -92,9 +95,8 @@ describe('記録中の作業が保存済みのとき', () => {
   })
 
   test('終了時の予期しない保存障害は状態の衝突ではなく HTTP Internal Server Error になります', async () => {
-    /** 今回の更新だけで例外を発生させ、テスト後に元へ戻すための差し替え。 */
-    const 保存障害 = vi.spyOn(api.repository(), 'update')
-      .mockImplementationOnce(() => { throw new Error('storage failure') })
+    /** テスト後に元へ戻す保存処理。 */
+    const 保存障害 = arrangeUnexpectedStorageFailure()
 
     try {
       /** 更新処理で予期しない例外が発生したときのHTTP応答。 */
@@ -108,12 +110,8 @@ describe('記録中の作業が保存済みのとき', () => {
 })
 
 test('終了済みの記録の終了を再び要求すると HTTP Conflict が返り保存済みの記録は変わりません', async () => {
-  api.repository().add(終了済みの記録)
-  api.repository().add(別の記録)
-  vi.setSystemTime(終了時刻.add({
-    /** テストで基準時刻をずらす分数。 */
-    minutes: 30
-  }).epochMilliseconds)
+  api.arrangeSavedRecords(終了済みの記録, 別の記録)
+  arrangeCurrentTime(終了時刻.add({ minutes: 30 }))
 
   /** 保存済みの終了時刻を持つ記録にもう一度終了を要求した結果。 */
   const response = await postFromSameOrigin(api.app, 終了API)
@@ -123,8 +121,7 @@ test('終了済みの記録の終了を再び要求すると HTTP Conflict が�
 })
 
 test('他の利用者が記録の終了を要求すると HTTP Not Found が返り、所有者の記録は変わりません', async () => {
-  api.repository('first-user').add(記録)
-  vi.setSystemTime(終了時刻.epochMilliseconds)
+  api.arrangeSavedRecordsFor('first-user', 記録)
 
   /** 他の利用者の資格情報で本人の記録IDを指定したときの応答。 */
   const response = await postFromSameOrigin(api.app, 終了API, 'second-user')
@@ -132,3 +129,14 @@ test('他の利用者が記録の終了を要求すると HTTP Not Found が返�
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_NOT_FOUND)
   api.repository('first-user').all().should.toStrictEqual([記録])
 })
+
+/** 次の要求の現在時刻を設定します。 */
+function arrangeCurrentTime(instant: typeof 開始時刻) {
+  vi.setSystemTime(instant.epochMilliseconds)
+}
+
+/** 今回の保存時だけ予期しない例外を発生させる差し替えを返します。 */
+function arrangeUnexpectedStorageFailure() {
+  return vi.spyOn(api.repository(), 'update')
+    .mockImplementationOnce(() => { throw new Error('storage failure') })
+}

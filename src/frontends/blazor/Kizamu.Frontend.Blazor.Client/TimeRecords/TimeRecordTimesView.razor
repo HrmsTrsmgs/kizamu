@@ -19,7 +19,7 @@
     </div>
     <div class="record-time">
         <span>作業時間</span>
-        <span class="time-record-duration-value">@TimeRecordTimesFormatter.FormatDuration(Record.DurationAt(Record.EndedAt ?? Clock.GetUtcNow()))</span>
+        <span class="time-record-duration-value">@TimeRecordTimesFormatter.FormatDuration(Record, Clock)</span>
     </div>
 </div>
 

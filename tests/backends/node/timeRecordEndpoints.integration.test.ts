@@ -1,21 +1,25 @@
+import { constants as HttpStatus } from 'node:http2'
 import { afterEach, beforeEach, test, vi } from 'vitest'
 import { User } from 'kizamu-domain-typescript'
 import { createApp } from '../../../src/backends/node/app.js'
-import { GoogleIdTokenVerifier } from '../../../src/backends/node/infrastructure/authentication/googleIdTokenVerifier.js'
+import type { IdTokenVerifier } from '../../../src/backends/node/api/authentication/bearerAuthentication.js'
+import { authorization, createTokenVerifierMock, defaultUser } from './api/authentication/endpointAuthenticationTestSupport.js'
 import {
-  authorization, postFromSameOrigin, 開始時刻, 開始時刻のJSON, type TimeRecordResponse,
+  postFromSameOrigin, 開始時刻, 開始時刻のJSON, type TimeRecordResponse,
 } from './api/timeRecords/timeRecordEndpointTestSupport.js'
 
 /** 開始要求を処理し、続いて作り直したアプリで一覧を取得するための参照。 */
 let app: ReturnType<typeof createApp>
 /** アプリの作り直しをまたいで同じ利用者を返す検証器。 */
-let verifier: GoogleIdTokenVerifier
+let verifier: IdTokenVerifier
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(開始時刻.epochMilliseconds)
-  verifier = new GoogleIdTokenVerifier('kizamu-test-client')
-  vi.spyOn(verifier, 'verify').mockResolvedValue(new User('test-user'))
+  verifier = {
+    /** アプリの再作成をまたいで同じ本人を返すテスト用の検証。 */
+    verify: createTokenVerifierMock().mockResolvedValue(new User(defaultUser))
+  }
   app = createApp(verifier)
 })
 
@@ -32,7 +36,7 @@ afterEach(async () => {
 test.skip('記録を開始した後にアプリを作り直しても未終了の記録を取得できます', async () => {
   /** 最初のアプリで作成された作業記録の開始応答。 */
   const startResponse = await postFromSameOrigin(app, '/api/time-records/start')
-  startResponse.statusCode.should.equal(201)
+  startResponse.statusCode.should.equal(HttpStatus.HTTP_STATUS_CREATED)
   /** 再起動後の一覧で識別子、開始時刻、未終了状態を照合する基準。 */
   const startedRecord = startResponse.json<TimeRecordResponse>()
   startedRecord.id.should.not.equal('00000000-0000-0000-0000-000000000000')
@@ -49,6 +53,6 @@ test.skip('記録を開始した後にアプリを作り直しても未終了の
       authorization: authorization()
     },
   })
-  response.statusCode.should.equal(200)
+  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
   response.json<TimeRecordResponse[]>().should.deep.equal([startedRecord])
 })

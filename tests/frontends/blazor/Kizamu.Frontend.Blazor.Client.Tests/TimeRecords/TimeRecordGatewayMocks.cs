@@ -20,6 +20,22 @@ static class TimeRecordGatewayMocks
     public static void 一覧の応答を設定する(Mock<ITimeRecordGateway> service, ImmutableArray<TimeRecord> records) =>
         service.Setup(it => it.GetTimeRecordsAsync()).ReturnsAsync(records);
 
+    /// <summary>一覧取得の応答を後から完了できるよう指定したタスクを返します。</summary>
+    public static void 一覧の応答を設定する(Mock<ITimeRecordGateway> service, Task<ImmutableArray<TimeRecord>> response) =>
+        service.Setup(it => it.GetTimeRecordsAsync()).Returns(response);
+
+    /// <summary>一覧応答を保留し、呼び出し側から成否を返せるようにします。</summary>
+    public static TaskCompletionSource<ImmutableArray<TimeRecord>> Arrange一覧応答の保留(Mock<ITimeRecordGateway> service)
+    {
+        var response = new TaskCompletionSource<ImmutableArray<TimeRecord>>();
+        一覧の応答を設定する(service, response.Task);
+        return response;
+    }
+
+    /// <summary>一覧取得に指定した例外を返すようにします。</summary>
+    public static void 一覧の応答を失敗させる(Mock<ITimeRecordGateway> service, Exception error) =>
+        service.Setup(it => it.GetTimeRecordsAsync()).ThrowsAsync(error);
+
     /// <summary>画面の初期表示と再描画で、記録一覧を取得した回数をモック上で確認します。</summary>
     extension(Mock<ITimeRecordGateway> self)
     {

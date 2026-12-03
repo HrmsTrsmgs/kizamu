@@ -1,12 +1,13 @@
 import Fastify, { type FastifyInstance } from 'fastify'
-import { User } from 'kizamu-domain-typescript'
+import { TimeRecord, User } from 'kizamu-domain-typescript'
 import { Temporal } from 'temporal-polyfill'
 import { afterEach, beforeEach, vi, type Mock } from 'vitest'
 import type { IdTokenVerifier } from '../../../../../src/backends/node/api/authentication/bearerAuthentication.js'
 import { registerTimeRecordEndpoints } from '../../../../../src/backends/node/api/timeRecords/timeRecordEndpoints.js'
-import { TimeRecordOperationsFactory } from '../../../../../src/backends/node/application/timeRecordOperationsFactory.js'
+import { TimeRecordOperationsFactory } from '../../../../../src/backends/node/application/timeRecords/timeRecordOperationsFactory.js'
 import { InMemoryUserTimeRecordRepositoryProvider } from '../../../../../src/backends/node/infrastructure/timeRecords/inMemoryUserTimeRecordRepositoryProvider.js'
 import { timeProvider } from '../../../../../src/backends/node/infrastructure/timeRecords/timeProvider.js'
+import { authorization, createTokenVerifierMock, defaultUser } from '../authentication/endpointAuthenticationTestSupport.js'
 
 /** HTTP応答の識別子と時刻を、JSONに含まれる文字列のまま照合するための型。 */
 export interface TimeRecordResponse {
@@ -30,11 +31,6 @@ export const 終了時刻のJSON = '2026-08-01T10:30:00.000Z'
 export const 開始時刻 = Temporal.Instant.from(開始時刻のJSON)
 /** 開始から90分後に終了した記録の準備と応答の照合に使う時点。 */
 export const 終了時刻 = Temporal.Instant.from(終了時刻のJSON)
-/** 更新元を同一オリジンと認めないSec-Fetch-Siteの値。ヘッダー省略も含みます。 */
-export const 同一オリジンを示さないヘッダー値 = ['same-site', 'cross-site', 'none', 'unknown', undefined]
-
-/** 呼び出し側が利用者を省略したとき、要求と保存先で共用するテスト用識別子。 */
-const defaultUser = 'test-user'
 
 /** HTTPのルートを登録し、検証結果だけを差し替えます。保存済みの前提はRepositoryから直接用意できます。 */
 export function setupTimeRecordEndpointTests() {
@@ -49,9 +45,7 @@ export function setupTimeRecordEndpointTests() {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(開始時刻.epochMilliseconds)
     repositories = new InMemoryUserTimeRecordRepositoryProvider()
-    verifyToken = vi.fn(
-      /** @param token 代役の検証器が利用者の識別子として受け取るトークン。 */
-      async token => new User(token))
+    verifyToken = createTokenVerifierMock()
     app = Fastify()
     /** 固定の記録ID発行元とテスト時計を、本人の保存先に接続するファクトリー。 */
     const operations = new TimeRecordOperationsFactory(repositories, () => 記録ID, timeProvider)
@@ -66,6 +60,25 @@ export function setupTimeRecordEndpointTests() {
     }
   })
 
+  /**
+   * 利用者を指定して、HTTPを経由せず本人の保存先を取得します。
+   * @param user 保存した利用者の識別子。省略時は既定の利用者。
+   */
+  function repository(user = defaultUser) {
+    return repositories.for(new User(user))
+  }
+
+  /**
+   * 指定した利用者の保存先へ記録を引数の順に追加します。
+   * @param user 保存した利用者の識別子。
+   * @param records 保存済みの記録。
+   */
+  function arrangeSavedRecordsFor(user: string, ...records: TimeRecord[]) {
+    /** 本人の保存先。 */
+    const savedRecords = repository(user)
+    for (const record of records) savedRecords.add(record)
+  }
+
   return {
     /** 現在のケースでルートを登録したアプリを返します。 */
     get app() {
@@ -76,21 +89,17 @@ export function setupTimeRecordEndpointTests() {
       return verifyToken
     },
     /**
-     * 指定した利用者の保存先を返し、HTTPを経由せず前提と結果を確認できるようにします。
-     * @param user 認証ヘッダーと保存先を対応付けるテスト用の利用者識別子。
+     * 既定の利用者の保存先に記録を引数の順で追加します。
+     * @param records 保存済みとして扱う記録。
+     * @returns 期待値の照合に使用する保存済みの記録。
      */
-    repository(user = defaultUser) {
-      return repositories.for(new User(user))
+    arrangeSavedRecords(...records: TimeRecord[]) {
+      arrangeSavedRecordsFor(defaultUser, ...records)
+      return records
     },
+    arrangeSavedRecordsFor,
+    repository,
   }
-}
-
-/**
- * 検証器に渡すテスト専用の識別値です。実際のGoogleトークンはアプリの接続テストで扱います。
- * @param user 認証ヘッダーと保存先を対応付けるテスト用の利用者識別子。
- */
-export function authorization(user = defaultUser) {
-  return 'Bearer ' + user
 }
 
 /**

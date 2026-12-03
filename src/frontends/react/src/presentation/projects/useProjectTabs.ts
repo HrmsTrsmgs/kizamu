@@ -1,7 +1,9 @@
-import { useEffect, useEffectEvent, useReducer, useRef } from 'react'
+import { useEffect, useEffectEvent, useReducer, useState } from 'react'
 import type { Project } from 'kizamu-domain-typescript'
 import { AuthenticationRequiredError } from '../authentication/authenticationRequiredError'
 import type { ProjectGateway } from './projectGateway'
+import { createProjectRegistrationOperation } from './projectRegistrationOperation'
+import { getProjectRegistrationView } from './projectRegistrationReducer'
 import { getAdjacentProjectTabIndex, initialProjectTabsViewState, projectTabsReducer, type ProjectTabDirection } from './projectTabsReducer'
 
 /**
@@ -11,8 +13,8 @@ import { getAdjacentProjectTabIndex, initialProjectTabsViewState, projectTabsRed
 export function useProjectTabs(gateway: ProjectGateway) {
   /** 一覧と登録ダイアログの状態、およびそれらを更新する操作の送り先。 */
   const [state, dispatch] = useReducer(projectTabsReducer, initialProjectTabsViewState)
-  /** 応答待ちの間、再描画を待たずに重複登録を防ぐフラグ。 */
-  const isRegistering = useRef(false)
+  /** 再描画しても同じ登録要求の進行状態を保持する、このマウントの登録操作。 */
+  const [registerProject] = useState(() => createProjectRegistrationOperation())
 
   /** 最初の表示で一覧を取得し、通常の失敗と再認証を区別して伝えます。 */
   const loadProjects = useEffectEvent(() => {
@@ -46,7 +48,7 @@ export function useProjectTabs(gateway: ProjectGateway) {
     getAdjacentTabIndex: (index: number, direction: ProjectTabDirection) => getAdjacentProjectTabIndex(state.tabs, index, direction),
     /** プロジェクト追加ダイアログの状態と操作。 */
     registration: {
-      ...state.registration,
+      ...getProjectRegistrationView(state.registration),
       /** 追加ダイアログを開く。 */
       open: () => dispatch({ type: 'dialogOpened' }),
       /** 入力欄で変更されたプロジェクト名を下書きに反映する。 */
@@ -56,26 +58,7 @@ export function useProjectTabs(gateway: ProjectGateway) {
       /** 登録を取り消してダイアログを閉じる。 */
       cancel: () => dispatch({ type: 'dialogCancelled' }),
       /** 入力した名前で登録を要求し、その結果を画面に反映する。 */
-      register: async () => {
-        if (isRegistering.current) return
-        isRegistering.current = true
-        /** 一覧に加える、登録応答で確定したプロジェクト。 */
-        let project: Project
-        try {
-          project = await gateway.registerProject(state.registration.projectName)
-        } catch (
-          /** プロジェクト登録の失敗理由。認証の失効を区別して画面に反映する。 */
-          error) {
-          dispatch({
-            /** プロジェクト画面で起きた操作や通信結果を区別する種類。 */
-            type: error instanceof AuthenticationRequiredError ? 'projectAuthenticationRequired' : 'projectRegistrationFailed'
-          })
-          return
-        } finally {
-          isRegistering.current = false
-        }
-        dispatch({ type: 'projectRegistered', project })
-      },
+      register: () => registerProject(state.registration.projectName, gateway, dispatch),
     },
   }
 }

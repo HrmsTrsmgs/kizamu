@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using AwesomeAssertions;
 using Kizamu.Domain;
+using Kizamu.Frontend.Blazor.Presentation.Authentication;
 using Kizamu.Frontend.Blazor.Presentation.Projects;
 using Kizamu.Frontend.Blazor.TestSupport;
 using Moq;
@@ -11,36 +12,45 @@ namespace Kizamu.Frontend.Blazor.Presentation.Tests.Projects;
 public sealed class ProjectTabsViewModelTests
 {
     /// <summary>テスト用のサービスで一覧、選択、登録済みプロジェクトの追加を操作するタブ状態です。</summary>
-    readonly ProjectTabsViewModel tested = new(ProjectGatewayMocks.Create());
+    readonly ProjectTabsViewModel tested;
+    /// <summary>各ケースで一覧応答を指定する同じプロジェクトサービスです。</summary>
+    readonly IProjectGateway gateway = ProjectGatewayMocks.Create();
+
+    /// <summary>各ケースの一覧と登録を同じサービスへ接続します。</summary>
+    public ProjectTabsViewModelTests() => tested = new(gateway);
 
     /// <summary>サーバーから取得したプロジェクトが順序どおり一覧に反映されます。</summary>
     [Fact]
     public async Task サーバーから取得したプロジェクトが順序どおり一覧に反映されます()
     {
-        var プロジェクト = new[] { new Project("プロジェクトA"), new Project("プロジェクトB") };
-        var gateway = new Mock<IProjectGateway>();
-        gateway.Setup(it => it.GetProjectsAsync()).ReturnsAsync([.. プロジェクト]);
-        var tested = new ProjectTabsViewModel(gateway.Object);
+        var プロジェクト =
+            ArrangeForサーバーから取得したプロジェクトが順序どおり一覧に反映されます(
+                new Project("プロジェクトA"), new Project("プロジェクトB"));
 
         await tested.LoadAsync();
 
         tested.Tabs.Should().Equal([null, .. プロジェクト]);
     }
 
+    /// <summary>指定した順序でプロジェクト一覧を返す応答を用意します。</summary>
+    Project[] ArrangeForサーバーから取得したプロジェクトが順序どおり一覧に反映されます(params Project[] projects)
+    {
+        gateway.RespondWithList(Task.FromResult<ImmutableArray<Project>>([.. projects]));
+        return projects;
+    }
+
     /// <summary>プロジェクト一覧の応答待ちに再度取得を求めても要求は一度だけ送ります。</summary>
     [Fact]
     public async Task プロジェクト一覧の応答待ちに再度取得を求めても要求は一度だけ送ります()
     {
-        var 応答 = new TaskCompletionSource<ImmutableArray<Project>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var gateway = 一覧の応答を保留する(応答.Task);
-        var tested = new ProjectTabsViewModel(gateway.Object);
+        var 応答 = Arrange一覧応答の保留();
 
         var 最初の取得 = tested.LoadAsync();
         var 重ねた取得 = tested.LoadAsync();
         応答.SetResult([new("開発")]);
         await Task.WhenAll(最初の取得, 重ねた取得);
 
-        一覧要求の回数を確認する(gateway, Times.Once());
+        gateway.ShouldHaveReceivedListRequest(Times.Once());
     }
 
     /// <summary>プロジェクトを選ぶとそのタブが選択され未指定タブを選ぶと選択対象は未指定に戻ります。</summary>
@@ -116,10 +126,8 @@ public sealed class ProjectTabsViewModelTests
     {
         const string 登録済みID = "development";
         var 登録結果 = new Project("開発", 登録済みID);
-        var 応答 = new TaskCompletionSource<ImmutableArray<Project>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var gateway = 一覧の応答を保留する(応答.Task);
-        登録の応答を設定する(gateway, 登録結果);
-        var tested = new ProjectTabsViewModel(gateway.Object);
+        var 応答 = Arrange一覧応答の保留();
+        gateway.RespondWithRegistration(登録結果.Name, 登録結果);
         tested.Registration.ProjectName = 登録結果.Name;
 
         var 初回取得 = tested.LoadAsync();
@@ -136,10 +144,8 @@ public sealed class ProjectTabsViewModelTests
     {
         const string 登録済みID = "development";
         var 登録結果 = new Project("開発", 登録済みID);
-        var 応答 = new TaskCompletionSource<ImmutableArray<Project>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var gateway = 一覧の応答を保留する(応答.Task);
-        登録の応答を設定する(gateway, 登録結果);
-        var tested = new ProjectTabsViewModel(gateway.Object);
+        var 応答 = Arrange一覧応答の保留();
+        gateway.RespondWithRegistration(登録結果.Name, 登録結果);
 
         var 初回取得 = tested.LoadAsync();
         応答.SetResult([new(登録結果.Name, 登録済みID)]);
@@ -150,19 +156,81 @@ public sealed class ProjectTabsViewModelTests
         tested.Tabs.Should().ContainSingle(it => it != null && it.Id == 登録済みID);
     }
 
-    /// <summary>プロジェクトの登録が成功したときに返るプロジェクトを設定します。</summary>
-    static void 登録の応答を設定する(Mock<IProjectGateway> gateway, Project project) =>
-        gateway.Setup(it => it.RegisterProjectAsync(project.Name)).ReturnsAsync(project);
-
-    /// <summary>一覧取得の完了をテストから制御し、応答待ちや遅れて届いた結果を再現します。</summary>
-    static Mock<IProjectGateway> 一覧の応答を保留する(Task<ImmutableArray<Project>> response)
+    /// <summary>通信で一覧を取得できない場合は一覧未確認の状態になります。</summary>
+    [Fact]
+    public async Task 一覧を通信で取得できなかった場合は一覧未確認の状態になります()
     {
-        var gateway = new Mock<IProjectGateway>();
-        gateway.Setup(it => it.GetProjectsAsync()).Returns(response);
-        return gateway;
+        Arrange一覧取得の失敗(new ProjectListUnavailableException(new InvalidOperationException()));
+
+        await tested.LoadAsync();
+
+        tested.IsListUnconfirmed.Should().BeTrue();
     }
 
-    /// <summary>応答待ちやログイン切り替えをまたいで、一覧取得の回数が期待どおりかを確認します。</summary>
-    static void 一覧要求の回数を確認する(Mock<IProjectGateway> gateway, Times times) =>
-        gateway.Verify(it => it.GetProjectsAsync(), times);
+    /// <summary>失敗後に一覧の取得が成功すると未確認の状態を解除します。</summary>
+    [Fact]
+    public async Task 一覧の取得に再挑戦して成功すると未確認の状態を解除します()
+    {
+        Arrange一覧取得の失敗(new ProjectListUnavailableException(new InvalidOperationException()));
+        await tested.LoadAsync();
+        gateway.RespondWithList(Task.FromResult<ImmutableArray<Project>>([new("開発")]));
+
+        await tested.LoadAsync();
+
+        tested.IsListUnconfirmed.Should().BeFalse();
+        tested.Tabs.Select(it => it?.Name).Should().Equal(null, "開発");
+    }
+
+    /// <summary>一覧の通信失敗を待つ重複要求も一度の通信で同じ結果を受け取ります。</summary>
+    [Fact]
+    public async Task 一覧の通信失敗を待つ重複要求は追加の通信を行いません()
+    {
+        var 応答 = Arrange一覧応答の保留();
+        var 最初の取得 = tested.LoadAsync();
+        var 重ねた取得 = tested.LoadAsync();
+
+        応答.SetException(new ProjectListUnavailableException(new InvalidOperationException()));
+        await Task.WhenAll(最初の取得, 重ねた取得);
+
+        重ねた取得.Should().BeSameAs(最初の取得);
+        tested.IsListUnconfirmed.Should().BeTrue();
+        gateway.ShouldHaveReceivedListRequest(Times.Once());
+    }
+
+    /// <summary>認証切れは一覧の未確認状態に変換せず呼び出し元へ伝えます。</summary>
+    [Fact]
+    public async Task 一覧の認証切れは呼び出し元へ伝えます()
+    {
+        Arrange一覧取得の失敗(new AuthenticationRequiredException());
+
+        var 操作 = () => tested.LoadAsync();
+
+        await 操作.Should().ThrowAsync<AuthenticationRequiredException>();
+        tested.IsListUnconfirmed.Should().BeFalse();
+    }
+
+    /// <summary>一覧を取得できない場合でも分類対象外の例外は呼び出し元へ伝えます。</summary>
+    [Fact]
+    public async Task 一覧の分類対象外の例外は呼び出し元へ伝えます()
+    {
+        var error = new InvalidOperationException();
+        Arrange一覧取得の失敗(error);
+
+        var 操作 = () => tested.LoadAsync();
+
+        (await 操作.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(error);
+        tested.IsListUnconfirmed.Should().BeFalse();
+    }
+
+    /// <summary>プロジェクト一覧の応答をテストから後で完了できるようにします。</summary>
+    TaskCompletionSource<ImmutableArray<Project>> Arrange一覧応答の保留()
+    {
+        var response = new TaskCompletionSource<ImmutableArray<Project>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        gateway.RespondWithList(response.Task);
+        return response;
+    }
+
+    /// <summary>一覧の取得要求が指定の例外を返すようにします。</summary>
+    void Arrange一覧取得の失敗(Exception error) =>
+        gateway.RespondWithList(Task.FromException<ImmutableArray<Project>>(error));
 }

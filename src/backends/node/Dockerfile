@@ -1,5 +1,7 @@
-FROM node:24.18.0-bookworm-slim AS build
+FROM node:24.18.0-bookworm-slim AS base
 WORKDIR /app
+
+FROM base AS build
 COPY package.json package-lock.json ./
 COPY tsconfig.base.json tsconfig.node-next.json ./
 COPY src/domains/typescript/ src/domains/typescript/
@@ -7,15 +9,13 @@ COPY src/backends/node/ src/backends/node/
 RUN npm ci --workspace=kizamu-backend-node
 RUN npm run build --workspace=kizamu-backend-node
 
-FROM node:24.18.0-bookworm-slim AS dependencies
-WORKDIR /app
+FROM base AS dependencies
 COPY package.json package-lock.json ./
 COPY src/domains/typescript/package.json src/domains/typescript/package.json
 COPY src/backends/node/package.json src/backends/node/package.json
 RUN npm ci --omit=dev --workspace=kizamu-backend-node
 
-FROM node:24.18.0-bookworm-slim
-WORKDIR /app
+FROM base
 ENV NODE_ENV=production
 COPY --from=dependencies /app/node_modules/ node_modules/
 COPY --from=dependencies /app/src/ src/

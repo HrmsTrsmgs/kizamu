@@ -51,33 +51,26 @@ describe('AuthenticatedTimeRecordsView', () => {
     recorder = {
       records: [記録], activeRecord: 記録, canOperate: true, isStateUnconfirmed: false, isAuthenticationRequired: false, toggleRecording: vi.fn(),
     }
-    vi.mocked(useProjectTabs).mockReturnValue(tabs)
     vi.mocked(useTimeRecorder).mockReturnValue(recorder)
   })
 
   it('渡された記録サービスを使い未指定では記録画面へ状態と操作を渡します', () => {
     /** 記録フックへ渡されるセッションのサービス。 */
-    const timeRecords = createTimeRecordGatewayStub()
-
-    render(<AuthenticatedTimeRecordsView projectGateway={createProjectGatewayStub()} timeRecords={timeRecords} onSignOut={vi.fn()} onAuthenticationRequired={vi.fn()} />)
+    const { timeRecords } = arrangeView()
 
     vi.mocked(useTimeRecorder).should.have.been.calledOnceWith(timeRecords)
     vi.mocked(TimeRecorderView).mock.calls.map(([props]) => props).should.toStrictEqual([recorder])
   })
 
   it('選択されたプロジェクトの関連付けが未実装であることを表示します', () => {
-    vi.mocked(useProjectTabs).mockReturnValue({ ...tabs, selectedProject: プロジェクト })
-
-    記録画面を表示する()
+    arrangeView({ selectedProject: プロジェクト })
 
     screen.getByText('プロジェクトへの記録の関連付けは未実装です。').should.toBeInTheDocument()
     vi.mocked(TimeRecorderView).should.have.callCount(0)
   })
 
   it('タブへ表示順と選択状態と移動先を求める操作を渡します', () => {
-    vi.mocked(useProjectTabs).mockReturnValue({ ...tabs, selectedProject: プロジェクト })
-
-    記録画面を表示する()
+    arrangeView({ selectedProject: プロジェクト })
 
     vi.mocked(ProjectTabs).mock.calls.map(([props]) => props).should.toStrictEqual([{
       tabs: tabs.tabs,
@@ -90,15 +83,13 @@ describe('AuthenticatedTimeRecordsView', () => {
   })
 
   it('追加画面が閉じている場合は登録ダイアログを配置しません', () => {
-    記録画面を表示する()
+    arrangeView()
 
     vi.mocked(ProjectRegistrationDialog).should.have.callCount(0)
   })
 
   it('追加画面が開いている場合は登録ダイアログへ下書きと操作を渡します', () => {
-    vi.mocked(useProjectTabs).mockReturnValue({ ...tabs, registration: { ...tabs.registration, isOpen: true, isRegistrationFailed: true } })
-
-    記録画面を表示する()
+    arrangeViewWithRegistration({ isOpen: true, isRegistrationFailed: true })
 
     vi.mocked(ProjectRegistrationDialog).mock.calls.map(([props]) => props).should.toStrictEqual([{
       /** 追加ダイアログの入力欄に保持するプロジェクト名。 */
@@ -115,32 +106,41 @@ describe('AuthenticatedTimeRecordsView', () => {
   })
 
   it('登録で再認証が必要になると親へ通知します', () => {
-    vi.mocked(useProjectTabs).mockReturnValue({ ...tabs, registration: { ...tabs.registration, isAuthenticationRequired: true } })
-    /** 再認証が必要になったセッションを受け取る通知モック。 */
-    const onAuthenticationRequired = vi.fn()
-    /** 再認証の発生元として親へ引き渡すサービス。 */
-    const timeRecords = createTimeRecordGatewayStub()
-
-    render(<AuthenticatedTimeRecordsView projectGateway={createProjectGatewayStub()} timeRecords={timeRecords} onSignOut={vi.fn()} onAuthenticationRequired={onAuthenticationRequired} />)
+    /** 再認証の発生元のサービスと親への通知先。 */
+    const { timeRecords, onAuthenticationRequired } = arrangeViewWithRegistration({ isAuthenticationRequired: true })
 
     onAuthenticationRequired.should.have.been.calledOnceWith(timeRecords)
   })
 
   it('ログアウトボタンを押すと親から受け取った操作を呼びます', () => {
     /** ログアウトボタンのクリックを受け取る親側のモック。 */
-    const onSignOut = vi.fn()
-    記録画面を表示する(onSignOut)
+    const { onSignOut } = arrangeView()
 
     fireEvent.click(screen.getByRole('button', { name: 'ログアウト' }))
 
     onSignOut.should.have.callCount(1)
   })
 
-  /**
-   * テスト用の取得先と通知先を渡してログイン後の画面を描画します。
-   * @param onSignOut 利用者がログアウトを選んだときの通知先。
-   */
-  function 記録画面を表示する(onSignOut = vi.fn()) {
-    render(<AuthenticatedTimeRecordsView projectGateway={createProjectGatewayStub()} timeRecords={createTimeRecordGatewayStub()} onSignOut={onSignOut} onAuthenticationRequired={vi.fn()} />)
+  /** 既定の登録状態からケースが確認する条件だけを変え、ログイン後の画面を描画します。 */
+  function arrangeViewWithRegistration(overrides: Partial<typeof tabs.registration>) {
+    return arrangeView({ registration: { ...tabs.registration, ...overrides } })
+  }
+
+  /** テスト用の取得先と通知先を渡し、指定したタブ状態でログイン後の画面を描画します。 */
+  function arrangeView(overrides: Partial<typeof tabs> = {}) {
+    vi.mocked(useProjectTabs).mockReturnValue({ ...tabs, ...overrides })
+    /** 記録フックへ渡すセッションのサービス。 */
+    const timeRecords = createTimeRecordGatewayStub()
+    /** ログアウト通知を観測する代役。 */
+    const onSignOut = vi.fn()
+    /** 認証が必要になったセッションを観測する代役。 */
+    const onAuthenticationRequired = vi.fn()
+    render(<AuthenticatedTimeRecordsView
+      projectGateway={createProjectGatewayStub()}
+      timeRecords={timeRecords}
+      onSignOut={onSignOut}
+      onAuthenticationRequired={onAuthenticationRequired}
+    />)
+    return { timeRecords, onSignOut, onAuthenticationRequired }
   }
 })

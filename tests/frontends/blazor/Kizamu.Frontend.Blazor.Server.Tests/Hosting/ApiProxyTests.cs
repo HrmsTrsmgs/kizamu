@@ -163,10 +163,11 @@ public sealed class ApiProxyTests : IDisposable
             Uri = request.RequestUri;
             Body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
             MediaType = request.Content?.Headers.ContentType?.MediaType;
-            return new(StatusCode)
-            {
-                Content = new StringContent("{\"id\":\"backend-response\"}", Encoding.UTF8, "application/json"),
-            };
+            return
+                new(StatusCode)
+                {
+                    Content = new StringContent("{\"id\":\"backend-response\"}", Encoding.UTF8, "application/json"),
+                };
         }
     }
 }

@@ -19,27 +19,17 @@ test.each([
   /** URL を区切る改行より前に子プロセスから受け取る標準出力。 */
   先行出力
 ) => {
-  /** URLが完成する改行を受け取る前に待機が解決したかを観測します。 */
-  let completed = false
-  /** 標準出力からのURL確定を待つ処理。解決した時点を記録します。 */
-  const listeningUrl = tested(server).then((
-    /** テスト要求を送る API の URL。 */
-    url
-  ) => {
-    completed = true
-    return url
-  })
+  /** URLの確定を待ち、改行前に確定していないかも観測する処理。 */
+  const listening = arrangeTrackedListeningUrl()
 
   server.stdout.write(`${先行出力}http://localhost:52`)
-  await new Promise<void>(
-    /** @param resolve 次のイベントループで待機を終える関数。 */
-    (resolve) => setImmediate(resolve))
+  await 次のイベントループを待つ()
   /** 最初の断片だけを受け取った段階での解決状態。改行後の結果と区別します。 */
-  const completedBeforeNewline = completed
+  const completedBeforeNewline = listening.completed
   server.stdout.write('13\n')
 
   /** 改行を受け取った後に確定した、ポート番号を最後まで含む接続先。 */
-  const url = await listeningUrl
+  const url = await listening.url
   completedBeforeNewline.should.equal(false)
   url.should.equal('http://localhost:5213')
 })
@@ -66,10 +56,9 @@ test('URLを出力する前にプロセスが終了すると終了コードと�
 })
 
 test('起動URLを受信できず待機時間を過ぎると、それまでの出力を含むエラーが返ります', async () => {
-  vi.useFakeTimers()
   try {
     /** タイマーを進める前に登録し、期限切れ時の標準出力・標準エラーを照合する検証。 */
-    const failure = tested(server).should.rejects.toThrow('stdout: 起動中\nstderr: 診断情報')
+    const failure = arrangePendingStartupWithFakeTimers().should.rejects.toThrow('stdout: 起動中\nstderr: 診断情報')
     server.stdout.write('起動中')
     server.stderr.write('診断情報')
 
@@ -142,6 +131,33 @@ test('標準出力の購読に失敗すると、それまでの購読を解除�
   server.listenerCount('error').should.equal(0)
   server.listenerCount('close').should.equal(0)
 })
+
+/** テスト時計でタイムアウトを制御できる状態で起動URLの待機を始めます。 */
+function arrangePendingStartupWithFakeTimers() {
+  vi.useFakeTimers()
+  return tested(server)
+}
+
+/** URLを待つ間に、待機が解決したかも別途参照できるようにします。 */
+function arrangeTrackedListeningUrl() {
+  /** URLの確定前後を区別する状態。 */
+  let completed = false
+  /** URLが確定した時点を記録する待機処理。 */
+  const url = tested(server).then(/** @param value 確定したURL。 */ value => {
+    completed = true
+    return value
+  })
+  return {
+    url,
+    /** 現在までにURLが確定したかを返します。 */
+    get completed() { return completed },
+  }
+}
+
+/** Promiseの解決を含む現在のイベントループの処理を待ちます。 */
+function 次のイベントループを待つ() {
+  return new Promise<void>(/** @param resolve 次のイベントループで待機を終える関数。 */ resolve => setImmediate(resolve))
+}
 
 /** 実プロセスを起動せず、標準出力・標準エラーへ分割して書き込めるChildProcessを用意します。 */
 function createServerWithWritableOutput() {

@@ -7,18 +7,7 @@ import { readHeadingReferences } from '../../test/headingReferences'
 describe('ProjectRegistrationDialogを二つ表示したとき', () => {
   beforeEach(() => {
     /** 二つのダイアログに同じ入力条件を与え、ID の独立性を検証するデータ。 */
-    const props = {
-      /** 追加ダイアログの入力欄に保持するプロジェクト名。 */
-      projectName: '',
-      /** 登録要求が失敗し、ダイアログでエラーを表示するときに真。 */
-      isRegistrationFailed: false,
-      /** 入力欄の内容が変更されたときに新しい名前を受け取る。 */
-      onProjectNameChange: vi.fn(),
-      /** 利用者がダイアログで登録を選んだときの通知先。 */
-      onRegister: vi.fn(),
-      /** 利用者がダイアログでキャンセルを選んだときの通知先。 */
-      onCancel: vi.fn()
-    }
+    const props = createDialogProps()
 
     render(
       <>
@@ -62,27 +51,26 @@ describe('ProjectRegistrationDialogを二つ表示したとき', () => {
 })
 
 it('登録失敗時は通知を表示します', () => {
-  ダイアログを表示する({ isRegistrationFailed: true })
+  arrangeDialog({ isRegistrationFailed: true })
 
   screen.getByRole('alert').should.toHaveTextContent('プロジェクトの登録結果を確認できませんでした。')
 })
 
 it('登録失敗していないときは通知を表示しません', () => {
-  ダイアログを表示する()
+  arrangeDialog()
 
   screen.queryAllByRole('alert').should.have.length(0)
 })
 
 it('渡されたプロジェクト名を入力欄に表示します', () => {
-  ダイアログを表示する({ projectName: 'プロジェクトA' })
+  arrangeDialog({ projectName: 'プロジェクトA' })
 
   screen.getByRole('textbox', { name: 'プロジェクト名' }).should.toHaveValue('プロジェクトA')
 })
 
 it('変更したプロジェクト名を親へ通知します', () => {
   /** 入力後の文字列が親に通知されることを観測するモック。 */
-  const onProjectNameChange = vi.fn<(/** 登録または入力するプロジェクト名。 */ name: string) => void>()
-  ダイアログを表示する({ onProjectNameChange })
+  const { onProjectNameChange } = arrangeDialog()
 
   fireEvent.change(screen.getByRole('textbox', { name: 'プロジェクト名' }), {
     /** プロジェクト名の入力元を表すイベントターゲット。 */
@@ -96,12 +84,8 @@ it('変更したプロジェクト名を親へ通知します', () => {
 })
 
 it.each(['登録', 'キャンセル'])('%s ボタンを押すと対応する操作を親へ通知します', /** @param ボタン名 クリックするボタンのアクセシブルな名前。 */ ボタン名 => {
-  /** 登録とキャンセルのどちらが何回通知されたかを記録する配列。 */
-  const 操作の通知: string[] = []
-  ダイアログを表示する({
-    onRegister: () => { 操作の通知.push('登録') },
-    onCancel: () => { 操作の通知.push('キャンセル') },
-  })
+  /** 登録とキャンセルの通知を順に記録します。 */
+  const 操作の通知 = arrangeDialogWithTrackedOperations()
 
   fireEvent.click(screen.getByRole('button', { name: ボタン名 }))
 
@@ -112,15 +96,40 @@ it.each(['登録', 'キャンセル'])('%s ボタンを押すと対応する操�
  * 空の名前と成功状態でダイアログを描画し、ケースに必要な Props だけを差し替えます。
  * @param overrides このケースで既定値から変更するコンポーネントのプロパティ。
  */
-function ダイアログを表示する(overrides: Partial<ComponentProps<typeof ProjectRegistrationDialog>> = {}) {
-  render(
-    <ProjectRegistrationDialog
-      projectName=""
-      isRegistrationFailed={false}
-      onProjectNameChange={vi.fn()}
-      onRegister={vi.fn()}
-      onCancel={vi.fn()}
-      {...overrides}
-    />,
-  )
+function arrangeDialog(overrides: Partial<ComponentProps<typeof ProjectRegistrationDialog>> = {}) {
+  /** 描画時に実際に使用したProps。 */
+  const props = createDialogProps(overrides)
+  render(<ProjectRegistrationDialog {...props} />)
+  return props
+}
+
+/** 登録とキャンセルの通知を順番に記録できるダイアログを描画します。 */
+function arrangeDialogWithTrackedOperations() {
+  /** ダイアログから親に通知された操作の名前。 */
+  const operations: string[] = []
+  arrangeDialog({
+    onRegister: () => { operations.push('登録') },
+    onCancel: () => { operations.push('キャンセル') },
+  })
+  return operations
+}
+
+/**
+ * 各ケースで独立した既定Propsを用意し、必要な入力・通知先だけを差し替えます。
+ * @param overrides このケースで変更するプロパティ。
+ */
+function createDialogProps(overrides: Partial<ComponentProps<typeof ProjectRegistrationDialog>> = {}) {
+  return {
+    /** 追加ダイアログの入力欄に保持するプロジェクト名。 */
+    projectName: '',
+    /** 登録要求が失敗し、ダイアログでエラーを表示するときに真。 */
+    isRegistrationFailed: false,
+    /** 入力欄の内容が変更されたときに新しい名前を受け取る。 */
+    onProjectNameChange: vi.fn(),
+    /** 利用者がダイアログで登録を選んだときの通知先。 */
+    onRegister: vi.fn(),
+    /** 利用者がダイアログでキャンセルを選んだときの通知先。 */
+    onCancel: vi.fn(),
+    ...overrides,
+  }
 }

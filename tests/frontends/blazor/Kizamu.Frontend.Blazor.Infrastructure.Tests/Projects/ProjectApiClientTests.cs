@@ -5,9 +5,9 @@ using AwesomeAssertions;
 using Kizamu.Domain;
 using Kizamu.Frontend.Blazor.Infrastructure.Projects;
 using Kizamu.Frontend.Blazor.Presentation.Authentication;
+using Kizamu.Frontend.Blazor.Presentation.Projects;
 using Kizamu.Frontend.Blazor.TestSupport;
 using Moq;
-using Moq.Protected;
 
 namespace Kizamu.Frontend.Blazor.Infrastructure.Tests.Projects;
 
@@ -20,12 +20,15 @@ public sealed class ProjectApiClientTests : IDisposable
     readonly HttpClient client;
     /// <summary>プロジェクトのHTTP要求と、応答からの復元を確認するクライアントです。</summary>
     readonly ProjectApiClient tested;
+    /// <summary>画面が利用する一覧取得境界としての検証対象です。</summary>
+    IProjectGateway Gateway => tested;
 
     /// <summary>固定のトークンとテスト用のHTTPハンドラーでプロジェクトAPIクライアントを作ります。</summary>
     public ProjectApiClientTests()
     {
         client = new(handler.Object) { BaseAddress = new("http://localhost/") };
         tested = new(client, "id-token");
+        handler.RespondWithJson(Array.Empty<object>());
     }
 
     /// <summary>登録応答に含まれる識別子が、返されたプロジェクトの Id に入ることを確かめます。</summary>
@@ -43,7 +46,7 @@ public sealed class ProjectApiClientTests : IDisposable
     [Fact]
     public async Task プロジェクト登録APIへ名前をJSONで送ります()
     {
-        var request = CaptureRegistrationRequest();
+        var request = ArrangeForプロジェクト登録APIへ名前をJSONで送ります();
 
         await tested.RegisterProjectAsync("開発");
 
@@ -51,6 +54,19 @@ public sealed class ProjectApiClientTests : IDisposable
         var (mediaType, body) = await request;
         mediaType.Should().Be("application/json");
         JsonSerializer.Deserialize<Dictionary<string, string>>(body).Should().Contain("name", "開発");
+    }
+
+    /// <summary>登録要求のメディアタイプと本文を捕捉し、確認用に返すタスクを用意します。</summary>
+    Task<(string? MediaType, string Body)> ArrangeForプロジェクト登録APIへ名前をJSONで送ります()
+    {
+        var captured = new TaskCompletionSource<(string?, string)>();
+        handler.RespondWith(async (request, cancellationToken) =>
+        {
+            var content = request.Content ?? throw new InvalidOperationException("Registration requires request content.");
+            captured.SetResult((content.Headers.ContentType?.MediaType, await content.ReadAsStringAsync(cancellationToken)));
+            return new(HttpStatusCode.Created) { Content = JsonContent.Create(new { name = "開発" }) };
+        });
+        return captured.Task;
     }
 
     /// <summary>登録要求に指定した名前と応答の名前が異なる場合でも、応答の名前を持つプロジェクトが返ることを確かめます。</summary>
@@ -99,8 +115,6 @@ public sealed class ProjectApiClientTests : IDisposable
     [Fact]
     public async Task プロジェクト一覧APIへ認証情報を送ります()
     {
-        handler.RespondWithJson(Array.Empty<object>());
-
         await tested.GetProjectsAsync();
 
         handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Get, "/api/projects", "Bearer id-token", Times.Once());
@@ -121,8 +135,6 @@ public sealed class ProjectApiClientTests : IDisposable
     [Fact]
     public async Task プロジェクト一覧APIの空の応答は空の一覧になります()
     {
-        handler.RespondWithJson(Array.Empty<object>());
-
         var projects = await tested.GetProjectsAsync();
 
         projects.Should().BeEmpty();
@@ -148,22 +160,83 @@ public sealed class ProjectApiClientTests : IDisposable
         await 操作.Should().ThrowAsync<JsonException>();
     }
 
+    /// <summary>具体的なHTTPクライアントを直接呼ぶと従来通りHTTPステータス付きの例外が伝わります。</summary>
+    [Fact]
+    public async Task HTTPクライアントの一覧取得ではHTTPエラーをそのまま受け取れます()
+    {
+        handler.RespondWithJson(Array.Empty<object>(), HttpStatusCode.Forbidden);
+
+        var 操作 = () => tested.GetProjectsAsync();
+
+        (await 操作.Should().ThrowAsync<HttpRequestException>()).Which.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    /// <summary>画面の一覧取得境界ではHTTPエラーを一覧取得失敗に分類し、原因を保持します。</summary>
+    [Theory]
+    [InlineData(HttpStatusCode.Forbidden)]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    public async Task 一覧取得のHTTPエラーを画面向けの一覧取得失敗として伝えます(HttpStatusCode statusCode)
+    {
+        handler.RespondWithJson(Array.Empty<object>(), statusCode);
+
+        var 操作 = () => Gateway.GetProjectsAsync();
+
+        (await 操作.Should().ThrowAsync<ProjectListUnavailableException>()).Which.InnerException
+            .Should().BeOfType<HttpRequestException>().Which.StatusCode.Should().Be(statusCode);
+    }
+
+    /// <summary>応答を受け取る前のHTTP通信失敗も一覧取得失敗に分類します。</summary>
+    [Fact]
+    public async Task 一覧取得の通信失敗を画面向けの一覧取得失敗として伝えます()
+    {
+        var error = ArrangeFor一覧取得の通信失敗を画面向けの一覧取得失敗として伝えます();
+
+        var 操作 = () => Gateway.GetProjectsAsync();
+
+        (await 操作.Should().ThrowAsync<ProjectListUnavailableException>()).Which.InnerException.Should().BeSameAs(error);
+    }
+
+    /// <summary>応答を受け取る前に生じる通信例外を用意し、通信の失敗として返します。</summary>
+    HttpRequestException ArrangeFor一覧取得の通信失敗を画面向けの一覧取得失敗として伝えます()
+    {
+        var error = new HttpRequestException();
+        handler.RespondWith(() => throw error);
+        return error;
+    }
+
+    /// <summary>画面用の一覧取得境界でも成功時にプロジェクト一覧へ変換します。</summary>
+    [Fact]
+    public async Task 一覧取得に成功すると画面用の境界からもプロジェクト一覧を返します()
+    {
+        handler.RespondWithJson(new[] { new { name = "開発", id = "development" } });
+
+        var projects = await Gateway.GetProjectsAsync();
+
+        projects.Should().BeEquivalentTo([new Project("開発", "development")]);
+    }
+
+    /// <summary>画面用の一覧取得境界で認証切れは通常の一覧取得失敗に変換しません。</summary>
+    [Fact]
+    public async Task 一覧取得の認証切れは画面用の境界でも再認証として伝えます()
+    {
+        handler.RespondWithJson(Array.Empty<object>(), HttpStatusCode.Unauthorized);
+
+        var 操作 = () => Gateway.GetProjectsAsync();
+
+        await 操作.Should().ThrowAsync<AuthenticationRequiredException>();
+    }
+
+    /// <summary>画面用の一覧取得境界でもJSONの読み取り失敗はJSON例外として伝えます。</summary>
+    [Fact]
+    public async Task 一覧の不正なJSONは画面用の境界でもJsonExceptionとして伝えます()
+    {
+        handler.RespondWithJson(new[] { new { } });
+
+        var 操作 = () => Gateway.GetProjectsAsync();
+
+        await 操作.Should().ThrowAsync<JsonException>();
+    }
+
     /// <summary>このテストケースが所有するHTTPクライアントを解放します。</summary>
     public void Dispose() => client.Dispose();
-
-    /// <summary>登録要求のメディアタイプと本文を捕捉し、確認用に返すタスクを用意します。</summary>
-    Task<(string? MediaType, string Body)> CaptureRegistrationRequest()
-    {
-        var captured = new TaskCompletionSource<(string?, string)>();
-        handler.Protected()
-            .Setup<Task<HttpResponseMessage>>("SendAsync", ItExpr.IsAny<HttpRequestMessage>(), ItExpr.IsAny<CancellationToken>())
-            .Returns(
-                async (HttpRequestMessage request, CancellationToken cancellationToken) =>
-                {
-                    var content = request.Content ?? throw new InvalidOperationException("Registration requires request content.");
-                    captured.SetResult((content.Headers.ContentType?.MediaType, await content.ReadAsStringAsync(cancellationToken)));
-                    return new(HttpStatusCode.Created) { Content = JsonContent.Create(new { name = "開発" }) };
-                });
-        return captured.Task;
-    }
 }

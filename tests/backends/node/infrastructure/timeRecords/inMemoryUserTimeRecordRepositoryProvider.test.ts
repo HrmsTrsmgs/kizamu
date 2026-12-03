@@ -1,7 +1,7 @@
 import { beforeEach, describe, test } from 'vitest'
 import { TimeRecord, User } from 'kizamu-domain-typescript'
 import { Temporal } from 'temporal-polyfill'
-import { TimeRecordNotFoundError } from '../../../../../src/backends/node/application/timeRecordRepository.js'
+import { TimeRecordNotFoundError } from '../../../../../src/backends/node/application/timeRecords/timeRecordRepository.js'
 import { InMemoryUserTimeRecordRepositoryProvider } from '../../../../../src/backends/node/infrastructure/timeRecords/inMemoryUserTimeRecordRepositoryProvider.js'
 
 /** 記録を保存する本人。同じ識別子で作り直した利用者からの取得にも使います。 */
@@ -34,6 +34,10 @@ describe('利用者の記録を保存したとき', () => {
 
   test('別の利用者の保存先には、本人の記録が入りません', () => {
     tested.for(別の利用者).all().should.toStrictEqual([])
+  })
+
+  test('同じ利用者でも別のプロバイダーの保存先には元の記録が入りません', () => {
+    new InMemoryUserTimeRecordRepositoryProvider().for(利用者).all().should.toStrictEqual([])
   })
 
   describe('別の利用者にも記録があるとき', () => {

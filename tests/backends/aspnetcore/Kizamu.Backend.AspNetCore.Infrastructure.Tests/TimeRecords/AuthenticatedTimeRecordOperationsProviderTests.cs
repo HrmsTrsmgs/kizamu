@@ -1,10 +1,11 @@
 using AwesomeAssertions;
-using Google.Apis.Auth;
 using Kizamu.Backend.AspNetCore.Application.TimeRecords;
 using Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords;
 using Kizamu.Domain;
 
 namespace Kizamu.Backend.AspNetCore.Infrastructure.Tests.TimeRecords;
+
+using static Kizamu.Backend.AspNetCore.Infrastructure.Tests.Authentication.AuthenticatedOperationsTestSupport;
 
 /// <summary>ID トークンの検証結果が、作業記録を操作できる利用者を決めることを検証します。</summary>
 public sealed class AuthenticatedTimeRecordOperationsProviderTests
@@ -19,14 +20,7 @@ public sealed class AuthenticatedTimeRecordOperationsProviderTests
     {
         tested =
             new(
-                new(
-                    token => Task.FromResult(
-                        new JsonWebToken.Payload
-                        {
-                            Subject = token == "valid-token" ? "first-user" : null,
-                            ExpirationTimeSeconds = DateTimeOffset.MaxValue.ToUnixTimeSeconds()
-                        }),
-                    TimeProvider.System),
+                CreateVerifier("valid-token", "first-user"),
                 new TimeRecordOperationsFactory(TimeProvider.System, repositories));
     }
 
@@ -34,14 +28,21 @@ public sealed class AuthenticatedTimeRecordOperationsProviderTests
     [Fact]
     public async Task トークンを検証すると本人の記録だけを取得できます()
     {
-        var 本人の記録 = TimeRecord.Start(DateTimeOffset.UnixEpoch);
-        repositories.For(new("first-user")).Add(本人の記録);
-        repositories.For(new("second-user")).Add(TimeRecord.Start(DateTimeOffset.UnixEpoch));
+        var 本人の記録 = ArrangeForトークンを検証すると本人の記録だけを取得できます("first-user", "second-user");
 
         var 本人の操作 = await tested.ForTokenAsync("valid-token");
 
         本人の操作.Should().NotBeNull();
         本人の操作.GetRecords().Should().Equal(new GetTimeRecordResult(本人の記録.Id, 本人の記録.StartedAt, null));
+    }
+
+    /// <summary>二人の利用者にそれぞれ別の記録を保存し、トークンが示す本人の記録を返します。</summary>
+    TimeRecord ArrangeForトークンを検証すると本人の記録だけを取得できます(string authenticatedUserId, string anotherUserId)
+    {
+        var record = TimeRecord.Start(DateTimeOffset.UnixEpoch);
+        repositories.For(new(authenticatedUserId)).Add(record);
+        repositories.For(new(anotherUserId)).Add(TimeRecord.Start(DateTimeOffset.UnixEpoch));
+        return record;
     }
 
     /// <summary>トークンから本人を特定できなければ、記録操作が提供されないことを確かめます。</summary>

@@ -1,7 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, it, vi } from 'vitest'
 import { useTimeRecordTimes } from '../../../../../src/frontends/react/src/presentation/timeRecords/useTimeRecordTimes'
-import { formatTimeRecordTimes } from '../../../../../src/frontends/react/src/presentation/timeRecords/formatTimeRecordTimes'
 import { TimeRecord } from 'kizamu-domain-typescript'
 import { Temporal } from 'temporal-polyfill'
 
@@ -28,20 +27,18 @@ describe('useTimeRecordTimes', () => {
   })
 
   it('終了済みの記録を表示するときは現在時刻を取得しません', () => {
-    /** 終了時刻が確定していれば現在時刻を取得しないことを確認する監視。 */
-    const clock = vi.spyOn(Temporal.Now, 'instant')
-
-    renderHook(() => useTimeRecordTimes(記録.end(終了時刻)))
+    /** 指定した終了済み記録の表示で現在時刻が取得されたかを観測します。 */
+    const clock = arrangeTimesWithObservedClock(記録.end(終了時刻))
 
     clock.should.have.callCount(0)
   })
 
   describe('記録中の時刻を表示したとき', () => {
     /** 記録中として表示したフック。再描画・取り外しによるタイマーの寿命を確認します。 */
-    let tested: ReturnType<typeof 記録中の時刻を表示する>
+    let tested: ReturnType<typeof arrangeRecordingTimes>
 
     beforeEach(() => {
-      tested = 記録中の時刻を表示する()
+      tested = arrangeRecordingTimes()
     })
 
     it('記録が終了したら時刻の更新タイマーを解除し終了時点の表示を保ちます', async () => {
@@ -53,7 +50,14 @@ describe('useTimeRecordTimes', () => {
 
       await act(() => vi.advanceTimersByTimeAsync(60_000))
 
-      tested.result.current.should.deep.equal(formatTimeRecordTimes(終了済みの記録, 終了時刻))
+      tested.result.current.should.deep.equal({
+        /** 日本時間の開始時刻。 */
+        startedAtText: '2026/08/01 18:00',
+        /** 終了時点で確定した日本時間の時刻。 */
+        endedAtText: '2026/08/01 19:30',
+        /** 時計を進めても確定した時間を表示します。 */
+        durationText: '1時間30分'
+      })
     })
 
     it('記録画面から離れると、作業時間の更新タイマーを解除します', () => {
@@ -67,22 +71,44 @@ describe('useTimeRecordTimes', () => {
 
   it('記録中は一秒後の現在時刻を使って整形した時刻と作業時間を更新します', async () => {
     /** 表示する経過時間の分が切り替わる直前のテスト時刻。 */
-    const 更新前 = 開始から1時間31分後.subtract({
-      /** 分の境界を検証するための秒数。 */
-      seconds: 1
+    const { result: tested } = arrangeRecordingTimesAt(開始から1時間31分後.subtract({ seconds: 1 }))
+    tested.current.should.deep.equal({
+      /** 日本時間の開始時刻。 */
+      startedAtText: '2026/08/01 18:00',
+      /** 記録中は終了時刻を表示しません。 */
+      endedAtText: null,
+      /** 分未満は表示しません。 */
+      durationText: '1時間30分'
     })
-    vi.setSystemTime(更新前.epochMilliseconds)
-    /** テスト時計を1秒進める前後の日時表示を比較するフックの結果。 */
-    const { result: tested } = renderHook(() => useTimeRecordTimes(記録))
-    tested.current.should.deep.equal(formatTimeRecordTimes(記録, 更新前))
 
     await act(() => vi.advanceTimersByTimeAsync(1_000))
 
-    tested.current.should.deep.equal(formatTimeRecordTimes(記録, 開始から1時間31分後))
+    tested.current.should.deep.equal({
+      /** 日本時間の開始時刻。 */
+      startedAtText: '2026/08/01 18:00',
+      /** 記録中は終了時刻を表示しません。 */
+      endedAtText: null,
+      /** 一秒後に次の分へ進みます。 */
+      durationText: '1時間31分'
+    })
   })
 })
 
+/** 指定した記録を表示し、現在時刻の参照を観測できるようにします。 */
+function arrangeTimesWithObservedClock(record: TimeRecord) {
+  /** 現在時刻の取得を観測するテスト用の時計。 */
+  const clock = vi.spyOn(Temporal.Now, 'instant')
+  renderHook(() => useTimeRecordTimes(record))
+  return clock
+}
+
 /** 記録中の作業を初期値に、時刻表示を購読したフックを用意します。 */
-function 記録中の時刻を表示する() {
+function arrangeRecordingTimes() {
   return renderHook(useTimeRecordTimes, { initialProps: 記録 })
+}
+
+/** 指定時刻から記録中の時刻表示を購読します。 */
+function arrangeRecordingTimesAt(instant: Temporal.Instant) {
+  vi.setSystemTime(instant.epochMilliseconds)
+  return arrangeRecordingTimes()
 }

@@ -15,22 +15,15 @@ describe('useHealthStatus', () => {
   })
 
   it('サーバーの応答を待つ間、接続状態は未確定を表すnullです', () => {
-    checkHealth.mockReturnValue(new Promise<boolean>(() => {}))
-
     /** 応答が保留されている間のフックの戻り値。 */
-    const { result: tested } = renderHook(() => useHealthStatus(health))
+    const { result: tested } = arrangeHookWithPendingResponse()
 
     tested.should.have.property('current', null)
   })
 
   it('StrictModeで接続確認をやり直した後に破棄された確認の応答が届いても現在の表示を変更しません', async () => {
-    /** 先の取り付けで開始され、後から完了する確認。 */
-    const 古い応答 = Promise.withResolvers<boolean>()
-    /** 取り付け直した後に開始された有効な確認。 */
-    const 新しい応答 = Promise.withResolvers<boolean>()
-    checkHealth.mockReturnValueOnce(古い応答.promise).mockReturnValueOnce(新しい応答.promise)
-    /** 新旧の応答を返すたびに表示状態を確認する購読結果。 */
-    const { result: tested } = renderHook(() => useHealthStatus(health), { reactStrictMode: true })
+    /** 新旧の応答を任意の順番で返して表示状態を観測します。 */
+    const { 古い応答, 新しい応答, tested } = arrangeStrictModeWithPendingChecks()
 
     await act(async () => 新しい応答.resolve(false))
     tested.should.have.property('current', false)
@@ -41,15 +34,48 @@ describe('useHealthStatus', () => {
   })
 
   it('StrictModeで破棄された接続確認が失敗しても現在の正常状態を変更しません', async () => {
-    /** 新しい成功応答の後に失敗させる、破棄済みの確認。 */
-    const 古い応答 = Promise.withResolvers<boolean>()
-    checkHealth.mockReturnValueOnce(古い応答.promise).mockResolvedValueOnce(true)
-    /** 古い失敗で上書きされないことを検証するフックの戻り値。 */
-    const { result: tested } = renderHook(() => useHealthStatus(health), { reactStrictMode: true })
+    /** 新しい確認が正常と応答した後で、破棄済みの確認を完了させます。 */
+    const { 古い応答, tested } = arrangeStrictModeWithCurrentResult(true)
     await waitFor(() => tested.should.have.property('current', true))
 
     await act(async () => 古い応答.reject(new Error('offline')))
 
     tested.should.have.property('current', true)
   })
+
+  /** 応答がまだ返らない確認を開始したフックを用意します。 */
+  function arrangeHookWithPendingResponse() {
+    checkHealth.mockReturnValue(new Promise<boolean>(() => {}))
+    return renderHook(() => useHealthStatus(health))
+  }
+
+  /** 次の確認を保留し、応答の到着時点をテスト側で制御できるようにします。 */
+  function arrangePendingCheck() {
+    /** 保留中の接続確認。 */
+    const response = Promise.withResolvers<boolean>()
+    checkHealth.mockReturnValueOnce(response.promise)
+    return response
+  }
+
+  /** StrictModeの最初と再取り付け後の確認の応答をそれぞれ保留します。 */
+  function arrangeStrictModeWithPendingChecks() {
+    /** 最初の取り付けで開始した確認。 */
+    const 古い応答 = arrangePendingCheck()
+    /** 再取り付け後の有効な確認。 */
+    const 新しい応答 = arrangePendingCheck()
+    return { 古い応答, 新しい応答, tested: renderHealthStatusInStrictMode() }
+  }
+
+  /** 破棄される確認だけを保留し、新しい確認は指定された結果で完了させます。 */
+  function arrangeStrictModeWithCurrentResult(isHealthy: boolean) {
+    /** 最初の取り付けで開始した確認。 */
+    const 古い応答 = arrangePendingCheck()
+    checkHealth.mockResolvedValueOnce(isHealthy)
+    return { 古い応答, tested: renderHealthStatusInStrictMode() }
+  }
+
+  /** StrictModeで接続確認フックを取り付け、その結果を返します。 */
+  function renderHealthStatusInStrictMode() {
+    return renderHook(() => useHealthStatus(health), { reactStrictMode: true }).result
+  }
 })

@@ -1,7 +1,7 @@
 import { beforeEach, describe, test } from 'vitest'
 import { Temporal } from 'temporal-polyfill'
 import { TimeRecord, TimeRecordAlreadyEndedError } from 'kizamu-domain-typescript'
-import { TimeRecordNotFoundError, type TimeRecordRepository } from '../../../../../src/backends/node/application/timeRecordRepository.js'
+import { TimeRecordNotFoundError, type TimeRecordRepository } from '../../../../../src/backends/node/application/timeRecords/timeRecordRepository.js'
 
 /**
  * 空の一覧、追加順、更新の成功・失敗、取得済み一覧の独立性という保存先共通の契約を登録します。
@@ -73,8 +73,7 @@ export function timeRecordRepositoryContract(createRepository: () => TimeRecordR
   test('更新処理が失敗しても保存済みの記録と一覧の順序は変わりません', () => {
     /** 更新関数内の再終了を失敗させるため、最初から終了時刻を持たせた記録。 */
     const 終了済みの記録 = new TimeRecord(最初の記録.id, 開始時刻, 終了時刻)
-    tested.add(終了済みの記録)
-    tested.add(次の記録)
+    arrangeSavedRecords(終了済みの記録, 次の記録)
 
     /** 終了済みの記録を再度終了し、変換の例外が保存内容に影響しないことを確かめる操作。 */
     const 更新する = () => tested.update(終了済みの記録.id,
@@ -90,8 +89,7 @@ export function timeRecordRepositoryContract(createRepository: () => TimeRecordR
 
   describe('二件の記録が保存済みのとき', () => {
     beforeEach(() => {
-      tested.add(最初の記録)
-      tested.add(次の記録)
+      arrangeSavedRecords(最初の記録, 次の記録)
     })
 
     test('指定した記録を更新すると更新後の記録が返り一覧の元の位置に保存されます', () => {
@@ -114,4 +112,9 @@ export function timeRecordRepositoryContract(createRepository: () => TimeRecordR
       tested.all().should.toStrictEqual([最初の記録, 次の記録])
     })
   })
+
+  /** 記録を引数の順で保存しておきます。 */
+  function arrangeSavedRecords(...records: TimeRecord[]) {
+    for (const record of records) tested.add(record)
+  }
 }

@@ -29,9 +29,13 @@ public static class HttpMessageHandlerMocks
 
         /// <summary>要求ごとに応答を生成するファクトリーを設定します。</summary>
         public void RespondWith(Func<HttpResponseMessage> createResponse) =>
+            self.RespondWith((_, _) => Task.FromResult(createResponse()));
+
+        /// <summary>要求とキャンセルトークンを受け取り、要求ごとに応答を生成する処理を設定します。</summary>
+        public void RespondWith(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> createResponse) =>
             self.Protected()
                 .Setup<Task<HttpResponseMessage>>(SendAsyncMethod, ItExpr.IsAny<HttpRequestMessage>(), ItExpr.IsAny<CancellationToken>())
-                .Returns(() => Task.FromResult(createResponse()));
+                .Returns(createResponse);
 
         /// <summary>指定したメソッド、パス、認証ヘッダーを持つ要求の回数と、要求全体の回数を確認します。</summary>
         public void ShouldHaveReceivedOnlyRequests(HttpMethod method, string path, string? authorization, Times times) =>
