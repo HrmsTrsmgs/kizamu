@@ -65,9 +65,9 @@ INPCは `INotifyPropertyChanged`、INCCは `INotifyCollectionChanged` を指し�
 
 #### 4　保存先のライブな一覧と同じ一覧の再列挙（ASP.NET Core）
 
-* 事実：[ITimeRecordRepository](../src/backends/aspnetcore/Kizamu.Backend.AspNetCore.Application/TimeRecords/ITimeRecordRepository.cs) の `Current`（最後に追加した記録）と `All`（後の追加が取得済み一覧にも反映される）は製品から呼ばれない。実際の一覧は `CopyAll` を使う。[TimeRecordListOperation](../src/backends/aspnetcore/Kizamu.Backend.AspNetCore.Application/TimeRecords/TimeRecordListOperation.cs) と `TimeRecordOperations.GetRecords` は遅延列挙を重ねる。唯一の製品利用先である一覧HTTP応答は取得結果を返すだけ。同じ取得済み一覧を何度も列挙して新しいデータを見る動作は[保存先テスト](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure.Tests/TimeRecords/InMemoryTimeRecordRepositoryTests.cs) ・[一覧操作テスト](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure.Tests/TimeRecords/TimeRecordListOperationTests.cs) 等に現れる。
-* 理由：`bdbb799` は並行追加中にも安全に列挙するためスナップショットを導入した。これは実際のサーバーに必要だが、過去のライブ一覧と再列挙時の再取得まで公開契約に残す製品上の利用目的は確認できない。
-* 判定：削減の第一候補。一覧取得の一回の呼び出しに固定の結果を返す契約に集約する。利用者別の保存、追加順、対象を指定した更新、不在時の扱い、並行処理に対する安全なスナップショットは維持する。
+* 当時の調査：旧ITimeRecordRepositoryのCurrent（最後に追加した記録）とAll（後の追加が取得済み一覧にも反映される）は製品から呼ばれず、製品はCopyAllを利用していた。旧TimeRecordListOperationとTimeRecordOperations.GetRecordsは遅延列挙を重ね、同じ一覧を再列挙して新しい記録を見る動作はテストだけに現れていた。
+* 当時の判断：bdbb799で並行追加中の列挙のために導入したスナップショットを維持し、固定した一覧を返す契約へ集約した。その後、未使用のライブ一覧と最新追加記録のAPIを削減した。共有サーバーでの並行利用への対策を、全Repositoryが固定した一覧を返す必要性と結び付けていた。
+* 2026-11-30の見直し：開発者の指示で.NETの作業記録保存APIをAllプロパティへ変更し、コピーと取得済み一覧の独立性を共通契約から外す。共有構成の事実を説明した上で、InMemory内部のコピーも除き、並行した追加・更新と列挙は保証対象外にする判断が明示された。過去のライブ一覧の再取得保証を復活させる変更ではない。現在の契約と判断理由は[D019](../docs/decisions.md#d019mvpの記録操作と保存契約を必要な範囲に絞る)を正本とする。
 
 #### 5　JSONの契約にない表記揺れと、欠落時の例外の細分化（Blazor）
 
@@ -77,7 +77,7 @@ INPCは `INotifyPropertyChanged`、INCCは `INotifyCollectionChanged` を指し�
 
 #### 6　初回の記録開始までは利用者のメモリ保存先を作らない（両バックエンド）
 
-* 事実：[C#の記録操作](../src/backends/aspnetcore/Kizamu.Backend.AspNetCore.Application/TimeRecords/TimeRecordOperations.cs) と[Nodeの記録操作](../src/backends/node/application/timeRecordOperations.ts) は開始にGetOrCreate、一覧・終了にFindを使い分け、不在側の分岐が二つずつある。テストは初めて一覧を取得した利用者に空一覧が返ることだけでなく、メモリ保存先を生成しないことも要求する。
+* 事実：[C#の記録操作](../src/backends/aspnetcore/Kizamu.Backend.AspNetCore.Application/TimeRecords/TimeRecordOperations.cs) と[Nodeの記録操作](../src/backends/node/application/timeRecords/timeRecordOperations.ts) は開始にGetOrCreate、一覧・終了にFindを使い分け、不在側の分岐が二つずつある。テストは初めて一覧を取得した利用者に空一覧が返ることだけでなく、メモリ保存先を生成しないことも要求する。
 * 理由：`b8fd67e` から明示的な方針であり、現行[README](../README.md) にも記載がある。読み取りで使わない保存領域を確保しない利点はあるが、現在の空のメモリコレクションに対する生成制約をMVPの公開仕様とする必要性や、規模に関する根拠は確認できない。
 * 詳細比較：本人に記録が一件もない状態は正常であり、メモリの辞書に本人のキーがないか、キーはあって空のコレクションかは業務上区別する必要がない。現行は「保存先が存在しない」と「既存の保存先に記録がない」の両方をApplicationが判断し、終了操作では二段階の不在を扱う。初回ログインの一覧取得でもこの分岐を通る。
 * 推奨案（未合意）：利用者に対応するRepositoryを取得するProviderの操作を一つ（例えば `For(User)`）にする。OperationsFactoryで本人のRepositoryを取得し、TimeRecordOperationsはそのRepositoryだけを使う。現在のInMemory実装で初回の取得時に空のRepositoryを用意するなら、ログイン後に一覧を見ただけの利用者にも空の辞書項目が残るというメモリ上の費用がある。規模・費用は未計測。これは利用者登録や永続データへの書き込みを行うという意味ではない。
@@ -118,4 +118,11 @@ INPCは `INotifyPropertyChanged`、INCCは `INotifyCollectionChanged` を指し�
 * HTTP失敗・通信断・契約に反する応答の検出と、ASP.NET Coreの並行アクセスに対する保存先の安全性：必要。独自の復旧UIや、使われない形式を受け入れることとは別である。
 * 起動確認スクリプトのポート使用中、サーバー起動失敗・タイムアウト、起動後の終了・後始末：実際のOS・プロセスの動作条件であり、記録MVPの仮想的なエッジケースを作ったものではない。正常性確認はロードマップの開発基盤（ステップ0）に根拠がある。
 
-実装・検証の再開位置は [現在の次作業](mvp-implementation-plan.md#現在の次作業) を参照する。
+実装・検証の進捗は対象のチャット、作業項目の状態はGitHub Projectを参照する。
+
+## C005：Kotowariを応用した時間ルールDSL
+
+* 状態：MVP後の検討課題。[Issue #48](https://github.com/HrmsTrsmgs/kizamu/issues/48)で追う。採用、具体的な言語仕様、実装は未決。
+* 発言として確認済み：2026-11-29、開発者は記録時間の計上ルール、時間区間の集合演算、工数報告時の丸め処理や除外条件を用途候補に挙げた。
+* 検討の前提：副作用のない宣言型DSLとし、言語自体のある程度の複雑さは許容する。定型的な業務フローへの組み込みを重視する。時間配分は引き続きGUIで扱い、単発の集計・分析、汎用マクロ機能、Kizamuのタスク管理ツール化は対象としない。
+* 必要になった際に確認すること：各候補の具体的な利用場面、既存のGUI・集計・時間配分との責務境界、Kotowariを利用する利点と制約。検討の結果として採用・保留・不採用と理由を記録し、実装着手は別に判断する。

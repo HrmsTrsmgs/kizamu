@@ -1,41 +1,53 @@
 import Fastify, { type FastifyInstance } from 'fastify'
-import { User } from 'kizamu-domain-typescript'
+import { TimeRecord, User } from 'kizamu-domain-typescript'
 import { Temporal } from 'temporal-polyfill'
 import { afterEach, beforeEach, vi, type Mock } from 'vitest'
 import type { IdTokenVerifier } from '../../../../../src/backends/node/api/authentication/bearerAuthentication.js'
 import { registerTimeRecordEndpoints } from '../../../../../src/backends/node/api/timeRecords/timeRecordEndpoints.js'
-import { TimeRecordOperationsFactory } from '../../../../../src/backends/node/application/timeRecordOperationsFactory.js'
+import { TimeRecordOperationsFactory } from '../../../../../src/backends/node/application/timeRecords/timeRecordOperationsFactory.js'
 import { InMemoryUserTimeRecordRepositoryProvider } from '../../../../../src/backends/node/infrastructure/timeRecords/inMemoryUserTimeRecordRepositoryProvider.js'
 import { timeProvider } from '../../../../../src/backends/node/infrastructure/timeRecords/timeProvider.js'
+import { authorization, createTokenVerifierMock, defaultUser } from '../authentication/endpointAuthenticationTestSupport.js'
 
+/** HTTP応答の識別子と時刻を、JSONに含まれる文字列のまま照合するための型。 */
 export interface TimeRecordResponse {
+  /** 記録の開始から終了までを同じ作業として照合する識別子。 */
   id: string
+  /** APIがUTC・ミリ秒3桁で返す開始時刻。 */
   startedAt: string
+  /** 終了済みならUTCの終了時刻、未終了ならJSONのnull。 */
   endedAt: string | null
 }
 
+/** 開始APIで発行させ、終了ルートの指定にも使う固定の記録識別子。 */
 export const 記録ID = '019cde5b-4c00-4000-8000-000000000001'
+/** 本人の一件目と明確に区別するための二件目の識別子。 */
 export const 別の記録ID = '019cdeac-b600-4000-8000-000000000002'
+/** 固定の開始時刻をHTTP応答で照合するためのUTC表記。 */
 export const 開始時刻のJSON = '2026-08-01T09:00:00.000Z'
+/** 固定の終了時刻をHTTP応答で照合するためのUTC表記。 */
 export const 終了時刻のJSON = '2026-08-01T10:30:00.000Z'
+/** HTTPテスト開始時の時計と、保存済みの記録の準備に使う時点。 */
 export const 開始時刻 = Temporal.Instant.from(開始時刻のJSON)
+/** 開始から90分後に終了した記録の準備と応答の照合に使う時点。 */
 export const 終了時刻 = Temporal.Instant.from(終了時刻のJSON)
-export const 同一オリジンを示さないヘッダー値 = ['same-site', 'cross-site', 'none', 'unknown', undefined]
-
-const defaultUser = 'test-user'
 
 /** HTTPのルートを登録し、検証結果だけを差し替えます。保存済みの前提はRepositoryから直接用意できます。 */
 export function setupTimeRecordEndpointTests() {
+  /** 各ケースで新しく組み立て、終了後に閉じるFastifyアプリ。 */
   let app: FastifyInstance
+  /** 各ケースで初期化し、本人別の保存内容をHTTP要求の前後で参照するためのプロバイダー。 */
   let repositories: InMemoryUserTimeRecordRepositoryProvider
+  /** 既定では受け取ったテスト用トークンを識別子とする、差し替え可能な検証器。 */
   let verifyToken: Mock<IdTokenVerifier['verify']>
 
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(開始時刻.epochMilliseconds)
     repositories = new InMemoryUserTimeRecordRepositoryProvider()
-    verifyToken = vi.fn(async token => new User(token))
+    verifyToken = createTokenVerifierMock()
     app = Fastify()
+    /** 固定の記録ID発行元とテスト時計を、本人の保存先に接続するファクトリー。 */
     const operations = new TimeRecordOperationsFactory(repositories, () => 記録ID, timeProvider)
     registerTimeRecordEndpoints(app, operations, { verify: verifyToken })
   })
@@ -48,38 +60,92 @@ export function setupTimeRecordEndpointTests() {
     }
   })
 
+  /**
+   * 利用者を指定して、HTTPを経由せず本人の保存先を取得します。
+   * @param user 保存した利用者の識別子。省略時は既定の利用者。
+   */
+  function repository(user = defaultUser) {
+    return repositories.for(new User(user))
+  }
+
+  /**
+   * 指定した利用者の保存先へ記録を引数の順に追加します。
+   * @param user 保存した利用者の識別子。
+   * @param records 保存済みの記録。
+   */
+  function arrangeSavedRecordsFor(user: string, ...records: TimeRecord[]) {
+    /** 本人の保存先。 */
+    const savedRecords = repository(user)
+    for (const record of records) savedRecords.add(record)
+  }
+
   return {
+    /** 現在のケースでルートを登録したアプリを返します。 */
     get app() {
       return app
     },
+    /** 現在のケースのトークン検証結果または例外を指定するためのモックを返します。 */
     get verifyToken() {
       return verifyToken
     },
-    repository(user = defaultUser) {
-      return repositories.for(new User(user))
+    /**
+     * 既定の利用者の保存先に記録を引数の順で追加します。
+     * @param records 保存済みとして扱う記録。
+     * @returns 期待値の照合に使用する保存済みの記録。
+     */
+    arrangeSavedRecords(...records: TimeRecord[]) {
+      arrangeSavedRecordsFor(defaultUser, ...records)
+      return records
     },
+    arrangeSavedRecordsFor,
+    repository,
   }
 }
 
-/** 検証器に渡すテスト専用の識別値です。実際のGoogleトークンはアプリの接続テストで扱います。 */
-export function authorization(user = defaultUser) {
-  return 'Bearer ' + user
-}
-
+/**
+ * 指定した利用者のBearer認証情報で記録一覧を要求します。
+ * @param app テストの HTTP 要求を受ける Fastify インスタンス。
+ * @param user 認証ヘッダーと保存先を対応付けるテスト用の利用者識別子。
+ */
 export function getTimeRecordsResponse(app: FastifyInstance, user = defaultUser) {
-  return app.inject({ method: 'GET', url: '/api/time-records', headers: { authorization: authorization(user) } })
+  return app.inject({ method: 'GET', url: '/api/time-records', headers: {
+    /** 要求に付ける Authorization ヘッダーの値。 */
+    authorization: authorization(user)
+  } })
 }
 
+/**
+ * 同一オリジンを示し、認証情報だけを省いた更新要求を送ります。
+ * @param app テストの HTTP 要求を受ける Fastify インスタンス。
+ * @param url テスト要求を送る API の URL。
+ */
 export function postWithoutAuthorization(app: FastifyInstance, url: string) {
   return app.inject({ method: 'POST', url, headers: { 'sec-fetch-site': 'same-origin' } })
 }
 
+/**
+ * 本人のBearer認証情報と同一オリジンを示すヘッダーで更新を要求します。
+ * @param app テストの HTTP 要求を受ける Fastify インスタンス。
+ * @param url テスト要求を送る API の URL。
+ * @param user 認証ヘッダーと保存先を対応付けるテスト用の利用者識別子。
+ */
 export function postFromSameOrigin(app: FastifyInstance, url: string, user = defaultUser) {
   return postWithFetchSite(app, url, 'same-origin', user)
 }
 
+/**
+ * 利用者を認証したまま、Sec-Fetch-Siteの内容または欠落だけを変えて更新を要求します。
+ * @param secFetchSite undefined の場合はヘッダー自体を送りません。
+ * @param app テストの HTTP 要求を受ける Fastify インスタンス。
+ * @param url テスト要求を送る API の URL。
+ * @param user 認証ヘッダーと保存先を対応付けるテスト用の利用者識別子。
+ */
 export function postWithFetchSite(app: FastifyInstance, url: string, secFetchSite: string | undefined, user = defaultUser) {
-  const headers = { authorization: authorization(user) }
+  /** オリジン情報の有無にかかわらず同じ利用者として認証する基本ヘッダー。 */
+  const headers = {
+    /** 要求に付ける Authorization ヘッダーの値。 */
+    authorization: authorization(user)
+  }
   return app.inject({
     method: 'POST', url,
     headers: secFetchSite === undefined ? headers : { ...headers, 'sec-fetch-site': secFetchSite },

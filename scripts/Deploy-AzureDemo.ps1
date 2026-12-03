@@ -14,28 +14,26 @@ $infra = Join-Path $PSScriptRoot '../infra/azure'
 if (-not $Preview -and -not $ImageTag) { throw 'デプロイにはImageTagを指定してください。' }
 if ($GoogleClientId -notmatch '^[A-Za-z0-9_.-]+\.apps\.googleusercontent\.com$') { throw '有効なGoogle OAuthクライアントIDを指定してください。' }
 
+$imageDefinitions = Get-AzureImageDefinitions
 if ($UseExistingImages) {
     if (-not $ImageTag) { throw '既存イメージの指定にはImageTagが必要です。' }
-    foreach ($repository in @('kizamu-api', 'kizamu-node-api', 'kizamu-web', 'kizamu-react')) {
-        Invoke-Az acr repository show --name $config.registryName --image "${repository}:$ImageTag" --output none
+    foreach ($image in $imageDefinitions) {
+        Invoke-Az acr repository show --name $config.registryName --image "$($image.Repository):$ImageTag" --output none
     }
 }
 
 Invoke-AzureTemplate -Config $config -Template (Join-Path $infra 'foundation.bicep') -Name 'kizamu-foundation' -Preview:$Preview
 
+$images = @{}
 if ($ImageTag) {
     $registry = Invoke-Az acr show --name $config.registryName --query loginServer -o tsv
-    $images = @{
-        aspnetApi = "$registry/kizamu-api:$ImageTag"
-        nodeApi = "$registry/kizamu-node-api:$ImageTag"
-        blazor = "$registry/kizamu-web:$ImageTag"
-        react = "$registry/kizamu-react:$ImageTag"
+    foreach ($image in $imageDefinitions) {
+        $images[$image.Key] = "$registry/$($image.Repository):$ImageTag"
     }
 } else {
     # プレビューでは現在のイメージを使い、構成だけの差を確認する。
-    $images = @{}
-    foreach ($pair in @(@('aspnetApi', 'aspnetApi'), @('nodeApi', 'nodeApi'), @('blazor', 'blazorAspnet'), @('react', 'reactAspnet'))) {
-        $images[$pair[0]] = Invoke-Az containerapp show --resource-group $config.resourceGroup --name $config.apps.($pair[1]).name --query 'properties.template.containers[0].image' -o tsv
+    foreach ($image in $imageDefinitions) {
+        $images[$image.Key] = Invoke-Az containerapp show --resource-group $config.resourceGroup --name $config.apps.($image.PreviewAppKey).name --query 'properties.template.containers[0].image' -o tsv
     }
 }
 if (-not $Preview -and -not $UseExistingImages) {

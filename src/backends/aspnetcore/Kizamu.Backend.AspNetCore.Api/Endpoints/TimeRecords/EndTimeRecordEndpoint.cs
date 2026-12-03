@@ -1,3 +1,4 @@
+using Kizamu.Backend.AspNetCore.Api.Endpoints.Authentication;
 using Kizamu.Backend.AspNetCore.Application.TimeRecords;
 using Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords;
 
@@ -8,6 +9,7 @@ namespace Kizamu.Backend.AspNetCore.Api.Endpoints.TimeRecords;
 /// </summary>
 static class EndTimeRecordEndpoint
 {
+    /// <summary>作業記録の経路グループに、識別子を指定する終了操作を追加します。</summary>
     extension(RouteGroupBuilder self)
     {
         /// <summary>
@@ -18,12 +20,13 @@ static class EndTimeRecordEndpoint
             self.MapPost(
                 "/{id:guid}/end",
                 (Guid id, HttpRequest request, AuthenticatedTimeRecordOperationsProvider authentication) =>
-                    TimeRecordEndpointAuthentication.WithAuthenticatedRecordsAsync(
-                        request, authentication,
+                    EndpointAuthentication.WithAuthenticatedOperationsAsync(
+                        request, authentication.ForTokenAsync,
                         operations => EndRecord(operations, id)));
         }
     }
 
+    /// <summary>終了した記録を返します。利用者の保存先に対象がなければ 404、終了済みなら 409 に変換します。</summary>
     static IResult EndRecord(TimeRecordOperations operations, Guid id)
     {
         try

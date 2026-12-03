@@ -1,3 +1,4 @@
+using Kizamu.Backend.AspNetCore.Api.Endpoints.Authentication;
 using Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords;
 
 namespace Kizamu.Backend.AspNetCore.Api.Endpoints.TimeRecords;
@@ -7,6 +8,7 @@ namespace Kizamu.Backend.AspNetCore.Api.Endpoints.TimeRecords;
 /// </summary>
 static class StartTimeRecordEndpoint
 {
+    /// <summary>作業記録の経路グループに、認証した利用者の開始操作を追加します。</summary>
     extension(RouteGroupBuilder self)
     {
         /// <summary>
@@ -17,8 +19,8 @@ static class StartTimeRecordEndpoint
             self.MapPost(
                 "/start",
                 (HttpRequest request, AuthenticatedTimeRecordOperationsProvider authentication) =>
-                    TimeRecordEndpointAuthentication.WithAuthenticatedRecordsAsync(
-                        request, authentication,
+                    EndpointAuthentication.WithAuthenticatedOperationsAsync(
+                        request, authentication.ForTokenAsync,
                         operations => Results.Json(
                             TimeRecordResponseMapper.ToResponse(operations.Start()), statusCode: StatusCodes.Status201Created)));
         }

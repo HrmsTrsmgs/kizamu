@@ -1,25 +1,33 @@
-import { test, vi } from 'vitest'
+import { beforeEach, test, vi, type Mock } from 'vitest'
 import { User } from 'kizamu-domain-typescript'
-import { getAuthenticatedUser } from '../../../../../src/backends/node/api/authentication/bearerAuthentication.js'
+import { getAuthenticatedUser, type IdTokenVerifier } from '../../../../../src/backends/node/api/authentication/bearerAuthentication.js'
+import { arrangeUnidentifiedUser } from './endpointAuthenticationTestSupport.js'
 
-test.each([undefined, 'Basic token'])('Bearer資格情報がない場合（%s）は検証を呼ばずnullを返します', async (authorization) => {
-  const verifier = { verify: vi.fn() }
+/** 検証に成功した場合に返す利用者。 */
+const verifiedUser = new User('verified-user')
+/** Bearer方式の場合にだけ呼ばれる本人確認の代役。 */
+let verify: Mock<IdTokenVerifier['verify']>
 
-  await getAuthenticatedUser(authorization, verifier).should.resolves.toBe(null)
-  verifier.verify.should.not.toHaveBeenCalled()
+beforeEach(() => {
+  verify = vi.fn<IdTokenVerifier['verify']>().mockResolvedValue(verifiedUser)
 })
 
-test.each(['bearer', 'bEaReR'])('Bearer方式の大文字と小文字の違い（%s）にかかわらずトークンの表記を保って検証します', async scheme => {
-  const user = new User('verified-user')
-  const verifier = { verify: vi.fn(async () => user) }
+test.each([undefined, 'Basic token'])('Bearer資格情報がない場合（%s）は検証を呼ばずnullを返します', async (
+  /** 要求の Authorization ヘッダー。省略された場合は undefined。 */
+  authorization
+) => {
+  await getAuthenticatedUser(authorization, { verify }).should.resolves.toBe(null)
+  verify.should.not.toHaveBeenCalled()
+})
 
-  await getAuthenticatedUser(scheme + ' MyToken', verifier).should.resolves.toBe(user)
-  verifier.verify.should.toHaveBeenCalledWith('MyToken')
+test.each(['bearer', 'bEaReR'])('Bearer方式の大文字と小文字の違い（%s）にかかわらずトークンの表記を保って検証します', /** @param scheme 大文字と小文字の扱いを検証する Bearer 認証スキームの表記。 */ async scheme => {
+  await getAuthenticatedUser(scheme + ' MyToken', { verify }).should.resolves.toBe(verifiedUser)
+  verify.should.toHaveBeenCalledWith('MyToken')
 })
 
 test('検証で本人が特定されなければBearer認証の利用者もnullです', async () => {
-  const verifier = { verify: vi.fn(async () => null) }
+  arrangeUnidentifiedUser(verify)
 
-  await getAuthenticatedUser('Bearer MyToken', verifier).should.resolves.toBe(null)
-  verifier.verify.should.toHaveBeenCalledWith('MyToken')
+  await getAuthenticatedUser('Bearer MyToken', { verify }).should.resolves.toBe(null)
+  verify.should.toHaveBeenCalledWith('MyToken')
 })

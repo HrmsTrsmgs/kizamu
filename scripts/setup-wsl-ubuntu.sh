@@ -11,9 +11,13 @@ if [ "$(ps -p 1 -o comm=)" != systemd ]; then
     exit 1
 fi
 
-if ! dpkg-query -W -f='${Status}' docker-ce 2>/dev/null | grep -q 'install ok installed'; then
+is_package_installed() {
+    dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q 'install ok installed'
+}
+
+if ! is_package_installed docker-ce; then
     for package in docker.io docker-doc docker-compose podman-docker containerd runc; do
-        if dpkg-query -W -f='${Status}' "$package" 2>/dev/null | grep -q 'install ok installed'; then
+        if is_package_installed "$package"; then
             echo "競合する可能性のあるパッケージがインストールされています: $package" >&2
             exit 1
         fi

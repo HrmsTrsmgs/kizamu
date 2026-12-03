@@ -4,12 +4,16 @@ import { beforeEach, describe, it, vi, type Mock } from 'vitest'
 import ProjectTabs from '../../../../../src/frontends/react/src/components/projects/ProjectTabs'
 
 describe('ProjectTabs', () => {
+  /** 同じ名前の二つのタブのうち、先に並び、初期選択されていない対象。 */
   let 先のプロジェクトA: Project
-  let 通知されたプロジェクト: (Project | undefined)[]
+  /** タブ操作が親に通知したプロジェクト参照の履歴。 */
+  let 通知されたプロジェクト: (Project | null)[]
+  /** 追加ボタンの押下だけを観測する通知先。 */
   let onAddProject: Mock<() => void>
 
   beforeEach(() => {
     先のプロジェクトA = new Project('プロジェクトA')
+    /** 同名でも後に並ぶ別の実体で、描画時に選択しておく対象。 */
     const 後のプロジェクトA = new Project('プロジェクトA')
     通知されたプロジェクト = []
     onAddProject = vi.fn()
@@ -19,24 +23,37 @@ describe('ProjectTabs', () => {
         projects={[先のプロジェクトA, new Project('プロジェクトB'), 後のプロジェクトA]}
         selectedProject={後のプロジェクトA}
         onAddProject={onAddProject}
-        onSelectProject={project => 通知されたプロジェクト.push(project)}
+        onSelectProject={
+          /** @param project タブに対応するプロジェクト。「未指定」の場合は null。 */
+          project => 通知されたプロジェクト.push(project)}
       />,
     )
   })
 
   it('プロジェクトタブは未指定を先頭にして登録順に表示します', () => {
-    screen.getAllByRole('tab').map(tab => tab.textContent)
+    screen.getAllByRole('tab').map(
+      /** @param tab 表示名や選択状態を確認するタブ要素。 */
+      tab => tab.textContent)
       .should.deep.equal(['未指定', 'プロジェクトA', 'プロジェクトB', 'プロジェクトA'])
   })
 
   it('未指定タブだけに未指定用のCSSクラスを付けます', () => {
+    /** 未指定と登録済みの両方を含む、画面上のタブ一覧。 */
     const tabs = screen.getAllByRole('tab')
-    tabs.filter(tab => tab.classList.contains('project-tab')).should.have.length(4)
-    tabs.filter(tab => tab.classList.contains('project-default')).map(tab => tab.textContent).should.deep.equal(['未指定'])
+    tabs.filter(
+      /** @param tab 表示名や選択状態を確認するタブ要素。 */
+      tab => tab.classList.contains('project-tab')).should.have.length(4)
+    tabs.filter(
+      /** @param tab 表示名や選択状態を確認するタブ要素。 */
+      tab => tab.classList.contains('project-default')).map(
+      /** @param tab 表示名や選択状態を確認するタブ要素。 */
+      tab => tab.textContent).should.deep.equal(['未指定'])
   })
 
   it('同名のプロジェクトがある場合も選択中のプロジェクトのタブだけが選択表示になります', () => {
-    screen.getAllByRole('tab').map(tab => tab.getAttribute('aria-selected'))
+    screen.getAllByRole('tab').map(
+      /** @param tab 表示名や選択状態を確認するタブ要素。 */
+      tab => tab.getAttribute('aria-selected'))
       .should.deep.equal(['false', 'false', 'false', 'true'])
   })
 
@@ -50,7 +67,7 @@ describe('ProjectTabs', () => {
   it('未指定タブを押すと選択なしを通知します', () => {
     fireEvent.click(screen.getByRole('tab', { name: '未指定' }))
 
-    通知されたプロジェクト.should.deep.equal([undefined])
+    通知されたプロジェクト.should.deep.equal([null])
   })
 
   it('追加ボタンを押すと追加の操作を親へ通知します', () => {
