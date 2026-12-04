@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using Kizamu.Frontend.Blazor.Presentation.Authentication;
 
@@ -12,7 +13,8 @@ static class AuthenticatedJsonApiClient
     /// <summary>認証付きの要求を送り、成功応答を指定の型情報で読み取ります。401は再ログインの要求に変換します。</summary>
     /// <typeparam name="T">成功応答の JSON から読み取る型。</typeparam>
     /// <returns>指定した型情報で読み取った値。応答はこの処理で破棄します。</returns>
-    internal static async Task<T?> SendAsync<T>(
+    /// <exception cref="JsonException">成功応答のJSONが不正、またはnullの場合。</exception>
+    internal static async Task<T> SendAsync<T>(
         HttpClient client, string token, HttpRequestMessage request, JsonTypeInfo<T> jsonTypeInfo)
     {
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
@@ -20,6 +22,7 @@ static class AuthenticatedJsonApiClient
         if (response.StatusCode == HttpStatusCode.Unauthorized)
             throw new AuthenticationRequiredException();
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync(jsonTypeInfo);
+        return await response.Content.ReadFromJsonAsync(jsonTypeInfo)
+            ?? throw new JsonException("HTTP応答のJSONがnullです。");
     }
 }

@@ -26,7 +26,8 @@ public sealed class TimeRecordApiClient(HttpClient client, string token) : ITime
 
         return
             [.. from record in responseRecords
-                select TimeRecordResponseMapper.ToDomain(record)];
+                select TimeRecordResponseMapper.ToDomain(
+                    record ?? throw new JsonException("時間記録の一覧にnullが含まれています。"))];
     }
 
     /// <summary>プロジェクト未指定の記録を開始します。</summary>
@@ -59,7 +60,7 @@ public sealed class TimeRecordApiClient(HttpClient client, string token) : ITime
     }
 
     /// <summary>記録APIへの要求を作成・破棄し、現在の利用者の認証情報で応答を読み取ります。</summary>
-    async Task<T?> RequestJsonAsync<T>(HttpMethod method, string endpoint, JsonTypeInfo<T> jsonTypeInfo)
+    async Task<T> RequestJsonAsync<T>(HttpMethod method, string endpoint, JsonTypeInfo<T> jsonTypeInfo)
     {
         using var request = new HttpRequestMessage(method, endpoint);
         return await AuthenticatedJsonApiClient.SendAsync(client, token, request, jsonTypeInfo);

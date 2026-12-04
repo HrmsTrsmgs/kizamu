@@ -65,6 +65,17 @@ public sealed class TimeRecordApiClientTests : IDisposable
         受信した記録.Should().BeEquivalentTo(記録, it => it.WithStrictOrdering());
     }
 
+    /// <summary>記録一覧APIの成功応答にnullの要素があるとJsonExceptionが発生します。</summary>
+    [Fact]
+    public async Task 記録一覧APIの成功応答にnullの要素があるとJsonExceptionが発生します()
+    {
+        handler.RespondWithJson<object?[]>([null]);
+
+        var 操作 = () => tested.GetTimeRecordsAsync();
+
+        await 操作.Should().ThrowAsync<JsonException>();
+    }
+
     /// <summary>記録一覧APIの成功応答JSONに終了時刻がない記録があるとJsonExceptionが発生します。</summary>
     [Fact]
     public async Task 記録一覧APIの成功応答JSONに終了時刻がない記録があるとJsonExceptionが発生します()
@@ -96,6 +107,17 @@ public sealed class TimeRecordApiClientTests : IDisposable
         TimeRecord 受信した記録 = await tested.StartTimeRecordAsync();
 
         受信した記録.Should().BeEquivalentTo(開始した記録);
+    }
+
+    /// <summary>記録開始APIの成功応答がnullだとJsonExceptionが発生します。</summary>
+    [Fact]
+    public async Task 記録開始APIの成功応答がnullだとJsonExceptionが発生します()
+    {
+        handler.RespondWithJson<object?>(null, HttpStatusCode.Created);
+
+        var 操作 = () => tested.StartTimeRecordAsync();
+
+        await 操作.Should().ThrowAsync<JsonException>();
     }
 
     /// <summary>記録開始APIの成功応答JSONに開始時刻がないとJsonExceptionが発生します。</summary>

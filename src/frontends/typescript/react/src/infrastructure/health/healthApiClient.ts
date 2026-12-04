@@ -1,4 +1,8 @@
+import type { HealthResponse } from 'kizamu-api-typescript'
 import type { HealthGateway } from '../../presentation/health/healthGateway'
+
+/** 稼働中のAPIが応答に含める状態。 */
+const healthyStatus: HealthResponse['status'] = 'ok'
 
 /** ブラウザーから同一オリジンの正常性確認 API を呼ぶ接続先。 */
 export const healthApiClient: HealthGateway = {
@@ -16,5 +20,5 @@ export const healthApiClient: HealthGateway = {
  * @param body 応答の形式を検査する前の JSON 値。
  */
 function hasHealthyStatus(body: unknown): boolean {
-  return typeof body === 'object' && body !== null && 'status' in body && body.status === 'ok'
+  return typeof body === 'object' && body !== null && 'status' in body && body.status === healthyStatus
 }

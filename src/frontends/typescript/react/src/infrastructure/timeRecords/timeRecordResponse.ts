@@ -1,15 +1,6 @@
+import type { TimeRecordResponse } from 'kizamu-api-typescript'
 import { Temporal } from 'temporal-polyfill'
 import { TimeRecord } from 'kizamu-domain-typescript'
-
-/** 記録 API の JSON に必要な識別子と日時の表現。 */
-type TimeRecordResponse = {
-  /** 開始から終了まで同じ記録を特定する識別子。 */
-  id: string
-  /** 開始を表す日時文字列。復元時に日時点として解析します。 */
-  startedAt: string
-  /** 終了を表す日時文字列。進行中の記録では明示的に null を受け取ります。 */
-  endedAt: string | null
-}
 
 /**
  * 一覧応答のすべての要素を検証し、応答順で記録に復元します。不正な要素があれば一覧の読み取りは失敗します。

@@ -1,3 +1,4 @@
+import type { ProjectRegistrationRequest, ProjectResponse } from 'kizamu-api-typescript'
 import { Project } from 'kizamu-domain-typescript'
 import type { ProjectGateway } from '../../presentation/projects/projectGateway'
 import { requestAuthenticatedJson } from '../authentication/authenticatedJsonApiClient'
@@ -30,7 +31,7 @@ export function createProjectApiClient(token: string): ProjectGateway {
         body: JSON.stringify({
           /** この要求または応答で扱うプロジェクト名。 */
           name
-        }),
+        } satisfies ProjectRegistrationRequest),
       })
       return readProjectResponse(body)
     },
@@ -50,12 +51,7 @@ function readProjectResponse(body: unknown): Project {
  * 応答に文字列のプロジェクト名と識別子があることを確認します。
  * @param body プロジェクト応答として検査する JSON の値。
  */
-function assertProject(body: unknown): asserts body is {
-  /** 応答のプロジェクト名。 */
-  name: string;
-  /** サーバーが返したプロジェクトの識別子。 */
-  id: string
-} {
+function assertProject(body: unknown): asserts body is ProjectResponse & { id: string } {
   if (
     typeof body !== 'object' ||
     body === null ||

@@ -150,6 +150,17 @@ public sealed class ProjectApiClientTests : IDisposable
         await 操作.Should().ThrowAsync<AuthenticationRequiredException>();
     }
 
+    /// <summary>プロジェクト一覧APIの応答にnullの要素があるとJsonExceptionが発生します。</summary>
+    [Fact]
+    public async Task プロジェクト一覧APIの応答にnullの要素があるとJsonExceptionが発生します()
+    {
+        handler.RespondWithJson<object?[]>([null]);
+
+        var 操作 = () => tested.GetProjectsAsync();
+
+        await 操作.Should().ThrowAsync<JsonException>();
+    }
+
     /// <summary>プロジェクト一覧APIの応答に名前がないとJsonExceptionが発生します。</summary>
     [Fact]
     public async Task プロジェクト一覧APIの応答に名前がないとJsonExceptionが発生します()

@@ -1,8 +1,6 @@
 using System.Collections.Immutable;
 using System.Text.Json.Serialization;
-using Kizamu.Frontend.Blazor.Infrastructure.Health;
-using Kizamu.Frontend.Blazor.Infrastructure.Projects;
-using Kizamu.Frontend.Blazor.Infrastructure.TimeRecords;
+using Kizamu.Api.Contracts;
 
 namespace Kizamu.Frontend.Blazor.Infrastructure;
 
