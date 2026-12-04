@@ -38,7 +38,8 @@ public sealed class TimeRecorderViewTests : IDisposable
         return context.Render<TimeRecorderView>(
             parameters => parameters
                 .Add(it => it.ViewModel, recorder)
-                .Add(it => it.OnLoad, recorder.LoadAsync));
+                .Add(it => it.OnLoad, recorder.LoadAsync)
+                .Add(it => it.OnToggleRecording, recorder.ToggleRecordingAsync));
     }
 
     /// <summary>記録画面から操作欄に渡された現在の記録、操作可否、開始・終了操作を読み取ります。</summary>

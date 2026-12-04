@@ -379,6 +379,43 @@ public sealed class RecordingSessionViewModelTests
         return 応答;
     }
 
+    /// <summary>記録の開始または終了の通常エラーでは記録状態を未確認にし、セッションを保ちます。</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task 記録操作の通常エラーではセッションを保ちます(bool 終了操作)
+    {
+        await ArrangeFor記録操作の通常エラーではセッションを保ちます(終了操作);
+        var セッション = CurrentSession;
+
+        await tested.ToggleRecordingAsync(セッション);
+
+        CurrentSession.Should().BeSameAs(セッション);
+        セッション.Recorder.IsStateUnconfirmed.Should().BeTrue();
+        tested.IsAuthenticationRequired.Should().BeFalse();
+    }
+
+    /// <summary>記録状態を取得済みにし、開始または終了の通信だけを失敗させます。</summary>
+    async Task ArrangeFor記録操作の通常エラーではセッションを保ちます(bool 終了操作)
+    {
+        var gateway = new Mock<ITimeRecordGateway>();
+        var error = new HttpRequestException();
+        if (終了操作)
+        {
+            var 記録 = TimeRecord.Start(DateTimeOffset.Parse("2026-08-01T09:00:00Z"));
+            gateway.Setup(it => it.GetTimeRecordsAsync()).ReturnsAsync([記録]);
+            gateway.Setup(it => it.EndTimeRecordAsync(記録)).ThrowsAsync(error);
+        }
+        else
+        {
+            gateway.Setup(it => it.GetTimeRecordsAsync()).ReturnsAsync([]);
+            gateway.Setup(it => it.StartTimeRecordAsync()).ThrowsAsync(error);
+        }
+        createTimeRecords = _ => gateway.Object;
+        await tested.SignInAsync("first-token");
+        await tested.LoadRecordsAsync(CurrentSession);
+    }
+
     /// <summary>プロジェクト登録が認証切れで失敗すると再ログインを案内します。</summary>
     [Fact]
     public async Task 現在のセッションの登録で認証切れになると再ログインを案内します()
