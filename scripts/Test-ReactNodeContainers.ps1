@@ -22,7 +22,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Node APIイメージのビルドに失敗しました。' }
     $backendImageBuilt = $true
 
-    Invoke-DockerCommand $dockerHost @('build', '-f', "$dockerRoot/src/frontends/react/Dockerfile", '-t', $frontendImage, $dockerRoot)
+    Invoke-DockerCommand $dockerHost @('build', '-f', "$dockerRoot/src/frontends/typescript/react/Dockerfile", '-t', $frontendImage, $dockerRoot)
     if ($LASTEXITCODE -ne 0) { throw 'Reactイメージのビルドに失敗しました。' }
     $frontendImageBuilt = $true
 

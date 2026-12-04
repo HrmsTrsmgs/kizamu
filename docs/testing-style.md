@@ -59,7 +59,7 @@ Domainクラスの種類も保証する構造比較では、期待値にクラ�
 
 構造比較による一致は、TypeScriptの実行時の `===` や、オブジェクトをキーに使った `Map` での一致を保証しない。識別子によって同じ利用者などの業務対象を扱う契約は、その契約を担う操作で同じ識別子と異なる識別子に対する結果を確かめる。
 
-`should` はテスト環境内だけで有効化する。基本の初期化と型宣言は [共通のテスト初期化](../tests/should.mts) に集約し、各テストプロジェクトから読み込む。JSDOMのDOMノードは別系統のオブジェクトであるため、[Reactのテスト初期化](../tests/frontends/react/test/setup.ts) でも標準の `should` getterを登録する。
+`should` はテスト環境内だけで有効化する。基本の初期化と型宣言は [共通のテスト初期化](../tests/should.mts) に集約し、各テストプロジェクトから読み込む。JSDOMのDOMノードは別系統のオブジェクトであるため、[Reactのテスト初期化](../tests/frontends/typescript/react/test/setup.ts) でも標準の `should` getterを登録する。
 
 `null`／`undefined` には直接 `.should` をつなげられないため、nullableなプロパティは親オブジェクトから `should.have.property(...)` などで検証する。画面検索の不在確認には標準の `should.not.exist(...)` を使う。optional chainingで検証を飛ばしたり、非nullアサーションで回避したりしない。
 

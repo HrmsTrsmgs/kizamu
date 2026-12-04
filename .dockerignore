@@ -12,4 +12,4 @@ dist
 .artifacts
 **/.vscode
 **/Properties/launchSettings.json
-src/frontends/blazor/Kizamu.Frontend.Blazor.Client/wwwroot/appsettings.json
+src/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Client/wwwroot/appsettings.json
