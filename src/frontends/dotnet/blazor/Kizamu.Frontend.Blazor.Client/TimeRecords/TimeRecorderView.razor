@@ -26,13 +26,13 @@
     [Parameter]
     public EventCallback OnAuthenticationRequired { get; set; }
 
-    /// <summary>画面の初期化時に記録一覧を取得し、再認証が必要なら親に通知します。</summary>
-    /// <returns>一覧取得と、必要な再認証通知の完了を表すタスク。</returns>
-    protected override async Task OnInitializedAsync()
-    {
-        await ViewModel.LoadAsync();
-        await NotifyAuthenticationRequiredAsync();
-    }
+    /// <summary>画面の初期化時に記録一覧を取得する操作を取得または設定します。</summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnLoad { get; set; }
+
+    /// <summary>画面の初期化時に記録一覧の取得を開始します。</summary>
+    /// <returns>一覧取得の完了を表すタスク。</returns>
+    protected override Task OnInitializedAsync() => OnLoad.InvokeAsync();
 
     /// <summary>記録の開始または終了を待ち、認証切れで操作できなかった場合は親へ通知します。</summary>
     async Task ToggleRecordingAsync()

@@ -35,6 +35,23 @@ public sealed class RecordingSessionViewModel(
         }
     }
 
+    /// <summary>指定したセッションの記録を取得し、認証切れの場合は再ログインを求めます。</summary>
+    /// <param name="currentSession">一覧を取得するセッション。</param>
+    /// <returns>一覧取得とセッション状態の更新の完了。</returns>
+    public async Task LoadRecordsAsync(RecordingViewSession currentSession)
+    {
+        await currentSession.Recorder.LoadAsync();
+        RequireAuthenticationIfNeeded(currentSession);
+    }
+
+    /// <summary>記録操作の結果から、そのセッションに再認証が必要か確認します。</summary>
+    /// <param name="currentSession">記録操作が完了したセッション。</param>
+    void RequireAuthenticationIfNeeded(RecordingViewSession currentSession)
+    {
+        if (currentSession.Recorder.IsAuthenticationRequired)
+            RequireAuthentication(currentSession);
+    }
+
     /// <summary>現在のセッションを手放し、利用者の記録とプロジェクトの状態を画面から取り除きます。</summary>
     public void SignOut() => Session = null;
 

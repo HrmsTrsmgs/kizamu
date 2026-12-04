@@ -30,6 +30,7 @@
                      OnSelectProject="tabs.SelectProject" />
         <TimeRecorderView ViewModel="currentSession.Recorder"
                           SelectedProject="tabs.SelectedProject"
+                          OnLoad="() => Sessions.LoadRecordsAsync(currentSession)"
                           OnAuthenticationRequired="() => Sessions.RequireAuthentication(currentSession)" />
         @if (tabs.Registration.IsOpen)
         {

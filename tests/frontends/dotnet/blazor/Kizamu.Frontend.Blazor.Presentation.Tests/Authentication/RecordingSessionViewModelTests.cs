@@ -351,6 +351,34 @@ public sealed class RecordingSessionViewModelTests
         CurrentSession.ProjectTabs.IsListUnconfirmed.Should().BeFalse();
     }
 
+    /// <summary>以前のセッションの記録取得が認証切れになっても今のセッションを保ちます。</summary>
+    [Fact]
+    public async Task 以前の記録一覧が後から認証エラーになっても新しいセッションを保ちます()
+    {
+        var 応答 = ArrangeFor以前の記録一覧が後から認証エラーになっても新しいセッションを保ちます();
+        await tested.SignInAsync("first-token");
+        var 前の記録取得 = tested.LoadRecordsAsync(CurrentSession);
+        tested.SignOut();
+        await tested.SignInAsync("next-token");
+        var 今のセッション = CurrentSession;
+
+        応答.SetException(new AuthenticationRequiredException());
+        await 前の記録取得;
+
+        CurrentSession.Should().BeSameAs(今のセッション);
+        tested.IsAuthenticationRequired.Should().BeFalse();
+    }
+
+    /// <summary>最初のログインの記録一覧応答を、明示的に完了できるよう保留します。</summary>
+    TaskCompletionSource<ImmutableArray<TimeRecord>> ArrangeFor以前の記録一覧が後から認証エラーになっても新しいセッションを保ちます()
+    {
+        var 応答 = new TaskCompletionSource<ImmutableArray<TimeRecord>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var gateway = new Mock<ITimeRecordGateway>();
+        gateway.Setup(it => it.GetTimeRecordsAsync()).Returns(応答.Task);
+        createTimeRecords = _ => gateway.Object;
+        return 応答;
+    }
+
     /// <summary>プロジェクト登録が認証切れで失敗すると再ログインを案内します。</summary>
     [Fact]
     public async Task 現在のセッションの登録で認証切れになると再ログインを案内します()
