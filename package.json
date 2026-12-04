@@ -7,8 +7,8 @@
     "tests/domains/typescript",
     "src/libraries/web-ui",
     "tests/libraries/web-ui",
-    "src/frontends/react",
-    "tests/frontends/react",
+    "src/frontends/typescript/react",
+    "tests/frontends/typescript/react",
     "src/backends/node",
     "tests/backends/node"
   ],

@@ -31,7 +31,7 @@ Kizamuは、作業の開始から終了までの時間をブラウザーで記�
 1. Google CloudでWebアプリケーション用のクライアントIDを用意します。管理者から開発用のIDを受け取ることもできます。新しく作る場合は、[Googleの手順](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid)に従い、同意画面と「承認済みのJavaScript生成元」を設定します。生成元には `http://localhost` と、使う画面のURL（Blazorは `http://localhost:5214`、Reactは `http://localhost:5173`）を登録します。
 2. 画面用の設定ファイルを作成します。`YOUR_GOOGLE_CLIENT_ID` は取得したID全体に置き換えてください。
 
-   - Blazorでは `src/frontends/blazor/Kizamu.Frontend.Blazor.Client/wwwroot/appsettings.json` を作成します。
+   - Blazorでは `src/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Client/wwwroot/appsettings.json` を作成します。
 
      ```json
      {
@@ -41,7 +41,7 @@ Kizamuは、作業の開始から終了までの時間をブラウザーで記�
      }
      ```
 
-   - Reactでは `src/frontends/react/.env.local` を作成します。
+   - Reactでは `src/frontends/typescript/react/.env.local` を作成します。
 
      ```dotenv
      VITE_GOOGLE_CLIENT_ID=YOUR_GOOGLE_CLIENT_ID
@@ -67,12 +67,12 @@ dotnet restore Kizamu.Blazor.slnx
 dotnet run --project src/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api --launch-profile http
 
 # 別のPowerShellで実行
-dotnet run --project src/frontends/blazor/Kizamu.Frontend.Blazor.Server --launch-profile http
+dotnet run --project src/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Server --launch-profile http
 ```
 
 [画面](http://localhost:5214)を開きます。APIを直接確認する場合は、[稼働確認のURL](http://localhost:5213/api/health)を使えます。
 
-画面を編集しながら確認する場合は、Blazor側の起動コマンドを `dotnet watch --project src/frontends/blazor/Kizamu.Frontend.Blazor.Server --launch-profile http` に変えると、対応する変更を保存時に反映できます。
+画面を編集しながら確認する場合は、Blazor側の起動コマンドを `dotnet watch --project src/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Server --launch-profile http` に変えると、対応する変更を保存時に反映できます。
 
 Visual Studio 2026 18.12以降（ASP.NETとWeb開発ワークロード）では `Kizamu.Blazor.slnx` を開き、`Blazor + ASP.NET Core` の共有起動プロファイルを選べます。この場合、`GOOGLE_CLIENT_ID` がVisual Studioを起動した環境でも利用できることを確認してください。VS Codeでは [Kizamu.code-workspace](Kizamu.code-workspace) を開くと全体を参照できます。
 
@@ -92,7 +92,7 @@ ASP.NET CoreとNodeはどちらも既定でポート5213を使います。いず
 
 | 場所 | 内容 |
 | --- | --- |
-| [src/frontends/](src/frontends/) | ブラウザーに表示する画面と、画面の配信・API中継 |
+| [src/frontends/](src/frontends/) | 言語・実行基盤ごとのクライアント。Blazorは `dotnet/blazor/`、Reactは `typescript/react/` |
 | [src/backends/](src/backends/) | ログインした利用者の記録を開始・終了・取得するAPI |
 | [src/domains/](src/domains/) | 作業記録の状態と作業時間の計算。ASP.NET CoreとBlazorは.NET版を、NodeとReactはTypeScript版を共用 |
 | [src/libraries/web-ui/](src/libraries/web-ui/) | 画面のスタイルとGoogleログインボタンの描画を共用 |
@@ -160,7 +160,7 @@ ASP.NET CoreのAPIとBlazorの画面配信サーバーを、それぞれ別の�
 
 ```powershell
 dotnet publish src/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api -c Release -o .artifacts/api-publish
-dotnet publish src/frontends/blazor/Kizamu.Frontend.Blazor.Server -c Release -o .artifacts/blazor-server-publish
+dotnet publish src/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Server -c Release -o .artifacts/blazor-server-publish
 ```
 
 Blazor側の出力にはブラウザー用のファイルも含まれます。実行する環境にはASP.NET Core Runtime 11が必要です。APIは `Kizamu.Backend.AspNetCore.Api.dll`、画面配信は `Kizamu.Frontend.Blazor.Server.dll` を、それぞれの出力先で `dotnet` に渡して起動します。
