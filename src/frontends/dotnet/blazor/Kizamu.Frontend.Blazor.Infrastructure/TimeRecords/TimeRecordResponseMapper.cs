@@ -1,3 +1,4 @@
+using Kizamu.Api.Contracts;
 using Kizamu.Domain;
 using Riok.Mapperly.Abstractions;
 

@@ -103,6 +103,17 @@ ASP.NET CoreとNodeはどちらも既定でポート5213を使います。いず
 
 画面と記録APIをつなぐ仕組みは[設計上の判断](docs/decisions.md)にまとめています。記録の開始・終了には認証に加えて、対応ブラウザーが付ける `Sec-Fetch-Site: same-origin` が必要です。配信サーバーを構成する場合は、元のヘッダーを保ったままAPIに中継します。
 
+## HTTP API契約
+
+稼働確認、プロジェクトの一覧・登録、時間記録の一覧・開始・終了の契約は [contracts/openapi.yaml](contracts/openapi.yaml) に定義しています。生成した通信用DTOは、C#ではASP.NET CoreとBlazor、TypeScriptではNodeとReactで共用します。
+
+契約を変更したら、リポジトリのルートで生成用ツールを復元し、DTOを更新します。生成したファイルは [src/api/](src/api/) にあります。
+
+~~~powershell
+dotnet tool restore
+./scripts/Generate-ApiContracts.ps1
+~~~
+
 ## ビルドと検証
 
 BlazorとASP.NET Coreを確認する場合は、ルートで次を実行します。.NETのテストは `global.json` で指定されたMicrosoft.Testing.Platformで実行します。

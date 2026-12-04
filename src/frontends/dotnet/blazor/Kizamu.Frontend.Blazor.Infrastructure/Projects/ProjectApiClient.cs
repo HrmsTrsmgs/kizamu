@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
 using System.Net.Http.Json;
+using System.Text.Json;
+using Kizamu.Api.Contracts;
 using Kizamu.Domain;
 using Kizamu.Frontend.Blazor.Infrastructure.Authentication;
 using Kizamu.Frontend.Blazor.Presentation.Projects;
@@ -49,7 +51,7 @@ public sealed class ProjectApiClient(HttpClient client, string token) : IProject
         using var request =
             new HttpRequestMessage(HttpMethod.Post, "api/projects")
             {
-                Content = JsonContent.Create(new ProjectRegistrationRequest(name), ApiJsonContext.Default.ProjectRegistrationRequest)
+                Content = JsonContent.Create(new ProjectRegistrationRequest { Name = name }, ApiJsonContext.Default.ProjectRegistrationRequest)
             };
         var response =
             await AuthenticatedJsonApiClient.SendAsync(
@@ -58,5 +60,14 @@ public sealed class ProjectApiClient(HttpClient client, string token) : IProject
     }
 
     /// <summary>登録・一覧の応答で返された名前と識別子から画面用のプロジェクトを復元します。</summary>
-    static Project ToDomain(ProjectResponse response) => new(response.Name, response.Id);
+    /// <exception cref="JsonException">応答中のプロジェクトがnullの場合。</exception>
+    static Project ToDomain(ProjectResponse? response)
+    {
+        if (response is null)
+            throw new JsonException("プロジェクトの一覧にnullが含まれています。");
+
+        return response.Id is { } id
+            ? new(response.Name, id)
+            : new(response.Name);
+    }
 }

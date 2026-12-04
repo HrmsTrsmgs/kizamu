@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "workspaces": [
+    "src/api/typescript",
     "src/domains/typescript",
     "tests/domains/typescript",
     "src/libraries/web-ui",

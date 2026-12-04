@@ -4,6 +4,7 @@ WORKDIR /app
 FROM base AS build
 COPY package.json package-lock.json ./
 COPY tsconfig.base.json tsconfig.node-next.json ./
+COPY src/api/typescript/ src/api/typescript/
 COPY src/domains/typescript/ src/domains/typescript/
 COPY src/backends/node/ src/backends/node/
 RUN npm ci --workspace=kizamu-backend-node
