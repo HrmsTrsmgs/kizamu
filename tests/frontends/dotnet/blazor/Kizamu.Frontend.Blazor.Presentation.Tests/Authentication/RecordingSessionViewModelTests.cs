@@ -355,12 +355,8 @@ public sealed class RecordingSessionViewModelTests
     [Fact]
     public async Task 以前の記録一覧が後から認証エラーになっても新しいセッションを保ちます()
     {
-        var 応答 = ArrangeFor以前の記録一覧が後から認証エラーになっても新しいセッションを保ちます();
-        await tested.SignInAsync("first-token");
-        var 前の記録取得 = tested.LoadRecordsAsync(CurrentSession);
-        tested.SignOut();
-        await tested.SignInAsync("next-token");
-        var 今のセッション = CurrentSession;
+        var (応答, 前の記録取得, 今のセッション) =
+            await ArrangeFor以前の記録一覧が後から認証エラーになっても新しいセッションを保ちます();
 
         応答.SetException(new AuthenticationRequiredException());
         await 前の記録取得;
@@ -369,14 +365,23 @@ public sealed class RecordingSessionViewModelTests
         tested.IsAuthenticationRequired.Should().BeFalse();
     }
 
-    /// <summary>最初のログインの記録一覧応答を、明示的に完了できるよう保留します。</summary>
-    TaskCompletionSource<ImmutableArray<TimeRecord>> ArrangeFor以前の記録一覧が後から認証エラーになっても新しいセッションを保ちます()
+    /// <summary>最初の記録一覧取得を保留したまま再ログインし、以前の応答と新しいセッションを返します。</summary>
+    async Task<(
+        TaskCompletionSource<ImmutableArray<TimeRecord>> 応答,
+        Task 前の記録取得,
+        RecordingViewSession 今のセッション)>
+        ArrangeFor以前の記録一覧が後から認証エラーになっても新しいセッションを保ちます()
     {
         var 応答 = new TaskCompletionSource<ImmutableArray<TimeRecord>>(TaskCreationOptions.RunContinuationsAsynchronously);
         var gateway = new Mock<ITimeRecordGateway>();
         gateway.Setup(it => it.GetTimeRecordsAsync()).Returns(応答.Task);
         createTimeRecords = _ => gateway.Object;
-        return 応答;
+
+        await tested.SignInAsync("first-token");
+        var 前の記録取得 = tested.LoadRecordsAsync(CurrentSession);
+        tested.SignOut();
+        await tested.SignInAsync("next-token");
+        return (応答, 前の記録取得, CurrentSession);
     }
 
     /// <summary>記録の開始または終了の通常エラーでは記録状態を未確認にし、セッションを保ちます。</summary>
