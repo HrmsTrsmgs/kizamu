@@ -1,6 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-    <ItemGroup>
-        <InternalsVisibleTo Include="Kizamu.Frontend.Blazor.Presentation.Tests" />
-        <ProjectReference Include="../../../domains/dotnet/Kizamu.Domain/Kizamu.Domain.csproj" />
-    </ItemGroup>
-</Project>

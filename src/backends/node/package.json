@@ -23,6 +23,7 @@
     "@typesugar/transformer": "0.1.1",
     "eslint": "10.7.0",
     "globals": "17.7.0",
+    "kizamu-api-typescript": "0.0.0",
     "typescript": "6.0.3",
     "typescript-eslint": "8.65.0"
   }

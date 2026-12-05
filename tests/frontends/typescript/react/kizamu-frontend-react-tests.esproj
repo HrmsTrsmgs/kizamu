@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.VisualStudio.JavaScript.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="../../../../src/domains/typescript/kizamu-domain-typescript.esproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../../../../src/libraries/web-ui/kizamu-web-ui.esproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+</Project>
