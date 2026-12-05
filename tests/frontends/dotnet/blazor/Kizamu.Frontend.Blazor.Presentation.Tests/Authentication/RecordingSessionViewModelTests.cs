@@ -12,6 +12,15 @@ namespace Kizamu.Frontend.Blazor.Presentation.Tests.Authentication;
 /// <summary>ログイン、ログアウト、失効通知と、遅れて到着するセッションの応答を検証します。</summary>
 public sealed class RecordingSessionViewModelTests
 {
+    /// <summary>最初のセッションに通常渡す認証結果です。</summary>
+    const string 最初のトークン = "first-token";
+    /// <summary>次のログインで渡す異なる認証結果です。</summary>
+    const string 次のトークン = "next-token";
+    /// <summary>通常の一覧取得で返すプロジェクトです。</summary>
+    readonly Project 開発 = new("開発");
+    /// <summary>終了操作を検証する場合に一覧から取得する通常の進行中の記録です。</summary>
+    readonly TimeRecord 進行中の記録 = TimeRecord.Start(DateTimeOffset.Parse("2026-08-01T09:00:00Z"));
+
     /// <summary>記録サービスの生成に渡された認証結果です。</summary>
     readonly List<string> 記録のトークン = [];
     /// <summary>プロジェクトサービスの生成に渡された認証結果です。</summary>
@@ -85,11 +94,11 @@ public sealed class RecordingSessionViewModelTests
     {
         var (応答, gateway) = ArrangeFor一覧取得中に別の認証通知が届いても最初のセッションを保ちます();
 
-        var 最初のログイン = tested.SignInAsync("first-token");
+        var 最初のログイン = tested.SignInAsync(最初のトークン);
         var 最初のセッション = CurrentSession;
 
         await tested.SignInAsync("second-notification");
-        応答.SetResult([new("開発")]);
+        応答.SetResult([開発]);
         await 最初のログイン;
 
         CurrentSession.Should().BeSameAs(最初のセッション);
@@ -112,7 +121,7 @@ public sealed class RecordingSessionViewModelTests
     [Fact]
     public async Task 認証済みの間の認証通知ではセッションを作り直しません()
     {
-        await tested.SignInAsync("first-token");
+        await Arrangeログイン済みのセッション();
         var 最初のセッション = CurrentSession;
 
         await tested.SignInAsync("second-notification");
@@ -124,7 +133,7 @@ public sealed class RecordingSessionViewModelTests
     [Fact]
     public async Task ログアウトすると現在のセッションを手放し再認証は案内しません()
     {
-        await tested.SignInAsync("first-token");
+        await Arrangeログイン済みのセッション();
 
         tested.SignOut();
 
@@ -136,11 +145,11 @@ public sealed class RecordingSessionViewModelTests
     [Fact]
     public async Task 再ログインすると新しい記録画面を用意します()
     {
-        await tested.SignInAsync("first-token");
+        await tested.SignInAsync(最初のトークン);
         var 前のセッション = CurrentSession;
         tested.SignOut();
 
-        await tested.SignInAsync("next-token");
+        await tested.SignInAsync(次のトークン);
 
         CurrentSession.Recorder.Should().NotBeSameAs(前のセッション.Recorder);
     }
@@ -153,7 +162,7 @@ public sealed class RecordingSessionViewModelTests
 
         tested.SignOut();
 
-        await tested.SignInAsync("next-token");
+        await tested.SignInAsync(次のトークン);
         CurrentSession.ProjectTabs.Registration.Open();
 
         CurrentSession.ProjectTabs.Registration.ProjectName.Should().BeEmpty();
@@ -167,7 +176,7 @@ public sealed class RecordingSessionViewModelTests
 
         tested.SignOut();
 
-        await tested.SignInAsync("next-token");
+        await tested.SignInAsync(次のトークン);
 
         CurrentSession.ProjectTabs.Tabs.Should().ContainSingle().Which.Should().BeNull();
         CurrentSession.ProjectTabs.SelectedProject.Should().BeNull();
@@ -185,7 +194,7 @@ public sealed class RecordingSessionViewModelTests
     [Fact]
     public async Task 現在の認証切れを受けると再ログインを案内します()
     {
-        await tested.SignInAsync("first-token");
+        await Arrangeログイン済みのセッション();
 
         tested.RequireAuthentication(CurrentSession);
 
@@ -197,20 +206,26 @@ public sealed class RecordingSessionViewModelTests
     [Fact]
     public async Task 再認証後のログインでは案内を解除します()
     {
-        await tested.SignInAsync("first-token");
-        tested.RequireAuthentication(CurrentSession);
+        await ArrangeFor再認証後のログインでは案内を解除します();
 
-        await tested.SignInAsync("next-token");
+        await tested.SignInAsync(次のトークン);
 
         tested.Session.Should().NotBeNull();
         tested.IsAuthenticationRequired.Should().BeFalse();
+    }
+
+    /// <summary>通常のセッションが認証切れになった状態を用意します。</summary>
+    async Task ArrangeFor再認証後のログインでは案内を解除します()
+    {
+        await Arrangeログイン済みのセッション();
+        tested.RequireAuthentication(CurrentSession);
     }
 
     /// <summary>ログアウトしたセッションの失効通知は案内を出しません。</summary>
     [Fact]
     public async Task ログアウト後に旧セッションから失効通知が届いても案内しません()
     {
-        await tested.SignInAsync("first-token");
+        await tested.SignInAsync(最初のトークン);
         var 前のセッション = CurrentSession;
         tested.SignOut();
 
@@ -224,10 +239,10 @@ public sealed class RecordingSessionViewModelTests
     [Fact]
     public async Task 再ログイン後に古い失効通知が届いても現在のセッションを保ちます()
     {
-        await tested.SignInAsync("first-token");
+        await tested.SignInAsync(最初のトークン);
         var 前のセッション = CurrentSession;
         tested.SignOut();
-        await tested.SignInAsync("next-token");
+        await tested.SignInAsync(次のトークン);
         var 今のセッション = CurrentSession;
 
         tested.RequireAuthentication(前のセッション);
@@ -244,10 +259,10 @@ public sealed class RecordingSessionViewModelTests
     {
         ArrangeFor同じ記録サービスを使う別セッションでも古い失効通知は無視します();
 
-        await tested.SignInAsync("first-token");
+        await tested.SignInAsync(最初のトークン);
         var 前のセッション = CurrentSession;
         tested.SignOut();
-        await tested.SignInAsync("next-token");
+        await tested.SignInAsync(次のトークン);
         var 今のセッション = CurrentSession;
 
         tested.RequireAuthentication(前のセッション);
@@ -268,10 +283,10 @@ public sealed class RecordingSessionViewModelTests
     public async Task 以前のプロジェクト一覧が後から届いても新しい一覧に混ざりません()
     {
         var 応答 = Arrange前の一覧応答の保留([new("今の一覧")]);
-        var 前のログイン = tested.SignInAsync("first-token");
+        var 前のログイン = tested.SignInAsync(最初のトークン);
         var 前のセッション = CurrentSession;
         tested.SignOut();
-        await tested.SignInAsync("next-token");
+        await tested.SignInAsync(次のトークン);
 
         応答.SetResult([new("前の一覧")]);
         await 前のログイン;
@@ -286,7 +301,7 @@ public sealed class RecordingSessionViewModelTests
     {
         Arrange一覧取得の失敗(new ProjectListUnavailableException(new InvalidOperationException()));
 
-        await tested.SignInAsync("first-token");
+        await tested.SignInAsync(最初のトークン);
 
         CurrentSession.ProjectTabs.IsListUnconfirmed.Should().BeTrue();
         tested.IsAuthenticationRequired.Should().BeFalse();
@@ -298,7 +313,7 @@ public sealed class RecordingSessionViewModelTests
     {
         Arrange一覧取得の失敗(new AuthenticationRequiredException());
 
-        await tested.SignInAsync("first-token");
+        await tested.SignInAsync(最初のトークン);
 
         tested.Session.Should().BeNull();
         tested.IsAuthenticationRequired.Should().BeTrue();
@@ -309,9 +324,9 @@ public sealed class RecordingSessionViewModelTests
     public async Task 以前の一覧が後から認証エラーになっても新しいセッションを保ちます()
     {
         var 応答 = Arrange前の一覧応答の保留();
-        var 前のログイン = tested.SignInAsync("first-token");
+        var 前のログイン = tested.SignInAsync(最初のトークン);
         tested.SignOut();
-        await tested.SignInAsync("next-token");
+        await tested.SignInAsync(次のトークン);
         var 今のセッション = CurrentSession;
 
         応答.SetException(new AuthenticationRequiredException());
@@ -326,10 +341,10 @@ public sealed class RecordingSessionViewModelTests
     public async Task 以前の一覧の通信失敗は新しいセッションの一覧を未確認にしません()
     {
         var 応答 = Arrange前の一覧応答の保留();
-        var 前のログイン = tested.SignInAsync("first-token");
+        var 前のログイン = tested.SignInAsync(最初のトークン);
         var 前のセッション = CurrentSession;
         tested.SignOut();
-        await tested.SignInAsync("next-token");
+        await tested.SignInAsync(次のトークン);
 
         応答.SetException(new ProjectListUnavailableException(new InvalidOperationException()));
         await 前のログイン;
@@ -345,7 +360,7 @@ public sealed class RecordingSessionViewModelTests
         var error = new InvalidOperationException();
         Arrange一覧取得の失敗(error);
 
-        var ログイン = () => tested.SignInAsync("first-token");
+        var ログイン = () => tested.SignInAsync(最初のトークン);
 
         (await ログイン.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(error);
         CurrentSession.ProjectTabs.IsListUnconfirmed.Should().BeFalse();
@@ -377,10 +392,10 @@ public sealed class RecordingSessionViewModelTests
         gateway.Setup(it => it.GetTimeRecordsAsync()).Returns(応答.Task);
         createTimeRecords = _ => gateway.Object;
 
-        await tested.SignInAsync("first-token");
+        await tested.SignInAsync(最初のトークン);
         var 前の記録取得 = tested.LoadRecordsAsync(CurrentSession);
         tested.SignOut();
-        await tested.SignInAsync("next-token");
+        await tested.SignInAsync(次のトークン);
         return (応答, 前の記録取得, CurrentSession);
     }
 
@@ -407,9 +422,8 @@ public sealed class RecordingSessionViewModelTests
         var error = new HttpRequestException();
         if (終了操作)
         {
-            var 記録 = TimeRecord.Start(DateTimeOffset.Parse("2026-08-01T09:00:00Z"));
-            gateway.Setup(it => it.GetTimeRecordsAsync()).ReturnsAsync([記録]);
-            gateway.Setup(it => it.EndTimeRecordAsync(記録)).ThrowsAsync(error);
+            gateway.Setup(it => it.GetTimeRecordsAsync()).ReturnsAsync([進行中の記録]);
+            gateway.Setup(it => it.EndTimeRecordAsync(進行中の記録)).ThrowsAsync(error);
         }
         else
         {
@@ -417,7 +431,7 @@ public sealed class RecordingSessionViewModelTests
             gateway.Setup(it => it.StartTimeRecordAsync()).ThrowsAsync(error);
         }
         createTimeRecords = _ => gateway.Object;
-        await tested.SignInAsync("first-token");
+        await Arrangeログイン済みのセッション();
         await tested.LoadRecordsAsync(CurrentSession);
     }
 
@@ -451,10 +465,10 @@ public sealed class RecordingSessionViewModelTests
     {
         var 応答 = ArrangeFor以前の登録が後から認証エラーになっても新しいセッションを保ちます();
 
-        await tested.SignInAsync("first-token");
+        await tested.SignInAsync(最初のトークン);
         var 前の登録 = tested.RegisterProjectAsync(CurrentSession);
         tested.SignOut();
-        await tested.SignInAsync("next-token");
+        await tested.SignInAsync(次のトークン);
         var 今のセッション = CurrentSession;
 
         応答.SetException(new AuthenticationRequiredException());
@@ -468,7 +482,7 @@ public sealed class RecordingSessionViewModelTests
     TaskCompletionSource<Project> ArrangeFor以前の登録が後から認証エラーになっても新しいセッションを保ちます()
     {
         var response = new TaskCompletionSource<Project>(TaskCreationOptions.RunContinuationsAsynchronously);
-        createProjects = token => token == "first-token" ? 登録の応答を設定する(response.Task) : ProjectGatewayMocks.Create();
+        createProjects = token => token == 最初のトークン ? 登録の応答を設定する(response.Task) : ProjectGatewayMocks.Create();
         return response;
     }
 
@@ -484,10 +498,13 @@ public sealed class RecordingSessionViewModelTests
     static IProjectGateway 登録が失敗する(Exception error) =>
         登録の応答を設定する(Task.FromException<Project>(error));
 
+    /// <summary>通常の認証結果で最初のログインを済ませます。</summary>
+    Task Arrangeログイン済みのセッション() => tested.SignInAsync(最初のトークン);
+
     /// <summary>先のセッションに指定した下書きを入力した登録フォームを用意し、そのタブ状態を返します。</summary>
     async Task<ProjectTabsViewModel> Arrangeログイン後の登録フォーム(string projectName)
     {
-        await tested.SignInAsync("first-token");
+        await Arrangeログイン済みのセッション();
         var tabs = CurrentSession.ProjectTabs;
         tabs.Registration.Open();
         tabs.Registration.ProjectName = projectName;
@@ -503,7 +520,7 @@ public sealed class RecordingSessionViewModelTests
     {
         var response = new TaskCompletionSource<ImmutableArray<Project>>(TaskCreationOptions.RunContinuationsAsynchronously);
         createProjects =
-            token => token == "first-token"
+            token => token == 最初のトークン
                 ? ProjectGatewayMocks.CreateWithListResponse(response.Task)
                 : nextProjects.IsDefault ? ProjectGatewayMocks.Create() : ProjectGatewayMocks.CreateWithListResponse(Task.FromResult(nextProjects));
         return response;
@@ -513,6 +530,6 @@ public sealed class RecordingSessionViewModelTests
     async Task Arrange登録に失敗するセッション(Exception error)
     {
         createProjects = _ => 登録が失敗する(error);
-        await tested.SignInAsync("first-token");
+        await Arrangeログイン済みのセッション();
     }
 }
