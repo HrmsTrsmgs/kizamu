@@ -64,6 +64,22 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     }
 
     /// <summary>
+    /// 記録中の作業記録を出力した明細で、開始日時列に日時が入り、終了日時列の値が空欄になることを確認します。
+    /// </summary>
+    [Fact]
+    public void 指定したExcelひな型に記録中の作業記録を出力すると開始日時が入り終了日時は空欄です()
+    {
+        using var 指定したひな型 = ArrangeTemplate();
+
+        ExcelTimeRecordExporter.Export([TimeRecord.Start(開始日時)], template: 指定したひな型, destination: 出力);
+
+        using var ブック = OpenExportedWorkbook();
+        var 作業記録行 = ブック.Tables["TimeRecords"].Rows.First();
+        (作業記録行["開始日時"].Value as object).Should().Be(開始日時.DateTime);
+        (作業記録行["終了日時"].Value as object).Should().BeOfType<BlankValue>();
+    }
+
+    /// <summary>
     /// 終了日時列を削除したひな型では、開始日時だけが Excel の日時値として出力されることを確認します。
     /// </summary>
     [Fact]
