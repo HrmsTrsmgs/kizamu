@@ -1,34 +1,27 @@
-import { useCallback, useState } from 'react'
 import GoogleSignInButton, { type RenderGoogleButton } from './components/authentication/GoogleSignInButton'
 import HealthStatusView from './components/health/HealthStatusView'
 import AuthenticatedTimeRecordsView from './components/timeRecords/AuthenticatedTimeRecordsView'
+import { useRecordingSession } from './presentation/authentication/useRecordingSession'
 import type { HealthGateway } from './presentation/health/healthGateway'
 import type { ProjectGateway } from './presentation/projects/projectGateway'
 import type { TimeRecordGateway } from './presentation/timeRecords/timeRecordGateway'
 
+/** ログイン画面と記録画面を組み立てる際に外部から渡す接続先と描画処理。 */
 type AppProps = {
+  /** ログイン前からフッターで接続状態を確認するためのサービス。 */
   health: HealthGateway
-  createTimeRecords: (token: string) => TimeRecordGateway
-  createProjects: (token: string) => ProjectGateway
+  /** Google から資格情報を受け取ったとき、そのトークンで記録を操作できるサービスを作ります。 */
+  createTimeRecords: (/** 認証結果として Google から受け取る ID トークン。 */ token: string) => TimeRecordGateway
+  /** ログインに使ったトークンでプロジェクトを取得・登録するサービスを作ります。 */
+  createProjects: (/** 認証結果として Google から受け取る ID トークン。 */ token: string) => ProjectGateway
+  /** ログイン欄に Google ボタンを描画し、受け取った資格情報を通知します。 */
   renderGoogleButton: RenderGoogleButton
 }
 
-type RecordingSession = { timeRecords: TimeRecordGateway, projectGateway: ProjectGateway }
-
+/** ログイン状態に応じて認証欄と記録画面を切り替え、フッターには接続状態を表示します。 */
 export default function App({ health, createTimeRecords, createProjects, renderGoogleButton }: AppProps) {
-  const [session, setSession] = useState<RecordingSession>()
-  const [authenticationRequiredFor, setAuthenticationRequiredFor] = useState<TimeRecordGateway>()
-  const receiveGoogleCredential = useCallback((token: string) => {
-    setSession({ timeRecords: createTimeRecords(token), projectGateway: createProjects(token) })
-    setAuthenticationRequiredFor(undefined)
-  }, [createTimeRecords, createProjects])
-  const requireAuthentication = useCallback((expiredSession: TimeRecordGateway) => {
-    setAuthenticationRequiredFor(expiredSession)
-    setSession(currentSession => {
-      if (currentSession?.timeRecords !== expiredSession) return currentSession
-      return undefined
-    })
-  }, [])
+  /** 現在のセッションと、ログイン・ログアウト・再認証の通知先。 */
+  const { session, isAuthenticationRequired, signIn, signOut, requireAuthentication } = useRecordingSession(createTimeRecords, createProjects)
 
   return (
     <main>
@@ -40,11 +33,11 @@ export default function App({ health, createTimeRecords, createProjects, renderG
         ? <AuthenticatedTimeRecordsView
             timeRecords={session.timeRecords}
             projectGateway={session.projectGateway}
-            onSignOut={() => setSession(undefined)}
+            onSignOut={signOut}
             onAuthenticationRequired={requireAuthentication}
           />
-        : <GoogleSignInButton renderGoogleButton={renderGoogleButton} onCredential={receiveGoogleCredential} />}
-      {!session && authenticationRequiredFor && <p role="alert">認証を確認できませんでした。もう一度Googleでログインしてください。</p>}
+        : <GoogleSignInButton renderGoogleButton={renderGoogleButton} onCredential={signIn} />}
+      {isAuthenticationRequired && <p role="alert">認証を確認できませんでした。もう一度Googleでログインしてください。</p>}
       <footer className="app-footer">
         <HealthStatusView health={health} />
       </footer>

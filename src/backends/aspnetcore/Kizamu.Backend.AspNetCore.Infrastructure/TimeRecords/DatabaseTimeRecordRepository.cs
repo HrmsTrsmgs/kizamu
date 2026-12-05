@@ -7,15 +7,17 @@ namespace Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords;
 /// <summary>SQLiteデータベースへの接続を保持する作業記録リポジトリです。</summary>
 public sealed class DatabaseTimeRecordRepository : ITimeRecordRepository, IDisposable
 {
-    readonly TimeRecordDatabase database;
+    /// <summary>リポジトリと同じ期間、SQLite への接続と変更の追跡を保持します。</summary>
+    readonly TimeRecordDatabase database = new();
+
+    /// <summary>同じインスタンスへの更新要求を直列化し、変更元を読み取ってから保存するまでを一つの操作にします。</summary>
     readonly Lock sync = new();
 
     /// <summary>保存先を指定します。</summary>
     /// <param name="connectionString">保存先の接続情報。</param>
     public DatabaseTimeRecordRepository(string connectionString)
     {
-        var options = new DbContextOptionsBuilder<TimeRecordDatabase>().UseSqlite(connectionString).Options;
-        database = new(options);
+        database.Database.SetConnectionString(connectionString);
         database.Database.OpenConnection();
         database.Database.EnsureCreated();
     }
@@ -42,8 +44,9 @@ public sealed class DatabaseTimeRecordRepository : ITimeRecordRepository, IDispo
     {
         lock (sync)
         {
-            var record = database.TimeRecords.SingleOrDefault(record => record.Id == id)
-                ?? throw new TimeRecordNotFoundException();
+            var record =
+                database.TimeRecords.SingleOrDefault(record => record.Id == id)
+                    ?? throw new TimeRecordNotFoundException();
 
             var updated = update(ToTimeRecord(record));
             database.Entry(record).CurrentValues.SetValues(updated);
@@ -52,29 +55,6 @@ public sealed class DatabaseTimeRecordRepository : ITimeRecordRepository, IDispo
         }
     }
 
+    /// <summary>保存した識別子と開始・終了時刻から、更新や列挙に渡す作業記録を復元します。</summary>
     static TimeRecord ToTimeRecord(StoredTimeRecord record) => new(record.Id, record.StartedAt, record.EndedAt);
-
-    sealed class TimeRecordDatabase(DbContextOptions<TimeRecordDatabase> options) : DbContext(options)
-    {
-        public DbSet<StoredTimeRecord> TimeRecords => Set<StoredTimeRecord>();
-
-        protected override void OnModelCreating(ModelBuilder modelBuilder)
-        {
-            var record = modelBuilder.Entity<StoredTimeRecord>();
-            record.HasKey(it => it.Id);
-            record.Property(it => it.StartedAt);
-            record.Property(it => it.EndedAt);
-        }
-    }
-
-    sealed class StoredTimeRecord(Guid id, DateTimeOffset startedAt, DateTimeOffset? endedAt)
-    {
-        private StoredTimeRecord() : this(Guid.Empty, default, null) { }
-
-        public Guid Id { get; } = id;
-
-        public DateTimeOffset StartedAt { get; } = startedAt;
-
-        public DateTimeOffset? EndedAt { get; } = endedAt;
-    }
 }

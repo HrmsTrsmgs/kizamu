@@ -1,43 +1,46 @@
-using System.Data.Common;
 using AwesomeAssertions;
+using Kizamu.Backend.AspNetCore.Application.TimeRecords;
 using Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords;
 using Kizamu.Domain;
 
 namespace Kizamu.Backend.AspNetCore.Infrastructure.Tests.TimeRecords;
 
+/// <summary>SQLiteを使う作業記録リポジトリの永続化を検証します。</summary>
 public sealed class DatabaseTimeRecordRepositoryTests
 {
+    /// <summary>ファイルを再度開くと、未終了の作業記録が元の識別子と開始時刻を持ち、終了時刻は null のままになることを確かめます。</summary>
     [Trait("Category", "Integration")]
     [Fact]
     public void 未終了の記録を保存したSQLiteファイルを開き直すと同じ記録を復元できます()
     {
         var 記録ID = Guid.Parse("019cde5b-4c00-7000-8000-000000000001");
         var 開始時刻 = new DateTimeOffset(2026, 8, 1, 9, 0, 0, TimeSpan.Zero);
-        var 一時ディレクトリ = Directory.CreateTempSubdirectory("kizamu-time-records-");
-        try
+        using var ファイル = new TemporarySqliteDatabaseFile();
+        using (var 書き込み側 = new DatabaseTimeRecordRepository(ファイル.ConnectionString))
         {
-            var 接続文字列 = ファイル用の接続文字列を作成(一時ディレクトリ);
-            using (var 書き込み側 = new DatabaseTimeRecordRepository(接続文字列))
-            {
-                書き込み側.Add(new TimeRecord(記録ID, 開始時刻, null));
-            }
+            書き込み側.Add(new TimeRecord(記録ID, 開始時刻, null));
+        }
 
-            using var 読み取り側 = new DatabaseTimeRecordRepository(接続文字列);
-            var 復元された記録 = 読み取り側.All.Should().ContainSingle().Which;
-            復元された記録.Id.Should().Be(記録ID);
-            復元された記録.StartedAt.Should().Be(開始時刻);
-            復元された記録.EndedAt.Should().BeNull();
-        }
-        finally
-        {
-            一時ディレクトリ.Delete(recursive: true);
-        }
+        using var 読み取り側 = new DatabaseTimeRecordRepository(ファイル.ConnectionString);
+        var 復元された記録 = 読み取り側.All.Should().ContainSingle().Which;
+        復元された記録.Id.Should().Be(記録ID);
+        復元された記録.StartedAt.Should().Be(開始時刻);
+        復元された記録.EndedAt.Should().BeNull();
     }
 
-    static string ファイル用の接続文字列を作成(DirectoryInfo 一時ディレクトリ) =>
-        new DbConnectionStringBuilder
+    /// <summary>SQLite の接続ごとのインメモリデータベースに、作業記録保存先の共通契約を適用します。</summary>
+    public sealed class InMemoryContractTests()
+        : TimeRecordRepositoryContractTests(() => new DatabaseTimeRecordRepository("Data Source=:memory:"));
+
+    /// <summary>統合用のデータベース接続で実施する作業記録の共通契約テストです。</summary>
+    [Trait("Category", "Integration")]
+    public sealed class IntegrationContractTests() : TimeRecordRepositoryContractTests(CreateRepository)
+    {
+        /// <summary>統合用の保存領域を分離・破棄できる構成が整うまで、この接続を使う契約ケースを保留します。</summary>
+        static ITimeRecordRepository CreateRepository()
         {
-            ["Data Source"] = Path.Combine(一時ディレクトリ.FullName, "time-records.db"),
-            ["Pooling"] = false,
-        }.ConnectionString;
+            Assert.Skip("DB保存契約 1: 保存先の接続方法とテスト領域の隔離・破棄を整え、DB実装のRedに着手するときに解除する");
+            return new DatabaseTimeRecordRepository("test-storage");
+        }
+    }
 }

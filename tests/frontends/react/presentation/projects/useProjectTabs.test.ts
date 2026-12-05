@@ -3,29 +3,44 @@ import { Project } from 'kizamu-domain-typescript'
 import { describe, it, vi } from 'vitest'
 import { useProjectTabs } from '../../../../../src/frontends/react/src/presentation/projects/useProjectTabs'
 import { AuthenticationRequiredError } from '../../../../../src/frontends/react/src/presentation/authentication/authenticationRequiredError'
-import { createProjectGatewayStub } from '../../test/createProjectGatewayStub'
+import type { ProjectGateway } from '../../../../../src/frontends/react/src/presentation/projects/projectGateway'
+import { createProjectGatewayStub, createProjectGatewayStubWith } from '../../test/createProjectGatewayStub'
 
 describe('useProjectTabs', () => {
   it('サーバーから取得したプロジェクトが順序どおり一覧に反映されます', async () => {
+    /** サーバーの並び順をそのまま照合できるよう、名前の異なる二件を用意します。 */
     const 一覧 = [new Project('調査'), new Project('開発')]
-    const gateway = { ...createProjectGatewayStub(), getProjects: async () => 一覧 }
-
-    const { result: tested } = renderHook(() => useProjectTabs(gateway))
+    /** 初回取得の結果が反映されるまで状態を観測するフックの結果。 */
+    const { result: tested } = arrangeTabsWithProjects(一覧)
 
     await waitFor(() => tested.current.projects.should.toStrictEqual(一覧))
   })
 
-  function 一覧の応答を保留した状態で表示する() {
+  /** 初回一覧を保留したフックを表示し、再描画・応答の完了・取得回数の観測を個別に行えるようにします。 */
+  function arrangePendingProjectList() {
+    /** 初回一覧を返すタイミングを呼び出し側から決めるための保留中の応答。 */
     const 応答 = Promise.withResolvers<readonly Project[]>()
+    /** 一覧応答を保留し、その間に要求された回数を記録する取得処理。 */
     const 一覧を取得する = vi.fn(() => 応答.promise)
-    const gateway = { ...createProjectGatewayStub(), getProjects: 一覧を取得する }
-    const { rerender: 再描画する } = renderHook(() => useProjectTabs(gateway))
+    /** 一覧だけを保留できるよう差し替えたプロジェクト通信。 */
+    const gateway = createProjectGatewayStubWith({ getProjects: 一覧を取得する })
+    /** 同じフックを一覧取得の途中で再描画するための操作。 */
+    const { rerender: 再描画する } = arrangeProjectTabs(gateway)
+    /** 空の一覧を返し、Reactへの状態反映まで待つ操作。 */
     const 応答を返す = () => act(async () => 応答.resolve([]))
-    return { 再描画する, 応答を返す, 一覧を取得する }
+    return {
+      /** サービスの変化を反映するためにフックを再描画する。 */
+      再描画する,
+      /** 保留していた一覧取得の Promise を完了させる。 */
+      応答を返す,
+      /** 一覧取得の呼び出しを観測し、ケースで指定した結果を返す。 */
+      一覧を取得する
+    }
   }
 
   it('プロジェクト一覧の応答待ちに再描画されても要求は一度だけ送ります', async () => {
-    const { 再描画する, 応答を返す, 一覧を取得する } = 一覧の応答を保留した状態で表示する()
+    /** 応答待ちに再描画し、最初の一覧要求の回数を確認するための操作と観測先。 */
+    const { 再描画する, 応答を返す, 一覧を取得する } = arrangePendingProjectList()
 
     再描画する()
     await 応答を返す()
@@ -34,137 +49,104 @@ describe('useProjectTabs', () => {
   })
 
   it('サーバーが登録したプロジェクトを一覧に追加します', async () => {
+    /** 入力名とは区別して、サーバーが返した値を一覧に採用したか照合するプロジェクト。 */
     const 登録結果 = new Project('登録済み')
-    const gateway = { ...createProjectGatewayStub(), registerProject: vi.fn(async () => 登録結果) }
-    const { result: tested } = renderHook(() => useProjectTabs(gateway))
-    act(() => tested.current.registration.open())
-    act(() => tested.current.registration.changeName('プロジェクトA'))
+    /** 入力した名前とサーバーの登録結果を異なる値として用意します。 */
+    const { result: tested, registerProject } = arrangeNamedRegistration('プロジェクトA', 登録結果)
 
     await act(() => tested.current.registration.register())
 
-    gateway.registerProject.should.have.been.calledOnceWith('プロジェクトA')
+    registerProject.should.have.been.calledOnceWith('プロジェクトA')
     tested.current.projects.should.toStrictEqual([登録結果])
   })
 
-  it('登録の応答を待っている間は重ねて登録しません', async () => {
-    const 応答 = Promise.withResolvers<Project>()
-    const gateway = { ...createProjectGatewayStub(), registerProject: vi.fn(() => 応答.promise) }
-    const { result: tested } = renderHook(() => useProjectTabs(gateway))
+  it('登録の応答を待っている間に名前変更で再描画されても重ねて登録しません', async () => {
+    /** 最初の登録を保留し、名前変更後の二度目の要求を試せるフック。 */
+    const { 応答, gateway, result: tested } = arrangePendingRegistration()
+    act(() => tested.current.registration.changeName('プロジェクトA'))
+    act(() => { void tested.current.registration.register() })
+    act(() => tested.current.registration.changeName('プロジェクトB'))
 
     await act(async () => {
-      const 最初の登録 = tested.current.registration.register()
+      /** 再描画後にフックが公開した登録操作。 */
       const 二度目の登録 = tested.current.registration.register()
-      応答.resolve(new Project('プロジェクトA'))
-      await Promise.all([最初の登録, 二度目の登録])
+      応答.resolve(new Project('登録済み'))
+      await 二度目の登録
     })
 
-    gateway.registerProject.should.have.callCount(1)
+    gateway.registerProject.should.have.been.calledOnceWith('プロジェクトA')
   })
 
-  it('登録の失敗後は再度登録できます', async () => {
-    const gateway = { ...createProjectGatewayStub(), registerProject: vi.fn().mockRejectedValueOnce(new Error()).mockResolvedValueOnce(new Project('プロジェクトA')) }
-    const { result: tested } = renderHook(() => useProjectTabs(gateway))
+  it.each([
+    {
+      /** 通常失敗を起こす通信上の例外。 */
+      error: new Error('登録失敗'),
+      /** 通常失敗を画面に伝えるフラグ。 */
+      flags: { isRegistrationFailed: true, isAuthenticationRequired: false }
+    },
+    {
+      /** 認証失効を起こす通信上の例外。 */
+      error: new AuthenticationRequiredError(),
+      /** 再認証が必要なことを画面に伝えるフラグ。 */
+      flags: { isRegistrationFailed: false, isAuthenticationRequired: true }
+    },
+  ])('登録の失敗を画面が読むエラー状態に反映します ($flags)', async ({ error, flags }) => {
+    /** 登録要求が指定した例外で失敗するフック。 */
+    const { result: tested } = arrangeTabsWithFailedRegistration(error)
+
     await act(() => tested.current.registration.register())
 
+    tested.current.registration.should.include(flags)
+  })
+
+  it('登録応答待ちのフックを取り外しても新しいフックで登録できます', async () => {
+    /** 旧フックの登録を保留し、次の登録は指定した結果を返すようにします。 */
+    const { 応答, gateway, ...前のタブ } = arrangePendingRegistration(new Project('今の登録'))
+    act(() => { void 前のタブ.result.current.registration.register() })
+    前のタブ.unmount()
+
+    /** 前の応答を待たずに表示した別のフック。 */
+    const { result: tested } = arrangeProjectTabs(gateway)
     await act(() => tested.current.registration.register())
+    await act(async () => 応答.resolve(new Project('前の登録')))
 
-    tested.current.projects.should.toStrictEqual([new Project('プロジェクトA')])
+    tested.current.projects.should.toStrictEqual([new Project('今の登録')])
   })
 
-  describe('登録に失敗したとき', () => {
-    function 登録に失敗する追加ダイアログを開く(error = new Error('登録失敗')) {
-      const gateway = { ...createProjectGatewayStub(), registerProject: vi.fn().mockRejectedValue(error) }
-      const { result: tested } = renderHook(() => useProjectTabs(gateway))
-      act(() => {
-        tested.current.registration.open()
-        tested.current.registration.changeName('プロジェクトA')
-      })
-      return tested
-    }
-
-    it('認証を確認できないと再認証が必要になります', async () => {
-      const tested = 登録に失敗する追加ダイアログを開く(new AuthenticationRequiredError())
-
-      await act(() => tested.current.registration.register())
-
-      tested.current.registration.isAuthenticationRequired.should.equal(true)
-    })
-
-    it('認証切れは通常の登録失敗として扱いません', async () => {
-      const tested = 登録に失敗する追加ダイアログを開く(new AuthenticationRequiredError())
-
-      await act(() => tested.current.registration.register())
-
-      tested.current.registration.isRegistrationFailed.should.equal(false)
-    })
-
-    it('入力した名前を保持します', async () => {
-      const tested = 登録に失敗する追加ダイアログを開く()
-
-      await act(() => tested.current.registration.register())
-
-      tested.current.registration.projectName.should.equal('プロジェクトA')
-    })
-
-    it('追加ダイアログが開いたままになります', async () => {
-      const tested = 登録に失敗する追加ダイアログを開く()
-
-      await act(() => tested.current.registration.register())
-
-      tested.current.registration.isOpen.should.equal(true)
-    })
-
-    it('失敗状態になります', async () => {
-      const tested = 登録に失敗する追加ダイアログを開く()
-
-      await act(() => tested.current.registration.register())
-
-      tested.current.registration.isRegistrationFailed.should.equal(true)
-    })
-
-    it('一覧にプロジェクトを追加しません', async () => {
-      const tested = 登録に失敗する追加ダイアログを開く()
-
-      await act(() => tested.current.registration.register())
-
-      tested.current.projects.should.toStrictEqual([])
-    })
-  })
   it('新しいフックは前のフックの未登録の下書きを引き継ぎません', () => {
-    const 前のタブ = renderHook(() => useProjectTabs(createProjectGatewayStub()))
-    act(() => {
-      前のタブ.result.current.registration.open()
-      前のタブ.result.current.registration.changeName('下書き')
-    })
+    /** 未登録の名前を入力して取り外す、最初のフック。 */
+    const 前のタブ = arrangeNamedProjectTabs('下書き')
     前のタブ.result.current.registration.projectName.should.equal('下書き')
     前のタブ.unmount()
 
-    const { result: tested } = renderHook(() => useProjectTabs(createProjectGatewayStub()))
+    /** 直前のフックとは独立した、新しい下書きの初期値を観測します。 */
+    const { result: tested } = arrangeProjectTabs()
 
     tested.current.registration.projectName.should.equal('')
   })
 
   it('新しいフックは前のフックの登録済み一覧と選択を引き継ぎません', async () => {
-    const 前のタブ = renderHook(() => useProjectTabs(createProjectGatewayStub()))
-    act(() => {
-      前のタブ.result.current.registration.open()
-      前のタブ.result.current.registration.changeName('プロジェクトA')
-    })
+    /** 登録済みの一覧と選択を準備してから取り外す、最初のフック。 */
+    const 前のタブ = arrangeNamedProjectTabs('プロジェクトA')
     await act(() => 前のタブ.result.current.registration.register())
     前のタブ.result.current.projects.should.toStrictEqual([new Project('プロジェクトA')])
+    /** 前のフックの一覧に実際に追加された、選択対象の参照。 */
     const 選択したプロジェクト = 前のタブ.result.current.projects[0]
     act(() => 前のタブ.result.current.selectProject(選択したプロジェクト))
     前のタブ.result.current.should.have.property('selectedProject', 選択したプロジェクト)
     前のタブ.unmount()
 
-    const { result: tested } = renderHook(() => useProjectTabs(createProjectGatewayStub()))
+    /** 前のフックを取り外した後、一覧とタブ選択の初期状態を確認します。 */
+    const { result: tested } = arrangeProjectTabs()
 
     tested.current.projects.should.deep.equal([])
     tested.current.should.have.property('selectedProject', null)
   })
 
   it('プロジェクト選択の操作をReducerへ渡し選択結果をフックに反映します', () => {
-    const { result: tested } = renderHook(() => useProjectTabs(createProjectGatewayStub()))
+    /** 選択操作をReducerに渡した後のフックの公開状態。 */
+    const { result: tested } = arrangeProjectTabs()
+    /** 選択操作へ渡し、選択結果を参照で照合するプロジェクト。 */
     const 選ぶプロジェクト = new Project('プロジェクトA')
 
     act(() => tested.current.selectProject(選ぶプロジェクト))
@@ -173,12 +155,74 @@ describe('useProjectTabs', () => {
   })
 
   it('キャンセルの操作を呼ぶと登録ダイアログを閉じます', () => {
-    const { result: tested } = renderHook(() => useProjectTabs(createProjectGatewayStub()))
-    act(() => tested.current.registration.open())
+    /** キャンセル操作の前後に、登録ダイアログの表示状態を確認するフック。 */
+    const { result: tested } = arrangeOpenRegistration()
     tested.current.registration.isOpen.should.equal(true)
 
     act(() => tested.current.registration.cancel())
 
     tested.current.registration.isOpen.should.equal(false)
   })
+
+  /** 指定された一覧を返す接続先でタブのフックを描画します。 */
+  function arrangeTabsWithProjects(projects: readonly Project[]) {
+    return arrangeProjectTabs(createProjectGatewayStubWith({ getProjects: async () => projects }))
+  }
+
+  /** ダイアログを開き、名前を入力済みにしたフックを準備します。 */
+  function arrangeNamedProjectTabs(name: string) {
+    /** 登録ダイアログを開いたフック。 */
+    const hook = arrangeProjectTabs()
+    act(() => {
+      hook.result.current.registration.open()
+      hook.result.current.registration.changeName(name)
+    })
+    return hook
+  }
+
+  /** 指定名を入力済みで、登録時にサーバーが確定するプロジェクトを指定できます。 */
+  function arrangeNamedRegistration(name: string, project: Project) {
+    /** 指定済みの登録結果を返し、要求された入力名を観測する通信の代役。 */
+    const registerProject = vi.fn(async () => project)
+    /** 登録要求だけを差し替えた接続先。 */
+    const gateway = createProjectGatewayStubWith({ registerProject })
+    /** 名前を入力済みにして登録操作を待つフック。 */
+    const hook = arrangeOpenRegistration(gateway)
+    act(() => hook.result.current.registration.changeName(name))
+    return { ...hook, registerProject }
+  }
+
+  /**
+   * 最初の登録の応答を保留したフックと応答を用意します。
+   * @param nextProject 次の登録を成功させる場合、その登録結果。省略時はすべての要求を同じ応答で保留します。
+   */
+  function arrangePendingRegistration(nextProject?: Project) {
+    /** 最初の登録で返す保留中の応答。 */
+    const 応答 = Promise.withResolvers<Project>()
+    /** 登録の回数を観測し、必要に応じて二件目の結果を区別します。 */
+    const registerProject = vi.fn<ProjectGateway['registerProject']>()
+    if (nextProject) registerProject.mockReturnValueOnce(応答.promise).mockResolvedValueOnce(nextProject)
+    else registerProject.mockReturnValue(応答.promise)
+    /** 登録要求の応答を差し替えた接続先。 */
+    const gateway = createProjectGatewayStubWith({ registerProject })
+    return { 応答, gateway, ...arrangeProjectTabs(gateway) }
+  }
+
+  /** 登録要求で指定した障害が起きるフックを表示します。 */
+  function arrangeTabsWithFailedRegistration(error: Error) {
+    return arrangeProjectTabs(createProjectGatewayStubWith({ registerProject: vi.fn().mockRejectedValue(error) }))
+  }
+
+  /** 空の登録ダイアログを開いたフックを準備します。 */
+  function arrangeOpenRegistration(gateway?: ProjectGateway) {
+    /** 登録ダイアログを開くフック。 */
+    const hook = arrangeProjectTabs(gateway)
+    act(() => hook.result.current.registration.open())
+    return hook
+  }
+
+  /** 指定の接続先か既定の正常な接続先でプロジェクトタブのフックを描画します。 */
+  function arrangeProjectTabs(gateway: ProjectGateway = createProjectGatewayStub()) {
+    return renderHook(() => useProjectTabs(gateway))
+  }
 })

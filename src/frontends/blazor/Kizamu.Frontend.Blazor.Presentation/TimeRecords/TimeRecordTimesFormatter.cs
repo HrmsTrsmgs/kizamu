@@ -1,4 +1,5 @@
 using System.Globalization;
+using Kizamu.Domain;
 
 namespace Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 
@@ -6,9 +7,20 @@ namespace Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 public static class TimeRecordTimesFormatter
 {
     /// <summary>記録の時刻を日本時間の年月日時分で表します。</summary>
+    /// <param name="instant">表示する開始または終了時刻。元のオフセットにかかわらず日本時間に換算します。</param>
+    /// <returns>年・月・日と 24 時間制の時・分を表す文字列。</returns>
     public static string FormatDateTime(DateTimeOffset instant) =>
         instant.ToOffset(TimeSpan.FromHours(9)).ToString("yyyy/MM/dd HH:mm", CultureInfo.InvariantCulture);
 
+    /// <summary>終了済みの記録は終了時刻を、記録中だけ時計の現在時刻を使って作業時間を表示します。</summary>
+    /// <param name="record">作業時間を表示する記録。</param>
+    /// <param name="clock">記録中の作業時間を求める時計。</param>
+    /// <returns>開始から終了または現在時刻までの時間と分の表示。</returns>
+    public static string FormatDuration(TimeRecord record, TimeProvider clock) =>
+        FormatDuration(record.DurationAt(record.EndedAt ?? clock.GetUtcNow()));
+
     /// <summary>経過時間を通算の時間と分で表します。</summary>
+    /// <param name="elapsed">記録の開始から経過した時間。</param>
+    /// <returns>24 時間を超えても時間を通算し、分未満を省いた表示文字列。</returns>
     public static string FormatDuration(TimeSpan elapsed) => $"{(long)elapsed.TotalHours}時間{elapsed.Minutes}分";
 }

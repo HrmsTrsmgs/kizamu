@@ -6,8 +6,12 @@ using Kizamu.Frontend.Blazor.Presentation.Authentication;
 
 namespace Kizamu.Frontend.Blazor.Infrastructure.Authentication;
 
+/// <summary>ログイン中の利用者のAPI要求にBearer認証を付け、認証切れを画面へ伝えます。</summary>
 static class AuthenticatedJsonApiClient
 {
+    /// <summary>認証付きの要求を送り、成功応答を指定の型情報で読み取ります。401は再ログインの要求に変換します。</summary>
+    /// <typeparam name="T">成功応答の JSON から読み取る型。</typeparam>
+    /// <returns>指定した型情報で読み取った値。応答はこの処理で破棄します。</returns>
     internal static async Task<T?> SendAsync<T>(
         HttpClient client, string token, HttpRequestMessage request, JsonTypeInfo<T> jsonTypeInfo)
     {

@@ -3,7 +3,7 @@ using Riok.Mapperly.Abstractions;
 
 namespace Kizamu.Backend.AspNetCore.Application.TimeRecords;
 
-/// <summary>Domainの作業記録から、各ユースケースが返す結果を組み立てます。</summary>
+/// <summary>Domainの作業記録から、現在の識別子と時刻だけを公開する各ユースケースの結果を組み立てます。</summary>
 [Mapper]
 static partial class TimeRecordResultMapper
 {

@@ -1,17 +1,29 @@
-import { useEffect, useEffectEvent, useReducer, useRef } from 'react'
+import { useEffect, useEffectEvent, useReducer, useState } from 'react'
 import type { Project } from 'kizamu-domain-typescript'
 import { AuthenticationRequiredError } from '../authentication/authenticationRequiredError'
 import type { ProjectGateway } from './projectGateway'
+import { createProjectRegistrationOperation } from './projectRegistrationOperation'
+import { getProjectRegistrationView } from './projectRegistrationReducer'
 import { initialProjectTabsViewState, projectTabsReducer } from './projectTabsReducer'
 
+/**
+ * 初回の一覧取得、タブの選択、ダイアログでの入力・登録・キャンセルを画面に提供します。
+ * @param gateway 利用者のプロジェクトの取得と登録を受け持つゲートウェイ。
+ */
 export function useProjectTabs(gateway: ProjectGateway) {
+  /** 一覧と登録ダイアログの状態、およびそれらを更新する操作の送り先。 */
   const [state, dispatch] = useReducer(projectTabsReducer, initialProjectTabsViewState)
-  const isRegistering = useRef(false)
+  /** 再描画しても同じ登録要求の進行状態を保持する、このマウントの登録操作。 */
+  const [registerProject] = useState(() => createProjectRegistrationOperation())
 
+  /** 最初の表示で一覧を取得し、通常の失敗と再認証を区別して伝えます。 */
   const loadProjects = useEffectEvent(() => {
     void gateway.getProjects().then(
+      /** @param projects 対象の利用者に属するプロジェクトの一覧。 */
       projects => dispatch({ type: 'projectsLoaded', projects }),
+      /** @param error プロジェクト操作が失敗したときに受け取る例外。 */
       error => dispatch({
+        /** プロジェクト画面で起きた操作や通信結果を区別する種類。 */
         type: error instanceof AuthenticationRequiredError ? 'projectAuthenticationRequired' : 'projectsLoadFailed',
       }),
     )
@@ -22,29 +34,29 @@ export function useProjectTabs(gateway: ProjectGateway) {
   }, [])
 
   return {
+    /** 認証中の利用者のプロジェクト一覧。 */
     projects: state.projects,
+    /** 一覧の取得に失敗し、表示内容を確定できないときに真。 */
     isListUnconfirmed: state.isListUnconfirmed,
+    /** 選択中のプロジェクト。「未指定」のタブでは null。 */
     selectedProject: state.selectedProject,
-    selectProject: (project: Project | null) => dispatch({ type: 'projectSelected', project }),
+    /** タブの選択時に呼び、対応するプロジェクトまたは null を選択状態にする。 */
+    selectProject:
+      /** @param project タブに対応するプロジェクト。「未指定」の場合は null。 */
+      (project: Project | null) => dispatch({ type: 'projectSelected', project }),
+    /** プロジェクト追加ダイアログの状態と操作。 */
     registration: {
-      ...state.registration,
+      ...getProjectRegistrationView(state.registration),
+      /** 追加ダイアログを開く。 */
       open: () => dispatch({ type: 'dialogOpened' }),
-      changeName: (name: string) => dispatch({ type: 'projectNameChanged', name }),
+      /** 入力欄で変更されたプロジェクト名を下書きに反映する。 */
+      changeName:
+        /** @param name 登録または入力するプロジェクト名。 */
+        (name: string) => dispatch({ type: 'projectNameChanged', name }),
+      /** 登録を取り消してダイアログを閉じる。 */
       cancel: () => dispatch({ type: 'dialogCancelled' }),
-      register: async () => {
-        if (isRegistering.current) return
-        isRegistering.current = true
-        let project: Project
-        try {
-          project = await gateway.registerProject(state.registration.projectName)
-        } catch (error) {
-          dispatch({ type: error instanceof AuthenticationRequiredError ? 'projectAuthenticationRequired' : 'projectRegistrationFailed' })
-          return
-        } finally {
-          isRegistering.current = false
-        }
-        dispatch({ type: 'projectRegistered', project })
-      },
+      /** 入力した名前で登録を要求し、その結果を画面に反映する。 */
+      register: () => registerProject(state.registration.projectName, gateway, dispatch),
     },
   }
 }

@@ -11,6 +11,7 @@ namespace Kizamu.Backend.AspNetCore.Api.Endpoints.TimeRecords;
 /// </summary>
 static class StartTimeRecordEndpoint
 {
+    /// <summary>作業記録の経路グループに、認証した利用者の開始操作を追加します。</summary>
     extension(RouteGroupBuilder self)
     {
         /// <summary>

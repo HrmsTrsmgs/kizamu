@@ -13,7 +13,7 @@ foreach ($key in @('blazorAspnet', 'blazorNode', 'reactAspnet', 'reactNode')) {
     for ($attempt = 0; $attempt -lt 6; $attempt++) {
         try {
             $page = Invoke-WebRequest -Uri "$base/" -TimeoutSec 60
-            if ($page.StatusCode -ne 200 -or $page.Content -notmatch 'Kizamu') { throw '画面の応答が不正です。' }
+            if ($page.StatusCode -ne [int][System.Net.HttpStatusCode]::OK -or $page.Content -notmatch 'Kizamu') { throw '画面の応答が不正です。' }
             $health = Invoke-RestMethod -Uri "$base/api/health" -TimeoutSec 60
             if ($health.status -ne 'ok') { throw 'APIの応答が不正です。' }
             $failure = $null

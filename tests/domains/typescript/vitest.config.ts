@@ -7,7 +7,7 @@ export default defineConfig({
     dir: fileURLToPath(new URL('.', import.meta.url)),
     setupFiles: 'tests/should.mts',
     coverage: {
-      // Tests use the built package; source maps report coverage on the original TypeScript.
+      // テストはビルド済みパッケージを使い、カバレッジはソースマップで元の TypeScript に対応付ける。
       include: ['src/domains/typescript/dist/**/*.js'],
       reportsDirectory: '.artifacts/coverage/domain-typescript',
     },

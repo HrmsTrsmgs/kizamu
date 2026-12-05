@@ -7,13 +7,19 @@ using Moq;
 
 namespace Kizamu.Frontend.Blazor.Client.Tests;
 
+/// <summary>ログイン時に受け取ったIDトークンが初回一覧取得のHTTP要求に届くまでの接続を検証します。</summary>
 public sealed class GoogleSignInFlowTests : IDisposable
 {
+    /// <summary>ケースごとにコンポーネントと依存サービスを分離する描画環境です。</summary>
     readonly BunitContext context = new();
+    /// <summary>JavaScriptを起動せずに描画要求と認証結果の通知を扱うボタンの代役です。</summary>
     readonly GoogleSignInButtonMock google = new();
+    /// <summary>指定したAPI応答を返し、実際に送られたHTTP要求を検証するためのハンドラーです。</summary>
     readonly Mock<HttpMessageHandler> handler = HttpMessageHandlerMocks.Create();
+    /// <summary>テストケースが所有し、終了時に解放するHTTPクライアントです。</summary>
     readonly HttpClient client;
 
+    /// <summary>模擬HTTPハンドラーとボタンを登録し、認証通知から実際の記録クライアントへの接続を用意します。</summary>
     public GoogleSignInFlowTests()
     {
         handler.RespondWithJson<object[]>([]);
@@ -25,17 +31,26 @@ public sealed class GoogleSignInFlowTests : IDisposable
         context.ComponentFactories.AddStub<HealthStatusView>();
     }
 
+    /// <summary>初回とログアウト後の再ログインのそれぞれで受け取ったIDトークンをBearer認証で送ります。</summary>
     [Fact]
-    public async Task Google認証後の初回一覧取得では受け取ったIDトークンをBearer認証で送ります()
+    public async Task 初回とログアウト後の再ログインでそれぞれのIDトークンをBearer認証で送ります()
     {
         var tested = context.Render<Client.App>();
-
         await tested.InvokeAsync(() => google.NotifyCredentialAsync("google-id-token"));
+        tested.WaitForAssertion(
+            () => handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Get, "/api/time-records", "Bearer google-id-token", Times.Once()));
 
-        tested.WaitForAssertion(() =>
-            handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Get, "/api/time-records", "Bearer google-id-token", Times.Once()));
+        handler.Invocations.Clear();
+        tested.FindAll("button").Single(it => it.TextContent == "ログアウト").Click();
+        tested.WaitForAssertion(() => google.ShouldHaveReceivedRenderRequest(Times.Exactly(2)));
+        await tested.InvokeAsync(() => google.NotifyCredentialAsync("next-id-token"));
+
+        tested.WaitForAssertion(
+            () => handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Get, "/api/time-records", "Bearer next-id-token", Times.Once()));
     }
 
+
+    /// <summary>描画環境と認証付きの要求に使ったHTTPクライアントを解放します。</summary>
     public void Dispose()
     {
         context.Dispose();

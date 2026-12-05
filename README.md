@@ -99,7 +99,7 @@ ASP.NET CoreとNodeはどちらも既定でポート5213を使います。いず
 | [tests/](tests/) | 各画面、API、作業記録モデルのテスト |
 | [docs/](docs/) | [製品の考え方](docs/concept.md)、[ロードマップ](docs/roadmap.md)、[設計上の判断](docs/decisions.md) |
 
-.NETの実装は `Kizamu.<所属>.<技術>.<役割>` の名前で揃えています。たとえば、ASP.NET Coreの記録APIは `Kizamu.Backend.AspNetCore.Api`、Blazorの画面は `Kizamu.Frontend.Blazor.Client`、画面を配信する側は `Kizamu.Frontend.Blazor.Server` です。TypeScriptのパッケージは実装ごとに分け、依存関係のインストールはルートのnpm workspacesで行います。
+.NETの実装は `Kizamu.<所属>.<技術>.<役割>` の名前で揃えています。たとえば、ASP.NET Coreの記録APIは `Kizamu.Backend.AspNetCore.Api`、Blazorの画面は `Kizamu.Frontend.Blazor.Client`、画面を配信する側は `Kizamu.Frontend.Blazor.Server` です。TypeScriptのパッケージは実装ごとに分け、依存関係のインストールはルートのnpm workspacesで行います。 Nodeバックエンドでは、ESLintがAPI、Application、Infrastructureの間で規則に反する静的importを検出します。
 
 画面と記録APIをつなぐ仕組みは[設計上の判断](docs/decisions.md)にまとめています。記録の開始・終了には認証に加えて、対応ブラウザーが付ける `Sec-Fetch-Site: same-origin` が必要です。配信サーバーを構成する場合は、元のヘッダーを保ったままAPIに中継します。
 
@@ -131,13 +131,24 @@ npm run coverage
 dotnet test --project tests/domains/dotnet/Kizamu.Domain.Tests --coverlet --coverlet-output-format cobertura --results-directory TestResults
 ```
 
-作業記録の復元テストは通常実行から分けています。.NETのInfrastructure結合テストでは、SQLiteファイルを閉じて開き直すと未終了の記録を復元できることを確認します。API再起動後の復元テストは.NET・Nodeともにスキップされます。
+SQLiteファイルを使うテストは通常実行から分けています。.NETのInfrastructure結合テストでは、初期マイグレーションを適用したファイルに記録を保存できることと、ファイルを開き直して未終了の記録を復元できることを確認します。API再起動後の復元テストは.NET・Nodeともにスキップされます。
 
 ```powershell
 dotnet test --project tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api.Tests --no-build --no-restore --filter-trait "Category=Integration"
 dotnet test --project tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure.Tests --no-build --no-restore --filter-trait "Category=Integration"
 npm run test:integration
 ```
+
+### SQLiteファイルの初期化
+
+作業記録の保存先を新しく作る場合は、空のSQLiteファイルにEF Coreの初期マイグレーションを適用できます。リポジトリのルートで、作成先を指すSQLite接続文字列をPowerShellの `$connectionString` に設定して実行します。
+
+```powershell
+dotnet tool restore
+dotnet ef database update --project src/backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure --connection $connectionString
+```
+
+この手順は新しいファイル、またはEF Coreのマイグレーション履歴を持つファイル向けです。従来の `EnsureCreated` で作ったファイルには、その履歴がありません。
 
 ## 実装とリリースの方針
 

@@ -22,7 +22,7 @@ public sealed record TimeRecord
     /// <param name="id">既存の作業記録の識別子。</param>
     /// <param name="startedAt">記録された開始時刻。</param>
     /// <param name="endedAt">記録された終了時刻。記録中の場合はnull。</param>
-    /// <param name="project">作業記録が属するプロジェクト。</param>
+    /// <param name="project">作業記録が属するプロジェクト。未指定の場合は <see langword="null"/>。</param>
     public TimeRecord(Guid id, DateTimeOffset startedAt, DateTimeOffset? endedAt, Project? project)
     {
         Id = id;
@@ -42,11 +42,11 @@ public sealed record TimeRecord
     public DateTimeOffset StartedAt { get; }
 
     /// <summary>
-    /// 作業記録を終了した時刻を取得します。
+    /// 終了時刻を取得します。記録中は <see langword="null"/> です。
     /// </summary>
     public DateTimeOffset? EndedAt { get; private init; }
 
-    /// <summary>作業記録が属するプロジェクトを取得します。</summary>
+    /// <summary>作業記録が属するプロジェクトを取得します。未指定の場合は <see langword="null"/> です。</summary>
     public Project? Project { get; }
 
     /// <summary>作業記録が記録中かどうかを取得します。</summary>
@@ -56,7 +56,7 @@ public sealed record TimeRecord
     /// 指定した時刻に開始した作業記録を生成します。
     /// </summary>
     /// <param name="startedAt">作業記録を開始した時刻。</param>
-    /// <returns>開始状態の作業記録。</returns>
+    /// <returns>新しい識別子を持つ、プロジェクト未指定の記録中の作業記録。</returns>
     public static TimeRecord Start(DateTimeOffset startedAt) =>
         new(Guid.NewGuid(), startedAt, null);
 

@@ -6,16 +6,24 @@ namespace Kizamu.Frontend.Blazor.Presentation.Projects;
 /// <summary>プロジェクト追加ダイアログの下書きと登録操作を管理します。</summary>
 public sealed class ProjectRegistrationViewModel
 {
+    /// <summary>登録ダイアログに次に表示する通知の種類です。</summary>
     enum RegistrationResult
     {
+        /// <summary>登録失敗と認証切れのどちらの通知も表示しません。</summary>
         None,
+        /// <summary>登録結果を確認できず、入力を残して再試行できる状態です。</summary>
         Failed,
+        /// <summary>現在の認証では操作を続行できず、再ログインが必要です。</summary>
         AuthenticationRequired,
     }
 
+    /// <summary>直前の登録結果。通常の失敗と再認証要求を区別して画面に伝えます。</summary>
     RegistrationResult result;
+    /// <summary>応答待ちの間に同じ登録要求を重ねて送ることを防ぎます。</summary>
     bool isRegistering;
+    /// <summary>このログインに対応するプロジェクトサービスです。</summary>
     readonly IProjectGateway gateway;
+    /// <summary>サーバーで登録が確定したプロジェクトを一覧に追加する通知先です。</summary>
     readonly Action<Project> addProject;
 
     /// <summary>登録が確定したプロジェクトを一覧へ渡す操作を受け取ります。</summary>
@@ -74,7 +82,7 @@ public sealed class ProjectRegistrationViewModel
         Close();
     }
 
-    // ダイアログを閉じる際は下書きを破棄します。
+    /// <summary>ダイアログを閉じ、次回に備えて下書きと登録結果を初期化します。</summary>
     void Close()
     {
         ProjectName = "";

@@ -1,6 +1,5 @@
 @using Kizamu.Frontend.Blazor.Client.Authentication
 @using Kizamu.Frontend.Blazor.Client.Projects
-@using Kizamu.Frontend.Blazor.Presentation
 @using Kizamu.Frontend.Blazor.Presentation.Authentication
 @using Kizamu.Frontend.Blazor.Presentation.Projects
 @inject Func<string, ITimeRecordGateway> CreateAuthenticatedTimeRecords
@@ -11,14 +10,14 @@
         <h1>Kizamu</h1>
         <p class="app-description">作業時間を記録します。</p>
     </header>
-    <AuthenticationControls IsSignedIn="@(session is not null)"
-                            OnCredential="SignIn"
-                            OnSignOut="SignOut" />
-    @if (authenticationRequired)
+    <AuthenticationControls IsSignedIn="@(Sessions.Session is not null)"
+                            OnCredential="Sessions.SignInAsync"
+                            OnSignOut="Sessions.SignOut" />
+    @if (Sessions.IsAuthenticationRequired)
     {
         <p role="alert">認証を確認できませんでした。もう一度Googleでログインしてください。</p>
     }
-    @if (session is { } currentSession)
+    @if (Sessions.Session is { } currentSession)
     {
         var tabs = currentSession.ProjectTabs;
         @if (tabs.IsListUnconfirmed)
@@ -31,12 +30,12 @@
                      OnSelectProject="tabs.SelectProject" />
         <TimeRecorderView ViewModel="currentSession.Recorder"
                           SelectedProject="tabs.SelectedProject"
-                          OnAuthenticationRequired="() => RequireAuthentication(currentSession)" />
+                          OnAuthenticationRequired="() => Sessions.RequireAuthentication(currentSession)" />
         @if (tabs.Registration.IsOpen)
         {
             <ProjectRegistrationDialog @bind-ProjectName="tabs.Registration.ProjectName"
                                        IsRegistrationFailed="tabs.Registration.IsRegistrationFailed"
-                                       OnRegister="() => RegisterProjectAsync(currentSession)"
+                                       OnRegister="() => Sessions.RegisterProjectAsync(currentSession)"
                                        OnCancel="tabs.Registration.Cancel" />
         }
     }
@@ -46,44 +45,6 @@
 </main>
 
 @code {
-    RecordingViewSession? session;
-    bool authenticationRequired;
-
-    async Task SignIn(string token)
-    {
-        if (session is not null) return;
-        authenticationRequired = false;
-        var currentSession = new RecordingViewSession(
-            CreateAuthenticatedTimeRecords(token), CreateAuthenticatedProjects(token));
-        session = currentSession;
-        var tabs = currentSession.ProjectTabs;
-        try
-        {
-            await tabs.LoadAsync();
-        }
-        catch (HttpRequestException)
-        {
-            tabs.MarkListUnconfirmed();
-        }
-        catch (AuthenticationRequiredException)
-        {
-            RequireAuthentication(currentSession);
-        }
-    }
-
-    void SignOut() => session = null;
-
-    async Task RegisterProjectAsync(RecordingViewSession currentSession)
-    {
-        await currentSession.ProjectTabs.Registration.RegisterAsync();
-        if (currentSession.ProjectTabs.Registration.IsAuthenticationRequired)
-            RequireAuthentication(currentSession);
-    }
-
-    void RequireAuthentication(RecordingViewSession expiredSession)
-    {
-        if (!ReferenceEquals(session, expiredSession)) return;
-        session = null;
-        authenticationRequired = true;
-    }
+    /// <summary>この画面のログイン状態とセッションの終了を管理するモデルです。</summary>
+    RecordingSessionViewModel Sessions => field ??= new(CreateAuthenticatedTimeRecords, CreateAuthenticatedProjects);
 }

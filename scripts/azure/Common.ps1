@@ -22,6 +22,32 @@ function Read-AzureConfig([string]$Path) {
     $config
 }
 
+# Azureの配布イメージと、ビルド・配備・プレビューで使う設定の対応。
+function Get-AzureImageDefinitions {
+    @(
+        @{ Key = 'aspnetApi'; Repository = 'kizamu-api'; Dockerfile = 'src/backends/aspnetcore/Dockerfile'; PreviewAppKey = 'aspnetApi'; RequiresGoogleClientId = $false },
+        @{ Key = 'nodeApi'; Repository = 'kizamu-node-api'; Dockerfile = 'src/backends/node/Dockerfile'; PreviewAppKey = 'nodeApi'; RequiresGoogleClientId = $false },
+        @{ Key = 'blazor'; Repository = 'kizamu-web'; Dockerfile = 'src/frontends/blazor/Dockerfile'; PreviewAppKey = 'blazorAspnet'; RequiresGoogleClientId = $true },
+        @{ Key = 'react'; Repository = 'kizamu-react'; Dockerfile = 'src/frontends/react/Dockerfile'; PreviewAppKey = 'reactAspnet'; RequiresGoogleClientId = $true }
+    )
+}
+
+# JSONを必要とするCLIへの受け渡しが終わるまで一時ファイルを保持する。
+function Invoke-WithTemporaryJson {
+    param(
+        $Data,
+        [int]$Depth,
+        [scriptblock]$Action
+    )
+    $file = Join-Path ([IO.Path]::GetTempPath()) ([IO.Path]::GetRandomFileName() + '.json')
+    try {
+        $Data | ConvertTo-Json -Depth $Depth | Set-Content -LiteralPath $file -Encoding utf8
+        & $Action $file
+    } finally {
+        if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file -Force }
+    }
+}
+
 function Invoke-AzureTemplate {
     param(
         $Config,
@@ -32,15 +58,12 @@ function Invoke-AzureTemplate {
     )
     $parameters = @{ config = @{ value = $Config } }
     foreach ($key in $AdditionalParameters.Keys) { $parameters[$key] = @{ value = $AdditionalParameters[$key] } }
-    $file = Join-Path ([IO.Path]::GetTempPath()) ([IO.Path]::GetRandomFileName() + '.json')
-    try {
-        @{ parameters = $parameters } | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $file -Encoding utf8
+    Invoke-WithTemporaryJson -Data @{ parameters = $parameters } -Depth 20 -Action {
+        param([string]$JsonPath)
         if ($Preview) {
-            Invoke-Az deployment group what-if --resource-group $Config.resourceGroup --template-file $Template --parameters "@$file" --no-pretty-print --query "changes[?changeType!='Ignore'].{resource:resourceId,change:changeType,properties:delta[].path}" -o json
+            Invoke-Az deployment group what-if --resource-group $Config.resourceGroup --template-file $Template --parameters "@$JsonPath" --no-pretty-print --query "changes[?changeType!='Ignore'].{resource:resourceId,change:changeType,properties:delta[].path}" -o json
         } else {
-            Invoke-Az deployment group create --resource-group $Config.resourceGroup --name $Name --template-file $Template --parameters "@$file" --mode Incremental --output none
+            Invoke-Az deployment group create --resource-group $Config.resourceGroup --name $Name --template-file $Template --parameters "@$JsonPath" --mode Incremental --output none
         }
-    } finally {
-        if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file -Force }
     }
 }
