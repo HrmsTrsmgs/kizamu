@@ -28,7 +28,7 @@
                      PanelId="@timeRecorderPanelId"
                      OnAddProject="tabs.Registration.Open"
                      OnSelectProject="tabs.SelectProject" />
-        <div id="@timeRecorderPanelId" role="tabpanel">
+        <div id="@timeRecorderPanelId" role="tabpanel" aria-labelledby="@ProjectTabs.GetSelectedTabId(timeRecorderPanelId)">
             <TimeRecorderView ViewModel="currentSession.Recorder"
                               SelectedProject="tabs.SelectedProject"
                               OnLoad="() => Sessions.LoadRecordsAsync(currentSession)"
