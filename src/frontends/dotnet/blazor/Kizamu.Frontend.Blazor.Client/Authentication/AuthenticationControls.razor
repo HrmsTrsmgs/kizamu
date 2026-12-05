@@ -4,7 +4,7 @@
 <div>
     @if (IsSignedIn)
     {
-        <button type="button" @onclick="SignOutAsync">ログアウト</button>
+        <button type="button" @onclick="OnSignOut">ログアウト</button>
     }
     else
     {
@@ -60,12 +60,5 @@
             renderFailed = true;
             StateHasChanged();
         }
-    }
-
-    /// <summary>次の未認証表示でボタンを再生成できるようにして、親へログアウトを通知します。</summary>
-    Task SignOutAsync()
-    {
-        renderGoogleButton = true;
-        return OnSignOut.InvokeAsync();
     }
 }

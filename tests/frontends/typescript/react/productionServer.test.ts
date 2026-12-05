@@ -283,11 +283,10 @@ async function withPngFixture(png: Buffer, verify: (/** テスト用 PNG を要�
  * @param apiBaseUrl 公開用サーバーが API 要求を転送するバックエンドのベース URL。
  */
 async function startListeningServer(apiBaseUrl: string) {
-  /** このテストを起動したnpmから、公開用サーバーの起動スクリプトを呼ぶためのパス。 */
-  const npmEntry = process.env.npm_execpath
-  if (!npmEntry) throw new Error('npm経由でテストを実行してください')
+  /** npm start と Docker CMD が使う公開用サーバーのエントリーポイント。 */
+  const serverEntry = fileURLToPath(new URL('../../../../src/frontends/typescript/react/server.mjs', import.meta.url))
   /** 中継先と空きポートを環境変数で指定して起動した公開用サーバーのプロセス。 */
-  const server = spawn(process.execPath, [npmEntry, 'run', 'start', '--workspace=kizamu-frontend-react'], {
+  const server = spawn(process.execPath, [serverEntry], {
     env: {
       ...process.env,
       /** 子プロセスの待ち受けポート。0 で空きポートを割り当てる。 */
@@ -297,20 +296,15 @@ async function startListeningServer(apiBaseUrl: string) {
     },
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,
-    detached: process.platform !== 'win32',
   })
   /** 停止要求後に子プロセスと入出力が実際に閉じるまで待つ通知。 */
   const closed = new Promise<void>(
     /** @param resolve プロセスまたはサーバーの停止完了を知らせる関数。 */
     (resolve) => server.once('close', () => resolve()))
-  /** 起動した子プロセスのツリーを終了し、closeイベントの完了まで待つ処理。 */
+  /** 起動した子プロセスを終了し、closeイベントの完了まで待つ処理。 */
   const close = async () => {
     if (server.pid && server.exitCode === null && server.signalCode === null) {
-      if (process.platform === 'win32') {
-        await promisify(execFile)('taskkill', ['/pid', String(server.pid), '/T', '/F'])
-      } else {
-        process.kill(-server.pid, 'SIGTERM')
-      }
+      server.kill()
     }
     await closed
   }

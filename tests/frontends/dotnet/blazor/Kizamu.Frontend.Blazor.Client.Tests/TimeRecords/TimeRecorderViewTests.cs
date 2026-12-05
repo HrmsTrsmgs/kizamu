@@ -29,10 +29,18 @@ public sealed class TimeRecorderViewTests : IDisposable
     readonly Mock<ITimeRecordGateway> service = 一覧を返す記録サービスを用意する([]);
 
     /// <summary>ケース中の操作と検証に使い回す、初回アクセス時に描画した画面です。</summary>
-    IRenderedComponent<TimeRecorderView> Tested =>
-        field ??=
-            context.Render<TimeRecorderView>(
-                parameters => parameters.Add(it => it.ViewModel, new TimeRecorderViewModel(service.Object)));
+    IRenderedComponent<TimeRecorderView> Tested => field ??= RenderRecorder();
+
+    /// <summary>同じモデルを表示と初回取得に使う記録画面を描画します。</summary>
+    IRenderedComponent<TimeRecorderView> RenderRecorder()
+    {
+        var recorder = new TimeRecorderViewModel(service.Object);
+        return context.Render<TimeRecorderView>(
+            parameters => parameters
+                .Add(it => it.ViewModel, recorder)
+                .Add(it => it.OnLoad, recorder.LoadAsync)
+                .Add(it => it.OnToggleRecording, recorder.ToggleRecordingAsync));
+    }
 
     /// <summary>記録画面から操作欄に渡された現在の記録、操作可否、開始・終了操作を読み取ります。</summary>
     CapturedParameterView<TimeRecorderPanel> 操作パネル =>

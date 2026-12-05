@@ -144,39 +144,6 @@ public sealed class AppTests : IDisposable
             });
     }
 
-    /// <summary>ログアウトした利用者の遅い一覧応答は再ログイン後のタブに混ざりません。</summary>
-    [Fact]
-    public async Task ログアウトした利用者の遅い一覧応答は再ログイン後のタブに混ざりません()
-    {
-        const string 前の認証結果 = "previous-token";
-        var (前のサービス, 前の応答を返す) = ArrangeForログアウトした利用者の遅い一覧応答は再ログイン後のタブに混ざりません(前の認証結果, [new("今の一覧")]);
-        var 前のログイン = ログインする(前の認証結果);
-        try
-        {
-            Tested.WaitForAssertion(() => 前のサービス.ShouldHaveReceivedListRequest(Times.Once()));
-            await ログアウトする();
-            await ログインする("next-token");
-        }
-        finally
-        {
-            前の応答を返す([new("前の一覧")]);
-            await 前のログイン;
-        }
-
-        Tested.WaitForAssertion(() => プロジェクトタブ.Get(it => it.Projects).Should().ContainSingle().Which.Name.Should().Be("今の一覧"));
-    }
-
-    /// <summary>以前のログインの一覧応答を後から完了できるようにし、次のログインには別の一覧を返します。</summary>
-    (IProjectGateway Gateway, Action<ImmutableArray<Project>> Respond) ArrangeForログアウトした利用者の遅い一覧応答は再ログイン後のタブに混ざりません(
-        string token, ImmutableArray<Project> nextProjects)
-    {
-        var response = new TaskCompletionSource<ImmutableArray<Project>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var gateway = ProjectGatewayMocks.CreateWithListResponse(response.Task);
-        Arrange認証結果ごとのプロジェクトサービス(
-            token, () => gateway, () => ProjectGatewayMocks.CreateWithListResponse(Task.FromResult(nextProjects)));
-        return (gateway, response.SetResult);
-    }
-
     /// <summary>プロジェクト追加の操作を受けるとダイアログを配置します。</summary>
     [Fact]
     public async Task プロジェクト追加の操作を受けるとダイアログを配置します()

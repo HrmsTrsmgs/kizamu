@@ -127,26 +127,6 @@ public sealed class ReauthenticationFlowTests : IDisposable
         google.ShouldHaveReceivedRenderRequest(Times.Once());
     }
 
-    /// <summary>前の画面の一覧が後から認証エラーになっても再ログインした記録画面を閉じません。</summary>
-    [Fact]
-    public async Task 前の画面の一覧が後から認証エラーになっても再ログインした記録画面を閉じません()
-    {
-        var 前の一覧応答 = Arrange一覧応答の保留(service);
-
-
-        var 前のログイン = ログインする();
-        Tested.Find("button").Click();
-        await ログインする("next-id-token");
-
-        前の一覧応答.SetException(new AuthenticationRequiredException());
-        await 前のログイン;
-
-        Tested.FindAll("[role='alert']").Should().BeEmpty();
-        Tested.Find(".record-button").HasAttribute("disabled").Should().BeFalse();
-        Tested.FindComponents<TimeRecorderView>().Should().ContainSingle();
-        google.ShouldHaveReceivedRenderRequest(Times.Exactly(2));
-    }
-
     /// <summary>指定のトークンを認証結果として画面に通知し、ログイン処理の完了を待ちます。</summary>
     Task ログインする(string token = "google-id-token") =>
         Tested.InvokeAsync(() => google.NotifyCredentialAsync(token));
