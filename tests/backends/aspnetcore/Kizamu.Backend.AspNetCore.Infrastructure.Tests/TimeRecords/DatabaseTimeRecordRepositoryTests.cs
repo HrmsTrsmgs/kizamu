@@ -60,6 +60,34 @@ public sealed class DatabaseTimeRecordRepositoryTests
         return (new(接続文字列), 本人, 本人の記録);
     }
 
+    /// <summary>別の利用者が記録の終了を要求すると不在になり、所有者の記録が維持されることを確かめます。</summary>
+    [Fact]
+    public void 別の利用者が記録の終了を要求すると記録が見つからず所有者の記録は変わりません()
+    {
+        var (tested, 所有者, 所有者の記録, 別の利用者) =
+            ArrangeFor別の利用者が記録の終了を要求すると記録が見つからず所有者の記録は変わりません();
+
+        using (tested)
+        {
+            var 終了する =
+                () => tested.UpdateFor(別の利用者, 所有者の記録.Id, it => it.End(it.StartedAt.AddHours(1)));
+
+            終了する.Should().ThrowExactly<TimeRecordNotFoundException>();
+            tested.ReadFor(所有者).Should().Equal(所有者の記録);
+        }
+    }
+
+    /// <summary>所有者の未終了の記録をSQLiteに保存し、更新を要求する別の利用者を用意します。</summary>
+    static (DatabaseTimeRecordRepository リポジトリ, User 所有者, TimeRecord 所有者の記録, User 別の利用者)
+        ArrangeFor別の利用者が記録の終了を要求すると記録が見つからず所有者の記録は変わりません()
+    {
+        var tested = new DatabaseTimeRecordRepository("Data Source=:memory:");
+        var 所有者 = new User("first-user");
+        var 所有者の記録 = TimeRecord.Start(DateTimeOffset.UnixEpoch);
+        tested.AddFor(所有者, 所有者の記録);
+        return (tested, 所有者, 所有者の記録, new User("second-user"));
+    }
+
     /// <summary>ファイルを再度開くと、未終了の作業記録が元の識別子と開始時刻を持ち、終了時刻は null のままになることを確かめます。</summary>
     [Trait("Category", "Integration")]
     [Fact]
