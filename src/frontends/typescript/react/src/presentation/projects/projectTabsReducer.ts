@@ -61,9 +61,9 @@ export function projectTabsReducer(state: ProjectTabsViewState, action: ProjectT
     case 'projectsLoaded': {
       const [, ...registered] = state.tabs
       const projects = action.projects.map(project =>
-        registered.find(registeredProject => registeredProject.id !== undefined && registeredProject.id === project.id) ?? project)
+        registered.find(registeredProject => hasSameSavedProjectId(registeredProject, project)) ?? project)
       const notLoaded = registered.filter(registeredProject =>
-        !action.projects.some(project => registeredProject.id !== undefined && project.id === registeredProject.id))
+        !action.projects.some(project => hasSameSavedProjectId(registeredProject, project)))
       return { ...state, tabs: [null, ...projects, ...notLoaded], isListUnconfirmed: false }
     }
     case 'projectsLoadFailed':
@@ -72,12 +72,23 @@ export function projectTabsReducer(state: ProjectTabsViewState, action: ProjectT
       return {
         ...state,
         tabs: action.type === 'projectRegistered'
-          && !state.tabs.some(registeredProject => registeredProject?.id !== undefined && registeredProject.id === action.project.id)
+          && !state.tabs.some(registeredProject => hasSameSavedProjectId(registeredProject, action.project))
           ? [...state.tabs, action.project]
           : state.tabs,
         registration: projectRegistrationReducer(state.registration, action),
       }
   }
+}
+
+/**
+ * タブの項目と応答のプロジェクトが、同じ保存済みIDを持つか判定します。
+ * @param tabProject タブのプロジェクト。「未指定」の場合は null。
+ * @param responseProject 一覧取得または登録の応答で得たプロジェクト。
+ */
+function hasSameSavedProjectId(tabProject: Project | null, responseProject: Project): boolean {
+  /** タブの項目が保存済みの場合にのみ取得できる識別子。 */
+  const tabProjectId = tabProject?.id
+  return tabProjectId !== undefined && tabProjectId === responseProject.id
 }
 
 /**

@@ -72,12 +72,59 @@ describe('projectTabsReducer', () => {
   })
 
   it('一覧にあるプロジェクトと同じIDの登録応答が届いてもタブを重複させません', () => {
-    const 一覧の項目 = new Project('開発', 'development')
-    const state = { ...initialProjectTabsViewState, tabs: [null, 一覧の項目] as const }
+    /** 初回一覧に表示済みのプロジェクト。 */
+    const 一覧の項目 = arrangeDevelopmentProject('A')
 
-    const tested = projectTabsReducer(state, { type: 'projectRegistered', project: new Project('開発', 'development') })
+    /** 同じ保存済みIDの登録応答を反映したタブ状態。 */
+    const tested = projectTabsReducer(arrangeRegisteredTabs([一覧の項目]), {
+      type: 'projectRegistered',
+      project: arrangeDevelopmentProject('A'),
+    })
 
-    tested.tabs.should.deep.equal([null, 一覧の項目])
+    tested.tabs.should.have.ordered.members([null, 一覧の項目])
+  })
+
+  it('初回一覧に同じ保存済みIDがあると登録済みタブを取得順の位置に残します', () => {
+    /** 初回一覧の取得前に登録されたプロジェクト。 */
+    const 登録済み = arrangeDevelopmentProject('A')
+    /** 名前は同じで保存済みIDが異なる一覧の先頭項目。 */
+    const 別IDの一覧項目 = arrangeDevelopmentProject('B')
+
+    /** 初回一覧と照合した後のタブ状態。 */
+    const tested = projectTabsReducer(arrangeRegisteredTabs([登録済み]), {
+      type: 'projectsLoaded',
+      projects: [別IDの一覧項目, arrangeDevelopmentProject('A')],
+    })
+
+    tested.tabs.should.have.ordered.members([null, 別IDの一覧項目, 登録済み])
+  })
+
+  it('選択中の登録と同じ保存済みIDが初回一覧にあると選択を維持します', () => {
+    /** 初回一覧を取得する前から選択されている登録済みプロジェクト。 */
+    const 選択中の登録 = arrangeDevelopmentProject('A')
+
+    /** 選択中の登録を初回一覧と照合した後のタブ状態。 */
+    const tested = projectTabsReducer(arrangeRegisteredTabs([選択中の登録], 選択中の登録), {
+      type: 'projectsLoaded',
+      projects: [arrangeDevelopmentProject('A')],
+    })
+
+    tested.should.have.property('selectedProject', 選択中の登録)
+  })
+
+  it('初回一覧に同名のIDなしの項目があってもIDなしの登録を末尾に残します', () => {
+    /** 初回一覧を取得する前のIDなしの登録。 */
+    const IDなしの登録 = arrangeDevelopmentProject()
+    /** 同名でIDを持たない別のプロジェクト。 */
+    const IDなしの一覧項目 = arrangeDevelopmentProject()
+
+    /** 初回一覧と照合した後のタブ状態。 */
+    const tested = projectTabsReducer(arrangeRegisteredTabs([IDなしの登録]), {
+      type: 'projectsLoaded',
+      projects: [IDなしの一覧項目],
+    })
+
+    tested.tabs.should.have.ordered.members([null, IDなしの一覧項目, IDなしの登録])
   })
 
   it('既にプロジェクトが登録済みなら次のプロジェクトを一覧の末尾へ追加します', () => {
@@ -154,4 +201,14 @@ function arrangeOpenRegistration(name: string, overrides: Partial<typeof initial
 /** 初期状態からケースで確認する条件だけを変更したタブ状態を用意します。 */
 function arrangeTabState(overrides: Partial<typeof initialProjectTabsViewState>) {
   return { ...initialProjectTabsViewState, ...overrides }
+}
+
+/** 表示名をそろえ、指定した保存済みIDを持つプロジェクトを用意します。 */
+function arrangeDevelopmentProject(id?: string) {
+  return new Project('開発', id)
+}
+
+/** 初回一覧を取得する前の登録済みタブと、必要に応じて選択を用意します。 */
+function arrangeRegisteredTabs(projects: readonly Project[], selectedProject = initialProjectTabsViewState.selectedProject) {
+  return arrangeTabState({ tabs: [null, ...projects], selectedProject })
 }
