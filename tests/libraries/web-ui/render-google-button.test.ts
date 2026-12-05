@@ -59,31 +59,40 @@ describe('Googleログインボタンの描画', () => {
     initialize.should.have.been.calledBefore(renderButton)
   })
 
-  it('同じページでボタンを再描画してもGoogleの初期化は一度です', () => {
-    tested(container, 'test-client', onCredential)
-    tested(document.createElement('div'), 'test-client', onCredential)
+  describe('同じページの別の描画先に再描画するとき', () => {
+    /** 二つ目のボタンを取り付ける独立した描画先。 */
+    let 再描画先: HTMLDivElement
 
-    initialize.should.have.callCount(1)
-    renderButton.should.have.callCount(2)
-  })
+    beforeEach(() => {
+      再描画先 = document.createElement('div')
+    })
 
-  it('再描画前の応答を新しい通知先へ渡しません', () => {
-    /** 再描画によって選ばれる認証結果の新しい通知先。 */
-    const 再描画後の通知先 = arrangeCredentialReceiver()
-    tested(container, 'test-client', onCredential)
-    tested(document.createElement('div'), 'test-client', 再描画後の通知先)
+    it('同じページでボタンを再描画してもGoogleの初期化は一度です', () => {
+      tested(container, 'test-client', onCredential)
+      tested(再描画先, 'test-client', onCredential)
 
-    /** 最初のボタンから遅れて届く応答を作るための状態値。 */
-    const 以前のstate = renderButton.mock.calls[0][1].state
-    /** 再描画後のボタンに対応する応答を作るための状態値。 */
-    const 現在のstate = renderButton.mock.calls[1][1].state
-    renderButton.mock.calls[0][1].should.have.property('state').that.is.a('string')
-    renderButton.mock.calls[1][1].should.have.property('state').that.is.a('string').and.not.equal(以前のstate)
-    initialize.mock.calls[0][0].callback({ credential: 'old-token', state: 以前のstate })
-    initialize.mock.calls[0][0].callback({ credential: 'new-token', state: 現在のstate })
+      initialize.should.have.callCount(1)
+      renderButton.should.have.callCount(2)
+    })
 
-    onCredential.should.have.callCount(0)
-    再描画後の通知先.should.have.been.calledOnceWith('new-token')
+    it('再描画前の応答を新しい通知先へ渡しません', () => {
+      /** 再描画によって選ばれる認証結果の新しい通知先。 */
+      const 再描画後の通知先 = arrangeCredentialReceiver()
+      tested(container, 'test-client', onCredential)
+      tested(再描画先, 'test-client', 再描画後の通知先)
+
+      /** 最初のボタンから遅れて届く応答を作るための状態値。 */
+      const 以前のstate = renderButton.mock.calls[0][1].state
+      /** 再描画後のボタンに対応する応答を作るための状態値。 */
+      const 現在のstate = renderButton.mock.calls[1][1].state
+      renderButton.mock.calls[0][1].should.have.property('state').that.is.a('string')
+      renderButton.mock.calls[1][1].should.have.property('state').that.is.a('string').and.not.equal(以前のstate)
+      initialize.mock.calls[0][0].callback({ credential: 'old-token', state: 以前のstate })
+      initialize.mock.calls[0][0].callback({ credential: 'new-token', state: 現在のstate })
+
+      onCredential.should.have.callCount(0)
+      再描画後の通知先.should.have.been.calledOnceWith('new-token')
+    })
   })
 
   describe('描画先に既存の要素があるとき', () => {

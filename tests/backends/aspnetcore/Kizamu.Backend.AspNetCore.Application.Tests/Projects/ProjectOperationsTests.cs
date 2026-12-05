@@ -14,6 +14,12 @@ public sealed class ProjectOperationsTests
     /// <summary>ケースごとに同じ保存先モックに操作を接続する検証対象です。</summary>
     readonly ProjectOperations tested;
 
+    /// <summary>保存済みの一覧に使う開発プロジェクトです。</summary>
+    readonly Project 開発 = new("開発");
+
+    /// <summary>保存済みの一覧に使う調査プロジェクトです。</summary>
+    readonly Project 調査 = new("調査");
+
     /// <summary>登録と一覧取得に使う操作を用意します。</summary>
     public ProjectOperationsTests()
     {
@@ -41,7 +47,7 @@ public sealed class ProjectOperationsTests
     [Fact]
     public void 保存済みのプロジェクトの一覧では各プロジェクトの名前を取得できます()
     {
-        ArrangeFor保存済みのプロジェクトの一覧では各プロジェクトの名前を取得できます(new Project("開発"), new Project("調査"));
+        ArrangeFor保存済みのプロジェクトの一覧では各プロジェクトの名前を取得できます(開発, 調査);
         tested.GetProjects().Select(it => it.Name).Should().BeEquivalentTo("開発", "調査");
     }
 
@@ -65,12 +71,12 @@ public sealed class ProjectOperationsTests
     [Fact]
     public void 異なる二つのプロジェクトを登録すると別々の識別子を返します()
     {
-        var 開発 = tested.Register("開発");
+        var 開発の登録結果 = tested.Register("開発");
 
-        var 調査 = tested.Register("調査");
+        var 調査の登録結果 = tested.Register("調査");
 
-        開発.Id.Should().NotBeNullOrWhiteSpace();
-        調査.Id.Should().NotBeNullOrWhiteSpace().And.NotBe(開発.Id);
+        開発の登録結果.Id.Should().NotBeNullOrWhiteSpace();
+        調査の登録結果.Id.Should().NotBeNullOrWhiteSpace().And.NotBe(開発の登録結果.Id);
     }
 
     /// <summary>登録したプロジェクトをメモリに保持し、後の一覧取得で返す保存先を用意します。</summary>

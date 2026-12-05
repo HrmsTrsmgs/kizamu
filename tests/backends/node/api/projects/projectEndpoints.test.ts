@@ -8,7 +8,7 @@ import { InMemoryUserProjectRepositoryProvider } from '../../../../../src/backen
 import { arrangeNextUnidentifiedUser, authorization, createTokenVerifierMock, 同一オリジンを示さないヘッダー値 } from '../authentication/endpointAuthenticationTestSupport.js'
 
 /** 各ケースでプロジェクトのHTTP経路だけを登録するサーバー。 */
-let app: FastifyInstance
+let tested: FastifyInstance
 /** HTTP登録を経由せず、利用者ごとに保存済みの前提を用意する保存先。 */
 let repositories: InMemoryUserProjectRepositoryProvider
 /** 各ケースで本人の特定の成否を指定する検証器。 */
@@ -17,12 +17,12 @@ let verifyToken: ReturnType<typeof createTokenVerifierMock>
 beforeEach(() => {
   repositories = new InMemoryUserProjectRepositoryProvider()
   verifyToken = createTokenVerifierMock()
-  app = Fastify()
-  registerProjectEndpoints(app, new ProjectOperationsFactory(repositories), { verify: verifyToken })
+  tested = Fastify()
+  registerProjectEndpoints(tested, new ProjectOperationsFactory(repositories), { verify: verifyToken })
 })
 
 afterEach(async () => {
-  await app.close()
+  await tested.close()
 })
 
 test('認証済み利用者がプロジェクトを登録すると HTTP Created と識別子付きのJSONが返されます', async () => {
@@ -77,7 +77,7 @@ test('プロジェクトを登録した利用者が一覧を要求すると本�
   arrangeSavedProjects('second-user', new Project('調査', 'second-project'))
 
   /** 保存済みの二人のうち一人目の資格情報で取得した一覧応答。 */
-  const response = await app.inject({
+  const response = await tested.inject({
     method: 'GET', url: '/api/projects',
     headers: { authorization: authorization('first-user'), 'sec-fetch-site': 'same-origin' },
   })
@@ -90,7 +90,7 @@ test('プロジェクト一覧を保存順で返し識別子がない項目で�
   arrangeSavedProjects('first-user', new Project('review', 'second-project'), new Project('development'))
 
   /** 識別子の有無が異なる保存済みプロジェクトの一覧応答。 */
-  const response = await app.inject({
+  const response = await tested.inject({
     method: 'GET', url: '/api/projects',
     headers: { authorization: authorization('first-user'), 'sec-fetch-site': 'same-origin' },
   })
@@ -101,7 +101,7 @@ test('プロジェクト一覧を保存順で返し識別子がない項目で�
 
 test('認証情報なしでプロジェクト一覧を要求すると HTTP Unauthorized が返ります', async () => {
   /** 同一オリジンだが資格情報を欠く一覧要求への応答。 */
-  const response = await app.inject({
+  const response = await tested.inject({
     method: 'GET', url: '/api/projects', headers: { 'sec-fetch-site': 'same-origin' },
   })
 
@@ -110,7 +110,7 @@ test('認証情報なしでプロジェクト一覧を要求すると HTTP Unaut
 
 test('同一オリジンを示さないプロジェクト一覧要求は本人確認の前にHTTP Forbiddenを返します', async () => {
   /** 本人の資格情報は有効ですが同一オリジンを示していない一覧要求の応答。 */
-  const response = await app.inject({
+  const response = await tested.inject({
     method: 'GET', url: '/api/projects', headers: { authorization: authorization() },
   })
 
@@ -135,5 +135,5 @@ function arrangeSavedProjects(user: string, ...projects: Project[]) {
  * @param name 登録または入力するプロジェクト名。
  */
 function 登録要求を送る(headers: Record<string, string>, name = '開発') {
-  return app.inject({ method: 'POST', url: '/api/projects', headers, payload: { name } })
+  return tested.inject({ method: 'POST', url: '/api/projects', headers, payload: { name } })
 }

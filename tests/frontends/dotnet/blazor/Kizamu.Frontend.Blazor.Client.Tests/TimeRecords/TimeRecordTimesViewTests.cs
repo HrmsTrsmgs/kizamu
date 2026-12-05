@@ -19,10 +19,17 @@ public sealed class TimeRecordTimesViewTests : IDisposable
     /// <summary>時間の経過を手動で進め、実時間を待たずに更新のタイミングを検証する時計です。</summary>
     readonly FakeTimeProvider clock = new(開始時刻);
 
+    /// <summary>開始・終了時刻の表示を確認する通常の終了済み記録です。</summary>
+    readonly TimeRecord 終了済みの記録 = new(Guid.Empty, 開始時刻, 終了時刻);
+    /// <summary>時計を進めて経過時間を確認する記録中の作業です。</summary>
+    readonly TimeRecord 進行中の記録 = new(Guid.Empty, 開始時刻, null);
+
     /// <summary>終了時刻を指定し、経過時間が現在時刻に左右されない表示を用意します。</summary>
-    IRenderedComponent<TimeRecordTimesView> 終了済みの表示 => field ??= Arrange表示(開始時刻, 終了時刻);
+    IRenderedComponent<TimeRecordTimesView> 終了済みの表示 => field ??= Arrange表示(終了済みの記録);
     /// <summary>終了時刻を指定せず、時計を進めて経過時間を更新できる表示を用意します。</summary>
-    IRenderedComponent<TimeRecordTimesView> 記録中の表示 => field ??= Arrange表示(開始時刻, null);
+    IRenderedComponent<TimeRecordTimesView> 記録中の表示 => field ??= Arrange表示(進行中の記録);
+    /// <summary>パラメーターの初期化や描画をする前の表示です。</summary>
+    TimeRecordTimesView 未初期化の表示 => field ??= ActivatorUtilities.CreateInstance<TimeRecordTimesView>(context.Services);
 
     /// <summary>表示用の時計を差し替え、経過時間の更新をテストから進められるようにします。</summary>
     public TimeRecordTimesViewTests() => context.Services.AddSingleton<TimeProvider>(clock);
@@ -31,9 +38,7 @@ public sealed class TimeRecordTimesViewTests : IDisposable
     [Fact]
     public void 記録時刻の表示を初期化する前に破棄できます()
     {
-        var tested = ActivatorUtilities.CreateInstance<TimeRecordTimesView>(context.Services);
-
-        var 破棄 = tested.Dispose;
+        var 破棄 = 未初期化の表示.Dispose;
 
         破棄.Should().NotThrow();
     }
@@ -106,7 +111,7 @@ public sealed class TimeRecordTimesViewTests : IDisposable
     [InlineData(false)]
     public void 操作欄にだけ時刻のアクセシブルな名前を付けます(bool 操作欄)
     {
-        var tested = Arrange表示(開始時刻, 終了時刻, labelled: 操作欄);
+        var tested = Arrange表示(終了済みの記録, labelled: 操作欄);
 
         var 時刻のアクセシブルな名前 =
             from time in tested.FindAll("time")
@@ -118,9 +123,9 @@ public sealed class TimeRecordTimesViewTests : IDisposable
     /// <summary>ケース内で描画したコンポーネントとその描画環境を解放します。</summary>
     public void Dispose() => context.Dispose();
 
-    /// <summary>指定した開始・終了時刻を持つ作業記録を使い、時刻表示を描画します。</summary>
-    IRenderedComponent<TimeRecordTimesView> Arrange表示(DateTimeOffset 開始時刻, DateTimeOffset? 終了時刻, bool labelled = false) =>
+    /// <summary>指定した記録とラベル設定を使い、時刻表示を描画します。</summary>
+    IRenderedComponent<TimeRecordTimesView> Arrange表示(TimeRecord record, bool labelled = false) =>
         context.Render<TimeRecordTimesView>(
-            it => it.Add(it => it.Record, new TimeRecord(Guid.Empty, 開始時刻, 終了時刻))
+            it => it.Add(it => it.Record, record)
                 .Add(it => it.Labelled, labelled));
 }

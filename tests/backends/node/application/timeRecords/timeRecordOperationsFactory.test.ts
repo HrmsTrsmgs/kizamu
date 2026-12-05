@@ -14,16 +14,20 @@ const repositories = {
 }
 /** 保存先の提供元と既知のID・時計を関連付けた記録操作ファクトリー。 */
 let tested: TimeRecordOperationsFactory
+/** 操作を行う本人。 */
+let 本人: User
 
 beforeEach(() => {
+  本人 = new User('first-user')
   repositories.for.mockReset()
   repositories.for.mockReturnValue(createTimeRecordRepositoryMock())
   tested = new TimeRecordOperationsFactory(repositories, () => 'issued-id', () => 操作時刻)
 })
 
 test('利用者を指定するとその利用者の保存先を使う記録操作が得られます', () => {
-  /** それぞれ一件の固有の記録を保存した二人の利用者。 */
-  const { 本人, 別の利用者, 本人の記録, 別の利用者の記録 } = arrangeIndependentRepositories()
+  /** 本人とは異なる保存先を利用する利用者。 */
+  const 別の利用者 = new User('second-user')
+  const { 本人の記録, 別の利用者の記録 } = arrangeIndependentRepositories(別の利用者)
 
   tested.for(本人).getRecords().should.toStrictEqual([本人の記録])
   tested.for(別の利用者).getRecords().should.toStrictEqual([別の利用者の記録])
@@ -31,7 +35,7 @@ test('利用者を指定するとその利用者の保存先を使う記録操�
 })
 
 test('提供された記録操作はFactoryに指定した識別子の発行元と時計を使います', () => {
-  tested.for(new User('first-user')).start().should.toStrictEqual(TimeRecord.start('issued-id', 操作時刻))
+  tested.for(本人).start().should.toStrictEqual(TimeRecord.start('issued-id', 操作時刻))
 })
 
 /**
@@ -46,11 +50,7 @@ function arrangeRepositoryWithRecord(record: TimeRecord) {
 }
 
 /** 異なる二人の利用者に、それぞれ一件の固有の記録を持つ保存先を割り当てます。 */
-function arrangeIndependentRepositories() {
-  /** 最初の保存先に結び付ける利用者。 */
-  const 本人 = new User('first-user')
-  /** 二番目の保存先に結び付ける別の利用者。 */
-  const 別の利用者 = new User('second-user')
+function arrangeIndependentRepositories(別の利用者: User) {
   /** 最初の保存先のみに含まれる記録。 */
   const 本人の記録 = TimeRecord.start('first', 操作時刻)
   /** 二番目の保存先のみに含まれる記録。 */
@@ -66,5 +66,5 @@ function arrangeIndependentRepositories() {
     if (!repository) throw new Error('Unexpected user in repository factory test')
     return repository
   })
-  return { 本人, 別の利用者, 本人の記録, 別の利用者の記録 }
+  return { 本人の記録, 別の利用者の記録 }
 }

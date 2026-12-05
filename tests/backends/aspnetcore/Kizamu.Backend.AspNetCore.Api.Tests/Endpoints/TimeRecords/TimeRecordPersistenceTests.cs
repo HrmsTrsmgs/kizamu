@@ -19,7 +19,6 @@ public sealed class TimeRecordPersistenceTests(
     [Fact(Skip = "永続化を通常構成へ接続し、テストごとに保存領域を隔離・破棄できるようになったら解除する")]
     public async Task 記録を開始した後にアプリを作り直しても未終了の記録を取得できます()
     {
-        TimeProvider.SetUtcNow(早い時刻);
         using var startResponse = await 同一オリジンの認証済みPOST要求を送る("/api/time-records/start");
         startResponse.StatusCode.Should().Be(HttpStatusCode.Created);
         var startedRecord = await startResponse.Content.ReadFromJsonAsync<TimeRecordResponse>(CancellationToken);

@@ -4,11 +4,6 @@ import { initialRecordingSessionState, isAuthenticationRequired, recordingSessio
 import { createProjectGatewayStub } from '../../test/createProjectGatewayStub'
 import { createTimeRecordGatewayStub } from '../../test/createTimeRecordGatewayStub'
 
-/** 別のログインを表す、記録サービスとプロジェクトサービスの組を作ります。 */
-function 新しいセッション(): RecordingSession {
-  return { timeRecords: createTimeRecordGatewayStub(), projectGateway: createProjectGatewayStub() }
-}
-
 describe('recordingSessionReducer', () => {
   /** 最初にログインした利用者のセッション。 */
   let 初回のセッション: RecordingSession
@@ -18,8 +13,8 @@ describe('recordingSessionReducer', () => {
   let loggedIn: typeof initialRecordingSessionState
 
   beforeEach(() => {
-    初回のセッション = 新しいセッション()
-    次のセッション = 新しいセッション()
+    初回のセッション = arrangeNewSession()
+    次のセッション = arrangeNewSession()
     loggedIn = recordingSessionReducer(initialRecordingSessionState, { type: 'signedIn', session: 初回のセッション })
   })
 
@@ -65,24 +60,28 @@ describe('recordingSessionReducer', () => {
     isAuthenticationRequired(tested).should.equal(true)
   })
 
-  it('再ログイン後に以前の記録サービスから失効通知が届いても現在のセッションを保ちます', () => {
+  describe('別のセッションで再ログイン済みのとき', () => {
     /** 別の記録サービスを持つ利用者でログインし直した状態。 */
-    const signedInAgain = recordingSessionReducer(loggedIn, { type: 'signedIn', session: 次のセッション })
+    let signedInAgain: typeof initialRecordingSessionState
 
-    /** 再ログイン後に以前の記録サービスから失効通知が届いた結果。 */
-    const tested = recordingSessionReducer(signedInAgain, { type: 'authenticationRequired', expiredSession: 初回のセッション.timeRecords })
+    beforeEach(() => {
+      signedInAgain = recordingSessionReducer(loggedIn, { type: 'signedIn', session: 次のセッション })
+    })
 
-    tested.should.have.property('session', 次のセッション)
-    isAuthenticationRequired(tested).should.equal(false)
-  })
+    it('再ログイン後に以前の記録サービスから失効通知が届いても現在のセッションを保ちます', () => {
+      /** 再ログイン後に以前の記録サービスから失効通知が届いた結果。 */
+      const tested = recordingSessionReducer(signedInAgain, { type: 'authenticationRequired', expiredSession: 初回のセッション.timeRecords })
 
-  it('以前の失効通知が再ログイン後に届いた場合は次のログアウト後に案内します', () => {
-    /** 別のサービスでログインしてから以前の失効通知が届いた状態。 */
-    const signedInAgain = recordingSessionReducer(loggedIn, { type: 'signedIn', session: 次のセッション })
-    /** 表示中のセッションは失効していないものの、再認証の通知が残っている状態。 */
-    const notified = recordingSessionReducer(signedInAgain, { type: 'authenticationRequired', expiredSession: 初回のセッション.timeRecords })
+      tested.should.have.property('session', 次のセッション)
+      isAuthenticationRequired(tested).should.equal(false)
+    })
 
-    isAuthenticationRequired(recordingSessionReducer(notified, { type: 'signedOut' })).should.equal(true)
+    it('以前の失効通知が再ログイン後に届いた場合は次のログアウト後に案内します', () => {
+      /** 表示中のセッションは失効していないものの、再認証の通知が残っている状態。 */
+      const notified = recordingSessionReducer(signedInAgain, { type: 'authenticationRequired', expiredSession: 初回のセッション.timeRecords })
+
+      isAuthenticationRequired(recordingSessionReducer(notified, { type: 'signedOut' })).should.equal(true)
+    })
   })
 
   it('以前の失効通知より後にログインすると案内の状態を解除します', () => {
@@ -111,4 +110,9 @@ describe('recordingSessionReducer', () => {
     tested.should.have.property('session', undefined)
     isAuthenticationRequired(tested).should.equal(true)
   })
+
+  /** 別のログインを表す、記録サービスとプロジェクトサービスの組を作ります。 */
+  function arrangeNewSession(): RecordingSession {
+    return { timeRecords: createTimeRecordGatewayStub(), projectGateway: createProjectGatewayStub() }
+  }
 })

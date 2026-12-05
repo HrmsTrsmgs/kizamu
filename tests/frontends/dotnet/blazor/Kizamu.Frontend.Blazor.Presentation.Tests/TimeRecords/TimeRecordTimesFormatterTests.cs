@@ -13,6 +13,14 @@ public sealed class TimeRecordTimesFormatterTests
     /// <summary>作業時間の開始時刻を共通にして、終了状態だけを変えて比較できる記録です。</summary>
     readonly TimeRecord 記録中 = TimeRecord.Start(開始時刻);
 
+    /// <summary>作業時間表示で参照する、テストから進められる時計です。</summary>
+    readonly FakeTimeProvider clock = new(開始時刻);
+    /// <summary>通常の作業が一時間半で終了した状態です。</summary>
+    readonly TimeRecord 終了済みの記録;
+
+    /// <summary>記録中の作業と同じ開始時刻を持つ終了済みの記録を用意します。</summary>
+    public TimeRecordTimesFormatterTests() => 終了済みの記録 = 記録中.End(開始時刻.AddMinutes(90));
+
     /// <summary>開始時刻と終了時刻を日本時間の年月日時分で表示します。</summary>
     [Fact]
     public void 開始時刻と終了時刻を日本時間の年月日時分で表示します()
@@ -35,7 +43,7 @@ public sealed class TimeRecordTimesFormatterTests
     [Fact]
     public void 記録中の作業時間は時計の現在時刻が次の分に達すると一分進みます()
     {
-        var clock = new FakeTimeProvider(開始時刻.AddMinutes(90).AddSeconds(59));
+        clock.SetUtcNow(開始時刻.AddMinutes(90).AddSeconds(59));
 
         TimeRecordTimesFormatter.FormatDuration(記録中, clock).Should().Be("1時間30分");
 
@@ -48,10 +56,9 @@ public sealed class TimeRecordTimesFormatterTests
     [Fact]
     public void 終了済みの記録は現在時刻を取得せずに作業時間を表示します()
     {
-        var clock = new FakeTimeProvider(開始時刻) { AutoAdvanceAmount = TimeSpan.FromSeconds(1) };
-        var 記録 = 記録中.End(開始時刻.AddMinutes(90));
+        clock.AutoAdvanceAmount = TimeSpan.FromSeconds(1);
 
-        TimeRecordTimesFormatter.FormatDuration(記録, clock).Should().Be("1時間30分");
+        TimeRecordTimesFormatter.FormatDuration(終了済みの記録, clock).Should().Be("1時間30分");
 
         clock.AutoAdvanceAmount = TimeSpan.Zero;
         clock.GetUtcNow().Should().Be(clock.Start);

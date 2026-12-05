@@ -12,6 +12,15 @@ public sealed class AuthenticatedProjectOperationsProviderTests
 {
     /// <summary>他の利用者のプロジェクトと区別して本人の保存先を用意します。</summary>
     readonly InMemoryUserProjectRepositoryProvider repositories = new();
+    /// <summary>有効なトークンによって確認できる本人です。</summary>
+    readonly User 本人 = new("first-user");
+    /// <summary>本人のプロジェクト一覧との隔離を確認するための別の利用者です。</summary>
+    readonly User 別の利用者 = new("second-user");
+    /// <summary>本人の保存先に用意するプロジェクトです。</summary>
+    readonly Project 開発 = new("開発", "first-project");
+    /// <summary>別の利用者の保存先に用意するプロジェクトです。</summary>
+    readonly Project 調査 = new("調査", "second-project");
+
     /// <summary>本人確認の結果をプロジェクトの操作作成元へ接続した検証対象です。</summary>
     readonly AuthenticatedProjectOperationsProvider tested;
 
@@ -20,7 +29,7 @@ public sealed class AuthenticatedProjectOperationsProviderTests
     {
         tested =
             new(
-                CreateVerifier("valid-token", "first-user"),
+                CreateVerifier("valid-token", 本人.Id),
                 new ProjectOperationsFactory(repositories));
     }
 
@@ -28,8 +37,8 @@ public sealed class AuthenticatedProjectOperationsProviderTests
     [Fact]
     public async Task トークンを検証すると本人のプロジェクトだけを取得できる()
     {
-        repositories.For(new("first-user")).Add(new Project("開発", "first-project"));
-        repositories.For(new("second-user")).Add(new Project("調査", "second-project"));
+        Arrange保存済みのプロジェクト(本人, 開発);
+        Arrange保存済みのプロジェクト(別の利用者, 調査);
 
         var 本人の操作 = await tested.ForTokenAsync("valid-token");
 
@@ -43,4 +52,8 @@ public sealed class AuthenticatedProjectOperationsProviderTests
     {
         (await tested.ForTokenAsync("invalid-token")).Should().BeNull();
     }
+
+    /// <summary>指定した利用者の保存先にプロジェクトを用意します。</summary>
+    void Arrange保存済みのプロジェクト(User user, Project project) =>
+        repositories.For(user).Add(project);
 }

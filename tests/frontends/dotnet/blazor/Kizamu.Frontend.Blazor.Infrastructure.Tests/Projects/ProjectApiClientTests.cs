@@ -28,19 +28,23 @@ public sealed class ProjectApiClientTests : IDisposable
     {
         client = new(handler.Object) { BaseAddress = new("http://localhost/") };
         tested = new(client, "id-token");
-        handler.RespondWithJson(Array.Empty<object>());
+        Arrange空の一覧応答();
     }
 
     /// <summary>登録応答に含まれる識別子が、返されたプロジェクトの Id に入ることを確かめます。</summary>
     [Fact]
     public async Task プロジェクト登録APIが返した識別子をモデルから取得できます()
     {
-        handler.RespondWithJson(new { name = "開発", id = "development" }, HttpStatusCode.Created);
+        ArrangeForプロジェクト登録APIが返した識別子をモデルから取得できます("development");
 
         var project = await tested.RegisterProjectAsync("開発");
 
         project.Id.Should().Be("development");
     }
+
+    /// <summary>通常のプロジェクト名と指定した識別子を持つ登録結果を返します。</summary>
+    void ArrangeForプロジェクト登録APIが返した識別子をモデルから取得できます(string id) =>
+        handler.RespondWithJson(new { name = "開発", id }, HttpStatusCode.Created);
 
     /// <summary>プロジェクト登録APIへ名前をJSONで送ります。</summary>
     [Fact]
@@ -84,11 +88,15 @@ public sealed class ProjectApiClientTests : IDisposable
     [Fact]
     public async Task プロジェクト登録APIが認証を拒否すると再ログインが必要なことを通知します()
     {
-        handler.RespondWithJson(new { name = "開発" }, HttpStatusCode.Unauthorized);
+        ArrangeForプロジェクト登録APIが認証を拒否すると再ログインが必要なことを通知します(HttpStatusCode.Unauthorized);
 
         var 操作 = () => tested.RegisterProjectAsync("開発");
         await 操作.Should().ThrowAsync<AuthenticationRequiredException>();
     }
+
+    /// <summary>通常のプロジェクト名を含む登録応答に指定したHTTP状態を設定します。</summary>
+    void ArrangeForプロジェクト登録APIが認証を拒否すると再ログインが必要なことを通知します(HttpStatusCode statusCode) =>
+        handler.RespondWithJson(new { name = "開発" }, statusCode);
 
     /// <summary>プロジェクト登録APIの応答に名前がないとJsonExceptionが発生します。</summary>
     [Fact]
@@ -144,7 +152,7 @@ public sealed class ProjectApiClientTests : IDisposable
     [Fact]
     public async Task プロジェクト一覧APIが認証を拒否すると再ログインが必要なことを通知します()
     {
-        handler.RespondWithJson(Array.Empty<object>(), HttpStatusCode.Unauthorized);
+        Arrange空の一覧応答(HttpStatusCode.Unauthorized);
         var 操作 = () => tested.GetProjectsAsync();
 
         await 操作.Should().ThrowAsync<AuthenticationRequiredException>();
@@ -175,7 +183,7 @@ public sealed class ProjectApiClientTests : IDisposable
     [Fact]
     public async Task HTTPクライアントの一覧取得ではHTTPエラーをそのまま受け取れます()
     {
-        handler.RespondWithJson(Array.Empty<object>(), HttpStatusCode.Forbidden);
+        Arrange空の一覧応答(HttpStatusCode.Forbidden);
 
         var 操作 = () => tested.GetProjectsAsync();
 
@@ -188,7 +196,7 @@ public sealed class ProjectApiClientTests : IDisposable
     [InlineData(HttpStatusCode.InternalServerError)]
     public async Task 一覧取得のHTTPエラーを画面向けの一覧取得失敗として伝えます(HttpStatusCode statusCode)
     {
-        handler.RespondWithJson(Array.Empty<object>(), statusCode);
+        Arrange空の一覧応答(statusCode);
 
         var 操作 = () => Gateway.GetProjectsAsync();
 
@@ -219,18 +227,22 @@ public sealed class ProjectApiClientTests : IDisposable
     [Fact]
     public async Task 一覧取得に成功すると画面用の境界からもプロジェクト一覧を返します()
     {
-        handler.RespondWithJson(new[] { new { name = "開発", id = "development" } });
+        ArrangeFor一覧取得に成功すると画面用の境界からもプロジェクト一覧を返します();
 
         var projects = await Gateway.GetProjectsAsync();
 
         projects.Should().BeEquivalentTo([new Project("開発", "development")]);
     }
 
+    /// <summary>通常のプロジェクト一件を含む一覧応答を用意します。</summary>
+    void ArrangeFor一覧取得に成功すると画面用の境界からもプロジェクト一覧を返します() =>
+        handler.RespondWithJson(new[] { new { name = "開発", id = "development" } });
+
     /// <summary>画面用の一覧取得境界で認証切れは通常の一覧取得失敗に変換しません。</summary>
     [Fact]
     public async Task 一覧取得の認証切れは画面用の境界でも再認証として伝えます()
     {
-        handler.RespondWithJson(Array.Empty<object>(), HttpStatusCode.Unauthorized);
+        Arrange空の一覧応答(HttpStatusCode.Unauthorized);
 
         var 操作 = () => Gateway.GetProjectsAsync();
 
@@ -250,4 +262,8 @@ public sealed class ProjectApiClientTests : IDisposable
 
     /// <summary>このテストケースが所有するHTTPクライアントを解放します。</summary>
     public void Dispose() => client.Dispose();
+
+    /// <summary>プロジェクトを含まない一覧の応答に指定したHTTP状態を設定します。</summary>
+    void Arrange空の一覧応答(HttpStatusCode statusCode = HttpStatusCode.OK) =>
+        handler.RespondWithJson(Array.Empty<object>(), statusCode);
 }

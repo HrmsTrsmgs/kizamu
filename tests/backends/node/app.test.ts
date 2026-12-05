@@ -113,18 +113,13 @@ describe('Googleの署名検証と実際の記録サービスをつないだア�
       method: 'POST', url: '/api/projects', headers, payload: { name: '開発' },
     })
     registered.statusCode.should.equal(HttpStatus.HTTP_STATUS_CREATED)
-    /** 元のアプリとは別に起動した、同じ認証条件のアプリ。 */
-    const independentApp = createTestApp()
-
-    try {
+    await withIndependentApp(async independentApp => {
       /** 元のアプリとは別の保存先から取得する一覧応答。 */
       const response = await independentApp.inject({ method: 'GET', url: '/api/projects', headers })
 
       response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
       response.json().should.toStrictEqual([])
-    } finally {
-      await independentApp.close()
-    }
+    })
   })
 
   test('同じ利用者でも、別に起動したアプリの一覧には元のアプリで開始した記録は含まれません', async () => {
@@ -133,19 +128,24 @@ describe('Googleの署名検証と実際の記録サービスをつないだア�
     /** 最初のアプリで作業記録が作成されたことを示す開始応答。 */
     const startResponse = await tested.inject({ method: 'POST', url: '/api/time-records/start', headers })
     startResponse.statusCode.should.equal(HttpStatus.HTTP_STATUS_CREATED)
-    /** 元のアプリとは別のメモリ保存先と同じ署名検証の条件を持つアプリ。 */
-    const independentApp = createTestApp()
-
-    try {
+    await withIndependentApp(async independentApp => {
       /** 独立したアプリを同じ利用者で照会し、最初のアプリの記録が含まれるかを確かめる応答。 */
       const response = await independentApp.inject({ method: 'GET', url: '/api/time-records', headers })
 
       response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
       response.json<TimeRecordResponse[]>().should.deep.equal([])
+    })
+  })
+
+  /** 元のアプリとは別の保存先を持つアプリを用意し、確認後に閉じます。 */
+  async function withIndependentApp(inspect: (app: FastifyInstance) => Promise<void>) {
+    const independentApp = createTestApp()
+    try {
+      await inspect(independentApp)
     } finally {
       await independentApp.close()
     }
-  })
+  }
 
   /** テスト鍵の取得だけを差し替え、実際のトークン検証から業務APIまでを接続します。 */
   function createTestApp() {

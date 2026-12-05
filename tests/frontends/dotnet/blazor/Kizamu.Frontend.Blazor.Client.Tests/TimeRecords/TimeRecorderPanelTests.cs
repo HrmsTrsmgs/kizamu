@@ -18,6 +18,9 @@ public sealed class TimeRecorderPanelTests : IDisposable
     /// <summary>記録操作を親へ通知した回数です。</summary>
     int 呼び出し回数;
 
+    /// <summary>記録のない操作可能な待機状態で描画する通常のパネルです。</summary>
+    IRenderedComponent<TimeRecorderPanel> Tested => field ??= Arrangeパネル();
+
     /// <summary>時刻表示をスタブにして、操作欄から渡った記録と表示指定を検査できるようにします。</summary>
     public TimeRecorderPanelTests()
     {
@@ -72,9 +75,7 @@ public sealed class TimeRecorderPanelTests : IDisposable
     [Fact]
     public void 最新状態が確認できている場合は警告を表示しません()
     {
-        var tested = Arrangeパネル();
-
-        tested.FindAll("[role=alert]").Should().BeEmpty();
+        Tested.FindAll("[role=alert]").Should().BeEmpty();
     }
 
     /// <summary>記録中はラベル付きの時刻表示に進行中の記録を渡します。</summary>
@@ -92,18 +93,14 @@ public sealed class TimeRecorderPanelTests : IDisposable
     [Fact]
     public void 待機中は時刻表示を配置しません()
     {
-        var tested = Arrangeパネル();
-
-        tested.FindComponents<Stub<TimeRecordTimesView>>().Should().BeEmpty();
+        Tested.FindComponents<Stub<TimeRecordTimesView>>().Should().BeEmpty();
     }
 
     /// <summary>記録操作ボタンを一度クリックすると、親から渡した切り替え操作が一度だけ呼ばれることを確かめます。</summary>
     [Fact]
     public void 記録操作ボタンを押すと渡された操作を呼びます()
     {
-        var tested = Arrangeパネル();
-
-        tested.Find("button").Click();
+        Tested.Find("button").Click();
 
         呼び出し回数.Should().Be(1);
     }
