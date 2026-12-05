@@ -9,6 +9,25 @@ namespace Kizamu.Backend.AspNetCore.Infrastructure.Tests.TimeRecords;
 /// <summary>SQLiteを使う作業記録リポジトリの永続化を検証します。</summary>
 public sealed class DatabaseTimeRecordRepositoryTests
 {
+    /// <summary>利用者を指定して追加した作業記録を、その利用者の記録として取得できることを確かめます。</summary>
+    [Fact]
+    public void 利用者を指定して追加した記録をその利用者の記録として取得できます()
+    {
+        var (tested, 利用者, 記録) = ArrangeFor利用者を指定して追加した記録をその利用者の記録として取得できます();
+
+        using (tested)
+        {
+            tested.AddFor(利用者, 記録);
+
+            tested.ReadFor(利用者).Should().Equal(記録);
+        }
+    }
+
+    /// <summary>空のインメモリデータベースと、追加に使う利用者と作業記録を用意します。</summary>
+    static (DatabaseTimeRecordRepository リポジトリ, User 利用者, TimeRecord 記録)
+        ArrangeFor利用者を指定して追加した記録をその利用者の記録として取得できます() =>
+        (new("Data Source=:memory:"), new("first-user"), TimeRecord.Start(DateTimeOffset.UnixEpoch));
+
     /// <summary>同じ SQLite データベースに二人分の記録がある場合も、指定した利用者の記録だけを取得できることを確かめます。</summary>
     [Fact]
     public void 同じSQLiteに二人分の記録がある場合も指定した利用者の記録だけを取得できます()

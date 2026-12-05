@@ -24,9 +24,17 @@ public sealed class DatabaseTimeRecordRepository : ITimeRecordRepository, IDispo
 
     /// <summary>作業記録を追加します。</summary>
     /// <param name="timeRecord">追加する記録。</param>
-    public void Add(TimeRecord timeRecord)
+    public void Add(TimeRecord timeRecord) => Add(timeRecord, null);
+
+    /// <summary>利用者を指定して作業記録を追加します。</summary>
+    /// <param name="user">記録を追加する利用者。</param>
+    /// <param name="timeRecord">追加する記録。</param>
+    internal void AddFor(User user, TimeRecord timeRecord) => Add(timeRecord, user.Id);
+
+    /// <summary>利用者IDを含む作業記録を保存します。</summary>
+    void Add(TimeRecord timeRecord, string? userId)
     {
-        database.TimeRecords.Add(new(timeRecord.Id, timeRecord.StartedAt, timeRecord.EndedAt));
+        database.TimeRecords.Add(new(timeRecord.Id, timeRecord.StartedAt, timeRecord.EndedAt) { UserId = userId });
         database.SaveChanges();
     }
 
