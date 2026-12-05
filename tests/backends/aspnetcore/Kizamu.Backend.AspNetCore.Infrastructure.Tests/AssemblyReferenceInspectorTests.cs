@@ -7,10 +7,13 @@ namespace Kizamu.Backend.AspNetCore.Infrastructure.Tests;
 /// <summary>Infrastructureアセンブリの直接依存を検査用のJSONから判定できることを確かめます。</summary>
 public sealed class AssemblyReferenceInspectorTests
 {
+    /// <summary>トークン検証実装のアセンブリの直接参照を調べる検証対象です。</summary>
+    readonly AssemblyReferenceInspector tested = new(typeof(GoogleIdTokenVerifier));
+
     /// <summary>Googleのトークン検証を担うInfrastructureが参照するNewtonsoft.Jsonの直接依存を検出します。</summary>
     [Fact]
     public void JsonはNewtonsoftJsonの直接参照を含みます()
     {
-        new AssemblyReferenceInspector(typeof(GoogleIdTokenVerifier)).Json.Should().Contain("Newtonsoft.Json");
+        tested.Json.Should().Contain("Newtonsoft.Json");
     }
 }
