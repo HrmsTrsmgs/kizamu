@@ -6,7 +6,7 @@ $vite = Join-Path $root 'node_modules/vite/bin/vite.js'
 $frontend = @{
     File = 'node'
     Args = "`"$vite`" --strictPort"
-    Dir = Join-Path $root 'src/frontends/react'
+    Dir = Join-Path $root 'src/frontends/typescript/react'
     Port = 5173
     Name = 'React'
 }

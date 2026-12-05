@@ -27,8 +27,8 @@ function Get-AzureImageDefinitions {
     @(
         @{ Key = 'aspnetApi'; Repository = 'kizamu-api'; Dockerfile = 'src/backends/aspnetcore/Dockerfile'; PreviewAppKey = 'aspnetApi'; RequiresGoogleClientId = $false },
         @{ Key = 'nodeApi'; Repository = 'kizamu-node-api'; Dockerfile = 'src/backends/node/Dockerfile'; PreviewAppKey = 'nodeApi'; RequiresGoogleClientId = $false },
-        @{ Key = 'blazor'; Repository = 'kizamu-web'; Dockerfile = 'src/frontends/blazor/Dockerfile'; PreviewAppKey = 'blazorAspnet'; RequiresGoogleClientId = $true },
-        @{ Key = 'react'; Repository = 'kizamu-react'; Dockerfile = 'src/frontends/react/Dockerfile'; PreviewAppKey = 'reactAspnet'; RequiresGoogleClientId = $true }
+        @{ Key = 'blazor'; Repository = 'kizamu-web'; Dockerfile = 'src/frontends/dotnet/blazor/Dockerfile'; PreviewAppKey = 'blazorAspnet'; RequiresGoogleClientId = $true },
+        @{ Key = 'react'; Repository = 'kizamu-react'; Dockerfile = 'src/frontends/typescript/react/Dockerfile'; PreviewAppKey = 'reactAspnet'; RequiresGoogleClientId = $true }
     )
 }
 

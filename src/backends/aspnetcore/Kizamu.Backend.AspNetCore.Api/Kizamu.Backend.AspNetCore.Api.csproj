@@ -4,6 +4,7 @@
         <PackageReference Include="Riok.Mapperly" ExcludeAssets="runtime" PrivateAssets="all" />
         <ProjectReference Include="..\Kizamu.Backend.AspNetCore.Application\Kizamu.Backend.AspNetCore.Application.csproj" />
         <ProjectReference Include="..\Kizamu.Backend.AspNetCore.Infrastructure\Kizamu.Backend.AspNetCore.Infrastructure.csproj" />
+        <ProjectReference Include="../../../api/dotnet/Kizamu.Api.Contracts/Kizamu.Api.Contracts.csproj" />
     </ItemGroup>
 
 </Project>

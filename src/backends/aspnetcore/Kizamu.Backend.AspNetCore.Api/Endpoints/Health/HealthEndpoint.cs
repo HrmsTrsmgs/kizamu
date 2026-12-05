@@ -1,3 +1,5 @@
+using Kizamu.Api.Contracts;
+
 namespace Kizamu.Backend.AspNetCore.Api.Endpoints.Health;
 
 /// <summary>
@@ -13,7 +15,7 @@ static class HealthEndpoint
         /// </summary>
         internal void MapHealthEndpoint()
         {
-            self.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
+            self.MapGet("/api/health", () => Results.Ok(new HealthResponse { Status = "ok" }));
         }
     }
 }

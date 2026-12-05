@@ -1,3 +1,4 @@
+using Kizamu.Api.Contracts;
 using Kizamu.Backend.AspNetCore.Application.Projects;
 using Riok.Mapperly.Abstractions;
 

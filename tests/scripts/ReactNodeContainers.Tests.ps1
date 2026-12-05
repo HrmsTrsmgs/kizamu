@@ -82,7 +82,7 @@ function Invoke-Case([string]$Script, [hashtable]$Options = @{}, [string]$Expect
 
 $localBuilds = @(
     'docker build -f <root>/src/backends/node/Dockerfile -t kizamu-node-api:local <root>',
-    'docker build -f <root>/src/frontends/react/Dockerfile -t kizamu-react:local <root>'
+    'docker build -f <root>/src/frontends/typescript/react/Dockerfile -t kizamu-react:local <root>'
 )
 foreach ($case in @(
     @{ Options = @{}; Distribution = 'Ubuntu' },
@@ -107,7 +107,7 @@ Write-Output 'ローカルイメージは指定のディストリビューショ
 # 利用する資源名は一つの検証に固有で、その生成・破棄順を固定した期待値で表す。
 $operations = @(
     @{ Command = 'docker build -f <root>/src/backends/node/Dockerfile -t kizamu-test-backend:<id> <root>'; Result = 'backend output' },
-    @{ Command = 'docker build -f <root>/src/frontends/react/Dockerfile -t kizamu-test-frontend:<id> <root>'; Result = 'frontend output' },
+    @{ Command = 'docker build -f <root>/src/frontends/typescript/react/Dockerfile -t kizamu-test-frontend:<id> <root>'; Result = 'frontend output' },
     @{ Command = 'docker network create kizamu-test-<id>'; Result = 'network output' },
     @{ Command = 'docker create --name kizamu-test-backend-<id> --network kizamu-test-<id> --network-alias backend -e HOST=0.0.0.0 -e PORT=5213 kizamu-test-backend:<id>'; Result = 'create backend output' },
     @{ Command = 'docker start kizamu-test-backend-<id>'; Result = 'start backend output' },
