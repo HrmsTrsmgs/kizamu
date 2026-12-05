@@ -1,21 +1,21 @@
 <Solution>
     <Folder Name="/Frontends/Blazor/">
-        <Project Path="src/frontends/blazor/Kizamu.Frontend.Blazor.Presentation/Kizamu.Frontend.Blazor.Presentation.csproj" />
-        <Project Path="src/frontends/blazor/Kizamu.Frontend.Blazor.Infrastructure/Kizamu.Frontend.Blazor.Infrastructure.csproj" />
-        <Project Path="tests/frontends/blazor/Kizamu.Frontend.Blazor.Presentation.Tests/Kizamu.Frontend.Blazor.Presentation.Tests.csproj" />
-        <Project Path="tests/frontends/blazor/Kizamu.Frontend.Blazor.Infrastructure.Tests/Kizamu.Frontend.Blazor.Infrastructure.Tests.csproj" />
-        <Project Path="src/frontends/blazor/Kizamu.Frontend.Blazor.Client/Kizamu.Frontend.Blazor.Client.csproj" />
-        <Project Path="src/frontends/blazor/Kizamu.Frontend.Blazor.Server/Kizamu.Frontend.Blazor.Server.csproj" />
-        <Project Path="tests/frontends/blazor/Kizamu.Frontend.Blazor.Server.Tests/Kizamu.Frontend.Blazor.Server.Tests.csproj" />
-        <Project Path="tests/frontends/blazor/Kizamu.Frontend.Blazor.Client.Tests/Kizamu.Frontend.Blazor.Client.Tests.csproj" />
-        <Project Path="tests/frontends/blazor/TestSupport/Kizamu.Frontend.Blazor.TestSupport.csproj" />
+        <Project Path="src/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Presentation/Kizamu.Frontend.Blazor.Presentation.csproj" />
+        <Project Path="src/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Infrastructure/Kizamu.Frontend.Blazor.Infrastructure.csproj" />
+        <Project Path="tests/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Presentation.Tests/Kizamu.Frontend.Blazor.Presentation.Tests.csproj" />
+        <Project Path="tests/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Infrastructure.Tests/Kizamu.Frontend.Blazor.Infrastructure.Tests.csproj" />
+        <Project Path="src/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Client/Kizamu.Frontend.Blazor.Client.csproj" />
+        <Project Path="src/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Server/Kizamu.Frontend.Blazor.Server.csproj" />
+        <Project Path="tests/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Server.Tests/Kizamu.Frontend.Blazor.Server.Tests.csproj" />
+        <Project Path="tests/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Client.Tests/Kizamu.Frontend.Blazor.Client.Tests.csproj" />
+        <Project Path="tests/frontends/dotnet/blazor/TestSupport/Kizamu.Frontend.Blazor.TestSupport.csproj" />
     </Folder>
     <Folder Name="/Frontends/React/">
-        <Project Path="src/frontends/react/kizamu-frontend-react.esproj">
+        <Project Path="src/frontends/typescript/react/kizamu-frontend-react.esproj">
             <Build />
             <Deploy />
         </Project>
-        <Project Path="tests/frontends/react/kizamu-frontend-react-tests.esproj">
+        <Project Path="tests/frontends/typescript/react/kizamu-frontend-react-tests.esproj">
             <Build />
             <Deploy />
         </Project>
@@ -28,6 +28,9 @@
         <Project Path="tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure.Tests/Kizamu.Backend.AspNetCore.Infrastructure.Tests.csproj" />
         <Project Path="tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api.Tests/Kizamu.Backend.AspNetCore.Api.Tests.csproj" />
         <Project Path="tests/backends/aspnetcore/TestSupport/Kizamu.Backend.AspNetCore.TestSupport.csproj" />
+    </Folder>
+    <Folder Name="/API Contracts/">
+        <Project Path="src/api/dotnet/Kizamu.Api.Contracts/Kizamu.Api.Contracts.csproj" />
     </Folder>
     <Folder Name="/Domains/.NET/">
         <Project Path="src/domains/dotnet/Kizamu.Domain/Kizamu.Domain.csproj" />

@@ -7,7 +7,7 @@
         "Action": "Start"
       },
       {
-        "Path": "src\\frontends\\blazor\\Kizamu.Frontend.Blazor.Server\\Kizamu.Frontend.Blazor.Server.csproj",
+        "Path": "src\\frontends\\dotnet\\blazor\\Kizamu.Frontend.Blazor.Server\\Kizamu.Frontend.Blazor.Server.csproj",
         "Action": "Start"
       }
     ]

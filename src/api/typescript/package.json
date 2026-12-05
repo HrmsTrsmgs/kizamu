@@ -1,0 +1,7 @@
+{
+  "name": "kizamu-api-typescript",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "types": "./apiContracts.d.ts"
+}

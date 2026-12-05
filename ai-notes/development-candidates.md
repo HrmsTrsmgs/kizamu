@@ -10,7 +10,7 @@ INPCは `INotifyPropertyChanged`、INCCは `INotifyCollectionChanged` を指し�
 
 * 状態：方式・適用範囲は未確定。機能未実装。
 * 発言として確認済み：開発者は「クライアント全体でのドメイン変更の感知」を基本機能として考えたいと述べ、DomainでのINPC・INCC利用にも価値があるという案を提示しました。
-* コード上の事実：現在の [TimeRecord](../src/domains/dotnet/Kizamu.Domain/TimeRecord.cs) はINPCを実装していません。[TimeRecorder](../src/frontends/blazor/Kizamu.Frontend.Blazor.Client/TimeRecords/TimeRecorderView.razor) は終了応答に応じて画面の記録を差し替えています。これは現状の観測であり、今後の仕様を確定する根拠とはしません。
+* コード上の事実：現在の [TimeRecord](../src/domains/dotnet/Kizamu.Domain/TimeRecord.cs) はINPCを実装していません。[TimeRecorder](../src/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Client/TimeRecords/TimeRecorderView.razor) は終了応答に応じて画面の記録を差し替えています。これは現状の観測であり、今後の仕様を確定する根拠とはしません。
 * AIの提案：同じ記録の状態を共有し、通知の購読と各UIの再描画の接続を共通化する案があります。採用は未決定です。
 * 必要になった際に確認すること：どの変更をどの表示へ伝えるか、モデルの同一性をどこで管理するか、DomainへのINPC・INCC導入範囲、MVP内の優先順位。
 
@@ -46,20 +46,20 @@ INPCは `INotifyPropertyChanged`、INCCは `INotifyCollectionChanged` を指し�
 
 #### 1　受信したISO日時文字列そのものの保持（React）
 
-* 事実：TimeRecordViewData（`ea6bf98:src/frontends/react/src/presentation/timeRecords/timeRecordViewData.ts`） の `isoText` は[通信応答の変換](../src/frontends/react/src/infrastructure/timeRecords/timeRecordResponse.ts) で設定するが、製品内に値を読む処理がない。[画面](../src/frontends/react/src/components/timeRecords/AuthenticatedTimeRecordsView.tsx) は `record` だけを取り出し、時刻表示もDomainの日時点から生成する。[応答テスト](../tests/frontends/react/infrastructure/timeRecords/timeRecordResponse.test.ts) と一覧のテストが元表記を検証するために残る。
+* 事実：TimeRecordViewData（`ea6bf98:src/frontends/react/src/presentation/timeRecords/timeRecordViewData.ts`） の `isoText` は[通信応答の変換](../src/frontends/typescript/react/src/infrastructure/timeRecords/timeRecordResponse.ts) で設定するが、製品内に値を読む処理がない。[画面](../src/frontends/typescript/react/src/components/timeRecords/AuthenticatedTimeRecordsView.tsx) は `record` だけを取り出し、時刻表示もDomainの日時点から生成する。[応答テスト](../tests/frontends/typescript/react/infrastructure/timeRecords/timeRecordResponse.test.ts) と一覧のテストが元表記を検証するために残る。
 * 理由：[D003](../docs/decisions.md#d003画面の状態はdomainで扱いdtoは通信境界で変換する) によれば当初はHTMLの日時属性に使用していた。 `da16155` で属性をDomainから生成する方式に変わった後も保持したが、新たな利用目的は記録されていない。
 * 判定：削減の第一候補。通信境界で `TimeRecord` に変換してそのまま使えば、元表記の保持とラッパーが不要になる。日時点、精度、表示の確かさを検証するテストは維持する。
 
 #### 2　テスト専用の認証入口と、ログイン中のサービス・ViewModel差し替え
 
-* 事実：Blazorの[通常起動](../src/frontends/blazor/Kizamu.Frontend.Blazor.Client/Program.cs) はGoogleの描画実装と認証付きサービスの生成を登録する。[App](../src/frontends/blazor/Kizamu.Frontend.Blazor.Client/App.razor) の `InitialTimeRecorder`・`SignInWithGoogle`・`CreateTimeRecords` パラメーターを指定するのはテストだけである。そのために[認証コントロール](../src/frontends/blazor/Kizamu.Frontend.Blazor.Client/Authentication/AuthenticationControls.razor) にSDKを使わないボタン、[セッション](../src/frontends/blazor/Kizamu.Frontend.Blazor.Presentation/RecordingViewSession.cs) に初期値追従の状態がある。Reactの[通常起動](../src/frontends/react/src/main.tsx) も[App](../src/frontends/react/src/App.tsx) の `authenticatedTimeRecords` を指定しない。
+* 事実：Blazorの[通常起動](../src/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Client/Program.cs) はGoogleの描画実装と認証付きサービスの生成を登録する。[App](../src/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Client/App.razor) の `InitialTimeRecorder`・`SignInWithGoogle`・`CreateTimeRecords` パラメーターを指定するのはテストだけである。そのために[認証コントロール](../src/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Client/Authentication/AuthenticationControls.razor) にSDKを使わないボタン、[セッション](../src/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Presentation/RecordingViewSession.cs) に初期値追従の状態がある。Reactの[通常起動](../src/frontends/typescript/react/src/main.tsx) も[App](../src/frontends/typescript/react/src/App.tsx) の `authenticatedTimeRecords` を指定しない。
 * 経緯：初期認証済み表示でログアウトできない問題は、通常のGoogleログイン経路とは異なるテスト用入口で再現して `0b30b39` で修正した（[レビュー記録](code-review-actions.md) の修正04）。Blazorは `0584e1a` で明示的なViewModel受け渡しを整理し、Reactは `b8fd67e` でテストの再描画による一時的なサービス不在の保持まで確認した。通常の認証・ログアウト以外に、ユーザーが接続を切り替える製品機能はない。
-* 関連：Reactの[認証済み画面](../src/frontends/react/src/components/timeRecords/AuthenticatedTimeRecordsView.tsx) はサービスが一時的に外れてもタブを保持する。[useTimeRecorder](../src/frontends/react/src/presentation/timeRecords/useTimeRecorder.ts) の実行中のサービス差し替え、Blazorの同一画面でのViewModel差し替え、Reactの[旧ヘルス接続先の応答を無視するテスト](../tests/frontends/react/presentation/health/useHealthStatus.test.ts) も、現在の起動構成に対応する操作がない。[C003](#c003reactの一覧取得で古い応答を反映する範囲) と同じ論点である。
+* 関連：Reactの[認証済み画面](../src/frontends/typescript/react/src/components/timeRecords/AuthenticatedTimeRecordsView.tsx) はサービスが一時的に外れてもタブを保持する。[useTimeRecorder](../src/frontends/typescript/react/src/presentation/timeRecords/useTimeRecorder.ts) の実行中のサービス差し替え、Blazorの同一画面でのViewModel差し替え、Reactの[旧ヘルス接続先の応答を無視するテスト](../tests/frontends/typescript/react/presentation/health/useHealthStatus.test.ts) も、現在の起動構成に対応する操作がない。[C003](#c003reactの一覧取得で古い応答を反映する範囲) と同じ論点である。
 * 判定：削減の第一候補。製品は通常のログインで記録画面を作り、ログアウトで破棄する一つの経路とし、テストでは既存のDIや関数注入で同じ経路を使う。実際のログアウト・再ログイン、古いセッションの応答の隔離、ReactのStrictMode・画面破棄時の非同期処理の寿命は維持する。固定サービスの部品であってもこれらの保証は必要。
 
 #### 3　認証情報を持たない記録APIクライアント（両画面）
 
-* 事実：Blazorの[TimeRecordApiClient](../src/frontends/blazor/Kizamu.Frontend.Blazor.Infrastructure/TimeRecords/TimeRecordApiClient.cs) のトークン省略、Reactの[timeRecordApiClient](../src/frontends/react/src/infrastructure/timeRecords/timeRecordApiClient.ts) の省略可能トークンと無認証の既定インスタンスは、製品の記録サービス生成経路で利用しない。両画面ともログインで受け取ったトークンを渡す。Reactの[通信テスト](../tests/frontends/react/infrastructure/timeRecords/timeRecordApiClient.test.ts) は省略時と指定時を両方検証する。
+* 事実：Blazorの[TimeRecordApiClient](../src/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Infrastructure/TimeRecords/TimeRecordApiClient.cs) のトークン省略、Reactの[timeRecordApiClient](../src/frontends/typescript/react/src/infrastructure/timeRecords/timeRecordApiClient.ts) の省略可能トークンと無認証の既定インスタンスは、製品の記録サービス生成経路で利用しない。両画面ともログインで受け取ったトークンを渡す。Reactの[通信テスト](../tests/frontends/typescript/react/infrastructure/timeRecords/timeRecordApiClient.test.ts) は省略時と指定時を両方検証する。
 * 理由：[D014](../docs/decisions.md#d014ベータ版はgoogleのidトークンで本人を識別する) は各記録API要求に認証情報を送る方針。認証導入以前の入口が残っており、現行の利用者に必要な省略経路は確認できない。
 * 判定：削減の第一候補。記録クライアントの生成時にトークンを必須とし、通信テストでもテスト用値を渡す。ヘルスチェックの公開性、業務API自身の認証・不正入力の拒否、利用者ごとの分離は変更しない。
 
@@ -71,7 +71,7 @@ INPCは `INotifyPropertyChanged`、INCCは `INotifyCollectionChanged` を指し�
 
 #### 5　JSONの契約にない表記揺れと、欠落時の例外の細分化（Blazor）
 
-* 事実：[ApiResponseJsonContext](../src/frontends/blazor/Kizamu.Frontend.Blazor.Infrastructure/ApiResponseJsonContext.cs) はプロパティ名の大小文字の違いを許し、テストは大文字の応答でも成功することを要求する。両業務APIは定めたcamelCaseで返し、Reactは定めた名前を期待する。またBlazorは一覧・開始で `endedAt` が欠落した場合はJsonException、終了で欠落した場合はInvalidDataExceptionを要求し、[TimeRecordApiClient](../src/frontends/blazor/Kizamu.Frontend.Blazor.Infrastructure/TimeRecords/TimeRecordApiClient.cs) に専用のシリアライザー設定がある。画面はこの二種類の例外で利用者の操作を分けていない。
+* 事実：[ApiResponseJsonContext](../src/frontends/blazor/Kizamu.Frontend.Blazor.Infrastructure/ApiResponseJsonContext.cs) はプロパティ名の大小文字の違いを許し、テストは大文字の応答でも成功することを要求する。両業務APIは定めたcamelCaseで返し、Reactは定めた名前を期待する。またBlazorは一覧・開始で `endedAt` が欠落した場合はJsonException、終了で欠落した場合はInvalidDataExceptionを要求し、[TimeRecordApiClient](../src/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Infrastructure/TimeRecords/TimeRecordApiClient.cs) に専用のシリアライザー設定がある。画面はこの二種類の例外で利用者の操作を分けていない。
 * 理由：大小文字許容は `b9e12af` の移植時からの読み取り設定を維持したもの。別表記を送る業務APIの契約は確認できない。[D018](../docs/decisions.md#d018作業記録の応答には-endedat-を必須とする) は欠落を成功扱いしない決定であり、例外型を操作ごとに変える必要性は記録されていない。
 * 判定：整理候補。各DTOの必須項目という一つの契約で読み取り、異常な応答を失敗として通知する。異なるIDの終了応答、終了時刻なし、必須項目の欠落などは引き続き拒否する。HTTPや認証の標準仕様上の表記規則まで削るという提案ではない。
 
@@ -86,7 +86,7 @@ INPCは `INotifyPropertyChanged`、INCCは `INotifyCollectionChanged` を指し�
 
 #### 7　選択中の記録とは独立して操作欄の直近結果を保持する（両画面）
 
-* 事実：[BlazorのViewModel](../src/frontends/blazor/Kizamu.Frontend.Blazor.Presentation/TimeRecords/TimeRecorderViewModel.cs) とReactのReducer（`ea6bf98:src/frontends/react/src/presentation/timeRecords/timeRecorderReducer.ts`） は一覧・終了対象とは別に表示する記録を持つ。初回一覧に未終了記録があっても操作欄には出さない、取得一覧から表示中の記録が消えても直前の値を保持する、開始・終了の応答待ちに別タブへ移ったときに表示を調整する処理とテストがある。最後の開始応答の表示は両実装で異なる。
+* 事実：[BlazorのViewModel](../src/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Presentation/TimeRecords/TimeRecorderViewModel.cs) とReactのReducer（`ea6bf98:src/frontends/react/src/presentation/timeRecords/timeRecorderReducer.ts`） は一覧・終了対象とは別に表示する記録を持つ。初回一覧に未終了記録があっても操作欄には出さない、取得一覧から表示中の記録が消えても直前の値を保持する、開始・終了の応答待ちに別タブへ移ったときに表示を調整する処理とテストがある。最後の開始応答の表示は両実装で異なる。
 * 理由：開始・終了結果を操作欄で見せる目的自体はある。[Kizamu固有指示](../docs/ai-instructions/kizamu.md#画面部品と状態の共用) には直近の操作結果と終了対象の区別が明記されているが、[レビュー記録の仕様差](code-review-actions.md#仕様の決定が必要な差) では選択中のプロジェクトの表示か、直近操作結果かは未確定。応答待ちの短時間にもタブ切替を許す必要性は別途確認できない。
 * 現在の具体例：Aを09:00に開始、Bを09:30に開始し、Aを選び直すと、Aの見出し・終了対象とBの時刻が同じ操作欄に並ぶ。Blazorの別プロジェクトの時刻を表示したまま終了するテスト（`ea6bf98:tests/frontends/blazor/Kizamu.Frontend.Blazor.Presentation.Tests/TimeRecords/TimeRecorderViewModelTests.cs#L890`） はこの別々の状態を明示的に保証する。初回取得で記録中と分かっても操作欄に時刻を出さないテストもあり、ページを開き直したときとこの画面で開始したときで同じ記録状態の表示が異なる。
 * 推奨案（未合意）：[コンセプト](../docs/concept.md#記録操作) にある表示・操作対象の切替に従い、操作欄は選択中の対象の進行中記録を表示し、その記録を終了する。進行中の記録がなければ開始操作と待機中表示、終了結果は既存の記録一覧で確認する。これなら表示対象と終了対象に別々の状態を持たず、取得・選択・終了後に同じ記録集合から表示を決められる。
@@ -104,7 +104,7 @@ INPCは `INotifyPropertyChanged`、INCCは `INotifyCollectionChanged` を指し�
 
 #### 9　プロジェクト追加をキャンセルしても下書きを保持する（両画面）
 
-* 事実：[Blazorの登録ViewModel](../src/frontends/blazor/Kizamu.Frontend.Blazor.Presentation/Projects/ProjectRegistrationViewModel.cs) と[Reactの登録Reducer](../src/frontends/react/src/presentation/projects/projectRegistrationReducer.ts) はキャンセル時に閉じるだけで、次の追加時に前回の入力名を残す。双方の直接テストがこの振る舞いを要求する。
+* 事実：[Blazorの登録ViewModel](../src/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Presentation/Projects/ProjectRegistrationViewModel.cs) と[Reactの登録Reducer](../src/frontends/typescript/react/src/presentation/projects/projectRegistrationReducer.ts) はキャンセル時に閉じるだけで、次の追加時に前回の入力名を残す。双方の直接テストがこの振る舞いを要求する。
 * 理由：[画面部品化の記録](view-viewmodel-componentization-plan.md) では既存のキャンセル時の下書き保持を維持しているが、キャンセルした名前を保存する利用者要求・MVP上の目的は確認できない。
 * 経緯の追確認：Reactの最初のキャンセル実装 `0aaca9f` で保証したのは登録しないこととダイアログを閉じることだけ。名前入力前の最小実装であり、入力済みの名前を再表示する要件はなかった。後の部品化で既存動作として下書き保持をテストにしたことは確認できるが、そのための利用者要求は記録されていない。
 * 推奨案（未合意）：キャンセルは追加操作の取り消しなので、登録せず名前の下書きも破棄する。次回の追加操作を空の入力から始める。登録成功時とキャンセル時で下書き初期化・ダイアログを閉じる規則を共用できる。一時中断して入力を再開する製品要件が具体化した場合は、それをキャンセルとは異なる操作として検討する。名前一つの入力に保存確認や独自の下書き機能を増やす理由はない。

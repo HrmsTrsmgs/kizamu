@@ -3,12 +3,13 @@
   "private": true,
   "version": "0.0.0",
   "workspaces": [
+    "src/api/typescript",
     "src/domains/typescript",
     "tests/domains/typescript",
     "src/libraries/web-ui",
     "tests/libraries/web-ui",
-    "src/frontends/react",
-    "tests/frontends/react",
+    "src/frontends/typescript/react",
+    "tests/frontends/typescript/react",
     "src/backends/node",
     "tests/backends/node"
   ],
