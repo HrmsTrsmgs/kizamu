@@ -2,12 +2,48 @@ using AwesomeAssertions;
 using Kizamu.Backend.AspNetCore.Application.TimeRecords;
 using Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords;
 using Kizamu.Domain;
+using Microsoft.EntityFrameworkCore;
 
 namespace Kizamu.Backend.AspNetCore.Infrastructure.Tests.TimeRecords;
 
 /// <summary>SQLiteを使う作業記録リポジトリの永続化を検証します。</summary>
 public sealed class DatabaseTimeRecordRepositoryTests
 {
+    /// <summary>同じ SQLite データベースに二人分の記録がある場合も、指定した利用者の記録だけを取得できることを確かめます。</summary>
+    [Fact]
+    public void 同じSQLiteに二人分の記録がある場合も指定した利用者の記録だけを取得できます()
+    {
+        var (tested, 本人, 本人の記録) =
+            ArrangeFor同じSQLiteに二人分の記録がある場合も指定した利用者の記録だけを取得できます();
+
+        using (tested)
+            tested.ReadFor(本人).Should().Equal(本人の記録);
+    }
+
+    /// <summary>同じインメモリデータベースに二人分の記録を保存し、一覧取得に使うリポジトリを用意します。</summary>
+    static (DatabaseTimeRecordRepository リポジトリ, User 本人, TimeRecord 本人の記録)
+        ArrangeFor同じSQLiteに二人分の記録がある場合も指定した利用者の記録だけを取得できます()
+    {
+        var 接続文字列 = $"Data Source={Guid.NewGuid()};Mode=Memory;Cache=Shared;Pooling=False";
+        using var データベース = new TimeRecordDatabase();
+        データベース.Database.SetConnectionString(接続文字列);
+        データベース.Database.OpenConnection();
+        データベース.Database.EnsureCreated();
+
+        var 本人 = new User("first-user");
+        var 本人の記録 = TimeRecord.Start(DateTimeOffset.UnixEpoch);
+        (User 利用者, TimeRecord 記録)[] 作業記録 =
+            [(本人, 本人の記録), (new User("second-user"), TimeRecord.Start(DateTimeOffset.UnixEpoch.AddHours(1)))];
+        foreach (var (利用者, 記録) in 作業記録)
+        {
+            var 行 = データベース.TimeRecords.Add(new(記録.Id, 記録.StartedAt, 記録.EndedAt));
+            行.Property<string>("UserId").CurrentValue = 利用者.Id;
+        }
+
+        データベース.SaveChanges();
+        return (new(接続文字列), 本人, 本人の記録);
+    }
+
     /// <summary>ファイルを再度開くと、未終了の作業記録が元の識別子と開始時刻を持ち、終了時刻は null のままになることを確かめます。</summary>
     [Trait("Category", "Integration")]
     [Fact]

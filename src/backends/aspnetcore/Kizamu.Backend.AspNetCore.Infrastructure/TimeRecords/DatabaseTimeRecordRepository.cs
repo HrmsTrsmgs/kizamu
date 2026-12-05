@@ -36,6 +36,14 @@ public sealed class DatabaseTimeRecordRepository : ITimeRecordRepository, IDispo
         from record in database.TimeRecords.AsNoTracking().AsEnumerable()
         select ToTimeRecord(record);
 
+    /// <summary>指定した利用者の作業記録を読み取ります。</summary>
+    /// <param name="user">記録を取得する利用者。</param>
+    /// <returns>指定した利用者の作業記録。</returns>
+    internal IEnumerable<TimeRecord> ReadFor(User user) =>
+        from record in database.TimeRecords.AsNoTracking()
+        where EF.Property<string?>(record, "UserId") == user.Id
+        select ToTimeRecord(record);
+
     /// <summary>保存先への接続を解放します。</summary>
     public void Dispose() => database.Dispose();
 
