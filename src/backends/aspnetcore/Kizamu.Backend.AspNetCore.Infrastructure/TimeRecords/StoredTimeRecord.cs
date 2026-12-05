@@ -20,4 +20,7 @@ internal sealed class StoredTimeRecord(
 
     /// <summary>記録を終了した時刻を取得します。未終了のときはnullです。</summary>
     public DateTimeOffset? EndedAt { get; } = endedAt;
+
+    /// <summary>作業記録の利用者IDを取得します。利用者が関連付けられていないときはnullです。</summary>
+    public string? UserId { get; init; }
 }

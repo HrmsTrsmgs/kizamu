@@ -41,7 +41,7 @@ public sealed class DatabaseTimeRecordRepository : ITimeRecordRepository, IDispo
     /// <returns>指定した利用者の作業記録。</returns>
     internal IEnumerable<TimeRecord> ReadFor(User user) =>
         from record in database.TimeRecords.AsNoTracking()
-        where EF.Property<string?>(record, "UserId") == user.Id
+        where record.UserId == user.Id
         select ToTimeRecord(record);
 
     /// <summary>保存先への接続を解放します。</summary>

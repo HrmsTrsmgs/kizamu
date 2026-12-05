@@ -35,10 +35,7 @@ public sealed class DatabaseTimeRecordRepositoryTests
         (User 利用者, TimeRecord 記録)[] 作業記録 =
             [(本人, 本人の記録), (new User("second-user"), TimeRecord.Start(DateTimeOffset.UnixEpoch.AddHours(1)))];
         foreach (var (利用者, 記録) in 作業記録)
-        {
-            var 行 = データベース.TimeRecords.Add(new(記録.Id, 記録.StartedAt, 記録.EndedAt));
-            行.Property<string>("UserId").CurrentValue = 利用者.Id;
-        }
+            データベース.TimeRecords.Add(new(記録.Id, 記録.StartedAt, 記録.EndedAt) { UserId = 利用者.Id });
 
         データベース.SaveChanges();
         return (new(接続文字列), 本人, 本人の記録);

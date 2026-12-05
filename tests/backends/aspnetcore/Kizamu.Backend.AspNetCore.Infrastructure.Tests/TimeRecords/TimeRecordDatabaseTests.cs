@@ -74,14 +74,13 @@ public sealed class TimeRecordDatabaseTests
     /// <summary>指定した記録に利用者IDを設定して保存します。</summary>
     static void SaveRecord(TimeRecordDatabase database, Guid recordId, string userId)
     {
-        var record = database.TimeRecords.Add(new(recordId, DateTimeOffset.UnixEpoch, null));
-        record.Property<string>("UserId").CurrentValue = userId;
+        database.TimeRecords.Add(new(recordId, DateTimeOffset.UnixEpoch, null) { UserId = userId });
         database.SaveChanges();
     }
 
     /// <summary>記録IDで保存済みの行を特定し、利用者IDだけを問い合わせます。</summary>
-    static string ReadUserId(TimeRecordDatabase database, Guid recordId) =>
+    static string? ReadUserId(TimeRecordDatabase database, Guid recordId) =>
         (from record in database.TimeRecords
          where record.Id == recordId
-         select EF.Property<string>(record, "UserId")).Single();
+         select record.UserId).Single();
 }
