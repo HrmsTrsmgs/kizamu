@@ -66,7 +66,7 @@ export function registerTimeRecordEndpoints(app: FastifyInstance, timeRecords: T
           const project = projectId === undefined
             ? undefined
             : projects.for(user).getProjects().find(candidate => candidate.id === projectId)
-          if (projectId !== undefined && project === undefined) throw new Error('指定されたプロジェクトが本人の登録一覧にありません。')
+          if (projectId !== undefined && project === undefined) return reply.code(HttpStatus.HTTP_STATUS_NOT_FOUND).send()
           /** 指定された所属を含めて保存した記録。 */
           const startedRecord = timeRecords.for(user).start(project)
           return reply.code(HttpStatus.HTTP_STATUS_CREATED).send({
