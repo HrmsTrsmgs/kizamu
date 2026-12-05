@@ -46,6 +46,27 @@ public sealed class DatabaseUserTimeRecordRepositoryProviderTests : IDisposable
         tested.For(本人).All.Should().Equal(本人の記録);
     }
 
+    /// <summary>保存済みの未終了記録を終了した後、本人の一覧から元の識別子と指定した終了時刻を取得できることを確かめます。</summary>
+    [Fact]
+    public void SQLiteで本人の記録を終了すると一覧には元の識別子と指定した終了時刻を持つ記録が1件残ります()
+    {
+        var tested = ArrangeForSQLiteで本人の記録を終了すると一覧には元の識別子と指定した終了時刻を持つ記録が1件残ります();
+        var 終了時刻 = 本人の記録.StartedAt.AddHours(1);
+
+        tested.For(本人).Update(本人の記録.Id, it => it.End(終了時刻));
+
+        tested.For(本人).All.Should().Equal(
+            new TimeRecord(本人の記録.Id, 本人の記録.StartedAt, 終了時刻));
+    }
+
+    /// <summary>インメモリSQLiteに本人の未終了記録を保存します。</summary>
+    DatabaseUserTimeRecordRepositoryProvider
+        ArrangeForSQLiteで本人の記録を終了すると一覧には元の識別子と指定した終了時刻を持つ記録が1件残ります()
+    {
+        database.AddFor(本人, 本人の記録);
+        return Arrange利用者別の保存先();
+    }
+
     /// <summary>このテストのSQLiteを使う利用者別の保存先を用意します。</summary>
     DatabaseUserTimeRecordRepositoryProvider Arrange利用者別の保存先() => new(database);
 }

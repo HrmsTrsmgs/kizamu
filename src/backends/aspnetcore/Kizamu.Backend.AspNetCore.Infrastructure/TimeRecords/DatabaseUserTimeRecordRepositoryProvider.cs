@@ -22,6 +22,6 @@ internal sealed class DatabaseUserTimeRecordRepositoryProvider(DatabaseTimeRecor
         public void Add(TimeRecord timeRecord) => database.AddFor(user, timeRecord);
 
         /// <inheritdoc />
-        public TimeRecord Update(Guid id, Func<TimeRecord, TimeRecord> update) => throw new NotImplementedException();
+        public TimeRecord Update(Guid id, Func<TimeRecord, TimeRecord> update) => database.UpdateFor(user, id, update);
     }
 }
