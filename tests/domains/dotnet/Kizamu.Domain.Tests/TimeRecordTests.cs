@@ -44,6 +44,17 @@ public sealed class TimeRecordTests
         }
     }
 
+    /// <summary>未指定の完了記録に所属を割り当てても識別子と時刻を保つことを検証します。</summary>
+    [Fact]
+    public void 未指定の完了記録を分類すると同じ識別子と時刻で所属を取得できます()
+    {
+        var 開発 = new Project("開発");
+
+        var 分類した記録 = 終了済みの記録.AssignProject(開発);
+
+        分類した記録.Should().Be(new TimeRecord(記録ID, 開始時刻, 終了時刻, 開発));
+    }
+
     /// <summary>記録中を表すnullと終了済みの時刻の両方で復元を検証します。</summary>
     public static TheoryData<DateTimeOffset?> 復元する終了時刻 => [(DateTimeOffset?)null, 終了時刻];
 

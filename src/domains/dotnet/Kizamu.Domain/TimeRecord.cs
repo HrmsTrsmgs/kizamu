@@ -47,7 +47,12 @@ public sealed record TimeRecord
     public DateTimeOffset? EndedAt { get; private init; }
 
     /// <summary>作業記録が属するプロジェクトを取得します。未指定の場合は <see langword="null"/> です。</summary>
-    public Project? Project { get; }
+    public Project? Project { get; private init; }
+
+    /// <summary>作業記録にプロジェクトを割り当てた記録を返します。</summary>
+    /// <param name="project">割り当てるプロジェクト。</param>
+    /// <returns>指定したプロジェクトに属する作業記録。</returns>
+    public TimeRecord AssignProject(Project project) => this with { Project = project };
 
     /// <summary>作業記録が記録中かどうかを取得します。</summary>
     public bool IsRecording => EndedAt is null;
