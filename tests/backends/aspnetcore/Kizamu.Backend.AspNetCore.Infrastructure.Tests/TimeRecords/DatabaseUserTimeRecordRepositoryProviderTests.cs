@@ -67,6 +67,27 @@ public sealed class DatabaseUserTimeRecordRepositoryProviderTests : IDisposable
         return Arrange利用者別の保存先();
     }
 
+    /// <summary>別の利用者の保存先で本人の記録を終了しようとしても、記録の不在が報告され、本人の一覧は変わらないことを確かめます。</summary>
+    [Fact]
+    public void 他人の記録を終了しようとすると見つからず所有者の一覧は元の記録1件のままです()
+    {
+        var (tested, 別の利用者) = ArrangeFor他人の記録を終了しようとすると見つからず所有者の一覧は元の記録1件のままです();
+
+        var 他人の記録を終了する =
+            () => tested.For(別の利用者).Update(本人の記録.Id, it => it.End(it.StartedAt.AddHours(1)));
+
+        他人の記録を終了する.Should().ThrowExactly<TimeRecordNotFoundException>();
+        tested.For(本人).All.Should().Equal(本人の記録);
+    }
+
+    /// <summary>本人の未終了記録をSQLiteに保存し、更新を要求する別の利用者を用意します。</summary>
+    (DatabaseUserTimeRecordRepositoryProvider Provider, User 別の利用者)
+        ArrangeFor他人の記録を終了しようとすると見つからず所有者の一覧は元の記録1件のままです()
+    {
+        database.AddFor(本人, 本人の記録);
+        return (Arrange利用者別の保存先(), new("other-user"));
+    }
+
     /// <summary>このテストのSQLiteを使う利用者別の保存先を用意します。</summary>
     DatabaseUserTimeRecordRepositoryProvider Arrange利用者別の保存先() => new(database);
 }
