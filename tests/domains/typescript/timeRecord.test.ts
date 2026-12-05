@@ -92,9 +92,16 @@ describe('TimeRecord', () => {
   describe('復元した終了済みの記録', () => {
     /** 開始と終了の両方の時刻から復元し、終了後の操作を試す記録。 */
     let tested: TimeRecord
+    /** 所属を割り当てる既定のプロジェクト。 */
+    let 開発: Project
 
     beforeEach(() => {
       tested = new TimeRecord(記録ID, 開始時刻, 終了時刻)
+      開発 = new Project('開発')
+    })
+
+    it('06-Domain-02 未指定の完了記録を分類すると同じ識別子と時刻で所属を取得できます', () => {
+      tested.assignProject(開発).should.toStrictEqual(new TimeRecord(記録ID, 開始時刻, 終了時刻, 開発))
     })
 
     it('終了済みの記録は記録中ではありません', () => {
