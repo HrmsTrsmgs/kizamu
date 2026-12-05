@@ -19,7 +19,7 @@ internal sealed class DatabaseUserTimeRecordRepositoryProvider(DatabaseTimeRecor
         public IEnumerable<TimeRecord> All => database.ReadFor(user);
 
         /// <inheritdoc />
-        public void Add(TimeRecord timeRecord) => throw new NotImplementedException();
+        public void Add(TimeRecord timeRecord) => database.AddFor(user, timeRecord);
 
         /// <inheritdoc />
         public TimeRecord Update(Guid id, Func<TimeRecord, TimeRecord> update) => throw new NotImplementedException();
