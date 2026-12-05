@@ -10,6 +10,7 @@
             <button class="@(project is null ? "project-default project-tab" : "project-tab")"
                     role="tab"
                     aria-selected="@(isSelected ? "true" : "false")"
+                    aria-controls="@(isSelected ? PanelId : null)"
                     tabindex="@(isSelected ? "0" : "-1")"
                     type="button"
                     @ref="tabReferences[index]"
@@ -28,6 +29,10 @@
     /// <summary>タブの表示順と選択状態を提供するViewModelを取得または設定します。</summary>
     [Parameter, EditorRequired]
     public ProjectTabsViewModel ViewModel { get; set; } = default!;
+
+    /// <summary>タブが参照する表示領域の固有IDを取得または設定します。</summary>
+    [Parameter, EditorRequired]
+    public string PanelId { get; set; } = string.Empty;
 
     /// <summary>プロジェクトの追加ボタンを押したときの操作を取得または設定します。</summary>
     [Parameter, EditorRequired]

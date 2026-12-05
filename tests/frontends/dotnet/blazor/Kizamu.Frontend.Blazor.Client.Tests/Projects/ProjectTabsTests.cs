@@ -36,6 +36,7 @@ public sealed class ProjectTabsTests : IAsyncLifetime
             context.Render<ProjectTabs>(
                 parameters => parameters
                     .Add(it => it.ViewModel, viewModel)
+                    .Add(it => it.PanelId, "test-panel")
                     .Add(it => it.OnAddProject, () => 追加の通知回数++)
                     .Add(it => it.OnSelectProject, 通知されたプロジェクト.Add));
     }
