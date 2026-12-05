@@ -13,13 +13,13 @@ internal sealed class StoredTimeRecord(
     StoredTimeRecord() : this(Guid.Empty, default, null) { }
 
     /// <summary>作業記録を一意に識別する主キーを取得します。</summary>
-    public Guid Id { get; } = id;
+    public Guid Id { get; init; } = id;
 
     /// <summary>記録を開始した時刻を取得します。</summary>
-    public DateTimeOffset StartedAt { get; } = startedAt;
+    public DateTimeOffset StartedAt { get; init; } = startedAt;
 
     /// <summary>記録を終了した時刻を取得します。未終了のときはnullです。</summary>
-    public DateTimeOffset? EndedAt { get; } = endedAt;
+    public DateTimeOffset? EndedAt { get; init; } = endedAt;
 
     /// <summary>作業記録の利用者IDを取得します。利用者が関連付けられていないときはnullです。</summary>
     public string? UserId { get; init; }

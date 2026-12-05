@@ -5,6 +5,7 @@
 共通Skill `csharp-conventions` を使う場合は、この節だけを追加で確認する。未導入時は後述の参照版も使う。
 
 * プロダクトコードの識別子は、ポートフォリオとして第三者が読みやすい標準的な英語にする。
+* EF Coreの保存用の型では、初期化時だけ値を設定する設計に合うプロパティは原則として `get; init;` で宣言する。列名・型・NULL許容などがEF Coreの規約どおりになる場合は、`OnModelCreating` に同じ設定を重ねない。
 * 不変のrecordの更新、型宣言のパラメーター列、複数行の代入式・呼び出し等のインデント、LINQクエリ構文の改行、参照同一性の比較はそれぞれ [記述と命名](#記述と命名)、[LINQ・型の規約](#linq型null) に従う。導入済みSkillに規則が欠けている場合は参照版の該当箇所で補う。
 * コレクションから `null` を除くときは `where value is not null` または `Where(value => value is not null)` を使う。`OfType<T>()` は要素を型で絞り込む場合に限る。
 * .NETテストは xUnit.net v3 を Microsoft.Testing.Platform v2 で実行する。採用パッケージは `xunit.v3.mtp-v2` 4.0.2 と、カバレッジ用の `coverlet.MTP` 10.1.1。`dotnet test` とカバレッジの実行例は [ビルドと検証](../../README.md#ビルドと検証) を参照する。Visual Studio では MTP に対応したテスト エクスプローラーを使う。 バージョンは Directory.Packages.props で管理する。
