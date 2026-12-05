@@ -82,7 +82,6 @@ public sealed class GetTimeRecordsEndpointTests(
     [Fact]
     public async Task 開始と終了のAPIに送った記録が一覧APIのJSONに終了済みの記録として残ります()
     {
-        TimeProvider.SetUtcNow(早い時刻);
         using var startResponse = await 同一オリジンの認証済みPOST要求を送る("/api/time-records/start");
         startResponse.StatusCode.Should().Be(HttpStatusCode.Created);
         var startedRecord = await startResponse.Content.ReadFromJsonAsync<TimeRecordResponse>(CancellationToken);

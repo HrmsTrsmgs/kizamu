@@ -1,42 +1,36 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { Project } from 'kizamu-domain-typescript'
-import { describe, it, vi } from 'vitest'
+import { beforeEach, describe, it, vi } from 'vitest'
 import { useProjectTabs } from '../../../../../../src/frontends/typescript/react/src/presentation/projects/useProjectTabs'
 import { AuthenticationRequiredError } from '../../../../../../src/frontends/typescript/react/src/presentation/authentication/authenticationRequiredError'
 import type { ProjectGateway } from '../../../../../../src/frontends/typescript/react/src/presentation/projects/projectGateway'
 import { createProjectGatewayStub, createProjectGatewayStubWith } from '../../test/createProjectGatewayStub'
 
 describe('useProjectTabs', () => {
+  /** サーバーの一覧に含めるプロジェクト。 */
+  let 調査: Project
+  /** サーバーの一覧に含めるもう一件のプロジェクト。 */
+  let 開発: Project
+  /** サーバーが登録の結果として返すプロジェクト。 */
+  let 登録結果: Project
+  /** 選択操作の対象となる通常のプロジェクト。 */
+  let プロジェクトA: Project
+
+  beforeEach(() => {
+    調査 = new Project('調査')
+    開発 = new Project('開発')
+    登録結果 = new Project('登録済み')
+    プロジェクトA = new Project('プロジェクトA')
+  })
+
   it('サーバーから取得したプロジェクトが順序どおり一覧に反映されます', async () => {
     /** サーバーの並び順をそのまま照合できるよう、名前の異なる二件を用意します。 */
-    const 一覧 = [new Project('調査'), new Project('開発')]
+    const 一覧 = [調査, 開発]
     /** 初回取得の結果が反映されるまで状態を観測するフックの結果。 */
     const { result: tested } = arrangeTabsWithProjects(一覧)
 
     await waitFor(() => tested.current.projects.should.toStrictEqual(一覧))
   })
-
-  /** 初回一覧を保留したフックを表示し、再描画・応答の完了・取得回数の観測を個別に行えるようにします。 */
-  function arrangePendingProjectList() {
-    /** 初回一覧を返すタイミングを呼び出し側から決めるための保留中の応答。 */
-    const 応答 = Promise.withResolvers<readonly Project[]>()
-    /** 一覧応答を保留し、その間に要求された回数を記録する取得処理。 */
-    const 一覧を取得する = vi.fn(() => 応答.promise)
-    /** 一覧だけを保留できるよう差し替えたプロジェクト通信。 */
-    const gateway = createProjectGatewayStubWith({ getProjects: 一覧を取得する })
-    /** 同じフックを一覧取得の途中で再描画するための操作。 */
-    const { rerender: 再描画する } = arrangeProjectTabs(gateway)
-    /** 空の一覧を返し、Reactへの状態反映まで待つ操作。 */
-    const 応答を返す = () => act(async () => 応答.resolve([]))
-    return {
-      /** サービスの変化を反映するためにフックを再描画する。 */
-      再描画する,
-      /** 保留していた一覧取得の Promise を完了させる。 */
-      応答を返す,
-      /** 一覧取得の呼び出しを観測し、ケースで指定した結果を返す。 */
-      一覧を取得する
-    }
-  }
 
   it('プロジェクト一覧の応答待ちに再描画されても要求は一度だけ送ります', async () => {
     /** 応答待ちに再描画し、最初の一覧要求の回数を確認するための操作と観測先。 */
@@ -49,8 +43,6 @@ describe('useProjectTabs', () => {
   })
 
   it('サーバーが登録したプロジェクトを一覧に追加します', async () => {
-    /** 入力名とは区別して、サーバーが返した値を一覧に採用したか照合するプロジェクト。 */
-    const 登録結果 = new Project('登録済み')
     /** 入力した名前とサーバーの登録結果を異なる値として用意します。 */
     const { result: tested, registerProject } = arrangeNamedRegistration('プロジェクトA', 登録結果)
 
@@ -70,7 +62,7 @@ describe('useProjectTabs', () => {
     await act(async () => {
       /** 再描画後にフックが公開した登録操作。 */
       const 二度目の登録 = tested.current.registration.register()
-      応答.resolve(new Project('登録済み'))
+      応答.resolve(登録結果)
       await 二度目の登録
     })
 
@@ -146,12 +138,9 @@ describe('useProjectTabs', () => {
   it('プロジェクト選択の操作をReducerへ渡し選択結果をフックに反映します', () => {
     /** 選択操作をReducerに渡した後のフックの公開状態。 */
     const { result: tested } = arrangeProjectTabs()
-    /** 選択操作へ渡し、選択結果を参照で照合するプロジェクト。 */
-    const 選ぶプロジェクト = new Project('プロジェクトA')
+    act(() => tested.current.selectProject(プロジェクトA))
 
-    act(() => tested.current.selectProject(選ぶプロジェクト))
-
-    tested.current.should.have.property('selectedProject', 選ぶプロジェクト)
+    tested.current.should.have.property('selectedProject', プロジェクトA)
   })
 
   it('キャンセルの操作を呼ぶと登録ダイアログを閉じます', () => {
@@ -163,6 +152,28 @@ describe('useProjectTabs', () => {
 
     tested.current.registration.isOpen.should.equal(false)
   })
+
+  /** 初回一覧を保留したフックを表示し、再描画・応答の完了・取得回数の観測を個別に行えるようにします。 */
+  function arrangePendingProjectList() {
+    /** 初回一覧を返すタイミングを呼び出し側から決めるための保留中の応答。 */
+    const 応答 = Promise.withResolvers<readonly Project[]>()
+    /** 一覧応答を保留し、その間に要求された回数を記録する取得処理。 */
+    const 一覧を取得する = vi.fn(() => 応答.promise)
+    /** 一覧だけを保留できるよう差し替えたプロジェクト通信。 */
+    const gateway = createProjectGatewayStubWith({ getProjects: 一覧を取得する })
+    /** 同じフックを一覧取得の途中で再描画するための操作。 */
+    const { rerender: 再描画する } = arrangeProjectTabs(gateway)
+    /** 空の一覧を返し、Reactへの状態反映まで待つ操作。 */
+    const 応答を返す = () => act(async () => 応答.resolve([]))
+    return {
+      /** サービスの変化を反映するためにフックを再描画する。 */
+      再描画する,
+      /** 保留していた一覧取得の Promise を完了させる。 */
+      応答を返す,
+      /** 一覧取得の呼び出しを観測し、ケースで指定した結果を返す。 */
+      一覧を取得する
+    }
+  }
 
   /** 指定された一覧を返す接続先でタブのフックを描画します。 */
   function arrangeTabsWithProjects(projects: readonly Project[]) {

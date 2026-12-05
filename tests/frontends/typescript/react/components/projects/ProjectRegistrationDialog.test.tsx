@@ -56,40 +56,50 @@ it('登録失敗時は通知を表示します', () => {
   screen.getByRole('alert').should.toHaveTextContent('プロジェクトの登録結果を確認できませんでした。')
 })
 
-it('登録失敗していないときは通知を表示しません', () => {
-  arrangeDialog()
-
-  screen.queryAllByRole('alert').should.have.length(0)
-})
-
 it('渡されたプロジェクト名を入力欄に表示します', () => {
   arrangeDialog({ projectName: 'プロジェクトA' })
 
   screen.getByRole('textbox', { name: 'プロジェクト名' }).should.toHaveValue('プロジェクトA')
 })
 
-it('変更したプロジェクト名を親へ通知します', () => {
+describe('登録失敗していない初期状態のダイアログ', () => {
   /** 入力後の文字列が親に通知されることを観測するモック。 */
-  const { onProjectNameChange } = arrangeDialog()
+  let onProjectNameChange: ComponentProps<typeof ProjectRegistrationDialog>['onProjectNameChange']
 
-  fireEvent.change(screen.getByRole('textbox', { name: 'プロジェクト名' }), {
-    /** プロジェクト名の入力元を表すイベントターゲット。 */
-    target: {
-      /** 入力イベントで渡す変更後のプロジェクト名。 */
-      value: 'プロジェクトB'
-    }
+  beforeEach(() => {
+    onProjectNameChange = arrangeDialog().onProjectNameChange
   })
 
-  onProjectNameChange.should.have.been.calledOnceWith('プロジェクトB')
+  it('登録失敗していないときは通知を表示しません', () => {
+    screen.queryAllByRole('alert').should.have.length(0)
+  })
+
+  it('変更したプロジェクト名を親へ通知します', () => {
+    fireEvent.change(screen.getByRole('textbox', { name: 'プロジェクト名' }), {
+      /** プロジェクト名の入力元を表すイベントターゲット。 */
+      target: {
+        /** 入力イベントで渡す変更後のプロジェクト名。 */
+        value: 'プロジェクトB'
+      }
+    })
+
+    onProjectNameChange.should.have.been.calledOnceWith('プロジェクトB')
+  })
 })
 
-it.each(['登録', 'キャンセル'])('%s ボタンを押すと対応する操作を親へ通知します', /** @param ボタン名 クリックするボタンのアクセシブルな名前。 */ ボタン名 => {
+describe('登録とキャンセルの通知を観測するダイアログ', () => {
   /** 登録とキャンセルの通知を順に記録します。 */
-  const 操作の通知 = arrangeDialogWithTrackedOperations()
+  let 操作の通知: string[]
 
-  fireEvent.click(screen.getByRole('button', { name: ボタン名 }))
+  beforeEach(() => {
+    操作の通知 = arrangeDialogWithTrackedOperations()
+  })
 
-  操作の通知.should.deep.equal([ボタン名])
+  it.each(['登録', 'キャンセル'])('%s ボタンを押すと対応する操作を親へ通知します', /** @param ボタン名 クリックするボタンのアクセシブルな名前。 */ ボタン名 => {
+    fireEvent.click(screen.getByRole('button', { name: ボタン名 }))
+
+    操作の通知.should.deep.equal([ボタン名])
+  })
 })
 
 /**

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Project } from 'kizamu-domain-typescript'
-import { it, vi } from 'vitest'
+import { beforeEach, it, vi } from 'vitest'
 import App from '../../../../src/frontends/typescript/react/src/App'
 import { createGoogleSignInButtonMock } from './test/createGoogleSignInButtonMock'
 import { AuthenticationRequiredError } from '../../../../src/frontends/typescript/react/src/presentation/authentication/authenticationRequiredError'
@@ -8,11 +8,18 @@ import type { ProjectGateway } from '../../../../src/frontends/typescript/react/
 import { createProjectGatewayStubWith } from './test/createProjectGatewayStub'
 import { createTimeRecordGatewayStub } from './test/createTimeRecordGatewayStub'
 
+/** 開発プロジェクトの一覧を返す通常の利用者の資格情報。 */
+const 認証結果 = 'account-token'
+/** 通常の一覧応答に含めるプロジェクト。 */
+let 開発: Project
+
+beforeEach(() => {
+  開発 = new Project('開発')
+})
+
 it('ログインした利用者のプロジェクト一覧がタブに表示されます', async () => {
-  /** 開発プロジェクトの一覧を返す利用者の資格情報。 */
-  const 認証結果 = 'account-token'
   /** 指定したトークンをログイン欄に届ける操作。 */
-  const ログインする = arrangeAppWithProjects(認証結果, [new Project('開発')])
+  const ログインする = arrangeAppWithProjects(認証結果, [開発])
 
   ログインする(認証結果)
 
