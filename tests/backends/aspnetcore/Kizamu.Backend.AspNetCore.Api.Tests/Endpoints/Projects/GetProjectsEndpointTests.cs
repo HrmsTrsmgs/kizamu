@@ -47,7 +47,8 @@ public sealed class GetProjectsEndpointTests(
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var json = await response.Content.ReadFromJsonAsync<JsonArray>(CancellationToken);
         json.Should().NotBeNull();
-        json.ToJsonString().Should().Be("""[{"id":"second-project","name":"review"},{"id":null,"name":"development"}]""");
+        var expected = JsonNode.Parse("""[{"id":"second-project","name":"review"},{"id":null,"name":"development"}]""");
+        JsonNode.DeepEquals(json, expected).Should().BeTrue("保存順、名前、識別子の値とキーの有無が一致するため");
     }
 
     /// <summary>登録用のHTTP要求を経由せず、指定利用者の保存済みプロジェクトを用意します。</summary>
