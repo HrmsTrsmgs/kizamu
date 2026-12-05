@@ -114,7 +114,7 @@ public sealed class AppTests : IDisposable
 
         await ログインする(認証結果);
 
-        Tested.WaitForAssertion(() => プロジェクトタブ.Get(it => it.Projects).Should().ContainSingle().Which.Name.Should().Be("開発"));
+        Tested.WaitForAssertion(() => プロジェクトタブ.Get(it => it.ViewModel).Tabs.Select(it => it?.Name).Should().Equal(null, "開発"));
     }
 
     /// <summary>指定した認証結果でログインしたときに返すプロジェクト一覧を設定します。</summary>
@@ -202,7 +202,7 @@ public sealed class AppTests : IDisposable
 
         await Tested.InvokeAsync(() => 登録ダイアログ.Get(it => it.OnRegister).InvokeAsync());
 
-        プロジェクトタブ.Get(it => it.Projects).Should().ContainSingle().Which.Name.Should().Be("プロジェクトA");
+        プロジェクトタブ.Get(it => it.ViewModel).Tabs.Select(it => it?.Name).Should().Equal(null, "プロジェクトA");
     }
 
     /// <summary>開いた登録ダイアログに指定したプロジェクト名を入力しておきます。</summary>
@@ -220,7 +220,7 @@ public sealed class AppTests : IDisposable
 
         await プロジェクトを選ぶ(選ぶプロジェクト);
 
-        プロジェクトタブ.Get(it => it.SelectedProject).Should().BeSameAs(選ぶプロジェクト);
+        プロジェクトタブ.Get(it => it.ViewModel).SelectedProject.Should().BeSameAs(選ぶプロジェクト);
         記録画面.Get(it => it.SelectedProject).Should().BeSameAs(選ぶプロジェクト);
     }
 
