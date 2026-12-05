@@ -21,7 +21,7 @@
 
 ## 共通版の選び方
 
-共通AGENTSの対応版は `2026-12-04.3`、TDDの対応版は `2026-12-04.1`。正本 `codex-workflows` の出典コミットは `fa5afdf059d2ac74f0d17b7295334ab9f32dd745`。
+共通AGENTSの対応版は `2026-12-05.1`、TDDの対応版は `2026-12-04.1`。正本 `codex-workflows` の出典コミットは `5b0467ac11d2ab2644fe602bc863c7eb65e32070`。
 
 共通AGENTSのファイル名固定の規則は `2026-12-03.4` の差分を適用する。出典は `codex-workflows` の `ebfa4f1ce4a90e863210f459b7fd599325672eb4`。導入済み共通AGENTSを使う場合も [指示の解釈](docs/ai-instructions/common.md#指示の解釈) の該当規則を適用する。
 
