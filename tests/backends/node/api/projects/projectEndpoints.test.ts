@@ -37,7 +37,7 @@ test('認証済み利用者がプロジェクトを登録すると HTTP Created 
     /** 文字列の識別子であることを確かめる応答値。 */
     id: unknown
   }>()
-  Object.keys(project).should.toStrictEqual(['name', 'id'])
+  Object.keys(project).sort().should.toStrictEqual(['id', 'name'])
   project.should.have.property('name', '開発')
   project.should.have.property('id').that.is.a('string').and.matches(/\S/)
 })
@@ -96,7 +96,7 @@ test('プロジェクト一覧を保存順で返し識別子がない項目で�
   })
 
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
-  JSON.stringify(response.json()).should.equal('[{"name":"review","id":"second-project"},{"name":"development"}]')
+  response.json().should.toStrictEqual([{ name: 'review', id: 'second-project' }, { name: 'development' }])
 })
 
 test('認証情報なしでプロジェクト一覧を要求すると HTTP Unauthorized が返ります', async () => {

@@ -2,7 +2,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'FrontendCheck.ps1')
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $api = New-ApiCheckServer -Root $root -Name 'api'
-$directory = Join-Path $root 'src/frontends/blazor/Kizamu.Frontend.Blazor.Server'
+$directory = Join-Path $root 'src/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Server'
 $frontend = New-DotnetCheckServer -Directory $directory -Port 5214 -Name 'frontend'
 Assert-CheckPortsAvailable -ApiPort $api.Port -FrontendPort $frontend.Port
 

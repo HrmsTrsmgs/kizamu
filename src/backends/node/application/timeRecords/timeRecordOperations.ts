@@ -1,4 +1,4 @@
-import { TimeRecord, TimeRecordAlreadyEndedError as DomainTimeRecordAlreadyEndedError } from 'kizamu-domain-typescript'
+import { TimeRecord } from 'kizamu-domain-typescript'
 import type { Temporal } from 'temporal-polyfill'
 import type { TimeRecordRepository } from './timeRecordRepository.js'
 
@@ -35,14 +35,9 @@ export class TimeRecordOperations {
    * @throws {TimeRecordAlreadyEndedError} 指定した記録が終了済みの場合。
    */
   end(id: string): TimeRecord {
-    try {
-      return this.repository.update(id,
-        /** @param record 処理の対象となる一件の時間記録。 */
-        (record) => record.end(this.timeProvider()))
-    } catch (/** ドメインの再終了エラーだけを操作層のエラーに変換するための例外。 */ error) {
-      if (error instanceof DomainTimeRecordAlreadyEndedError) throw new TimeRecordAlreadyEndedError()
-      throw error
-    }
+    return this.repository.update(id,
+      /** @param record 処理の対象となる一件の時間記録。 */
+      (record) => record.end(this.timeProvider()))
   }
 
   /** 保存されている作業記録を保存順に取得します。 */
@@ -52,4 +47,4 @@ export class TimeRecordOperations {
 }
 
 /** 指定した作業記録がすでに終了していることを示します。 */
-export class TimeRecordAlreadyEndedError extends Error {}
+export { TimeRecordAlreadyEndedError } from 'kizamu-domain-typescript'

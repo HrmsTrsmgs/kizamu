@@ -16,8 +16,8 @@ $dockerRoot = if ($IsWindows) { '/fixture/root' } else { $root }
 $rows = @(
     @{ Key = 'aspnetApi'; Repository = 'kizamu-api'; Dockerfile = 'src/backends/aspnetcore/Dockerfile'; PreviewName = 'aspnet-app'; Google = $false },
     @{ Key = 'nodeApi'; Repository = 'kizamu-node-api'; Dockerfile = 'src/backends/node/Dockerfile'; PreviewName = 'node-app'; Google = $false },
-    @{ Key = 'blazor'; Repository = 'kizamu-web'; Dockerfile = 'src/frontends/blazor/Dockerfile'; PreviewName = 'blazor-aspnet-app'; Google = $true },
-    @{ Key = 'react'; Repository = 'kizamu-react'; Dockerfile = 'src/frontends/react/Dockerfile'; PreviewName = 'react-aspnet-app'; Google = $true }
+    @{ Key = 'blazor'; Repository = 'kizamu-web'; Dockerfile = 'src/frontends/dotnet/blazor/Dockerfile'; PreviewName = 'blazor-aspnet-app'; Google = $true },
+    @{ Key = 'react'; Repository = 'kizamu-react'; Dockerfile = 'src/frontends/typescript/react/Dockerfile'; PreviewName = 'react-aspnet-app'; Google = $true }
 )
 $publicApps = @('blazor-aspnet-app', 'blazor-node-app', 'react-aspnet-app', 'react-node-app')
 $taggedImages = @{}

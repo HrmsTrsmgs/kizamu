@@ -1,0 +1,64 @@
+@using Microsoft.JSInterop
+@inject IGoogleSignInButtonRenderer GoogleButtonRenderer
+
+<div>
+    @if (IsSignedIn)
+    {
+        <button type="button" @onclick="OnSignOut">ログアウト</button>
+    }
+    else
+    {
+        @if (renderFailed)
+        {
+            <p role="alert">Googleのログインが利用できません。ページを再読み込みしてください。</p>
+        }
+        <div @ref="googleButton"></div>
+    }
+</div>
+
+@code {
+    /// <summary>未認証時にGoogleのボタンを挿入する要素。描画後に参照を渡します。</summary>
+    ElementReference googleButton;
+    /// <summary>未認証の表示に切り替わった後、一度だけボタンの初期化を要求します。</summary>
+    bool renderGoogleButton = true;
+    /// <summary>ボタンの描画に失敗し、この画面でページの再読み込みを案内する必要があるかを示します。</summary>
+    bool renderFailed;
+
+    /// <summary>認証済みの記録画面を表示しているかどうかを取得または設定します。</summary>
+    [Parameter]
+    public bool IsSignedIn { get; set; }
+
+    /// <summary>ログインで受け取ったIDトークンの通知先を取得または設定します。</summary>
+    [Parameter, EditorRequired]
+    public EventCallback<string> OnCredential { get; set; }
+
+    /// <summary>ログアウト時に認証済みの画面を閉じる操作を取得または設定します。</summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnSignOut { get; set; }
+
+    /// <summary>認証済みの間に描画フラグを戻し、次に未認証表示へ移ったときにボタンを作り直せるようにします。</summary>
+    protected override void OnParametersSet()
+    {
+        if (IsSignedIn) renderGoogleButton = true;
+    }
+
+    /// <summary>未認証のボタン用要素が DOM に現れた後に一度だけ描画し、受け取った ID トークンを親へ渡します。</summary>
+    /// <param name="firstRender">コンポーネントの初回描画かを示す値。ボタンの再描画は認証表示の切り替えで決まります。</param>
+    /// <returns>必要なボタン描画が完了した時点で完了するタスク。</returns>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (IsSignedIn || !renderGoogleButton) return;
+
+        renderGoogleButton = false;
+        try
+        {
+            await GoogleButtonRenderer.RenderButtonAsync(
+                googleButton, token => InvokeAsync(() => OnCredential.InvokeAsync(token)));
+        }
+        catch (JSException)
+        {
+            renderFailed = true;
+            StateHasChanged();
+        }
+    }
+}

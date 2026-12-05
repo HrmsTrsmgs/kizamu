@@ -1,3 +1,4 @@
+using Kizamu.Api.Contracts;
 using Kizamu.Backend.AspNetCore.Application.TimeRecords;
 using Riok.Mapperly.Abstractions;
 

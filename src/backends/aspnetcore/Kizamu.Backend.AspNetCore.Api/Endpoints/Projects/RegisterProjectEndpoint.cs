@@ -1,3 +1,4 @@
+using Kizamu.Api.Contracts;
 using Kizamu.Backend.AspNetCore.Api.Endpoints.Authentication;
 using Kizamu.Backend.AspNetCore.Infrastructure.Projects;
 
@@ -14,7 +15,7 @@ static class RegisterProjectEndpoint
         {
             self.MapPost(
                 "/",
-                (RegisterProjectRequest request, HttpRequest httpRequest, AuthenticatedProjectOperationsProvider authentication) =>
+                (ProjectRegistrationRequest request, HttpRequest httpRequest, AuthenticatedProjectOperationsProvider authentication) =>
                     EndpointAuthentication.WithAuthenticatedOperationsAsync(
                         httpRequest, authentication.ForTokenAsync,
                         operations =>

@@ -1,3 +1,4 @@
+import type { ProjectRegistrationRequest } from 'kizamu-api-typescript'
 import { constants as HttpStatus } from 'node:http2'
 import type { FastifyInstance } from 'fastify'
 import type { ProjectOperationsFactory } from '../../application/projects/projectOperationsFactory.js'
@@ -26,10 +27,7 @@ export function registerProjectEndpoints(app: FastifyInstance, projects: Project
 
   app.post<{
     /** プロジェクト登録の要求本文。 */
-    Body: {
-      /** 登録するプロジェクトの表示名。 */
-      name: string
-    }
+    Body: ProjectRegistrationRequest
   }>('/api/projects', { preHandler: requireSameOrigin }, async (
     /** 認証ヘッダーを読み取る要求。本文に登録するプロジェクト名を含みます。 */
     request,
