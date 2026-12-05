@@ -22,6 +22,7 @@ public static class ExcelTimeRecordExporter
             TimeRecords = records.Select(record => new TimeRecordExportRow
             {
                 StartedAt = record.StartedAt.DateTime,
+                EndedAt = record.EndedAt?.DateTime,
             }),
         });
         workbook.SaveAs(destination);
@@ -48,5 +49,11 @@ public static class ExcelTimeRecordExporter
         /// </summary>
         [SpreadsheetName("開始日時")]
         public DateTime StartedAt { get; set; }
+
+        /// <summary>
+        /// Gets or sets the record end time as an Excel date value.
+        /// </summary>
+        [SpreadsheetName("終了日時")]
+        public DateTime? EndedAt { get; set; }
     }
 }
