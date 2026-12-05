@@ -4,4 +4,7 @@
         <ProjectReference Include="../../../../../src/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Infrastructure/Kizamu.Frontend.Blazor.Infrastructure.csproj" />
         <ProjectReference Include="../TestSupport/Kizamu.Frontend.Blazor.TestSupport.csproj" />
     </ItemGroup>
+    <ItemGroup>
+        <None Update="DataExchange/TestData/CustomTimeRecordTemplate.xlsx" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
 </Project>
