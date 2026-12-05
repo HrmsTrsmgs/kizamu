@@ -5,12 +5,8 @@
                            IsStateUnconfirmed="ViewModel.IsStateUnconfirmed"
                            ActiveRecord="ViewModel.ActiveRecord"
                            OnToggleRecording="ToggleRecordingAsync" />
-        <TimeRecordListView Records="ViewModel.Records" />
     }
-    else
-    {
-        <p>プロジェクトへの記録の関連付けは未実装です。</p>
-    }
+    <TimeRecordListView Records="ViewModel.RecordsFor(SelectedProject)" />
 </div>
 
 @code {

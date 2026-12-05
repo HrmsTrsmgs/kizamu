@@ -99,17 +99,16 @@ public sealed class TimeRecorderViewTests : IDisposable
         操作パネル.Get(it => it.CanOperate).Should().BeFalse();
     }
 
-    /// <summary>プロジェクト選択中は未指定の記録を隠し未指定に戻ると再取得せず同じ記録を渡します。</summary>
+    /// <summary>プロジェクト選択中は未指定の記録を一覧から隠し未指定に戻ると再取得せず同じ記録を渡します。</summary>
     [Fact]
-    public void プロジェクト選択中は未指定の記録を隠し未指定に戻ると再取得せず同じ記録を渡します()
+    public void プロジェクト選択中は未指定の記録を一覧から隠し未指定に戻ると再取得せず同じ記録を渡します()
     {
         一覧の応答を設定する(service, [開始した記録]);
 
-        Tested.Render(parameters => parameters.Add(it => it.SelectedProject, new Project("プロジェクトA")));
+        Tested.Render(parameters => parameters.Add(it => it.SelectedProject, new Project("プロジェクトA", "project-a")));
 
         Tested.FindComponents<Stub<TimeRecorderPanel>>().Should().BeEmpty();
-        Tested.FindComponents<Stub<TimeRecordListView>>().Should().BeEmpty();
-        Tested.Find("p").TextContent.Should().Be("プロジェクトへの記録の関連付けは未実装です。");
+        一覧の記録.Should().BeEmpty();
 
         Tested.Render(parameters => parameters.Add(it => it.SelectedProject, (Project?)null));
 
