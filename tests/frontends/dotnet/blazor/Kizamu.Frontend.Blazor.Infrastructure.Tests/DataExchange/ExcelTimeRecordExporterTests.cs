@@ -19,21 +19,16 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     /// <summary>ひな型に書き込む終了済みの作業記録です。</summary>
     readonly TimeRecord 作業記録;
 
-    /// <summary>利用者が指定した Excel ひな型を読み取るためのストリームです。</summary>
-    readonly FileStream 指定したひな型;
-
     /// <summary>ひな型を使った出力を読み戻すためのストリームです。</summary>
     readonly MemoryStream 出力;
 
     /// <summary>
-    /// 各テストに利用者が指定したひな型と終了済みの作業記録を用意します。
+    /// 各テストに終了済みの作業記録と出力先を用意します。
     /// </summary>
     public ExcelTimeRecordExporterTests()
     {
         終了日時 = 開始日時.AddHours(1);
         作業記録 = TimeRecord.Start(開始日時).End(終了日時);
-        指定したひな型 =
-            File.OpenRead(Path.Combine(AppContext.BaseDirectory, "DataExchange", "TestData", "CustomTimeRecordTemplate.xlsx"));
         出力 = new();
     }
 
@@ -43,6 +38,8 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     [Fact]
     public void 利用者が指定したExcelひな型に本人の作業記録を出力すると指定した帳票タイトルと記録の開始日時が入ります()
     {
+        using var 指定したひな型 = ArrangeTemplate();
+
         ExcelTimeRecordExporter.Export([作業記録], template: 指定したひな型, destination: 出力);
 
         using var ブック = OpenExportedWorkbook();
@@ -57,6 +54,8 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     [Fact]
     public void 指定したExcelひな型に終了済みの作業記録を出力すると終了日時がExcel日時として入ります()
     {
+        using var 指定したひな型 = ArrangeTemplate();
+
         ExcelTimeRecordExporter.Export([作業記録], template: 指定したひな型, destination: 出力);
 
         using var ブック = OpenExportedWorkbook();
@@ -65,13 +64,25 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     }
 
     /// <summary>
-    /// テストで使用したひな型と出力のストリームを閉じます。
+    /// 終了日時列を削除したひな型では、開始日時だけが Excel の日時値として出力されることを確認します。
     /// </summary>
-    public void Dispose()
+    [Fact]
+    public void 終了日時列を削除したExcelひな型に終了済みの記録を出力すると開始日時列だけにExcel日時が入ります()
     {
-        出力.Dispose();
-        指定したひな型.Dispose();
+        using var 終了日時列を削除したひな型 = ArrangeTemplate("CustomTimeRecordTemplateWithoutEndedAt.xlsx");
+
+        ExcelTimeRecordExporter.Export([作業記録], template: 終了日時列を削除したひな型, destination: 出力);
+
+        using var ブック = OpenExportedWorkbook();
+        var 作業記録テーブル = ブック.Tables["TimeRecords"];
+        作業記録テーブル.Columns.Select(it => it.Name).Should().Equal("開始日時");
+        (作業記録テーブル.Worksheet.Cells["B5"].Value as object).Should().Be(開始日時.DateTime);
     }
+
+    /// <summary>
+    /// テストで使用した出力のストリームを閉じます。
+    /// </summary>
+    public void Dispose() => 出力.Dispose();
 
     /// <summary>
     /// 書き込まれた出力を先頭から Excel ブックとして開きます。
@@ -81,4 +92,10 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
         出力.Position = 0;
         return Workbook.Open(出力);
     }
+
+    /// <summary>
+    /// テスト用ひな型を開きます。指定がなければ開始日時列と終了日時列を持つひな型を使用します。
+    /// </summary>
+    static FileStream ArrangeTemplate(string fileName = "CustomTimeRecordTemplate.xlsx")
+        => File.OpenRead(Path.Combine(AppContext.BaseDirectory, "DataExchange", "TestData", fileName));
 }
