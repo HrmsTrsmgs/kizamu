@@ -60,6 +60,23 @@ public sealed class DatabaseTimeRecordRepositoryTests
         return (new(接続文字列), 本人, 本人の記録);
     }
 
+    /// <summary>所有者が終了した記録を、元の識別子と更新後の終了時刻で取得できることを確かめます。</summary>
+    [Fact]
+    public void 所有者が記録を終了すると同じ記録を終了時刻付きで取得できます()
+    {
+        var (tested, 所有者, 所有者の記録) = Arrange所有者の未終了の記録();
+        var 終了時刻 = 所有者の記録.StartedAt.AddHours(1);
+
+        using (tested)
+        {
+            tested.UpdateFor(所有者, 所有者の記録.Id, it => it.End(終了時刻));
+
+            var 終了した記録 = tested.ReadFor(所有者).Should().ContainSingle().Which;
+            終了した記録.Id.Should().Be(所有者の記録.Id);
+            終了した記録.EndedAt.Should().Be(終了時刻);
+        }
+    }
+
     /// <summary>別の利用者が記録の終了を要求すると不在になり、所有者の記録が維持されることを確かめます。</summary>
     [Fact]
     public void 別の利用者が記録の終了を要求すると記録が見つからず所有者の記録は変わりません()
@@ -81,10 +98,7 @@ public sealed class DatabaseTimeRecordRepositoryTests
     static (DatabaseTimeRecordRepository リポジトリ, User 所有者, TimeRecord 所有者の記録, User 別の利用者)
         ArrangeFor別の利用者が記録の終了を要求すると記録が見つからず所有者の記録は変わりません()
     {
-        var tested = new DatabaseTimeRecordRepository("Data Source=:memory:");
-        var 所有者 = new User("first-user");
-        var 所有者の記録 = TimeRecord.Start(DateTimeOffset.UnixEpoch);
-        tested.AddFor(所有者, 所有者の記録);
+        var (tested, 所有者, 所有者の記録) = Arrange所有者の未終了の記録();
         return (tested, 所有者, 所有者の記録, new User("second-user"));
     }
 
@@ -122,5 +136,16 @@ public sealed class DatabaseTimeRecordRepositoryTests
             Assert.Skip("DB保存契約 1: 保存先の接続方法とテスト領域の隔離・破棄を整え、DB実装のRedに着手するときに解除する");
             return new DatabaseTimeRecordRepository("test-storage");
         }
+    }
+
+    /// <summary>所有者の未終了の記録をインメモリのSQLiteに保存します。</summary>
+    static (DatabaseTimeRecordRepository リポジトリ, User 所有者, TimeRecord 所有者の記録)
+        Arrange所有者の未終了の記録()
+    {
+        var tested = new DatabaseTimeRecordRepository("Data Source=:memory:");
+        var 所有者 = new User("first-user");
+        var 所有者の記録 = TimeRecord.Start(DateTimeOffset.UnixEpoch);
+        tested.AddFor(所有者, 所有者の記録);
+        return (tested, 所有者, 所有者の記録);
     }
 }
