@@ -30,7 +30,7 @@ describe('AuthenticatedTimeRecordsView', () => {
   /** プロジェクトの選択・登録状態をケースごとに指定するフックの戻り値。 */
   let tabs: ReturnType<typeof useProjectTabs>
   /** 未指定タブの操作パネルへ渡す記録状態と操作。 */
-  let recorder: ReturnType<typeof useTimeRecorder>
+  let recorder: Omit<ReturnType<typeof useTimeRecorder>, 'recordsFor'>
   /** タブに表示し、選択にも使う同一のプロジェクト。 */
   const プロジェクト = new Project('プロジェクトA')
   /** 記録中の状態を子画面へ渡すための作業記録。 */
@@ -50,7 +50,7 @@ describe('AuthenticatedTimeRecordsView', () => {
     recorder = {
       records: [記録], activeRecord: 記録, canOperate: true, isStateUnconfirmed: false, isAuthenticationRequired: false, toggleRecording: vi.fn(),
     }
-    vi.mocked(useTimeRecorder).mockReturnValue(recorder)
+    vi.mocked(useTimeRecorder).mockReturnValue({ ...recorder, recordsFor: vi.fn(() => []) })
   })
 
   it('渡された記録サービスを使い未指定では記録画面へ状態と操作を渡します', () => {

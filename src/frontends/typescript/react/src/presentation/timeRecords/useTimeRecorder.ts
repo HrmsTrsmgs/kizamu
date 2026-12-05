@@ -18,6 +18,8 @@ export function useTimeRecorder(timeRecords: TimeRecordGateway) {
 
   return {
     ...snapshot,
+    /** 選択した所属の記録を取得する。 */
+    recordsFor: (project: Parameters<typeof viewModel.recordsFor>[0]) => viewModel.recordsFor(project),
     /** 記録中なら終了を、待機中なら開始を要求する。 */
     toggleRecording: viewModel.toggleRecording
   }
