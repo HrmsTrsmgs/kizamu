@@ -28,9 +28,29 @@ public static partial class ExcelTimeRecordExporter
 
         var input = seekableTemplate ?? template;
         var templatePosition = input.Position;
-        IEnumerable<TimeRecord> rows;
-        int rowsToAdd;
-        string timeRecordsTableName;
+        if (!TryPrepareAdditionalRows(input, records, destination, out var rows, out var rowsToAdd, out var timeRecordsTableName))
+        {
+            return;
+        }
+
+        input.Position = templatePosition;
+        using var adjustedTemplate = new MemoryStream();
+        InsertTableRows(input, timeRecordsTableName, rowsToAdd, adjustedTemplate);
+
+        adjustedTemplate.Position = 0;
+        using var expandedWorkbook = Workbook.Open(adjustedTemplate);
+        ReplaceRows(expandedWorkbook, rows, destination);
+    }
+
+    /// <summary>
+    /// Determines whether the template needs additional detail rows and writes directly when it does not.
+    /// </summary>
+    static bool TryPrepareAdditionalRows(Stream input, IEnumerable<TimeRecord> records, Stream destination,
+        out IEnumerable<TimeRecord> rows, out int rowsToAdd, out string timeRecordsTableName)
+    {
+        rows = records;
+        rowsToAdd = 0;
+        timeRecordsTableName = string.Empty;
         using (var workbook = Workbook.Open(input))
         {
             var timeRecordsTable = workbook.Tables.SingleOrDefault(
@@ -38,7 +58,7 @@ public static partial class ExcelTimeRecordExporter
             if (timeRecordsTable is null)
             {
                 ReplaceRows(workbook, records, destination);
-                return;
+                return false;
             }
 
             var materializedRows = records.ToArray();
@@ -46,25 +66,25 @@ public static partial class ExcelTimeRecordExporter
             if (rowsToAdd <= 0)
             {
                 ReplaceRows(workbook, materializedRows, destination);
-                return;
+                return false;
             }
 
             rows = materializedRows;
             timeRecordsTableName = timeRecordsTable.Name;
         }
 
-        input.Position = templatePosition;
-        using var adjustedTemplate = new MemoryStream();
-        using (var excelWorkbook = new XLWorkbook(input))
-        {
-            var table = excelWorkbook.Table(timeRecordsTableName, StringComparison.Ordinal);
-            table.DataRange.LastRow().InsertRowsBelow(rowsToAdd);
-            excelWorkbook.SaveAs(adjustedTemplate);
-        }
+        return true;
+    }
 
-        adjustedTemplate.Position = 0;
-        using var expandedWorkbook = Workbook.Open(adjustedTemplate);
-        ReplaceRows(expandedWorkbook, rows, destination);
+    /// <summary>
+    /// Extends the template table below its last detail row and saves the expanded template.
+    /// </summary>
+    static void InsertTableRows(Stream template, string tableName, int rowsToAdd, Stream destination)
+    {
+        using var workbook = new XLWorkbook(template);
+        var table = workbook.Table(tableName, StringComparison.Ordinal);
+        table.DataRange.LastRow().InsertRowsBelow(rowsToAdd);
+        workbook.SaveAs(destination);
     }
 
     /// <summary>
