@@ -20,5 +20,10 @@
     "test": "npm run test --workspaces --if-present",
     "coverage": "npm run coverage --workspaces --if-present",
     "test:integration": "npm run test:integration --workspaces --if-present"
+  },
+  "devDependencies": {
+    "@azure/static-web-apps-cli": "2.0.10",
+    "swagger-ui-dist": "5.36.0",
+    "typedoc": "0.28.20"
   }
 }

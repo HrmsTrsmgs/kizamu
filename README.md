@@ -189,6 +189,10 @@ WindowsではPowerShell 7とWSL 2（Ubuntu）、LinuxではPowerShell 7とDocker
 
 ReactとNodeのイメージを作る場合は `./scripts/Build-ReactNodeImages.ps1` を使います。両コンテナを一時的に起動して画面配信とAPI中継を確認するには `./scripts/Test-ReactNodeContainers.ps1` を実行します。
 
+## API・クラスのリファレンス
+
+OpenAPI定義と、C#・TypeScriptのソースから静的なHTML資料を生成できます。[生成方法とローカルプレビュー](docs/reference/README.md)を参照してください。
+
 ## 今後の開発
 
 プロジェクトと記録の関連付け、記録の修正、永続保存、重複時間の按分、Clockify連携は今後の項目です。Word・ExcelはKizamu所定の形式で時間記録を入出力できるようにする予定です。公開ベータとMVPの範囲は[ロードマップ](docs/roadmap.md)を参照してください。

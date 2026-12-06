@@ -1,0 +1,4 @@
+- name: はじめに
+  href: index.md
+- name: 型とメンバー
+  href: ../../.artifacts/reference-metadata/dotnet/toc.yml

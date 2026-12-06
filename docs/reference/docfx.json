@@ -1,0 +1,20 @@
+{
+  "metadata": [
+    {
+      "src": [{ "files": ["src/**/*.csproj"], "src": "../.." }],
+      "dest": "../../.artifacts/reference-metadata/dotnet",
+      "disableGitFeatures": true,
+      "properties": { "Configuration": "Release", "TargetFramework": "net11.0" }
+    }
+  ],
+  "build": {
+    "content": [
+      { "files": ["index.md", "toc.yml"] },
+      { "files": ["**/*.yml"], "src": "../../.artifacts/reference-metadata/dotnet", "dest": "api" }
+    ],
+    "output": "../../.artifacts/reference/dotnet",
+    "template": ["default", "modern"],
+    "disableGitFeatures": true,
+    "globalMetadata": { "_appTitle": "Kizamu .NET リファレンス", "_enableSearch": true }
+  }
+}

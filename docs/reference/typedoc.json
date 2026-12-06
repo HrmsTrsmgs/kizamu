@@ -1,0 +1,28 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "name": "Kizamu TypeScript リファレンス",
+  "entryPointStrategy": "packages",
+  "entryPoints": [
+    "../../src/domains/typescript",
+    "../../src/backends/node",
+    "../../src/frontends/typescript/react"
+  ],
+  "packageOptions": {
+    "entryPointStrategy": "expand",
+    "entryPoints": [
+      "."
+    ],
+    "exclude": [
+      "**/dist/**",
+      "**/node_modules/**",
+      "**/*.config.ts"
+    ],
+    "readme": "none",
+    "disableGit": true,
+    "disableSources": true
+  },
+  "out": "../../.artifacts/reference/typescript",
+  "readme": "typescript.md",
+  "disableGit": true,
+  "disableSources": true
+}
