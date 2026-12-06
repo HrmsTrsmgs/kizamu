@@ -26,6 +26,7 @@ describe('ProjectTabs', () => {
         onSelectProject={
           /** @param project タブに対応するプロジェクト。「未指定」の場合は null。 */
           project => 通知されたプロジェクト.push(project)}
+        hasActiveRecord={() => false}
       />,
     )
   })

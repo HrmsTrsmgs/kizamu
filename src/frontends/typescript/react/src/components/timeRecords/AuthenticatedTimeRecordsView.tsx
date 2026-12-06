@@ -25,7 +25,7 @@ export default function AuthenticatedTimeRecordsView({ timeRecords, projectGatew
   /** タブの一覧と選択操作、および登録ダイアログが使う状態と操作。 */
   const { projects, isListUnconfirmed, selectedProject, selectProject, registration } = useProjectTabs(projectGateway)
   /** 未指定タブの操作欄と一覧に渡す記録状態と切り替え操作。 */
-  const { recordsFor, ...recorder } = useTimeRecorder(timeRecords)
+  const { recordsFor, activeRecordFor, ...recorder } = useTimeRecorder(timeRecords)
 
   /** 記録またはプロジェクトの通信から、再ログインが必要と判明した状態。 */
   const isAuthenticationRequired = recorder.isAuthenticationRequired || registration.isAuthenticationRequired
@@ -45,6 +45,7 @@ export default function AuthenticatedTimeRecordsView({ timeRecords, projectGatew
         selectedProject={selectedProject}
         onAddProject={registration.open}
         onSelectProject={selectProject}
+        hasActiveRecord={project => activeRecordFor(project) !== null}
       />
       {selectedProject
         ? <><p>プロジェクトへの記録の関連付けは未実装です。</p><TimeRecordListView records={recordsFor(selectedProject)} /></>

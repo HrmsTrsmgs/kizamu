@@ -7,6 +7,25 @@ import { createProjectGatewayStubWith } from '../../test/createProjectGatewayStu
 import { createTimeRecordGatewayStub } from '../../test/createTimeRecordGatewayStub'
 
 describe('プロジェクトごとの記録画面', () => {
+  it('記録中と待機中のプロジェクトをタブから区別できます', async () => {
+    ArrangeFor記録中と待機中のプロジェクトをタブから区別できます({ 記録中: '開発', 待機中: '調査' })
+
+    ;(await screen.findByRole('tab', { name: /開発.*記録中/ })).should.toHaveTextContent('記録中')
+    screen.getByRole('tab', { name: /調査/ }).should.not.toHaveTextContent('記録中')
+  })
+
+  function ArrangeFor記録中と待機中のプロジェクトをタブから区別できます(projectNames: { 記録中: string; 待機中: string }) {
+    const 記録中のプロジェクト = new Project(projectNames.記録中, 'recording')
+    const 待機中のプロジェクト = new Project(projectNames.待機中, 'waiting')
+    const 記録 = new TimeRecord('record', Temporal.Instant.from('2026-08-01T09:00:00Z'), null, 記録中のプロジェクト)
+    render(<AuthenticatedTimeRecordsView
+      projectGateway={createProjectGatewayStubWith({ getProjects: async () => [記録中のプロジェクト, 待機中のプロジェクト] })}
+      timeRecords={createTimeRecordGatewayStub({ getTimeRecords: async () => [記録] })}
+      onSignOut={vi.fn()}
+      onAuthenticationRequired={vi.fn()}
+    />)
+  }
+
   it(
     'プロジェクトのタブを選ぶとそのプロジェクトの作業記録だけが一覧に表示されます',
     async function プロジェクトのタブを選ぶとそのプロジェクトの作業記録だけが一覧に表示されます() {

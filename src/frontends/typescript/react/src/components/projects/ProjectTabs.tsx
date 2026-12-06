@@ -11,10 +11,12 @@ type ProjectTabsProps = {
   onAddProject: () => void
   /** タブが押されたときに対象を渡します。未指定タブの場合は null です。 */
   onSelectProject: (/** タブに対応するプロジェクト。「未指定」の場合は null。 */ project: Project | null) => void
+  /** プロジェクトに進行中の記録があるかを返します。 */
+  hasActiveRecord: (/** 記録状態を表示するプロジェクト。 */ project: Project) => boolean
 }
 
 /** 未指定と各プロジェクトのタブを並べ、選択と追加を親に通知します。 */
-export default function ProjectTabs({ projects, selectedProject, onAddProject, onSelectProject }: ProjectTabsProps) {
+export default function ProjectTabs({ projects, selectedProject, onAddProject, onSelectProject, hasActiveRecord }: ProjectTabsProps) {
   /** ツールバーの名前として参照する見出しの ID。 */
   const titleId = useId()
 
@@ -38,7 +40,7 @@ export default function ProjectTabs({ projects, selectedProject, onAddProject, o
             type="button"
             key={index}
             onClick={() => onSelectProject(project)}
-          >{project ? project.name : '未指定'}</button>
+          >{project ? <>{project.name}{hasActiveRecord(project) && <span>記録中</span>}</> : '未指定'}</button>
         ))}
       </div>
     </section>
