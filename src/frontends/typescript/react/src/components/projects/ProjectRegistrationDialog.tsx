@@ -10,7 +10,7 @@ type ProjectRegistrationDialogProps = {
   onProjectNameChange: (/** 登録または入力するプロジェクト名。 */ name: string) => void
   /** 登録ボタンが押されたときに呼ぶ処理。 */
   onRegister: () => void
-  /** キャンセルボタンが押されたときに呼ぶ処理。 */
+  /** キャンセルボタンまたはダイアログの cancel イベントを受けたときに呼ぶ処理。 */
   onCancel: () => void
 }
 
@@ -38,7 +38,10 @@ export default function ProjectRegistrationDialog({
   const nameInputId = `${dialogId}-name`
 
   return (
-    <dialog ref={dialogElement} className="project-dialog" aria-labelledby={titleId} onCancel={event => event.preventDefault()}>
+    <dialog ref={dialogElement} className="project-dialog" aria-labelledby={titleId} onCancel={event => {
+      event.preventDefault()
+      onCancel()
+    }}>
       <h2 id={titleId}>プロジェクトを追加</h2>
       <label htmlFor={nameInputId}>プロジェクト名</label>
       <input id={nameInputId} value={projectName} onChange={

@@ -106,6 +106,13 @@ describe('登録とキャンセルの通知を観測するダイアログ', () =
 
     操作の通知.should.deep.equal([ボタン名])
   })
+
+  it('登録ダイアログが cancel イベントを受けるとキャンセルを親へ一度通知します', () => {
+    // jsdom では Escape キー操作から cancel イベントが発生しないため、イベントを直接送ります。
+    fireEvent(screen.getByRole('dialog', { name: 'プロジェクトを追加' }), new Event('cancel', { cancelable: true }))
+
+    操作の通知.should.deep.equal(['キャンセル'])
+  })
 })
 
 /**
