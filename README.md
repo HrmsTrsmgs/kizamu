@@ -8,7 +8,7 @@ Kizamuは、作業の開始から終了までの時間をブラウザーで記�
 2. 「未指定」タブで「記録を開始」を押します。
 3. 作業が終わったら「記録を終了」を押します。一覧で開始時刻、終了時刻、かかった時間を確認できます。
 
-記録はログインした利用者ごとに分かれます。現在の保存先はサーバーのメモリで、記録を処理するAPIが再起動すると消えます。画面でプロジェクトの登録とタブの切り替えはできます。時間の記録と一覧は、現在は「未指定」タブで使えます。
+記録はログインした利用者ごとに分かれます。既定の保存先はサーバーのメモリで、APIが再起動すると記録は消えます。ASP.NET Core APIでは、SQLiteファイルを保存先として指定できます。画面でプロジェクトの登録とタブの切り替えはできます。時間の記録と一覧は、現在は「未指定」タブで使えます。
 
 ログイン直後は一覧の読み込みが終わるまで待ってください。認証が切れたときは画面の案内に従ってログインし直します。通信に失敗して最新の状態が確認できないときは、ページを再読み込みしてください。
 
@@ -142,7 +142,7 @@ npm run coverage
 dotnet test --project tests/domains/dotnet/Kizamu.Domain.Tests --coverlet --coverlet-output-format cobertura --results-directory TestResults
 ```
 
-SQLiteファイルを使うテストは通常実行から分けています。.NETのInfrastructure結合テストでは、初期マイグレーションを適用したファイルに記録を保存できることと、ファイルを開き直して未終了の記録を復元できることを確認します。API再起動後の復元テストは.NET・Nodeともにスキップされます。
+SQLiteファイルを使うテストは通常実行から分けています。.NETのInfrastructure結合テストでは、初期マイグレーションを適用したファイルに記録を保存できることと、ファイルを開き直して未終了の記録を復元できることを確認します。ASP.NET CoreのAPI結合テストでは、同じSQLiteファイルを指定した別のホストで起動し直した後に、本人の記録を復元できることを確認します。NodeのAPI再起動後の復元テストはスキップされます。
 
 ```powershell
 dotnet test --project tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api.Tests --no-build --no-restore --filter-trait "Category=Integration"
@@ -159,7 +159,9 @@ dotnet tool restore
 dotnet ef database update --project src/backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure --connection $connectionString
 ```
 
-この手順は新しいファイル、またはEF Coreのマイグレーション履歴を持つファイル向けです。従来の `EnsureCreated` で作ったファイルには、その履歴がありません。
+ASP.NET Core APIを起動するPowerShellで、同じ接続文字列を `$env:ConnectionStrings__Kizamu = $connectionString` で指定します。これで作業記録がそのSQLiteファイルに保存されます。
+
+この初期化手順は新しいファイル、またはEF Coreのマイグレーション履歴を持つファイル向けです。従来の `EnsureCreated` で作ったファイルには、その履歴がありません。
 
 ## 実装とリリースの方針
 

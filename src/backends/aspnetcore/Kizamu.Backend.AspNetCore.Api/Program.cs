@@ -13,7 +13,7 @@ app.Run();
 static WebApplication CreateApplication(string[] args)
 {
     var builder = WebApplication.CreateBuilder(args);
-    AddTimeRecordServices(builder.Services);
+    AddTimeRecordServices(builder.Services, builder.Configuration.GetConnectionString("Kizamu"));
     AddProjectServices(builder.Services);
     builder.Services.AddSingleton<HttpClient>(_ => new());
     builder.Services.AddSingleton(
@@ -45,12 +45,22 @@ static void AddProjectServices(IServiceCollection services)
     services.AddSingleton<AuthenticatedProjectOperationsProvider>();
 }
 
-static void AddTimeRecordServices(IServiceCollection services)
+static void AddTimeRecordServices(IServiceCollection services, string? connectionString)
 {
     services.AddSingleton<TimeProvider>(TimeProvider.System);
-    services.AddSingleton<IUserTimeRecordRepositoryProvider, InMemoryUserTimeRecordRepositoryProvider>();
-    services.AddSingleton<TimeRecordOperationsFactory>();
-    services.AddSingleton<AuthenticatedTimeRecordOperationsProvider>();
+    if (connectionString is null)
+    {
+        services.AddSingleton<IUserTimeRecordRepositoryProvider, InMemoryUserTimeRecordRepositoryProvider>();
+        services.AddSingleton<TimeRecordOperationsFactory>();
+        services.AddSingleton<AuthenticatedTimeRecordOperationsProvider>();
+        return;
+    }
+
+    var updateLock = new Lock();
+    services.AddScoped(_ => new DatabaseTimeRecordRepository(connectionString, updateLock));
+    services.AddScoped<IUserTimeRecordRepositoryProvider, DatabaseUserTimeRecordRepositoryProvider>();
+    services.AddScoped<TimeRecordOperationsFactory>();
+    services.AddScoped<AuthenticatedTimeRecordOperationsProvider>();
 }
 
 static async ValueTask<object?> RequireSameOrigin(EndpointFilterInvocationContext context, EndpointFilterDelegate next)

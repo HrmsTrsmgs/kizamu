@@ -1,9 +1,9 @@
 using System.Data.Common;
 
-namespace Kizamu.Backend.AspNetCore.Infrastructure.Tests.TimeRecords;
+namespace Kizamu.Backend.AspNetCore.TestSupport;
 
 /// <summary>テストごとのSQLiteデータベースファイルを一時ディレクトリに用意します。</summary>
-sealed class TemporarySqliteDatabaseFile : IDisposable
+public sealed class TemporarySqliteDatabaseFile : IDisposable
 {
     /// <summary>テスト専用ファイルを保持する一時ディレクトリです。</summary>
     readonly DirectoryInfo directory = Directory.CreateTempSubdirectory("kizamu-time-records-");

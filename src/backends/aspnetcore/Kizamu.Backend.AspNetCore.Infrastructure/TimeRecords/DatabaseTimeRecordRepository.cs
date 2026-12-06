@@ -11,12 +11,21 @@ public sealed class DatabaseTimeRecordRepository : ITimeRecordRepository, IDispo
     readonly TimeRecordDatabase database = new();
 
     /// <summary>同じインスタンスへの更新要求を直列化し、変更元を読み取ってから保存するまでを一つの操作にします。</summary>
-    readonly Lock sync = new();
+    readonly Lock sync;
 
     /// <summary>保存先を指定します。</summary>
     /// <param name="connectionString">保存先の接続情報。</param>
     public DatabaseTimeRecordRepository(string connectionString)
+        : this(connectionString, new())
     {
+    }
+
+    /// <summary>複数のリポジトリ間で更新を直列化して保存先を指定します。</summary>
+    /// <param name="connectionString">保存先の接続情報。</param>
+    /// <param name="sync">更新を直列化する共有ロック。</param>
+    public DatabaseTimeRecordRepository(string connectionString, Lock sync)
+    {
+        this.sync = sync;
         database.Database.SetConnectionString(connectionString);
         database.Database.OpenConnection();
         database.Database.EnsureCreated();

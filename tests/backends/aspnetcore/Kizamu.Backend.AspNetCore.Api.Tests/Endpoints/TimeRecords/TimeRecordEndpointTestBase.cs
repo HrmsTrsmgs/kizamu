@@ -41,7 +41,7 @@ public abstract class TimeRecordEndpointTestBase : AuthenticatedEndpointTestBase
     /// <param name="Id">作業記録の識別子。</param>
     /// <param name="StartedAt">記録の開始時刻。</param>
     /// <param name="EndedAt">終了時刻。記録中もキーは必須で、値が null になります。</param>
-    protected sealed record TimeRecordResponse(
+    protected internal sealed record TimeRecordResponse(
         [property: JsonRequired] Guid Id,
         [property: JsonRequired] DateTimeOffset StartedAt,
         [property: JsonRequired] DateTimeOffset? EndedAt);

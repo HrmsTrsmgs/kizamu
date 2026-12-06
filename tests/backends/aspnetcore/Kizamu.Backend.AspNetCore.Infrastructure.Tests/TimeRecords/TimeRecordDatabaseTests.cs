@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords;
+using Kizamu.Backend.AspNetCore.TestSupport;
 using Microsoft.EntityFrameworkCore;
 
 namespace Kizamu.Backend.AspNetCore.Infrastructure.Tests.TimeRecords;

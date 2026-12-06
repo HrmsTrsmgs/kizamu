@@ -12,6 +12,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw '.NETのビルド・テストに失敗しました。' }
     dotnet test --project tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure.Tests --configuration Release --no-build --no-restore --filter-trait "Category=Integration"
     if ($LASTEXITCODE -ne 0) { throw 'SQLiteの結合テストに失敗しました。' }
+    dotnet test --project tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api.Tests --configuration Release --no-build --no-restore --filter-trait "Category=Integration"
+    if ($LASTEXITCODE -ne 0) { throw 'APIの結合テストに失敗しました。' }
 } finally {
     Pop-Location
 }

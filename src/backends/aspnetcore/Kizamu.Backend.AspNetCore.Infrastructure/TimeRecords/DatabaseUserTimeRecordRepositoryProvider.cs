@@ -5,7 +5,7 @@ namespace Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords;
 
 /// <summary>SQLiteを使う利用者別の作業記録の保存先を提供します。</summary>
 /// <param name="database">呼び出し側が接続を管理するSQLiteの作業記録リポジトリ。</param>
-internal sealed class DatabaseUserTimeRecordRepositoryProvider(DatabaseTimeRecordRepository database)
+public sealed class DatabaseUserTimeRecordRepositoryProvider(DatabaseTimeRecordRepository database)
     : IUserTimeRecordRepositoryProvider
 {
     /// <inheritdoc />
