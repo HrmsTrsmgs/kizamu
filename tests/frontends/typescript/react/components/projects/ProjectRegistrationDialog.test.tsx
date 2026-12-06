@@ -57,7 +57,7 @@ it('登録ダイアログを標準のモーダルとして開きます', () => {
 })
 
 it('登録ダイアログをキャンセルすると、DOMに接続された状態で閉じます', () => {
-  const { 閉じたときの接続状態, restore } = arrangeDialogWithObservedClose()
+  const { 閉じたときの接続状態, restore } = arrangeDialogRemovedByParentOnCancelWithObservedClose()
 
   try {
     fireEvent.click(screen.getByRole('button', { name: 'キャンセル' }))
@@ -151,7 +151,7 @@ function arrangeDialogWithModalOpening() {
 }
 
 /** キャンセルでダイアログを取り除き、close 時の接続状態を記録します。 */
-function arrangeDialogWithObservedClose() {
+function arrangeDialogRemovedByParentOnCancelWithObservedClose() {
   const 閉じたときの接続状態: boolean[] = []
   const close = HTMLDialogElement.prototype.close
   const spy = vi.spyOn(HTMLDialogElement.prototype, 'close').mockImplementation(function (this: HTMLDialogElement) {
