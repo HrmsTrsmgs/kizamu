@@ -80,6 +80,20 @@ public sealed class TimeRecordOperationsTests
         追加された記録.Should().BeEmpty();
     }
 
+    /// <summary>プロジェクト未指定の終了済み記録があっても、新しい未指定の記録を一件追加できることを確かめます。</summary>
+    [Fact]
+    public void 未指定の終了済み記録があっても未指定で再び記録を開始できます()
+    {
+        Arrange保存済みの一覧([最初の記録.End(中間の時刻)]);
+        Arrange開始要求(遅い時刻);
+
+        tested.Start();
+
+        var 開始された記録 = 追加された記録.Should().ContainSingle().Which;
+        開始された記録.Project.Should().BeNull();
+        開始された記録.IsRecording.Should().BeTrue();
+    }
+
     /// <summary>同じプロジェクトで記録中の場合、開始要求を競合として拒否し、新しい記録を追加しないことを確かめます。</summary>
     [Fact]
     public void 記録中のプロジェクトでは二件目を開始できません()
