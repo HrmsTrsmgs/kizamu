@@ -48,6 +48,25 @@ describe('TimeRecorderViewModel', () => {
     tested.recordsFor(undefined).should.toStrictEqual([過去の記録])
   })
 
+  it(
+    '複数のプロジェクトで記録中ならそれぞれの操作対象を取得できます',
+    async function 複数のプロジェクトで記録中ならそれぞれの操作対象を取得できます() {
+      const { 開発, 調査, 開発の記録, 調査の記録 } =
+        await ArrangeFor複数のプロジェクトで記録中ならそれぞれの操作対象を取得できます()
+
+      ;[tested.activeRecordFor(調査), tested.activeRecordFor(開発)].should.toStrictEqual([調査の記録, 開発の記録])
+    },
+  )
+
+  async function ArrangeFor複数のプロジェクトで記録中ならそれぞれの操作対象を取得できます() {
+    const 開発 = new Project('開発', 'development')
+    const 調査 = new Project('調査', 'research')
+    const 開発の記録 = new TimeRecord('development-record', 開始時刻, null, 開発)
+    const 調査の記録 = new TimeRecord('research-record', 開始時刻, null, 調査)
+    await arrangeLoadedRecords([開発の記録, 調査の記録])
+    return { 開発, 調査, 開発の記録, 調査の記録 }
+  }
+
   it('初回一覧を取得する前は記録の開始を要求できません', async () => {
     await tested.toggleRecording()
 

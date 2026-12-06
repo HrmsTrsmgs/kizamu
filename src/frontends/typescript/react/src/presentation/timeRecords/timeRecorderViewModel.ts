@@ -42,6 +42,14 @@ export class TimeRecorderViewModel {
       record => record.project?.id === project?.id)
   }
 
+  /**
+   * 指定した所属の進行中の記録を返します。記録中でない場合は null を返します。
+   * @param project 記録を探す所属先。undefined は所属未指定を表します。
+   */
+  activeRecordFor(project: Project | undefined): TimeRecord | null {
+    return this.findActiveRecord(this.recordsFor(project))
+  }
+
   /** セッションの最初の一度だけ記録一覧を取得します。 */
   async loadTimeRecords() {
     if (this.status !== 'notLoaded') return
@@ -101,9 +109,7 @@ export class TimeRecorderViewModel {
    */
   private view(records: readonly TimeRecord[]) {
     /** 一覧内で最初に見つかった進行中の記録。該当がなければ null。 */
-    const activeRecord = records.find(
-      /** @param record 目的の記録かどうか判定する一覧の一件。 */
-      record => record.isRecording) ?? null
+    const activeRecord = this.findActiveRecord(records)
     return {
       /** この時点の記録一覧。 */
       records,
@@ -116,5 +122,10 @@ export class TimeRecorderViewModel {
       /** 記録操作を続けるために再認証が必要なときに真。 */
       isAuthenticationRequired: this.status === 'authenticationRequired',
     }
+  }
+
+  /** 渡された一覧から最初の進行中の記録を選びます。 */
+  private findActiveRecord(records: readonly TimeRecord[]): TimeRecord | null {
+    return records.find(record => record.isRecording) ?? null
   }
 }
