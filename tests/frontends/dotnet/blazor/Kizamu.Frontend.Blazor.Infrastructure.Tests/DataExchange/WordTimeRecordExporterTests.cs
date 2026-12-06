@@ -3,6 +3,7 @@ using AwesomeAssertions;
 using Kizamu.DataExchange.Templates;
 using Kizamu.Domain;
 using Kizamu.Frontend.Blazor.Infrastructure.DataExchange;
+using Marimo.DocumentAsData;
 
 namespace Kizamu.Frontend.Blazor.Infrastructure.Tests.DataExchange;
 
@@ -14,21 +15,13 @@ public sealed class WordTimeRecordExporterTests : IDisposable
     /// <summary>ひな型に書き込む作業記録の開始日時です。</summary>
     readonly DateTimeOffset 開始日時 = new(2026, 11, 30, 9, 15, 20, TimeSpan.FromHours(9));
 
-    /// <summary>利用者が固定見出しを差し替えたひな型です。</summary>
-    readonly FileStream 指定したひな型;
-
     /// <summary>ひな型を使った出力を読み戻すためのストリームです。</summary>
     readonly MemoryStream 出力;
 
     /// <summary>
-    /// 各テストにひな型と出力先を用意します。
+    /// 各テストに出力先を用意します。
     /// </summary>
-    public WordTimeRecordExporterTests()
-    {
-        出力 = new();
-        指定したひな型 =
-            File.OpenRead(Path.Combine(AppContext.BaseDirectory, "DataExchange", "TestData", "CustomTimeRecordTemplate.docx"));
-    }
+    public WordTimeRecordExporterTests() => 出力 = new();
 
     /// <summary>
     /// 指定したひな型の固定見出しが残り、記録中の明細にオフセット付きの開始日時が入り、終了日時が空欄になることを確認します。
@@ -36,6 +29,8 @@ public sealed class WordTimeRecordExporterTests : IDisposable
     [Fact]
     public void 指定したWordひな型に記録中の作業を出力すると見出しとオフセット付きの開始日時が入り終了日時は空欄です()
     {
+        using var 指定したひな型 = ArrangeTemplate();
+
         WordTimeRecordExporter.Export([TimeRecord.Start(開始日時)], template: 指定したひな型, destination: 出力);
 
         using var 文書 = OpenExportedDocument();
@@ -51,7 +46,9 @@ public sealed class WordTimeRecordExporterTests : IDisposable
     [Fact]
     public void 利用者が指定したWordひな型に終了済みの作業記録を出力するとオフセット付きの終了日時が入ります()
     {
+        using var 指定したひな型 = ArrangeTemplate();
         var 終了日時 = 開始日時.AddHours(1);
+
         WordTimeRecordExporter.Export([TimeRecord.Start(開始日時).End(終了日時)], template: 指定したひな型, destination: 出力);
 
         using var 文書 = OpenExportedDocument();
@@ -60,13 +57,30 @@ public sealed class WordTimeRecordExporterTests : IDisposable
     }
 
     /// <summary>
-    /// テストで使用したひな型と出力のストリームを閉じます。
+    /// 終了日時欄を省いたひな型では、終了済みの記録でも開始日時だけをオフセット付きで読み戻せることを確認します。
     /// </summary>
-    public void Dispose()
+    [Fact]
+    public void 終了日時欄を削除したWordひな型に終了済みの記録を出力するとオフセット付きの開始日時だけが入ります()
     {
-        出力.Dispose();
-        指定したひな型.Dispose();
+        using var 終了日時欄を削除したひな型 = ArrangeTemplate("CustomTimeRecordTemplateWithoutEndedAt.docx");
+        var 終了日時 = 開始日時.AddHours(1);
+
+        WordTimeRecordExporter.Export(
+            [TimeRecord.Start(開始日時).End(終了日時)],
+            template: 終了日時欄を削除したひな型,
+            destination: 出力);
+
+        出力.Position = 0;
+        using var 文書 = Document.Open(出力);
+        var 明細 = 文書.RepeatingSections["TimeRecords"].Items.Should().ContainSingle().Which;
+        明細.ContentControls.Select(it => it.Tag).Should().Equal("StartedAt");
+        ReadTimestamp(明細.ContentControls["StartedAt"].Text).Should().BeExactly(開始日時);
     }
+
+    /// <summary>
+    /// テストで使用した出力のストリームを閉じます。
+    /// </summary>
+    public void Dispose() => 出力.Dispose();
 
     /// <summary>
     /// 書き込まれた出力を先頭から Word 文書として開きます。
@@ -87,4 +101,10 @@ public sealed class WordTimeRecordExporterTests : IDisposable
         日時を読み取れた.Should().BeTrue("出力された日時は読み戻せる必要があるため");
         return 日時;
     }
+
+    /// <summary>
+    /// テスト用の Word ひな型を開きます。指定がなければ開始日時欄と終了日時欄を持つひな型を使用します。
+    /// </summary>
+    static FileStream ArrangeTemplate(string fileName = "CustomTimeRecordTemplate.docx")
+        => File.OpenRead(Path.Combine(AppContext.BaseDirectory, "DataExchange", "TestData", fileName));
 }

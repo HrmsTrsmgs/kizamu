@@ -19,7 +19,7 @@ public static partial class WordTimeRecordExporter
     /// <param name="destination">The writable stream that receives the Word document.</param>
     public static void Export(IEnumerable<TimeRecord> records, Stream template, Stream destination)
     {
-        using var document = KizamuDataDocument.Open(template);
+        using var document = KizamuDataDocument.Open(template, allowMissingTargets: true);
         document.TimeRecords.Replace(records.Select(ToRow));
         document.SaveAs(destination);
     }
