@@ -50,6 +50,12 @@ describe('ProjectRegistrationDialogを二つ表示したとき', () => {
   })
 })
 
+it('登録ダイアログを標準のモーダルとして開きます', () => {
+  const モーダルを開いた要素 = arrangeDialogWithModalOpening()
+
+  モーダルを開いた要素.should.deep.equal([screen.getByRole('dialog', { name: 'プロジェクトを追加' })])
+})
+
 it('登録失敗時は通知を表示します', () => {
   arrangeDialog({ isRegistrationFailed: true })
 
@@ -111,6 +117,18 @@ function arrangeDialog(overrides: Partial<ComponentProps<typeof ProjectRegistrat
   const props = createDialogProps(overrides)
   render(<ProjectRegistrationDialog {...props} />)
   return props
+}
+
+/** ダイアログを描画し、標準のモーダルとして開いた要素を取得します。 */
+function arrangeDialogWithModalOpening() {
+  /** モーダルを開いた対象を記録する標準メソッドのスパイ。 */
+  const showModal = vi.spyOn(HTMLDialogElement.prototype, 'showModal')
+  try {
+    arrangeDialog()
+    return [...showModal.mock.contexts]
+  } finally {
+    showModal.mockRestore()
+  }
 }
 
 /** 登録とキャンセルの通知を順番に記録できるダイアログを描画します。 */
