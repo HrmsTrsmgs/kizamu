@@ -63,6 +63,14 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
     public Task ToggleRecordingAsync() =>
         CanOperate ? RunOperationAsync(ChangeRecordingAsync) : Task.CompletedTask;
 
+    /// <summary>操作可能で対象プロジェクトに記録中の作業がなければ、そのプロジェクトで記録を開始します。</summary>
+    /// <param name="project">記録操作の対象となるプロジェクト。</param>
+    /// <returns>記録操作と画面状態の更新の完了。</returns>
+    public Task ToggleRecordingAsync(Project project) =>
+        CanOperate && ActiveRecordFor(project) is null
+            ? RunOperationAsync(() => StartRecordingAsync(() => service.StartTimeRecordAsync(project)))
+            : Task.CompletedTask;
+
     /// <summary>進行中なら終了結果を一覧の元の位置に反映し、待機中なら新たな開始結果を末尾に加えます。</summary>
     async Task ChangeRecordingAsync()
     {
@@ -73,8 +81,14 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
         }
         else
         {
-            records.Add(await service.StartTimeRecordAsync());
+            await StartRecordingAsync(service.StartTimeRecordAsync);
         }
+    }
+
+    /// <summary>開始応答を受け取り、確定した記録を一覧の末尾へ加えます。</summary>
+    async Task StartRecordingAsync(Func<Task<TimeRecord>> startRecordingAsync)
+    {
+        records.Add(await startRecordingAsync());
     }
 
     /// <summary>操作中は次の要求を止め、結果に応じて操作可能、再認証、未確認の各状態に移ります。</summary>

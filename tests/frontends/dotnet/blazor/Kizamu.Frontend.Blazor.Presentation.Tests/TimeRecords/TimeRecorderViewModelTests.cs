@@ -144,6 +144,29 @@ public sealed class TimeRecorderViewModelTests
         tested.ActiveRecord.Should().Be(service.StartedRecord);
     }
 
+    /// <summary>別のプロジェクトで記録中でも、選んだプロジェクトを対象に開始を要求します。</summary>
+    [Fact]
+    public async Task 別のプロジェクトで記録中でも選んだプロジェクトへ開始を求めます()
+    {
+        var 調査 = new Project("調査", "research");
+        await ArrangeFor別のプロジェクトで記録中でも選んだプロジェクトへ開始を求めます(
+            new Project("開発", "development"),
+            調査);
+
+        await tested.ToggleRecordingAsync(調査);
+
+        service.StartProjectRequests.Should().Equal(調査);
+    }
+
+    /// <summary>別のプロジェクトの進行中記録を読み込み、選んだプロジェクトの開始応答を用意します。</summary>
+    async Task ArrangeFor別のプロジェクトで記録中でも選んだプロジェクトへ開始を求めます(
+        Project activeProject,
+        Project selectedProject)
+    {
+        await Arrange初回一覧([Arrange進行中の記録(activeProject)]);
+        service.StartedRecord = Arrange進行中の記録(selectedProject);
+    }
+
     /// <summary>初回一覧で記録中だった記録を終了すると元の位置で更新し他の履歴は残ります。</summary>
     [Fact]
     public async Task 初回一覧で記録中だった記録を終了すると元の位置で更新し他の履歴は残ります()
