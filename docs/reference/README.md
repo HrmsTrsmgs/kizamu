@@ -34,6 +34,28 @@ node node_modules/@azure/static-web-apps-cli/dist/cli/bin.js start .artifacts/re
 
 Azure Static Web Appsでは`/api`がAPI用の予約パスになるため、HTTP API資料は`/openapi/`へ配置します。終了するときは、プレビューを起動したターミナルでCtrl+Cを押します。
 
+## Azureの静的サイトを準備する
+
+ポータルと仕様書用に、FreeプランのStatic Web Appsをそれぞれ作成します。PowerShell 7とAzure CLIが必要です。Azure CLIで対象のサブスクリプションにサインインし、作成先のリソースグループを先に用意してください。サイト名と対応するリージョンはAzureで使用できる値に置き換えます。
+
+```powershell
+$arguments = @{
+    ResourceGroup = 'RESOURCE_GROUP'
+    PortalSiteName = 'PORTAL_SITE_NAME'
+    PortalLocation = 'PORTAL_LOCATION'
+    DocumentationSiteName = 'DOCUMENTATION_SITE_NAME'
+    DocumentationLocation = 'DOCUMENTATION_LOCATION'
+}
+
+# 変更予定を確認
+./scripts/Initialize-AzureStaticSites.ps1 @arguments -Preview
+
+# 確認した構成を作成
+./scripts/Initialize-AzureStaticSites.ps1 @arguments
+```
+
+増分モードを使います。同じ名前のサイトが既にある場合は、そのサイトの設定が更新される可能性があるため、作成前にプレビューを確認してください。この操作はサイトのリソースを用意するもので、資料やポータルの配置は別途必要です。
+
 ## 生成コマンドのテスト
 
 ```powershell

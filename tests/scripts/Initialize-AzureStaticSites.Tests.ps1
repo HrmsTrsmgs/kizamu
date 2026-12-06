@@ -4,8 +4,9 @@ $scriptPath = Join-Path $PSScriptRoot '../../scripts/Initialize-AzureStaticSites
 $templatePath = Join-Path $PSScriptRoot '../../infra/azure/static-sites.bicep'
 $calls = [Collections.Generic.List[object]]::new()
 $parameterFiles = @{}
+$allowCreate = $false
 
-# 実際のAzure CLIを呼ばず、参照とwhat-ifだけを受け付ける。
+# 実際のAzure CLIを呼ばず、テストごとに許可した操作だけを受け付ける。
 function Invoke-FakeAz {
     $call = @($args)
     $command = $call
@@ -15,8 +16,9 @@ function Invoke-FakeAz {
     }
     if ($optionIndex -ge 0) { $command = @($command | Select-Object -First $optionIndex) }
     $isWhatIf = $command.Count -eq 3 -and ($command -join ' ') -ceq 'deployment group what-if'
+    $isCreate = $allowCreate -and $command.Count -eq 3 -and ($command -join ' ') -ceq 'deployment group create'
     $isReadOnly = $command.Count -ge 2 -and $command[-1] -cin @('show', 'list', 'exists', 'check-name')
-    if (-not $isWhatIf -and -not $isReadOnly) { throw 'プレビューで許可されないAzure CLI操作です。' }
+    if (-not $isWhatIf -and -not $isCreate -and -not $isReadOnly) { throw 'テストで許可されないAzure CLI操作です。' }
     foreach ($argument in $call) {
         if (([string]$argument).StartsWith('@')) {
             $parameterFiles[[string]$argument] = Get-Content -LiteralPath ([string]$argument).Substring(1) -Raw | ConvertFrom-Json -AsHashtable
@@ -53,21 +55,38 @@ function Get-BicepParameters([object[]]$Call) {
     return $parameters
 }
 
-$output = @(& $scriptPath -ResourceGroup 'test-group' -PortalSiteName 'test-portal' -PortalLocation 'eastus2' -DocumentationSiteName 'test-docs' -DocumentationLocation 'westus2' -Preview 6>&1)
-$whatIfCalls = @($calls | Where-Object { $_.Count -ge 3 -and ($_[0..2] -join ' ') -ceq 'deployment group what-if' })
-if ($whatIfCalls.Count -eq 0) { throw 'リソースグループのwhat-ifが実行されていません。' }
-$call = $whatIfCalls[-1]
-if ((Get-OptionValue $call '--resource-group') -cne 'test-group') { throw 'リソースグループが異なります。' }
-if ([IO.Path]::GetFullPath((Get-OptionValue $call '--template-file')) -cne [IO.Path]::GetFullPath($templatePath)) { throw '静的サイト用Bicepが指定されていません。' }
 $expectedParameters = @{
     portalSiteName = 'test-portal'
     portalLocation = 'eastus2'
     documentationSiteName = 'test-docs'
     documentationLocation = 'westus2'
 }
-$actualParameters = Get-BicepParameters $call
-foreach ($entry in $expectedParameters.GetEnumerator()) {
-    if ($actualParameters[$entry.Key] -cne $entry.Value) { throw "Bicepパラメーター $($entry.Key) が異なります。" }
+
+function Assert-DeploymentConfiguration([object[]]$Call) {
+    if ((Get-OptionValue $Call '--resource-group') -cne 'test-group') { throw 'リソースグループが異なります。' }
+    if ([IO.Path]::GetFullPath((Get-OptionValue $Call '--template-file')) -cne [IO.Path]::GetFullPath($templatePath)) { throw '静的サイト用Bicepが指定されていません。' }
+    $actualParameters = Get-BicepParameters $Call
+    foreach ($entry in $expectedParameters.GetEnumerator()) {
+        if ($actualParameters[$entry.Key] -cne $entry.Value) { throw "Bicepパラメーター $($entry.Key) が異なります。" }
+    }
 }
+
+$output = @(& $scriptPath -ResourceGroup 'test-group' -PortalSiteName 'test-portal' -PortalLocation 'eastus2' -DocumentationSiteName 'test-docs' -DocumentationLocation 'westus2' -Preview 6>&1)
+$whatIfCalls = @($calls | Where-Object { $_.Count -ge 3 -and ($_[0..2] -join ' ') -ceq 'deployment group what-if' })
+if ($whatIfCalls.Count -eq 0) { throw 'リソースグループのwhat-ifが実行されていません。' }
+$call = $whatIfCalls[-1]
+Assert-DeploymentConfiguration $call
 if ($output -notcontains 'preview-result') { throw 'what-ifの結果が表示されません。' }
 Write-Output '静的サイトのプレビューは指定した構成のwhat-if結果を表示します。'
+
+# 既存リソースグループへ、指定した2サイトの構成を増分デプロイする。
+$calls.Clear()
+$parameterFiles.Clear()
+$allowCreate = $true
+& $scriptPath -ResourceGroup 'test-group' -PortalSiteName 'test-portal' -PortalLocation 'eastus2' -DocumentationSiteName 'test-docs' -DocumentationLocation 'westus2' 6>&1 | Out-Null
+$createCalls = @($calls | Where-Object { $_.Count -ge 3 -and ($_[0..2] -join ' ') -ceq 'deployment group create' })
+if ($createCalls.Count -ne 1) { throw 'リソースグループへのデプロイが1回実行されていません。' }
+$call = $createCalls[0]
+Assert-DeploymentConfiguration $call
+if ((Get-OptionValue $call '--mode') -cne 'Incremental') { throw '増分デプロイが指定されていません。' }
+Write-Output '静的サイトの作成は指定した構成を既存リソースグループへ増分デプロイします。'

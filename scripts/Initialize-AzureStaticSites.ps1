@@ -14,7 +14,6 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-if (-not $Preview) { throw '静的サイトの初期化は現在プレビューのみ対応しています。-Preview を指定してください。' }
 
 . (Join-Path $PSScriptRoot 'azure/Common.ps1')
 
@@ -26,5 +25,7 @@ $parameters = @(
     "documentationLocation=$DocumentationLocation"
 )
 
-$azArguments = @('deployment', 'group', 'what-if', '--resource-group', $ResourceGroup, '--template-file', $template, '--parameters') + $parameters + @('--no-pretty-print', '-o', 'json')
+$operation = if ($Preview) { 'what-if' } else { 'create' }
+$options = if ($Preview) { @('--no-pretty-print', '-o', 'json') } else { @('--mode', 'Incremental', '-o', 'json') }
+$azArguments = @('deployment', 'group', $operation, '--resource-group', $ResourceGroup, '--template-file', $template, '--parameters') + $parameters + $options
 Invoke-Az @azArguments
