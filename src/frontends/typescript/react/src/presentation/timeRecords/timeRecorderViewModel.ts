@@ -56,6 +56,17 @@ export class TimeRecorderViewModel {
     await this.runOperation(() => this.service.getTimeRecords())
   }
 
+  /**
+   * 指定したプロジェクトの記録開始を要求します。
+   * @param project 記録を開始する所属先。
+   */
+  startRecordingFor(project: Project): Promise<void> {
+    if (!this.snapshot.canOperate) return Promise.resolve()
+
+    const { records } = this.snapshot
+    return this.runOperation(() => this.startRecording(records, project))
+  }
+
   /** 記録中なら終了し、待機中なら開始します。 */
   toggleRecording = async () => {
     /** この操作の開始前に確定していた記録一覧と、開始・終了を判断する状態。 */
@@ -71,8 +82,16 @@ export class TimeRecorderViewModel {
           record => record.id === ended.id ? ended : record)
       }
 
-      return [...records, await this.service.startTimeRecord()]
+      return this.startRecording(records)
     })
+  }
+
+  /** 指定した一覧に開始応答を追加します。 */
+  private async startRecording(
+    records: readonly TimeRecord[],
+    ...selection: [] | [Project]
+  ) {
+    return [...records, await this.service.startTimeRecord(...selection)]
   }
 
   /**

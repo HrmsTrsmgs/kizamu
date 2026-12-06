@@ -67,6 +67,26 @@ describe('TimeRecorderViewModel', () => {
     return { 開発, 調査, 開発の記録, 調査の記録 }
   }
 
+  it(
+    '開発で記録中でも調査を選んで操作すると調査の記録開始を一度要求します',
+    async function 開発で記録中でも調査を選んで操作すると調査の記録開始を一度要求します() {
+      const 調査 = await ArrangeFor開発で記録中でも調査を選んで操作すると調査の記録開始を一度要求します()
+
+      await tested.startRecordingFor(調査)
+
+      service.startTimeRecord.should.have.been.calledOnceWith(調査)
+    },
+  )
+
+  async function ArrangeFor開発で記録中でも調査を選んで操作すると調査の記録開始を一度要求します() {
+    const 調査 = new Project('調査', 'research')
+    await arrangeLoadedRecords([
+      new TimeRecord('development-record', 開始時刻, null, new Project('開発', 'development')),
+    ])
+    arrangeOperationResponse('startTimeRecord', new TimeRecord('research-record', 開始時刻, null, 調査))
+    return 調査
+  }
+
   it('初回一覧を取得する前は記録の開始を要求できません', async () => {
     await tested.toggleRecording()
 
