@@ -12,12 +12,6 @@ namespace Kizamu.Frontend.Blazor.Infrastructure.DataExchange;
 public static partial class WordTimeRecordExporter
 {
     /// <summary>
-    /// Supplies the culture used for round-trip timestamps in Word documents.
-    /// </summary>
-    [FormatProvider]
-    static CultureInfo InvariantCulture => CultureInfo.InvariantCulture;
-
-    /// <summary>
     /// Writes the user's time records to a Word document based on the selected template.
     /// </summary>
     /// <param name="records">The user's time records to export.</param>
@@ -31,23 +25,24 @@ public static partial class WordTimeRecordExporter
     }
 
     /// <summary>
-    /// Maps the timestamps to a Word row, preserving the row type's default empty string for an ongoing record.
+    /// Maps the timestamps to a Word row.
     /// </summary>
     [MapperRequiredMapping(RequiredMappingStrategy.Target)]
     [MapProperty(
-        nameof(TimeRecord.StartedAt),
-        nameof(KizamuDataDocument.TimeRecordsData.StartedAt),
-        StringFormat = "O",
-        FormatProvider = nameof(InvariantCulture))]
-    [MapProperty(
         nameof(TimeRecord.EndedAt),
         nameof(KizamuDataDocument.TimeRecordsData.EndedAt),
-        Use = nameof(ToTimestamp))]
+        Use = nameof(ToOptionalTimestamp))]
     private static partial KizamuDataDocument.TimeRecordsData ToRow(TimeRecord record);
 
     /// <summary>
-    /// Formats a nullable timestamp using the round-trip format and invariant culture.
+    /// Formats a timestamp for Word while retaining its offset.
     /// </summary>
-    static string ToTimestamp(DateTimeOffset? timestamp) =>
-        timestamp?.ToString("O", InvariantCulture) ?? string.Empty;
+    [UserMapping(Default = true)]
+    static string ToTimestamp(DateTimeOffset timestamp) => timestamp.ToString("O", CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// Writes an empty string for the end timestamp of an ongoing record.
+    /// </summary>
+    static string ToOptionalTimestamp(DateTimeOffset? timestamp) =>
+        timestamp is { } value ? ToTimestamp(value) : string.Empty;
 }
