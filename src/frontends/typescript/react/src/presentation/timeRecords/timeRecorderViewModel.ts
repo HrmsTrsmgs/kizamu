@@ -67,23 +67,35 @@ export class TimeRecorderViewModel {
     return this.runOperation(() => this.startRecording(records, project))
   }
 
+  /**
+   * 指定した記録の終了を要求します。
+   * @param record 画面が保持している進行中の記録。
+   */
+  endRecording(record: TimeRecord): Promise<void> {
+    if (!this.snapshot.canOperate) return Promise.resolve()
+
+    const { records } = this.snapshot
+    return this.runOperation(async () => {
+      /** 終了が確定した記録。 */
+      const ended = await this.service.endTimeRecord(record)
+      return records.map(
+        /** @param current 一覧内で終了結果と置き換える記録。 */
+        current => current.id === ended.id ? ended : current)
+    })
+  }
+
   /** 記録中なら終了し、待機中なら開始します。 */
   toggleRecording = async () => {
     /** この操作の開始前に確定していた記録一覧と、開始・終了を判断する状態。 */
     const { activeRecord, records, canOperate } = this.snapshot
+
+    if (activeRecord) {
+      await this.endRecording(activeRecord)
+      return
+    }
+
     if (!canOperate) return
-
-    await this.runOperation(async () => {
-      if (activeRecord) {
-        /** 一覧の同じ ID の項目と置き換える、終了が確定した記録。 */
-        const ended = await this.service.endTimeRecord(activeRecord)
-        return records.map(
-          /** @param record 処理の対象となる一件の時間記録。 */
-          record => record.id === ended.id ? ended : record)
-      }
-
-      return this.startRecording(records)
-    })
+    await this.runOperation(() => this.startRecording(records))
   }
 
   /** 指定した一覧に開始応答を追加します。 */

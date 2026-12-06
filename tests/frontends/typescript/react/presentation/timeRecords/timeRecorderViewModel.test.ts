@@ -87,6 +87,28 @@ describe('TimeRecorderViewModel', () => {
     return 調査
   }
 
+  it(
+    '開発と調査で記録中に調査の記録を終了するとその記録だけの終了を一度要求します',
+    async function 開発と調査で記録中に調査の記録を終了するとその記録だけの終了を一度要求します() {
+      const 調査の記録 =
+        await ArrangeFor開発と調査で記録中に調査の記録を終了するとその記録だけの終了を一度要求します()
+
+      await tested.endRecording(調査の記録)
+
+      service.endTimeRecord.should.have.been.calledOnceWith(調査の記録)
+    },
+  )
+
+  async function ArrangeFor開発と調査で記録中に調査の記録を終了するとその記録だけの終了を一度要求します() {
+    const 調査の記録 = new TimeRecord('research-record', 開始時刻, null, new Project('調査', 'research'))
+    await arrangeLoadedRecords([
+      new TimeRecord('development-record', 開始時刻, null, new Project('開発', 'development')),
+      調査の記録,
+    ])
+    arrangeOperationResponse('endTimeRecord', 調査の記録.end(終了時刻))
+    return 調査の記録
+  }
+
   it('初回一覧を取得する前は記録の開始を要求できません', async () => {
     await tested.toggleRecording()
 
