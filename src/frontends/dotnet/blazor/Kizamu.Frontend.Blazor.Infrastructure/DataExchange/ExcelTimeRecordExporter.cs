@@ -1,4 +1,3 @@
-using ClosedXML.Excel;
 using Kizamu.Domain;
 using Marimo.SpreadsheetAsData;
 using Riok.Mapperly.Abstractions;
@@ -35,7 +34,7 @@ public static partial class ExcelTimeRecordExporter
 
         input.Position = templatePosition;
         using var adjustedTemplate = new MemoryStream();
-        InsertTableRows(input, timeRecordsTableName, rowsToAdd, adjustedTemplate);
+        ExcelTemplateRows.Insert(input, timeRecordsTableName, rowsToAdd, adjustedTemplate);
 
         adjustedTemplate.Position = 0;
         using var expandedWorkbook = Workbook.Open(adjustedTemplate);
@@ -51,8 +50,8 @@ public static partial class ExcelTimeRecordExporter
         rows = records;
         rowsToAdd = 0;
         timeRecordsTableName = string.Empty;
-        using (var workbook = Workbook.Open(input))
         {
+            using var workbook = Workbook.Open(input);
             var timeRecordsTable = workbook.Tables.SingleOrDefault(
                 it => it.Name.ToCSharpIdentifier() == nameof(TimeRecordExportData.TimeRecords));
             if (timeRecordsTable is null)
@@ -74,17 +73,6 @@ public static partial class ExcelTimeRecordExporter
         }
 
         return true;
-    }
-
-    /// <summary>
-    /// Extends the template table below its last detail row and saves the expanded template.
-    /// </summary>
-    static void InsertTableRows(Stream template, string tableName, int rowsToAdd, Stream destination)
-    {
-        using var workbook = new XLWorkbook(template);
-        var table = workbook.Table(tableName, StringComparison.Ordinal);
-        table.DataRange.LastRow().InsertRowsBelow(rowsToAdd);
-        workbook.SaveAs(destination);
     }
 
     /// <summary>
