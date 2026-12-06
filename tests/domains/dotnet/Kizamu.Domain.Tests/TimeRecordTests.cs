@@ -17,6 +17,8 @@ public sealed class TimeRecordTests
     readonly TimeRecord tested = TimeRecord.Start(開始時刻);
     /// <summary>同じ値で復元した記録との比較や、再終了で元の時刻が保たれることの確認に使います。</summary>
     readonly TimeRecord 終了済みの記録 = new(記録ID, 開始時刻, 終了時刻);
+    /// <summary>所属変更後のプロジェクトとして使う既定値です。</summary>
+    readonly Project 調査 = new("調査");
 
     /// <summary>所属先を指定して復元した記録で、終了操作をまたいで同じプロジェクトを参照できることを検証します。</summary>
     public sealed class WithProjectTests
@@ -53,6 +55,15 @@ public sealed class TimeRecordTests
         var 分類した記録 = 終了済みの記録.AssignProject(開発);
 
         分類した記録.Should().Be(new TimeRecord(記録ID, 開始時刻, 終了時刻, 開発));
+    }
+
+    /// <summary>完了記録の所属を変更しても識別子と時刻を保つことを検証します。</summary>
+    [Fact]
+    public void 完了記録の割り当て先を変えると同じ識別子と時刻で新しいプロジェクトに属します()
+    {
+        var tested = new TimeRecord(記録ID, 開始時刻, 終了時刻, new Project("開発"));
+
+        tested.AssignProject(調査).Should().Be(new TimeRecord(記録ID, 開始時刻, 終了時刻, 調査));
     }
 
     /// <summary>記録中を表すnullと終了済みの時刻の両方で復元を検証します。</summary>
