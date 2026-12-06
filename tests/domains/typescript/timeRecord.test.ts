@@ -110,6 +110,12 @@ describe('TimeRecord', () => {
       tested.assignProject(開発).should.toStrictEqual(new TimeRecord(記録ID, 開始時刻, 終了時刻, 開発))
     })
 
+    it('完了記録の割り当てを解除すると識別子と時刻を保った未指定の記録になります', () => {
+      tested = new TimeRecord(記録ID, 開始時刻, 終了時刻, 開発)
+
+      tested.assignProject(null).should.toStrictEqual(new TimeRecord(記録ID, 開始時刻, 終了時刻))
+    })
+
     it('終了済みの記録は記録中ではありません', () => {
       tested.isRecording.should.equal(false)
     })

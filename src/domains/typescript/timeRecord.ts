@@ -3,9 +3,9 @@ import type { Project } from './project.js'
 
 /** 開始時刻から終了時刻までの作業を表します。終了操作は新しい記録を返します。 */
 export class TimeRecord {
-  /** 識別子と時刻を保ち、指定された所属を持つ新しい記録を返します。 */
-  assignProject(project: Project): TimeRecord {
-    return new TimeRecord(this.id, this.startedAt, this.endedAt, project)
+  /** 識別子と時刻を保ち、指定された所属（nullなら未指定）を持つ新しい記録を返します。 */
+  assignProject(project: Project | null): TimeRecord {
+    return new TimeRecord(this.id, this.startedAt, this.endedAt, project ?? undefined)
   }
 
   /**
