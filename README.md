@@ -2,6 +2,10 @@
 
 Kizamuは、作業の開始から終了までの時間をブラウザーで記録するアプリです。作業名や分類の入力を挟まずに記録を始められます。
 
+## Windowsで開発を始める
+
+**`開発環境セットアップ/開発環境をセットアップ.cmd` をダブルクリックしてください。** PowerShell 7、VS Code、Git、GitHub CLI（`gh`）、ripgrepを用意します。.NET 11 SDKとNode.jsを用意し、Blazor・ReactとAPIのビルド・テストを確認します。 [手動セットアップ](docs/development-environment.md)
+
 ## できること
 
 1. Googleアカウントでログインします。
