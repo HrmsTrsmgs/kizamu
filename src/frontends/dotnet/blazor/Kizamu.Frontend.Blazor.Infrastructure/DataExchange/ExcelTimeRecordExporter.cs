@@ -1,3 +1,4 @@
+using ClosedXML.Excel;
 using Kizamu.Domain;
 using Marimo.SpreadsheetAsData;
 using Riok.Mapperly.Abstractions;
@@ -18,7 +19,59 @@ public static partial class ExcelTimeRecordExporter
     /// <param name="destination">The stream that receives the resulting workbook.</param>
     public static void Export(IEnumerable<TimeRecord> records, Stream template, Stream destination)
     {
-        using var workbook = Workbook.Open(template);
+        using var seekableTemplate = template.CanSeek ? null : new MemoryStream();
+        if (seekableTemplate is not null)
+        {
+            template.CopyTo(seekableTemplate);
+            seekableTemplate.Position = 0;
+        }
+
+        var input = seekableTemplate ?? template;
+        var templatePosition = input.Position;
+        IEnumerable<TimeRecord> rows;
+        int rowsToAdd;
+        string timeRecordsTableName;
+        using (var workbook = Workbook.Open(input))
+        {
+            var timeRecordsTable = workbook.Tables.SingleOrDefault(
+                it => it.Name.ToCSharpIdentifier() == nameof(TimeRecordExportData.TimeRecords));
+            if (timeRecordsTable is null)
+            {
+                ReplaceRows(workbook, records, destination);
+                return;
+            }
+
+            var materializedRows = records.ToArray();
+            rowsToAdd = materializedRows.Length - timeRecordsTable.Rows.Count();
+            if (rowsToAdd <= 0)
+            {
+                ReplaceRows(workbook, materializedRows, destination);
+                return;
+            }
+
+            rows = materializedRows;
+            timeRecordsTableName = timeRecordsTable.Name;
+        }
+
+        input.Position = templatePosition;
+        using var adjustedTemplate = new MemoryStream();
+        using (var excelWorkbook = new XLWorkbook(input))
+        {
+            var table = excelWorkbook.Table(timeRecordsTableName, StringComparison.Ordinal);
+            table.DataRange.LastRow().InsertRowsBelow(rowsToAdd);
+            excelWorkbook.SaveAs(adjustedTemplate);
+        }
+
+        adjustedTemplate.Position = 0;
+        using var expandedWorkbook = Workbook.Open(adjustedTemplate);
+        ReplaceRows(expandedWorkbook, rows, destination);
+    }
+
+    /// <summary>
+    /// Writes the generated row data to an already opened compatible workbook.
+    /// </summary>
+    static void ReplaceRows(Workbook workbook, IEnumerable<TimeRecord> records, Stream destination)
+    {
         workbook.Replace(new TimeRecordExportData
         {
             TimeRecords = records.Select(ToRow),

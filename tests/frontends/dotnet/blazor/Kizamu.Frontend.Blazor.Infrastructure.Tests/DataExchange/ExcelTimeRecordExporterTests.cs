@@ -96,6 +96,29 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     }
 
     /// <summary>
+    /// ひな型の明細行数を超える作業記録も、各記録の開始日時と終了日時が別々の明細に入ることを確認します。
+    /// </summary>
+    [Fact]
+    public void 明細行が1行のExcelひな型に終了済みの記録を2件出力すると各記録の開始日時と終了日時が別々の明細にExcel日時として入ります()
+    {
+        using var 指定したひな型 = ArrangeTemplate();
+        var 二件目の開始日時 = 終了日時.AddHours(1);
+        var 二件目の終了日時 = 二件目の開始日時.AddHours(2);
+
+        ExcelTimeRecordExporter.Export(
+            [作業記録, TimeRecord.Start(二件目の開始日時).End(二件目の終了日時)],
+            template: 指定したひな型,
+            destination: 出力);
+
+        using var ブック = OpenExportedWorkbook();
+        var 明細の開始日時と終了日時 =
+            ブック.Tables["TimeRecords"].Rows.Select(it =>
+                (it["開始日時"].Value as object, it["終了日時"].Value as object));
+        明細の開始日時と終了日時.Should().BeEquivalentTo<(object?, object?)>(
+            [(開始日時.DateTime, 終了日時.DateTime), (二件目の開始日時.DateTime, 二件目の終了日時.DateTime)]);
+    }
+
+    /// <summary>
     /// テストで使用した出力のストリームを閉じます。
     /// </summary>
     public void Dispose() => 出力.Dispose();
