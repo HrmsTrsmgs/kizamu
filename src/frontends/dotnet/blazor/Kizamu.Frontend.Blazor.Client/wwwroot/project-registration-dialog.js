@@ -5,3 +5,10 @@ export function showModal(dialog) {
   dialog.addEventListener('cancel', event => event.preventDefault())
   dialog.showModal()
 }
+
+/** ブラウザーの標準モーダルとして開いた登録ダイアログを閉じます。 */
+export function closeModal(dialog) {
+  if (!dialog?.isConnected) return
+
+  dialog.close()
+}
