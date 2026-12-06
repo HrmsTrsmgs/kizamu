@@ -57,6 +57,35 @@ public sealed class WordTimeRecordExporterTests : IDisposable
     }
 
     /// <summary>
+    /// 1明細のひな型から記録ごとに明細が作られ、開始日時と終了日時の組をオフセット付きで読み戻せることを確認します。
+    /// </summary>
+    [Fact]
+    public void 指定した1明細のWordひな型に終了済みの作業記録2件を出力すると日時の組がオフセット付きで別々の明細に入ります()
+    {
+        using var 指定したひな型 = ArrangeTemplate();
+        var 最初の日時 = new { 開始 = 開始日時, 終了 = 開始日時.AddHours(1) };
+        var 次の開始日時 = new DateTimeOffset(2026, 11, 30, 8, 0, 0, TimeSpan.FromHours(-4));
+        var 次の日時 = new { 開始 = 次の開始日時, 終了 = 次の開始日時.AddHours(2) };
+
+        WordTimeRecordExporter.Export(
+            [
+                TimeRecord.Start(最初の日時.開始).End(最初の日時.終了),
+                TimeRecord.Start(次の日時.開始).End(次の日時.終了),
+            ],
+            template: 指定したひな型,
+            destination: 出力);
+
+        using var 文書 = OpenExportedDocument();
+        var 日時の組 =
+            from 明細 in 文書.TimeRecords
+            select new { 開始 = ReadTimestamp(明細.StartedAt), 終了 = ReadTimestamp(明細.EndedAt) };
+        日時の組.Should().BeEquivalentTo(
+            [最初の日時, 次の日時],
+            options => options.Using<DateTimeOffset>(it => it.Subject.Should().BeExactly(it.Expectation))
+                .WhenTypeIs<DateTimeOffset>());
+    }
+
+    /// <summary>
     /// 終了日時欄を省いたひな型では、終了済みの記録でも開始日時だけをオフセット付きで読み戻せることを確認します。
     /// </summary>
     [Fact]
