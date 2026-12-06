@@ -31,16 +31,17 @@ public sealed class WordTimeRecordExporterTests : IDisposable
     }
 
     /// <summary>
-    /// 指定したひな型の固定見出しが残り、同じ文書の明細にオフセット付きの開始日時が入ることを確認します。
+    /// 指定したひな型の固定見出しが残り、記録中の明細にオフセット付きの開始日時が入り、終了日時が空欄になることを確認します。
     /// </summary>
     [Fact]
-    public void 利用者が指定したWordひな型に本人の作業記録を出力すると指定した見出しとオフセット付きの開始日時が入ります()
+    public void 指定したWordひな型に記録中の作業を出力すると見出しとオフセット付きの開始日時が入り終了日時は空欄です()
     {
         WordTimeRecordExporter.Export([TimeRecord.Start(開始日時)], template: 指定したひな型, destination: 出力);
 
         using var 文書 = OpenExportedDocument();
-        var 開始日時の表記 = 文書.TimeRecords.Should().ContainSingle().Which.StartedAt;
-        ReadTimestamp(開始日時の表記).Should().BeExactly(開始日時);
+        var 記録中の明細 = 文書.TimeRecords.Should().ContainSingle().Which;
+        ReadTimestamp(記録中の明細.StartedAt).Should().BeExactly(開始日時);
+        記録中の明細.EndedAt.Should().BeEmpty();
         文書.ContentControls["ReportTitle"].Text.Should().Be("開発チームの作業日報");
     }
 
