@@ -9,41 +9,81 @@ namespace Kizamu.Frontend.Blazor.Infrastructure.Tests.DataExchange;
 /// <summary>
 /// 利用者が選んだ Word ひな型への作業記録の出力を検証します。
 /// </summary>
-public sealed class WordTimeRecordExporterTests
+public sealed class WordTimeRecordExporterTests : IDisposable
 {
+    /// <summary>ひな型に書き込む作業記録の開始日時です。</summary>
+    readonly DateTimeOffset 開始日時 = new(2026, 11, 30, 9, 15, 20, TimeSpan.FromHours(9));
+
+    /// <summary>利用者が固定見出しを差し替えたひな型です。</summary>
+    readonly FileStream 指定したひな型;
+
+    /// <summary>ひな型を使った出力を読み戻すためのストリームです。</summary>
+    readonly MemoryStream 出力;
+
+    /// <summary>
+    /// 各テストにひな型と出力先を用意します。
+    /// </summary>
+    public WordTimeRecordExporterTests()
+    {
+        出力 = new();
+        指定したひな型 =
+            File.OpenRead(Path.Combine(AppContext.BaseDirectory, "DataExchange", "TestData", "CustomTimeRecordTemplate.docx"));
+    }
+
     /// <summary>
     /// 指定したひな型の固定見出しが残り、同じ文書の明細にオフセット付きの開始日時が入ることを確認します。
     /// </summary>
     [Fact]
     public void 利用者が指定したWordひな型に本人の作業記録を出力すると指定した見出しとオフセット付きの開始日時が入ります()
     {
-        var 開始日時 = new DateTimeOffset(2026, 11, 30, 9, 15, 20, TimeSpan.FromHours(9));
-        var 入出力 =
-            ArrangeFor利用者が指定したWordひな型に本人の作業記録を出力すると指定した見出しとオフセット付きの開始日時が入ります();
-        using var 指定したひな型 = 入出力.ひな型;
-        using var 出力 = 入出力.出力先;
-
         WordTimeRecordExporter.Export([TimeRecord.Start(開始日時)], template: 指定したひな型, destination: 出力);
 
-        出力.Position = 0;
-        using var 文書 = KizamuDataDocument.Open(出力);
-
+        using var 文書 = OpenExportedDocument();
         var 開始日時の表記 = 文書.TimeRecords.Should().ContainSingle().Which.StartedAt;
-        var 日時を読み取れた =
-            DateTimeOffset.TryParse(
-                開始日時の表記, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var 読み戻した開始日時);
-        日時を読み取れた.Should().BeTrue("出力された開始日時は読み戻せる必要があるため");
-        読み戻した開始日時.Should().BeExactly(開始日時);
+        ReadTimestamp(開始日時の表記).Should().BeExactly(開始日時);
         文書.ContentControls["ReportTitle"].Text.Should().Be("開発チームの作業日報");
     }
 
     /// <summary>
-    /// 標準ひな型の固定見出しを利用者が差し替えた文書と、出力先のストリームを用意します。
+    /// 指定したひな型に出力した明細から、終了済みの作業記録の終了日時をオフセット付きで読み戻せることを確認します。
     /// </summary>
-    /// <returns>呼び出し側で破棄するひな型と出力先のストリーム。</returns>
-    static (FileStream ひな型, MemoryStream 出力先)
-        ArrangeFor利用者が指定したWordひな型に本人の作業記録を出力すると指定した見出しとオフセット付きの開始日時が入ります()
-        => (
-            File.OpenRead(Path.Combine(AppContext.BaseDirectory, "DataExchange", "TestData", "CustomTimeRecordTemplate.docx")),
-            new MemoryStream());
+    [Fact]
+    public void 利用者が指定したWordひな型に終了済みの作業記録を出力するとオフセット付きの終了日時が入ります()
+    {
+        var 終了日時 = 開始日時.AddHours(1);
+        WordTimeRecordExporter.Export([TimeRecord.Start(開始日時).End(終了日時)], template: 指定したひな型, destination: 出力);
+
+        using var 文書 = OpenExportedDocument();
+        var 終了日時の表記 = 文書.TimeRecords.Should().ContainSingle().Which.EndedAt;
+        ReadTimestamp(終了日時の表記).Should().BeExactly(終了日時);
+    }
+
+    /// <summary>
+    /// テストで使用したひな型と出力のストリームを閉じます。
+    /// </summary>
+    public void Dispose()
+    {
+        出力.Dispose();
+        指定したひな型.Dispose();
+    }
+
+    /// <summary>
+    /// 書き込まれた出力を先頭から Word 文書として開きます。
+    /// </summary>
+    KizamuDataDocument OpenExportedDocument()
+    {
+        出力.Position = 0;
+        return KizamuDataDocument.Open(出力);
+    }
+
+    /// <summary>
+    /// 明細の日時表記を、元のオフセットを保って読み戻します。
+    /// </summary>
+    static DateTimeOffset ReadTimestamp(string value)
+    {
+        var 日時を読み取れた =
+            DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var 日時);
+        日時を読み取れた.Should().BeTrue("出力された日時は読み戻せる必要があるため");
+        return 日時;
+    }
 }

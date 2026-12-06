@@ -31,14 +31,23 @@ public static partial class WordTimeRecordExporter
     }
 
     /// <summary>
-    /// Maps the start timestamp to a Word row whose end timestamp uses the row type's default empty string.
+    /// Maps the timestamps to a Word row, preserving the row type's default empty string for an ongoing record.
     /// </summary>
     [MapperRequiredMapping(RequiredMappingStrategy.Target)]
-    [MapperIgnoreTarget(nameof(KizamuDataDocument.TimeRecordsData.EndedAt))]
     [MapProperty(
         nameof(TimeRecord.StartedAt),
         nameof(KizamuDataDocument.TimeRecordsData.StartedAt),
         StringFormat = "O",
         FormatProvider = nameof(InvariantCulture))]
+    [MapProperty(
+        nameof(TimeRecord.EndedAt),
+        nameof(KizamuDataDocument.TimeRecordsData.EndedAt),
+        Use = nameof(ToTimestamp))]
     private static partial KizamuDataDocument.TimeRecordsData ToRow(TimeRecord record);
+
+    /// <summary>
+    /// Formats a nullable timestamp using the round-trip format and invariant culture.
+    /// </summary>
+    static string ToTimestamp(DateTimeOffset? timestamp) =>
+        timestamp?.ToString("O", InvariantCulture) ?? string.Empty;
 }
