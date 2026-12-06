@@ -52,6 +52,20 @@ public sealed class TimeRecorderViewModelTests
         tested.RecordsFor(null).Should().Equal(過去の記録);
     }
 
+    /// <summary>同時に記録中のプロジェクトごとに、所属する進行中記録を操作対象として取得できます。</summary>
+    [Fact]
+    public async Task 複数のプロジェクトで記録中ならそれぞれの操作対象を取得できます()
+    {
+        var 開発 = new Project("開発", "development");
+        var 調査 = new Project("調査", "research");
+        var 開発の進行中記録 = Arrange進行中の記録(開発);
+        var 調査の進行中記録 = Arrange進行中の記録(調査);
+        await Arrange初回一覧([開発の進行中記録, 調査の進行中記録]);
+
+        tested.ActiveRecordFor(調査).Should().Be(調査の進行中記録);
+        tested.ActiveRecordFor(開発).Should().Be(開発の進行中記録);
+    }
+
     /// <summary>初回一覧を取得する前は記録の開始を要求できません。</summary>
     [Fact]
     public async Task 初回一覧を取得する前は記録の開始を要求できません()
@@ -313,6 +327,9 @@ public sealed class TimeRecorderViewModelTests
         tested.IsAuthenticationRequired.Should().BeTrue();
         tested.IsStateUnconfirmed.Should().BeFalse();
     }
+
+    /// <summary>指定のプロジェクトに属する進行中記録を用意します。</summary>
+    static TimeRecord Arrange進行中の記録(Project project) => new(Guid.NewGuid(), 開始時刻, null, project);
 
     /// <summary>初回一覧の取得要求に指定の失敗を返します。</summary>
     void Arrange初回一覧の失敗(Exception error) =>

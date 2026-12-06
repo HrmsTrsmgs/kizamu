@@ -39,6 +39,12 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
     /// <summary>一覧に含まれる記録中の作業を取得します。</summary>
     public TimeRecord? ActiveRecord => records.FirstOrDefault(it => it.IsRecording);
 
+    /// <summary>指定したプロジェクトに属する記録中の作業を取得します。</summary>
+    /// <param name="project">対象のプロジェクト。未指定の記録を取得する場合はnull。</param>
+    /// <returns>対象の記録中の作業。該当する記録がなければnull。</returns>
+    public TimeRecord? ActiveRecordFor(Project? project) =>
+        RecordsFor(project).FirstOrDefault(it => it.IsRecording);
+
     /// <summary>初回一覧の取得が完了し、記録操作を受け付ける状態かどうかを取得します。</summary>
     public bool CanOperate => state == State.Ready;
 
