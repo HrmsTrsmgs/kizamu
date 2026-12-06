@@ -125,6 +125,17 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
         操作の通知.Should().Equal(ボタン名);
     }
 
+    /// <summary>登録ダイアログの cancel イベントを親に一度通知することを確かめます。</summary>
+    [Fact]
+    public void 登録ダイアログがcancelイベントを受けるとキャンセルを親へ一度通知します()
+    {
+        var tested = Arrangeダイアログ();
+
+        tested.Find("dialog").TriggerEvent("oncancel", EventArgs.Empty);
+
+        操作の通知.Should().Equal("キャンセル");
+    }
+
     /// <summary>ケース内で描画したコンポーネントとその描画環境を解放します。</summary>
     public void Dispose() => context.Dispose();
 

@@ -2,7 +2,7 @@
 @implements IDisposable
 @inject IJSRuntime JS
 
-<dialog @ref="dialog" class="project-dialog" role="dialog" aria-labelledby="@TitleId">
+<dialog @ref="dialog" class="project-dialog" role="dialog" aria-labelledby="@TitleId" @oncancel="OnCancel">
     <h2 id="@TitleId">プロジェクトを追加</h2>
     <label for="@NameInputId">プロジェクト名</label>
     <input id="@NameInputId" @bind:get="ProjectName" @bind:set="ProjectNameChanged.InvokeAsync" />
