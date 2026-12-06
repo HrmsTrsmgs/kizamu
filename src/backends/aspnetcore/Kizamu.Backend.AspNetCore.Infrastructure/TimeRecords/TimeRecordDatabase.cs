@@ -11,6 +11,7 @@ internal sealed class TimeRecordDatabase : DbContext
     /// <summary>保存先への接続前にSQLiteのモデルを構築できるようにします。</summary>
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) => optionsBuilder.UseSqlite();
 
+    /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<StoredTimeRecord>()
