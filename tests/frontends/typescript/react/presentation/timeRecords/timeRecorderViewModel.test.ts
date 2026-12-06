@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeEach, describe, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTimeRecordGatewayMock } from '../../test/createTimeRecordGatewayMock'
 import { AuthenticationRequiredError } from '../../../../../../src/frontends/typescript/react/src/presentation/authentication/authenticationRequiredError'
 import { TimeRecorderViewModel } from '../../../../../../src/frontends/typescript/react/src/presentation/timeRecords/timeRecorderViewModel'
@@ -106,6 +106,17 @@ describe('TimeRecorderViewModel', () => {
     arrangeOperationResponse('endTimeRecord', 調査の記録.end(終了時刻))
     return { 開発の記録, 調査の記録 }
   }
+
+  it('調査の記録の終了に失敗してもその記録を進行中として取得できます', async () => {
+    const 調査 = new Project('調査', 'research')
+    const 調査の記録 = new TimeRecord('research-record', 開始時刻, null, 調査)
+    await arrangeLoadedRecords([調査の記録])
+    arrangeOperationFailure('endTimeRecord', new Error('記録操作失敗'))
+
+    await tested.endRecording(調査の記録)
+
+    expect(tested.activeRecordFor(調査)).toBe(調査の記録)
+  })
 
   it('初回一覧を取得する前は記録の開始を要求できません', async () => {
     await tested.toggleRecording()
