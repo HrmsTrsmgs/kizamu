@@ -6,7 +6,7 @@ namespace Kizamu.Frontend.Blazor.Server.Tests.Hosting;
 
 using static Kizamu.TestSupport.TestCancellation;
 
-/// <summary>画面URLが起動HTMLを返し、CSSと起動スクリプトを所定のメディアタイプで取得できることを検証します。</summary>
+/// <summary>画面URLが起動HTMLを返し、画面で使うファイルを所定のメディアタイプで取得できることを検証します。</summary>
 public sealed class BlazorHostingTests(WebApplicationFactory<global::Program> factory)
     : IClassFixture<WebApplicationFactory<global::Program>>, IDisposable
 {
@@ -26,13 +26,14 @@ public sealed class BlazorHostingTests(WebApplicationFactory<global::Program> fa
         (await response.Content.ReadAsStringAsync(CancellationToken)).Should().Contain("_framework/blazor.webassembly.js");
     }
 
-    /// <summary>Blazor画面のCSSと起動スクリプトをそれぞれのメディアタイプで配信します。</summary>
+    /// <summary>Blazor画面で使うファイルを所定のメディアタイプで配信します。</summary>
     [Theory]
     [InlineData("/app.css", "text/css")]
     [InlineData("/render-google-button.js", "text/javascript")]
     [InlineData("/google-sign-in.js", "text/javascript")]
     [InlineData("/_framework/blazor.webassembly.js", "text/javascript")]
-    public async Task Blazor画面のCSSと起動スクリプトをそれぞれのメディアタイプで配信します(string path, string mediaType)
+    [InlineData("/templates/KizamuData.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")]
+    public async Task Blazor画面で使うファイルを所定のメディアタイプで配信します(string path, string mediaType)
     {
         using var response = await client.GetAsync(path, CancellationToken);
 
