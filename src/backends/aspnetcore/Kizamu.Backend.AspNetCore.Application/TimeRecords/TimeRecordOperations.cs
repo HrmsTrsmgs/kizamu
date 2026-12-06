@@ -16,10 +16,12 @@ public sealed class TimeRecordOperations(
     /// <param name="projectId">記録先のプロジェクト識別子。省略時は未指定の記録を開始します。</param>
     /// <returns>開始した作業記録。</returns>
     /// <exception cref="ProjectNotFoundException">この利用者のプロジェクト保存先に指定したプロジェクトがない場合。</exception>
-    /// <exception cref="TimeRecordAlreadyRecordingException">指定したプロジェクトに記録中の作業記録がある場合。</exception>
+    /// <exception cref="TimeRecordAlreadyRecordingException">指定したプロジェクトまたは未指定の対象に記録中の作業記録がある場合。</exception>
     public StartTimeRecordResult Start(string? projectId = null)
     {
         var startedAt = timeProvider.GetUtcNow();
+        if (projectId is null && repository.All.Any(record => record.IsRecording && record.Project is null))
+            throw new TimeRecordAlreadyRecordingException();
         var timeRecord =
             projectId is null
                 ? TimeRecord.Start(startedAt)

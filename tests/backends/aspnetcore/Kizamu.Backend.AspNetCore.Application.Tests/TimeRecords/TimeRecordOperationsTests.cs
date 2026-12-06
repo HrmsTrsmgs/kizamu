@@ -34,7 +34,11 @@ public sealed class TimeRecordOperationsTests
     readonly TimeRecord 次の記録 = TimeRecord.Start(中間の時刻);
 
     /// <summary>テストごとの時計と保存先を組み合わせて記録操作を構成します。</summary>
-    public TimeRecordOperationsTests() => tested = new(timeProvider, repository.Object, projects.Object);
+    public TimeRecordOperationsTests()
+    {
+        Arrange保存済みの一覧([]);
+        tested = new(timeProvider, repository.Object, projects.Object);
+    }
 
     /// <summary>二回の開始要求の間で時計を進めると、それぞれの要求時点の時刻が結果に入ることを確かめます。</summary>
     [Fact]
@@ -61,6 +65,19 @@ public sealed class TimeRecordOperationsTests
         追加された記録.Should().Equal(
             new TimeRecord(first.Id, first.StartedAt, null),
             new TimeRecord(second.Id, second.StartedAt, null));
+    }
+
+    /// <summary>プロジェクト未指定の記録が進行中なら、未指定の二件目を拒否し、新しい記録を追加しないことを確かめます。</summary>
+    [Fact]
+    public void プロジェクト未指定の記録中は未指定の二件目を開始できません()
+    {
+        Arrange保存済みの一覧([最初の記録]);
+        Arrange開始要求(中間の時刻);
+
+        var 開始する = () => tested.Start();
+
+        開始する.Should().ThrowExactly<TimeRecordAlreadyRecordingException>();
+        追加された記録.Should().BeEmpty();
     }
 
     /// <summary>同じプロジェクトで記録中の場合、開始要求を競合として拒否し、新しい記録を追加しないことを確かめます。</summary>

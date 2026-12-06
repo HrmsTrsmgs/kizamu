@@ -55,6 +55,7 @@ public sealed class TimeRecordOperationsFactoryTests
     void ArrangeFor提供される記録操作はFactoryに指定した時計から現在時刻を取得します()
     {
         var repository = new Mock<ITimeRecordRepository>(MockBehavior.Strict);
+        repository.SetupGet(it => it.All).Returns([]);
         repository.Setup(it => it.Add(It.IsAny<TimeRecord>()));
         repositories.Setup(it => it.For(本人)).Returns(repository.Object);
         projectRepositories.Setup(it => it.For(本人)).Returns(Mock.Of<IProjectRepository>());
