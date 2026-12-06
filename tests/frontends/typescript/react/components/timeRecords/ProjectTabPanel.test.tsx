@@ -19,6 +19,31 @@ describe('プロジェクトタブと記録表示領域', () => {
     within(panel).getByRole('list', { name: '作業記録一覧' }).should.toBeInTheDocument()
   })
 
+  it('プロジェクトの登録に成功するとダイアログはDOMに接続された状態で閉じます', async () => {
+    const { 閉じたときの接続状態, restore } = ArrangeForプロジェクトの登録に成功するとダイアログはDOMに接続された状態で閉じます()
+
+    try {
+      fireEvent.click(screen.getByRole('button', { name: '追加' }))
+      fireEvent.change(screen.getByRole('textbox', { name: 'プロジェクト名' }), { target: { value: 'プロジェクトA' } })
+      fireEvent.click(screen.getByRole('button', { name: '登録' }))
+
+      await waitFor(() => 閉じたときの接続状態.should.deep.equal([true]))
+    } finally {
+      restore()
+    }
+  })
+
+  /** ダイアログを閉じるときのDOM接続状態を記録します。 */
+  function ArrangeForプロジェクトの登録に成功するとダイアログはDOMに接続された状態で閉じます() {
+    const 閉じたときの接続状態: boolean[] = []
+    const close = HTMLDialogElement.prototype.close
+    const spy = vi.spyOn(HTMLDialogElement.prototype, 'close').mockImplementation(function (this: HTMLDialogElement) {
+      閉じたときの接続状態.push(this.isConnected)
+      close.call(this)
+    })
+    return { 閉じたときの接続状態, restore: () => spy.mockRestore() }
+  }
+
   it('登録済みのタブを選ぶとそのタブはプロジェクトの案内を含む表示領域を参照します', async () => {
     fireEvent.click(screen.getByRole('button', { name: '追加' }))
     fireEvent.change(screen.getByRole('textbox', { name: 'プロジェクト名' }), { target: { value: 'プロジェクトA' } })

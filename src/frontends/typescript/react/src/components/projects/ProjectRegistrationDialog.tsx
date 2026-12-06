@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react'
+import { useId, useLayoutEffect, useRef } from 'react'
 
 /** 登録ダイアログに表示する下書きと、親が処理する操作。 */
 type ProjectRegistrationDialogProps = {
@@ -24,7 +24,7 @@ export default function ProjectRegistrationDialog({
 }: ProjectRegistrationDialogProps) {
   /** 登録ダイアログとして開閉する要素。 */
   const dialogElement = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = dialogElement.current
     dialog?.showModal()
     return () => {
