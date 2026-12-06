@@ -63,26 +63,39 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
     public Task ToggleRecordingAsync() =>
         CanOperate ? RunOperationAsync(ChangeRecordingAsync) : Task.CompletedTask;
 
-    /// <summary>操作可能で対象プロジェクトに記録中の作業がなければ、そのプロジェクトで記録を開始します。</summary>
+    /// <summary>対象プロジェクトの記録中の作業を終了するか、なければそのプロジェクトで開始します。</summary>
     /// <param name="project">記録操作の対象となるプロジェクト。</param>
     /// <returns>記録操作と画面状態の更新の完了。</returns>
-    public Task ToggleRecordingAsync(Project project) =>
-        CanOperate && ActiveRecordFor(project) is null
-            ? RunOperationAsync(() => StartRecordingAsync(() => service.StartTimeRecordAsync(project)))
-            : Task.CompletedTask;
+    public Task ToggleRecordingAsync(Project project)
+    {
+        if (!CanOperate)
+        {
+            return Task.CompletedTask;
+        }
+
+        return ActiveRecordFor(project) is { } active
+            ? RunOperationAsync(() => EndRecordingAsync(active))
+            : RunOperationAsync(() => StartRecordingAsync(() => service.StartTimeRecordAsync(project)));
+    }
 
     /// <summary>進行中なら終了結果を一覧の元の位置に反映し、待機中なら新たな開始結果を末尾に加えます。</summary>
     async Task ChangeRecordingAsync()
     {
         if (ActiveRecord is { } active)
         {
-            var ended = await service.EndTimeRecordAsync(active);
-            records[records.FindIndex(it => it.Id == ended.Id)] = ended;
+            await EndRecordingAsync(active);
         }
         else
         {
             await StartRecordingAsync(service.StartTimeRecordAsync);
         }
+    }
+
+    /// <summary>指定した記録を終了し、応答を一覧の元の位置へ反映します。</summary>
+    async Task EndRecordingAsync(TimeRecord active)
+    {
+        var ended = await service.EndTimeRecordAsync(active);
+        records[records.FindIndex(it => it.Id == ended.Id)] = ended;
     }
 
     /// <summary>開始応答を受け取り、確定した記録を一覧の末尾へ加えます。</summary>
