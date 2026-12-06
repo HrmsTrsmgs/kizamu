@@ -107,6 +107,29 @@ public sealed class TimeRecordOperationsTests
         追加された記録.Select(it => it.Project?.Id).Should().Equal(資料作成.Id);
     }
 
+    /// <summary>プロジェクトの終了済み記録があっても、同じプロジェクトの新しい記録を一件追加できることを確かめます。</summary>
+    [Fact]
+    public void 終了済みの記録があるプロジェクトで再び記録を開始できます()
+    {
+        var 開発 = new Project("開発", "development");
+        var 終了済みの記録 = TimeRecord.Start(早い時刻, 開発).End(中間の時刻);
+        ArrangeFor終了済みの記録があるプロジェクトで再び記録を開始できます(開発, 終了済みの記録);
+
+        tested.Start(開発.Id);
+
+        var 開始された記録 = 追加された記録.Should().ContainSingle().Which;
+        開始された記録.Project?.Id.Should().Be(開発.Id);
+        開始された記録.IsRecording.Should().BeTrue();
+    }
+
+    /// <summary>登録済みプロジェクトと保存済み記録を用意し、開始要求による記録の追加を観測できるようにします。</summary>
+    void ArrangeFor終了済みの記録があるプロジェクトで再び記録を開始できます(Project project, TimeRecord record)
+    {
+        projects.SetupGet(it => it.All).Returns([project]);
+        Arrange保存済みの一覧([record]);
+        Arrange開始要求(遅い時刻);
+    }
+
     /// <summary>記録の開始とそれより後の終了要求を表す二組の時刻です。</summary>
     public static TheoryData<DateTimeOffset, DateTimeOffset> 記録中の開始時刻と要求時刻 =>
     [
