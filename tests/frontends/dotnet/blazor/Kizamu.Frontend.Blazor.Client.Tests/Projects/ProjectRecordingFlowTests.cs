@@ -6,9 +6,9 @@ using Kizamu.Domain;
 using Kizamu.Frontend.Blazor.Client.Health;
 using Kizamu.Frontend.Blazor.Presentation.Projects;
 using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
+using Kizamu.Frontend.Blazor.TestSupport;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
-using Moq;
 
 namespace Kizamu.Frontend.Blazor.Client.Tests.Projects;
 
@@ -46,11 +46,10 @@ public sealed class ProjectRecordingFlowTests : IDisposable
     async Task<IRenderedComponent<Client.App>> ArrangeForプロジェクトのタブを選ぶとそのプロジェクトの作業記録だけが一覧に表示されます(
         ImmutableArray<Project> projects, ImmutableArray<TimeRecord> records)
     {
-        var projectsGateway = new Mock<IProjectGateway>();
-        projectsGateway.Setup(it => it.GetProjectsAsync()).ReturnsAsync(projects);
+        var projectsGateway = ProjectGatewayMocks.CreateWithListResponse(Task.FromResult(projects));
         context.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(DateTimeOffset.Parse("2026-08-01T11:00:00Z")));
         context.Services.AddSingleton(google.Object);
-        context.Services.AddSingleton<Func<string, IProjectGateway>>(_ => projectsGateway.Object);
+        context.Services.AddSingleton<Func<string, IProjectGateway>>(_ => projectsGateway);
         context.Services.AddSingleton<Func<string, ITimeRecordGateway>>(_ => 一覧を返す記録サービスを用意する(records).Object);
         context.ComponentFactories.AddStub<HealthStatusView>();
         var tested = context.Render<Client.App>();
