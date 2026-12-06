@@ -3,6 +3,7 @@ import { beforeEach, describe, it, vi } from 'vitest'
 import AuthenticatedTimeRecordsView from '../../../../../../src/frontends/typescript/react/src/components/timeRecords/AuthenticatedTimeRecordsView'
 import { createProjectGatewayStub } from '../../test/createProjectGatewayStub'
 import { createTimeRecordGatewayStub } from '../../test/createTimeRecordGatewayStub'
+import { observeDialogClose } from '../../test/observeDialogClose'
 
 describe('プロジェクトタブと記録表示領域', () => {
   beforeEach(async () => {
@@ -20,7 +21,7 @@ describe('プロジェクトタブと記録表示領域', () => {
   })
 
   it('プロジェクトの登録に成功するとダイアログはDOMに接続された状態で閉じます', async () => {
-    const { 閉じたときの接続状態, restore } = ArrangeForプロジェクトの登録に成功するとダイアログはDOMに接続された状態で閉じます()
+    const { 閉じたときの接続状態, restore } = observeDialogClose()
 
     try {
       fireEvent.click(screen.getByRole('button', { name: '追加' }))
@@ -32,17 +33,6 @@ describe('プロジェクトタブと記録表示領域', () => {
       restore()
     }
   })
-
-  /** ダイアログを閉じるときのDOM接続状態を記録します。 */
-  function ArrangeForプロジェクトの登録に成功するとダイアログはDOMに接続された状態で閉じます() {
-    const 閉じたときの接続状態: boolean[] = []
-    const close = HTMLDialogElement.prototype.close
-    const spy = vi.spyOn(HTMLDialogElement.prototype, 'close').mockImplementation(function (this: HTMLDialogElement) {
-      閉じたときの接続状態.push(this.isConnected)
-      close.call(this)
-    })
-    return { 閉じたときの接続状態, restore: () => spy.mockRestore() }
-  }
 
   it('登録済みのタブを選ぶとそのタブはプロジェクトの案内を含む表示領域を参照します', async () => {
     fireEvent.click(screen.getByRole('button', { name: '追加' }))

@@ -3,6 +3,7 @@ import { useState, type ComponentProps } from 'react'
 import { beforeEach, describe, it, vi } from 'vitest'
 import ProjectRegistrationDialog from '../../../../../../src/frontends/typescript/react/src/components/projects/ProjectRegistrationDialog'
 import { readHeadingReferences } from '../../test/headingReferences'
+import { observeDialogClose } from '../../test/observeDialogClose'
 
 describe('ProjectRegistrationDialogを二つ表示したとき', () => {
   beforeEach(() => {
@@ -152,20 +153,20 @@ function arrangeDialogWithModalOpening() {
 
 /** キャンセルでダイアログを取り除き、close 時の接続状態を記録します。 */
 function arrangeDialogRemovedByParentOnCancelWithObservedClose() {
-  const 閉じたときの接続状態: boolean[] = []
-  const close = HTMLDialogElement.prototype.close
-  const spy = vi.spyOn(HTMLDialogElement.prototype, 'close').mockImplementation(function (this: HTMLDialogElement) {
-    閉じたときの接続状態.push(this.isConnected)
-    close.call(this)
-  })
+  const observation = observeDialogClose()
 
   function DialogContainer() {
     const [isOpen, setIsOpen] = useState(true)
     return isOpen && <ProjectRegistrationDialog {...createDialogProps({ onCancel: () => setIsOpen(false) })} />
   }
 
-  render(<DialogContainer />)
-  return { 閉じたときの接続状態, restore: () => spy.mockRestore() }
+  try {
+    render(<DialogContainer />)
+    return observation
+  } catch (error) {
+    observation.restore()
+    throw error
+  }
 }
 
 /** 登録とキャンセルの通知を順番に記録できるダイアログを描画します。 */
