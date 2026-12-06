@@ -7,5 +7,6 @@
     <ItemGroup>
         <None Update="DataExchange/TestData/CustomTimeRecordTemplate.xlsx" CopyToOutputDirectory="PreserveNewest" />
         <None Update="DataExchange/TestData/CustomTimeRecordTemplateWithoutEndedAt.xlsx" CopyToOutputDirectory="PreserveNewest" />
+        <None Update="DataExchange/TestData/CustomTimeRecordTemplate.docx" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 </Project>
