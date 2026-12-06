@@ -8,8 +8,13 @@ namespace Kizamu.Frontend.Blazor.Client.Tests.Projects;
 /// <summary>登録フォームの入力・ボタン操作の通知、失敗表示、複数表示時のアクセシブルな関連付けを検証します。</summary>
 public sealed class ProjectRegistrationDialogTests : IDisposable
 {
+    /// <summary>描画済みの要素をモーダルとして開くJavaScript関数の呼び出し名です。</summary>
+    const string モーダルを開くJS関数 = "showModal";
+
     /// <summary>ケースごとにコンポーネントと依存サービスを分離する描画環境です。</summary>
     readonly BunitContext context = new();
+    /// <summary>ダイアログを開くJavaScriptモジュールの呼び出しを記録します。</summary>
+    readonly BunitJSModuleInterop module;
     /// <summary>ダイアログから親へ通知された変更後の名前です。</summary>
     readonly List<string> 名前の通知 = [];
     /// <summary>ダイアログから親へ通知されたボタン操作です。</summary>
@@ -31,6 +36,23 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
                     builder.AddComponentParameter(3, nameof(ProjectRegistrationDialog.ProjectName), "");
                     builder.CloseComponent();
                 });
+
+    /// <summary>ダイアログの表示を担当するJavaScriptモジュールをテスト用に設定します。</summary>
+    public ProjectRegistrationDialogTests()
+    {
+        module = context.JSInterop.SetupModule("./project-registration-dialog.js");
+        module.SetupVoid(モーダルを開くJS関数, _ => true).SetVoidResult();
+    }
+
+    /// <summary>初回描画時に、描画されたdialog要素をモーダルとして開くようJavaScriptに依頼することを確かめます。</summary>
+    [Fact]
+    public void 登録ダイアログの初回描画でモーダル表示をブラウザーに依頼します()
+    {
+        var tested = Tested;
+
+        var 呼び出し = module.VerifyInvoke(モーダルを開くJS関数);
+        呼び出し.Arguments.Should().ContainSingle().Which.ShouldBeElementReferenceTo(tested.Find("dialog"));
+    }
 
     /// <summary>ダイアログを二つ表示したとき、見出しの ID が重ならず、各 aria-labelledby が自分の見出しを指すことを確かめます。</summary>
     [Fact]
