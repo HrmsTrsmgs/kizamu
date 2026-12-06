@@ -85,8 +85,8 @@ public sealed class TimeRecordOperationsTests
     public void 記録中のプロジェクトでは二件目を開始できません()
     {
         const string 開発の識別子 = "development";
-        ArrangeFor記録中のプロジェクトでは二件目を開始できません(
-            登録済み: new("開発", 開発の識別子), 記録中: new("開発（旧名）", 開発の識別子));
+        Arrange進行中のプロジェクト記録(
+            記録中: new("開発（旧名）", 開発の識別子), 登録済み: [new("開発", 開発の識別子)]);
 
         var 開始する = () => tested.Start(開発の識別子);
 
@@ -94,12 +94,17 @@ public sealed class TimeRecordOperationsTests
         追加された記録.Should().BeEmpty();
     }
 
-    /// <summary>本人のプロジェクト一覧と進行中の記録を用意し、開始要求による記録の追加を観測できるようにします。</summary>
-    void ArrangeFor記録中のプロジェクトでは二件目を開始できません(Project 登録済み, Project 記録中)
+    /// <summary>別のプロジェクトで記録中でも、開始要求で指定したプロジェクトの記録を一件追加することを確かめます。</summary>
+    [Fact]
+    public void 別のプロジェクトが記録中でも指定したプロジェクトの記録を開始できます()
     {
-        projects.SetupGet(it => it.All).Returns([登録済み]);
-        Arrange保存済みの一覧([TimeRecord.Start(早い時刻, 記録中)]);
-        Arrange開始要求(中間の時刻);
+        var 開発 = new Project("開発", "development");
+        var 資料作成 = new Project("資料作成", "documentation");
+        Arrange進行中のプロジェクト記録(記録中: 開発, 登録済み: [開発, 資料作成]);
+
+        tested.Start(資料作成.Id);
+
+        追加された記録.Select(it => it.Project?.Id).Should().Equal(資料作成.Id);
     }
 
     /// <summary>記録の開始とそれより後の終了要求を表す二組の時刻です。</summary>
@@ -226,6 +231,14 @@ public sealed class TimeRecordOperationsTests
         List<TimeRecord> records = [record];
         Arrange保存済みの一覧(records);
         return records;
+    }
+
+    /// <summary>本人のプロジェクト一覧と進行中の記録を用意し、開始要求による記録の追加を観測できるようにします。</summary>
+    void Arrange進行中のプロジェクト記録(Project 記録中, Project[] 登録済み)
+    {
+        projects.SetupGet(it => it.All).Returns(登録済み);
+        Arrange保存済みの一覧([TimeRecord.Start(早い時刻, 記録中)]);
+        Arrange開始要求(中間の時刻);
     }
 
     /// <summary>一覧の読み取りに対し、指定順の保存済み記録を返すようにします。</summary>
