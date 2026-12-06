@@ -10,7 +10,7 @@ public sealed class DatabaseTimeRecordRepository : ITimeRecordRepository, IDispo
     /// <summary>リポジトリと同じ期間、SQLite への接続と変更の追跡を保持します。</summary>
     readonly TimeRecordDatabase database = new();
 
-    /// <summary>同じインスタンスへの更新要求を直列化し、変更元を読み取ってから保存するまでを一つの操作にします。</summary>
+    /// <summary>同じロックを共有するリポジトリ間で、更新対象の読み取りから保存までを直列化します。</summary>
     readonly Lock sync;
 
     /// <summary>保存先を指定します。</summary>
