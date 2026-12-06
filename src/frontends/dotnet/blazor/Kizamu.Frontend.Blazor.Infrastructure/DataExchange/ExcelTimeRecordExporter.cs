@@ -1,12 +1,14 @@
 using Kizamu.Domain;
 using Marimo.SpreadsheetAsData;
+using Riok.Mapperly.Abstractions;
 
 namespace Kizamu.Frontend.Blazor.Infrastructure.DataExchange;
 
 /// <summary>
 /// Exports the user's time records using their selected Excel template.
 /// </summary>
-public static class ExcelTimeRecordExporter
+[Mapper]
+public static partial class ExcelTimeRecordExporter
 {
     /// <summary>
     /// Writes the user's time records to a workbook based on the selected template.
@@ -19,14 +21,22 @@ public static class ExcelTimeRecordExporter
         using var workbook = Workbook.Open(template);
         workbook.Replace(new TimeRecordExportData
         {
-            TimeRecords = records.Select(record => new TimeRecordExportRow
-            {
-                StartedAt = record.StartedAt.DateTime,
-                EndedAt = record.EndedAt?.DateTime,
-            }),
+            TimeRecords = records.Select(ToRow),
         });
         workbook.SaveAs(destination);
     }
+
+    /// <summary>
+    /// Maps the record timestamps to the date values used in Excel.
+    /// </summary>
+    [MapperRequiredMapping(RequiredMappingStrategy.Target)]
+    private static partial TimeRecordExportRow ToRow(TimeRecord record);
+
+    /// <summary>
+    /// Keeps the timestamp's clock time as an Excel date value.
+    /// </summary>
+    [UserMapping(Default = true)]
+    static DateTime ToExcelDateTime(DateTimeOffset timestamp) => timestamp.DateTime;
 
     /// <summary>
     /// Maps exported records to the compatible template's time record table.
