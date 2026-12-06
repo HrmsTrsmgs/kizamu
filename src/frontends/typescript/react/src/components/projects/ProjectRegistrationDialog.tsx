@@ -27,8 +27,17 @@ export default function ProjectRegistrationDialog({
   useEffect(() => {
     const dialog = dialogElement.current
     dialog?.showModal()
-    return () => dialog?.close()
+    return () => {
+      if (dialog?.open) {
+        dialog.close()
+      }
+    }
   }, [])
+
+  function cancelDialog() {
+    dialogElement.current?.close()
+    onCancel()
+  }
 
   /** 同時表示したダイアログ間で見出しや入力欄の参照を区別する基点。 */
   const dialogId = useId()
@@ -40,7 +49,7 @@ export default function ProjectRegistrationDialog({
   return (
     <dialog ref={dialogElement} className="project-dialog" aria-labelledby={titleId} onCancel={event => {
       event.preventDefault()
-      onCancel()
+      cancelDialog()
     }}>
       <h2 id={titleId}>プロジェクトを追加</h2>
       <label htmlFor={nameInputId}>プロジェクト名</label>
@@ -49,7 +58,7 @@ export default function ProjectRegistrationDialog({
         event => onProjectNameChange(event.target.value)} />
       {isRegistrationFailed && <p role="alert">プロジェクトの登録結果を確認できませんでした。</p>}
       <div className="project-dialog-actions">
-        <button className="project-cancel-button" type="button" onClick={onCancel}>キャンセル</button>
+        <button className="project-cancel-button" type="button" onClick={cancelDialog}>キャンセル</button>
         <button className="project-register-button" type="button" onClick={onRegister}>登録</button>
       </div>
     </dialog>

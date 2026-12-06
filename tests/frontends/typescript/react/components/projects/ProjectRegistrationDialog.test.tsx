@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import type { ComponentProps } from 'react'
+import { useState, type ComponentProps } from 'react'
 import { beforeEach, describe, it, vi } from 'vitest'
 import ProjectRegistrationDialog from '../../../../../../src/frontends/typescript/react/src/components/projects/ProjectRegistrationDialog'
 import { readHeadingReferences } from '../../test/headingReferences'
@@ -54,6 +54,18 @@ it('登録ダイアログを標準のモーダルとして開きます', () => {
   const モーダルを開いた要素 = arrangeDialogWithModalOpening()
 
   モーダルを開いた要素.should.deep.equal([screen.getByRole('dialog', { name: 'プロジェクトを追加' })])
+})
+
+it('登録ダイアログをキャンセルすると、DOMに接続された状態で閉じます', () => {
+  const { 閉じたときの接続状態, restore } = arrangeDialogWithObservedClose()
+
+  try {
+    fireEvent.click(screen.getByRole('button', { name: 'キャンセル' }))
+
+    閉じたときの接続状態.should.deep.equal([true])
+  } finally {
+    restore()
+  }
 })
 
 it('登録失敗時は通知を表示します', () => {
@@ -136,6 +148,24 @@ function arrangeDialogWithModalOpening() {
   } finally {
     showModal.mockRestore()
   }
+}
+
+/** キャンセルでダイアログを取り除き、close 時の接続状態を記録します。 */
+function arrangeDialogWithObservedClose() {
+  const 閉じたときの接続状態: boolean[] = []
+  const close = HTMLDialogElement.prototype.close
+  const spy = vi.spyOn(HTMLDialogElement.prototype, 'close').mockImplementation(function (this: HTMLDialogElement) {
+    閉じたときの接続状態.push(this.isConnected)
+    close.call(this)
+  })
+
+  function DialogContainer() {
+    const [isOpen, setIsOpen] = useState(true)
+    return isOpen && <ProjectRegistrationDialog {...createDialogProps({ onCancel: () => setIsOpen(false) })} />
+  }
+
+  render(<DialogContainer />)
+  return { 閉じたときの接続状態, restore: () => spy.mockRestore() }
 }
 
 /** 登録とキャンセルの通知を順番に記録できるダイアログを描画します。 */
