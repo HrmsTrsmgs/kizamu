@@ -100,7 +100,13 @@ describe('TimeRecord', () => {
       開発 = new Project('開発')
     })
 
-    it('06-Domain-02 未指定の完了記録を分類すると同じ識別子と時刻で所属を取得できます', () => {
+    it('未指定の完了記録を分類すると同じ識別子と時刻で所属を取得できます', () => {
+      tested.assignProject(開発).should.toStrictEqual(new TimeRecord(記録ID, 開始時刻, 終了時刻, 開発))
+    })
+
+    it('完了記録の割り当て先を変えると識別子と時刻を保ち新しいプロジェクトに属します', () => {
+      tested = new TimeRecord(記録ID, 開始時刻, 終了時刻, new Project('調査'))
+
       tested.assignProject(開発).should.toStrictEqual(new TimeRecord(記録ID, 開始時刻, 終了時刻, 開発))
     })
 
