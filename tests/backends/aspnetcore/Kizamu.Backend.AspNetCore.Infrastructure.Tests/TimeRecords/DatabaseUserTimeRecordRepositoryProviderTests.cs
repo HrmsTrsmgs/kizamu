@@ -1,9 +1,7 @@
-using System.Diagnostics;
 using AwesomeAssertions;
 using Kizamu.Backend.AspNetCore.Application.TimeRecords;
 using Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords;
 using Kizamu.Domain;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace Kizamu.Backend.AspNetCore.Infrastructure.Tests.TimeRecords;
 
@@ -62,38 +60,12 @@ public sealed class DatabaseUserTimeRecordRepositoryProviderTests : IDisposable
         tested.For(本人).All.Should().Equal(後の開始時刻の記録, 本人の記録);
     }
 
-    /// <summary>順序未指定の取得を逆順にするSQLite接続を、このテスト専用に開きます。</summary>
+    /// <summary>順序未指定の取得を逆順にするSQLiteを使い、利用者別の保存先を用意します。</summary>
     static (DatabaseUserTimeRecordRepositoryProvider Provider, DatabaseTimeRecordRepository Database)
         ArrangeForSQLiteで本人の記録を二件追加すると一覧は追加順に並びます()
     {
-        var databaseName = $"order-test-{Guid.NewGuid():N}";
-        IDisposable? eventSubscription = null;
-        using var listenerSubscription = DiagnosticListener.AllListeners.Subscribe(
-            new Observer<DiagnosticListener>(listener =>
-            {
-                if (listener.Name == "Microsoft.EntityFrameworkCore")
-                    eventSubscription = listener.Subscribe(
-                        new Observer<KeyValuePair<string, object?>>(entry =>
-                        {
-                            if (entry.Key == RelationalEventId.ConnectionOpened.Name &&
-                                entry.Value is ConnectionEndEventData opened &&
-                                opened.Connection.ConnectionString.Contains(databaseName, StringComparison.Ordinal))
-                            {
-                                using var command = opened.Connection.CreateCommand();
-                                command.CommandText = "PRAGMA reverse_unordered_selects = ON";
-                                command.ExecuteNonQuery();
-                            }
-                        }));
-            }));
-        try
-        {
-            var database = new DatabaseTimeRecordRepository($"Data Source={databaseName};Mode=Memory;Cache=Private");
-            return (new(database), database);
-        }
-        finally
-        {
-            eventSubscription?.Dispose();
-        }
+        var database = OrderedSqliteTestSupport.CreateDatabaseWithReversedUnorderedSelects();
+        return (new(database), database);
     }
 
     /// <summary>保存済みの未終了記録を終了した後、本人の一覧から元の識別子と指定した終了時刻を取得できることを確かめます。</summary>
@@ -136,19 +108,6 @@ public sealed class DatabaseUserTimeRecordRepositoryProviderTests : IDisposable
     {
         database.AddFor(本人, 本人の記録);
         return (Arrange利用者別の保存先(), new("other-user"));
-    }
-
-    /// <summary>診断イベントを指定した処理へ渡します。</summary>
-    /// <typeparam name="T">診断イベントの型。</typeparam>
-    /// <param name="onNext">受信したイベントを扱う処理。</param>
-    sealed class Observer<T>(Action<T> onNext) : IObserver<T>
-    {
-        /// <inheritdoc />
-        public void OnNext(T value) => onNext(value);
-        /// <inheritdoc />
-        public void OnCompleted() { }
-        /// <inheritdoc />
-        public void OnError(Exception error) => throw error;
     }
 
     /// <summary>このテストのSQLiteを使う利用者別の保存先を用意します。</summary>

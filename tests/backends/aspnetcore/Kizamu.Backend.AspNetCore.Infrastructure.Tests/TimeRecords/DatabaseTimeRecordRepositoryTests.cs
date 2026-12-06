@@ -132,6 +132,20 @@ public sealed class DatabaseTimeRecordRepositoryTests
             new(2026, 8, 1, 9, 0, 0, TimeSpan.Zero),
             null);
 
+    /// <summary>順序未指定の取得が逆順になるSQLiteでも、追加した記録を追加順に取得できることを確かめます。</summary>
+    [Fact]
+    public void SQLiteで順序未指定の取得が逆順になる場合も一覧には記録が追加順に並びます()
+    {
+        using var tested = OrderedSqliteTestSupport.CreateDatabaseWithReversedUnorderedSelects();
+        var 最初の記録 = TimeRecord.Start(DateTimeOffset.UnixEpoch.AddHours(1));
+        var 次の記録 = TimeRecord.Start(DateTimeOffset.UnixEpoch);
+
+        tested.Add(最初の記録);
+        tested.Add(次の記録);
+
+        tested.All.Should().Equal(最初の記録, 次の記録);
+    }
+
     /// <summary>SQLite の接続ごとのインメモリデータベースに、作業記録保存先の共通契約を適用します。</summary>
     public sealed class InMemoryContractTests()
         : TimeRecordRepositoryContractTests(() => new DatabaseTimeRecordRepository("Data Source=:memory:"));
