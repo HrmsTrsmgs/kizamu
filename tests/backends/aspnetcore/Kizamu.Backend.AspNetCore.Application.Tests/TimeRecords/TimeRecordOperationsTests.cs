@@ -63,6 +63,28 @@ public sealed class TimeRecordOperationsTests
             new TimeRecord(second.Id, second.StartedAt, null));
     }
 
+    /// <summary>同じプロジェクトで記録中の場合、開始要求を競合として拒否し、新しい記録を追加しないことを確かめます。</summary>
+    [Fact]
+    public void 記録中のプロジェクトでは二件目を開始できません()
+    {
+        const string 開発の識別子 = "development";
+        ArrangeFor記録中のプロジェクトでは二件目を開始できません(
+            登録済み: new("開発", 開発の識別子), 記録中: new("開発（旧名）", 開発の識別子));
+
+        var 開始する = () => tested.Start(開発の識別子);
+
+        開始する.Should().ThrowExactly<TimeRecordAlreadyRecordingException>();
+        追加された記録.Should().BeEmpty();
+    }
+
+    /// <summary>本人のプロジェクト一覧と進行中の記録を用意し、開始要求による記録の追加を観測できるようにします。</summary>
+    void ArrangeFor記録中のプロジェクトでは二件目を開始できません(Project 登録済み, Project 記録中)
+    {
+        projects.SetupGet(it => it.All).Returns([登録済み]);
+        Arrange保存済みの一覧([TimeRecord.Start(早い時刻, 記録中)]);
+        Arrange開始要求(中間の時刻);
+    }
+
     /// <summary>記録の開始とそれより後の終了要求を表す二組の時刻です。</summary>
     public static TheoryData<DateTimeOffset, DateTimeOffset> 記録中の開始時刻と要求時刻 =>
     [

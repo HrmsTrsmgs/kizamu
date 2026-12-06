@@ -34,7 +34,7 @@ public sealed class InMemoryUserProjectRepositoryProviderTests
     {
         tested.For(本人).Add(new Project("開発", "development"));
 
-        tested.For(new(本人.Id)).CopyAll().Should().ContainSingle().Which.Should().BeEquivalentTo(new Project("開発", "development"));
+        tested.For(new(本人.Id)).All.Should().ContainSingle().Which.Should().BeEquivalentTo(new Project("開発", "development"));
     }
 
     /// <summary>二人の利用者それぞれの保存先は、本人の登録した名前と識別子だけを含むことを確かめます。</summary>
@@ -44,7 +44,7 @@ public sealed class InMemoryUserProjectRepositoryProviderTests
         tested.For(本人).Add(new Project("開発", "development"));
         tested.For(別の利用者).Add(new Project("調査", "research"));
 
-        tested.For(本人).CopyAll().Should().ContainSingle().Which.Should().BeEquivalentTo(new Project("開発", "development"));
-        tested.For(別の利用者).CopyAll().Should().ContainSingle().Which.Should().BeEquivalentTo(new Project("調査", "research"));
+        tested.For(本人).All.Should().ContainSingle().Which.Should().BeEquivalentTo(new Project("開発", "development"));
+        tested.For(別の利用者).All.Should().ContainSingle().Which.Should().BeEquivalentTo(new Project("調査", "research"));
     }
 }

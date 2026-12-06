@@ -47,7 +47,7 @@ public sealed class ProjectOperationsTests
 
     /// <summary>保存先から指定したプロジェクトが返るように設定し、一覧の取得を検証できるようにします。</summary>
     void ArrangeFor保存済みのプロジェクトの一覧では各プロジェクトの名前を取得できます(params Project[] projects) =>
-        repository.Setup(it => it.CopyAll()).Returns(projects);
+        repository.SetupGet(it => it.All).Returns(projects);
 
     /// <summary>登録で発行された識別子を、同じ保存先の一覧から取得できることを確かめます。</summary>
     [Fact]
@@ -78,6 +78,6 @@ public sealed class ProjectOperationsTests
     {
         List<Project> projects = [];
         repository.Setup(it => it.Add(It.IsAny<Project>())).Callback<Project>(projects.Add);
-        repository.Setup(it => it.CopyAll()).Returns(projects.ToArray);
+        repository.SetupGet(it => it.All).Returns(projects);
     }
 }
