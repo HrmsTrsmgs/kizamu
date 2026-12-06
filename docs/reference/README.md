@@ -9,14 +9,7 @@ PowerShell 7、Node.js、.NET SDKを用意し、リポジトリのルートで�
 ```powershell
 npm ci
 dotnet tool restore
-npm run build --workspace kizamu-domain-typescript
-
-./scripts/Build-OpenApiReference.ps1 -OutputDirectory .artifacts/reference/openapi
-dotnet docfx docs/reference/docfx.json --disableGitFeatures
-node node_modules/typedoc/bin/typedoc --options docs/reference/typedoc.json
-
-# DocFXのビルド用情報には生成元の絶対パスが入るため、公開対象から除外する
-Remove-Item -LiteralPath .artifacts/reference/dotnet/manifest.json
+./scripts/Build-Reference.ps1 -OutputDirectory .artifacts/reference
 ```
 
 | 資料 | 正本・生成元 | 閲覧用出力 |
@@ -27,7 +20,7 @@ Remove-Item -LiteralPath .artifacts/reference/dotnet/manifest.json
 
 OpenAPIは[Swagger UI](https://swagger.io/tools/swagger-ui/)、.NETは[DocFX](https://dotnet.github.io/docfx/)、TypeScriptは[TypeDoc](https://typedoc.org/)で表示・生成します。API資料は閲覧用で、APIを実行する操作は無効です。Swagger UIの配布物には、パッケージの`LICENSE`と`NOTICE`も含めます。
 
-生成物と.NETの中間メタデータはGit管理外です。公開するのは`.artifacts/reference/`の閲覧用出力だけで、`.artifacts/reference-metadata/`は含めません。DocFXを再生成するたびに上記の`manifest.json`除外が必要です。生成・除外・配置の一括自動化は、まだ用意していません。
+生成物と.NETの中間メタデータはGit管理外です。公開するのは`.artifacts/reference/`の閲覧用出力だけで、`.artifacts/reference-metadata/`は含めません。生成スクリプトは、DocFXが作る端末固有のパスを含む`manifest.json`を閲覧用出力から除外します。Azureへの配置はまだ自動化していません。
 
 ## 手元で見る
 

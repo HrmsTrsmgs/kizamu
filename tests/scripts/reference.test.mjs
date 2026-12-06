@@ -28,6 +28,15 @@ test('静的資料を生成すると指定した公開先にOpenAPI資料のinde
   assert.ok((await readdir(join(outputDirectory, 'openapi'))).includes('index.html'), 'OpenAPI資料が生成されていません。');
 });
 
+test('静的資料を生成すると指定した公開先にTypeScript資料のindex.htmlを含めます', async function 静的資料を生成すると指定した公開先にTypeScript資料のindexを含めます(t) {
+  const outputDirectory = await ArrangeOutputDirectory(t);
+
+  const build = BuildReference(outputDirectory);
+
+  assert.equal(build.status, 0, '静的資料の生成コマンドが成功しませんでした。');
+  assert.ok((await readdir(join(outputDirectory, 'typescript'))).includes('index.html'), 'TypeScript資料が生成されていません。');
+});
+
 function BuildReference(outputDirectory) {
   return spawnSync('pwsh', [
     '-NoProfile', '-File', 'scripts/Build-Reference.ps1',
