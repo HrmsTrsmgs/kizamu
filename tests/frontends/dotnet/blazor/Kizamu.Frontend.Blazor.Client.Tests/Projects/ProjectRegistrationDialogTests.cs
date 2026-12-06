@@ -48,7 +48,7 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
     [Fact]
     public void 登録ダイアログの初回描画でモーダル表示をブラウザーに依頼します()
     {
-        var tested = Tested;
+        var tested = Arrangeダイアログ();
 
         var 呼び出し = module.VerifyInvoke(モーダルを開くJS関数);
         呼び出し.Arguments.Should().ContainSingle().Which.ShouldBeElementReferenceTo(tested.Find("dialog"));
