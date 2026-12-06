@@ -28,3 +28,5 @@ $manifestPath = Join-Path $outputDotnetDirectory 'manifest.json'
 if (Test-Path -LiteralPath $manifestPath) {
     Remove-Item -LiteralPath $manifestPath -Force
 }
+
+& (Join-Path $PSScriptRoot 'Build-OpenApiReference.ps1') -OutputDirectory (Join-Path $outputPath 'openapi')
