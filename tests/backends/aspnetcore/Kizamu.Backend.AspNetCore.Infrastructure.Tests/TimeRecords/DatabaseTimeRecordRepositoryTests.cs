@@ -10,13 +10,6 @@ namespace Kizamu.Backend.AspNetCore.Infrastructure.Tests.TimeRecords;
 /// <summary>SQLiteを使う作業記録リポジトリの永続化を検証します。</summary>
 public sealed class DatabaseTimeRecordRepositoryTests
 {
-    /// <summary>保存し、ファイルを開き直した後にも照合する記録の識別子です。</summary>
-    static readonly Guid 記録ID = Guid.Parse("019cde5b-4c00-7000-8000-000000000001");
-    /// <summary>保存し、読み戻す記録の開始時刻です。</summary>
-    static readonly DateTimeOffset 開始時刻 = new(2026, 8, 1, 9, 0, 0, TimeSpan.Zero);
-    /// <summary>SQLiteファイルへ保存する通常の未終了の記録です。</summary>
-    readonly TimeRecord 記録 = new(記録ID, 開始時刻, null);
-
     /// <summary>利用者を指定して追加した作業記録を、その利用者の記録として取得できることを確かめます。</summary>
     [Fact]
     public void 利用者を指定して追加した記録をその利用者の記録として取得できます()
@@ -110,23 +103,34 @@ public sealed class DatabaseTimeRecordRepositoryTests
         return (tested, 所有者, 所有者の記録, new User("second-user"));
     }
 
-    /// <summary>ファイルを再度開くと、未終了の作業記録が元の識別子と開始時刻を持ち、終了時刻は null のままになることを確かめます。</summary>
+    /// <summary>ファイルを開き直しても、終了した記録の識別子と開始時刻、指定した終了時刻を読み戻せることを確かめます。</summary>
     [Trait("Category", "Integration")]
     [Fact]
-    public void 未終了の記録を保存したSQLiteファイルを開き直すと同じ記録を復元できます()
+    public void 記録を終了してSQLiteファイルを開き直すと終了時刻付きで同じ記録を復元できます()
     {
         using var ファイル = new TemporarySqliteDatabaseFile();
+        var 記録 = ArrangeFor記録を終了してSQLiteファイルを開き直すと終了時刻付きで同じ記録を復元できます();
+        var 終了時刻 = 記録.StartedAt.AddHours(1);
+
         using (var 書き込み側 = new DatabaseTimeRecordRepository(ファイル.ConnectionString))
         {
             書き込み側.Add(記録);
+            書き込み側.Update(記録.Id, it => it.End(終了時刻));
         }
 
         using var 読み取り側 = new DatabaseTimeRecordRepository(ファイル.ConnectionString);
         var 復元された記録 = 読み取り側.All.Should().ContainSingle().Which;
-        復元された記録.Id.Should().Be(記録ID);
-        復元された記録.StartedAt.Should().Be(開始時刻);
-        復元された記録.EndedAt.Should().BeNull();
+        復元された記録.Id.Should().Be(記録.Id);
+        復元された記録.StartedAt.Should().Be(記録.StartedAt);
+        復元された記録.EndedAt.Should().Be(終了時刻);
     }
+
+    /// <summary>SQLiteファイルに保存する未終了の記録を用意します。</summary>
+    static TimeRecord ArrangeFor記録を終了してSQLiteファイルを開き直すと終了時刻付きで同じ記録を復元できます() =>
+        new(
+            Guid.Parse("019cde5b-4c00-7000-8000-000000000001"),
+            new(2026, 8, 1, 9, 0, 0, TimeSpan.Zero),
+            null);
 
     /// <summary>SQLite の接続ごとのインメモリデータベースに、作業記録保存先の共通契約を適用します。</summary>
     public sealed class InMemoryContractTests()
