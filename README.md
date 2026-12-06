@@ -161,7 +161,7 @@ dotnet ef database update --project src/backends/aspnetcore/Kizamu.Backend.AspNe
 
 ASP.NET Core APIを起動するPowerShellで、同じ接続文字列を `$env:ConnectionStrings__Kizamu = $connectionString` で指定します。これで作業記録がそのSQLiteファイルに保存されます。
 
-この初期化手順は新しいファイル、またはEF Coreのマイグレーション履歴を持つファイル向けです。従来の `EnsureCreated` で作ったファイルには、その履歴がありません。
+この初期化手順は新しいファイル向けです。以前のスキーマで作成したSQLiteファイルの移行は後日対応します。
 
 ## 実装とリリースの方針
 

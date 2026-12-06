@@ -24,8 +24,11 @@ partial class TimeRecordDatabaseModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords.StoredTimeRecord", b =>
             {
-                b.Property<Guid>("Id")
+                b.Property<long>("Sequence")
                     .ValueGeneratedOnAdd()
+                    .HasColumnType("INTEGER");
+
+                b.Property<Guid>("Id")
                     .HasColumnType("TEXT");
 
                 b.Property<DateTimeOffset?>("EndedAt")
@@ -37,7 +40,10 @@ partial class TimeRecordDatabaseModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset>("StartedAt")
                     .HasColumnType("TEXT");
 
-                b.HasKey("Id");
+                b.HasKey("Sequence");
+
+                b.HasIndex("Id")
+                    .IsUnique();
 
                 b.ToTable("TimeRecords");
             });

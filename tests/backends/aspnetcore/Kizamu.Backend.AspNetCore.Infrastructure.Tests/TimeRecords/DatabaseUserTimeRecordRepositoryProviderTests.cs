@@ -49,7 +49,7 @@ public sealed class DatabaseUserTimeRecordRepositoryProviderTests : IDisposable
     }
 
     /// <summary>開始時刻と逆順に追加した記録が、SQLiteの一覧に追加順で並ぶことを確かめます。</summary>
-    [Fact(Skip = "SQLite保存順 1: 保存順のスキーマ変更とマイグレーションに着手するときに解除する")]
+    [Fact]
     public void SQLiteで本人の記録を二件追加すると一覧は追加順に並びます()
     {
         var (tested, database) = ArrangeForSQLiteで本人の記録を二件追加すると一覧は追加順に並びます();

@@ -15,14 +15,22 @@ public partial class _20261201151923_InitialTimeRecordDatabase : Migration
             name: "TimeRecords",
             columns: table => new
             {
+                Sequence = table.Column<long>(type: "INTEGER", nullable: false)
+                    .Annotation("Sqlite:Autoincrement", true),
                 Id = table.Column<Guid>(type: "TEXT", nullable: false),
                 StartedAt = table.Column<DateTimeOffset>(type: "TEXT", nullable: false),
                 EndedAt = table.Column<DateTimeOffset>(type: "TEXT", nullable: true)
             },
             constraints: table =>
             {
-                table.PrimaryKey("PK_TimeRecords", x => x.Id);
+                table.PrimaryKey("PK_TimeRecords", x => x.Sequence);
             });
+
+        migrationBuilder.CreateIndex(
+            name: "IX_TimeRecords_Id",
+            table: "TimeRecords",
+            column: "Id",
+            unique: true);
     }
 
     /// <inheritdoc />

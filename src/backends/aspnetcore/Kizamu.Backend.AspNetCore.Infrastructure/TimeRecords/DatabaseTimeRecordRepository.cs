@@ -48,16 +48,15 @@ public sealed class DatabaseTimeRecordRepository : ITimeRecordRepository, IDispo
     }
 
     /// <inheritdoc />
-    /// <remarks>SQLiteでの保存順は未実装です。</remarks>
     public IEnumerable<TimeRecord> All =>
-        from record in database.TimeRecords.AsNoTracking().AsEnumerable()
+        from record in database.TimeRecords.AsNoTracking().OrderBy(record => record.Sequence).AsEnumerable()
         select ToTimeRecord(record);
 
     /// <summary>指定した利用者の作業記録を読み取ります。</summary>
     /// <param name="user">記録を取得する利用者。</param>
     /// <returns>指定した利用者の作業記録。</returns>
     internal IEnumerable<TimeRecord> ReadFor(User user) =>
-        from record in RecordsFor(user).AsNoTracking()
+        from record in RecordsFor(user).AsNoTracking().OrderBy(record => record.Sequence)
         select ToTimeRecord(record);
 
     /// <summary>利用者が所有する記録だけを対象にします。</summary>

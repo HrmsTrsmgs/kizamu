@@ -12,7 +12,10 @@ internal sealed class StoredTimeRecord(
     /// <summary>EF Coreが保存済みの列から作業記録を復元するときに使用します。</summary>
     StoredTimeRecord() : this(Guid.Empty, default, null) { }
 
-    /// <summary>作業記録を一意に識別する主キーを取得します。</summary>
+    /// <summary>記録の作成順を保持するSQLite生成の連番です。</summary>
+    public long Sequence { get; private set; }
+
+    /// <summary>作業記録を一意に識別する識別子を取得します。</summary>
     public Guid Id { get; init; } = id;
 
     /// <summary>記録を開始した時刻を取得します。</summary>
