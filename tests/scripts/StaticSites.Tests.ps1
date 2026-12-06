@@ -9,6 +9,16 @@ $snapshotPath = Join-Path $templateDirectory "$testName.snapshot.json"
 $bicep = Get-Command bicep -ErrorAction SilentlyContinue
 if (-not $bicep) { $bicep = Join-Path $env:USERPROFILE '.azure/bin/bicep.exe' }
 
+# 各Static Web AppのARMリソースにpropertiesオブジェクトを指定する。
+$template = & $bicep build (Join-Path $templateDirectory 'static-sites.bicep') --stdout
+if ($LASTEXITCODE -ne 0) { throw 'ARMテンプレートを生成できませんでした。' }
+$resources = @((($template -join "`n") | ConvertFrom-Json).resources | Where-Object { $_.type -eq 'Microsoft.Web/staticSites' })
+if ($resources.Count -ne 2) { throw 'propertiesの検証にはStatic Web Appsが2つ必要です。' }
+foreach ($resource in $resources) {
+    if ($resource.properties -isnot [pscustomobject]) { throw 'Static Web Appにpropertiesオブジェクトが必要です。' }
+}
+Write-Output '各Static Web Appにpropertiesオブジェクトが指定されています。'
+
 try {
     @(
         "using './static-sites.bicep'"
