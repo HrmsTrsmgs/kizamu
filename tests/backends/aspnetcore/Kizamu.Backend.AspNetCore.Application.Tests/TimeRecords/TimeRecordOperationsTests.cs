@@ -142,7 +142,7 @@ public sealed class TimeRecordOperationsTests
             new GetTimeRecordResult(最初の記録.Id, 早い時刻, null));
     }
 
-    /// <summary>プロジェクトに属する保存済み記録も、現在の一覧結果では識別子と時刻を返すことを確かめます。</summary>
+    /// <summary>プロジェクトに属する保存済み記録の一覧結果にも、識別子と時刻、所属プロジェクトIDが返ることを確かめます。</summary>
     [Fact]
     public void プロジェクトに属する記録の一覧結果にも識別子と時刻が返ります()
     {
@@ -150,7 +150,7 @@ public sealed class TimeRecordOperationsTests
             ArrangeForプロジェクトに属する記録の一覧結果にも識別子と時刻が返ります(
                 早い時刻, 中間の時刻, new Project("開発", "project"));
 
-        tested.GetRecords().Should().Equal(new GetTimeRecordResult(記録.Id, 早い時刻, 中間の時刻));
+        tested.GetRecords().Should().Equal(new GetTimeRecordResult(記録.Id, 早い時刻, 中間の時刻, "project"));
     }
 
     /// <summary>指定した所属と時刻を持つ一件を一覧に用意します。</summary>
