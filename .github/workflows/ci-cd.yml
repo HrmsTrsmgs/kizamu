@@ -31,6 +31,22 @@ jobs:
       - name: Build, lint and test
         shell: pwsh
         run: ./scripts/Test-CI.ps1
+      - name: Build and verify static references
+        shell: pwsh
+        run: |
+          dotnet tool restore
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./scripts/Build-Reference.ps1 -OutputDirectory .artifacts/reference
+          node --test tests/scripts/openApiReference.test.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($path in @('openapi/index.html', 'dotnet/index.html', 'typescript/index.html')) {
+            if (-not (Test-Path -LiteralPath (Join-Path '.artifacts/reference' $path) -PathType Leaf)) {
+              throw "静的資料の出力がありません: $path"
+            }
+          }
+          if (Test-Path -LiteralPath '.artifacts/reference/dotnet/manifest.json') {
+            throw 'DocFX の manifest.json が出力に含まれています。'
+          }
       - name: Validate Azure templates
         shell: pwsh
         run: |
