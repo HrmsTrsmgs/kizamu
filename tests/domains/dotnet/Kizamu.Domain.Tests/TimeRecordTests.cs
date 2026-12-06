@@ -66,6 +66,15 @@ public sealed class TimeRecordTests
         tested.AssignProject(調査).Should().Be(new TimeRecord(記録ID, 開始時刻, 終了時刻, 調査));
     }
 
+    /// <summary>完了記録の所属を解除しても識別子と時刻を保つことを検証します。</summary>
+    [Fact]
+    public void 完了記録の割り当てを解除すると識別子と時刻を保った未指定の記録になります()
+    {
+        var tested = new TimeRecord(記録ID, 開始時刻, 終了時刻, new Project("開発"));
+
+        tested.AssignProject(null).Should().Be(終了済みの記録);
+    }
+
     /// <summary>記録中を表すnullと終了済みの時刻の両方で復元を検証します。</summary>
     public static TheoryData<DateTimeOffset?> 復元する終了時刻 => [(DateTimeOffset?)null, 終了時刻];
 

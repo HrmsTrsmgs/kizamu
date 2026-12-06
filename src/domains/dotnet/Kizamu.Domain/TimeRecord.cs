@@ -49,10 +49,10 @@ public sealed record TimeRecord
     /// <summary>作業記録が属するプロジェクトを取得します。未指定の場合は <see langword="null"/> です。</summary>
     public Project? Project { get; private init; }
 
-    /// <summary>作業記録にプロジェクトを割り当てた記録を返します。</summary>
-    /// <param name="project">割り当てるプロジェクト。</param>
-    /// <returns>指定したプロジェクトに属する作業記録。</returns>
-    public TimeRecord AssignProject(Project project) => this with { Project = project };
+    /// <summary>作業記録のプロジェクトを割り当て、変更または解除した記録を返します。</summary>
+    /// <param name="project">割り当てるプロジェクト。所属を解除する場合は <see langword="null"/>。</param>
+    /// <returns>指定した所属を持つ作業記録。</returns>
+    public TimeRecord AssignProject(Project? project) => this with { Project = project };
 
     /// <summary>作業記録が記録中かどうかを取得します。</summary>
     public bool IsRecording => EndedAt is null;
