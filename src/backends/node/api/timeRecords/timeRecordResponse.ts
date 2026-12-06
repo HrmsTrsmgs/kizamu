@@ -1,4 +1,4 @@
-import type { TimeRecordResponse } from 'kizamu-api-typescript'
+import type { TimeRecordListResponse, TimeRecordResponse } from 'kizamu-api-typescript'
 import { transformInto } from '@typesugar/mapper'
 import type { TimeRecord } from 'kizamu-domain-typescript'
 import type { Temporal } from 'temporal-polyfill'
@@ -14,6 +14,17 @@ export function toTimeRecordResponse(record: TimeRecord): TimeRecordResponse {
       endedAt: ({ endedAt }) => endedAt === null ? null : formatInstant(endedAt),
     },
   })
+}
+
+/**
+ * 作業記録から一覧応答を作り、所属先の識別子を加えます。
+ * @param record 処理の対象となる一件の時間記録。
+ */
+export function toTimeRecordListResponse(record: TimeRecord): TimeRecordListResponse {
+  return {
+    ...toTimeRecordResponse(record),
+    projectId: record.project?.id,
+  }
 }
 
 /**
