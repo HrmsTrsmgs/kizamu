@@ -70,6 +70,16 @@ gh run list --workflow ci-cd.yml --branch main --event workflow_dispatch
 
 ポータルと仕様書の配置を自動化するときも、対象の配置ワークフローと公開URLで同じ確認を行う。共有デモのワークフローが配置するのはContainer Appsである。
 
+## 成果物をACRへ登録する
+
+GitHub Actionsで `main` の検証を通し、移行確認用の成果物を登録する。ポータルへの受け渡しを確かめるときは、リポジトリのルートで以下を実行する。
+
+```powershell
+gh workflow run ci-cd.yml --ref main -f register_artifacts=true
+```
+
+実行用4イメージには `release-<コミットSHA>` のタグを使い、ダイジェストを確認した後に `kizamu-release:<コミットSHA>` を登録する。受け渡し用イメージには、仕様書ZIPと4イメージの版情報が入る。通常の `main` へのpushと、オプションを指定しない手動実行では、共有デモをデプロイする。
+
 ## 手動デプロイとプレビュー
 
 ```powershell

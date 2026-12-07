@@ -5,6 +5,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      register_artifacts:
+        description: 'Register release artifacts in ACR'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -78,12 +83,36 @@ jobs:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: github.event_name == 'workflow_dispatch' && inputs.register_artifacts
+        with:
+          node-version: '24.18.0'
+          cache: npm
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        if: github.event_name == 'workflow_dispatch' && inputs.register_artifacts
+        with:
+          dotnet-version: '11.0.x'
+      - name: Build and register release artifacts
+        if: github.event_name == 'workflow_dispatch' && inputs.register_artifacts
+        shell: pwsh
+        env:
+          GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+        run: |
+          npm ci
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet tool restore
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./scripts/Build-Reference.ps1 -OutputDirectory .artifacts/reference
+          ./scripts/Pack-Reference.ps1 -ReferenceDirectory .artifacts/reference -OutputPath .artifacts/kizamu-reference.zip
+          ./scripts/Publish-AzureImages.ps1 -ImageTag $env:GITHUB_SHA -GoogleClientId $env:GOOGLE_CLIENT_ID -ReferenceArchive .artifacts/kizamu-reference.zip
       - name: Install Bicep
+        if: github.event_name != 'workflow_dispatch' || !inputs.register_artifacts
         shell: pwsh
         run: |
           az bicep install --version $env:BICEP_VERSION
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Configure environment, publish images and deploy
+        if: github.event_name != 'workflow_dispatch' || !inputs.register_artifacts
         shell: pwsh
         env:
           GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}

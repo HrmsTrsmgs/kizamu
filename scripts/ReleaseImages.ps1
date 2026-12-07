@@ -1,5 +1,11 @@
 #Requires -Version 7.0
 
+function Get-ReleaseBundleImageReference {
+    param([Parameter(Mandatory)][ValidatePattern('\A[0-9a-fA-F]{40}\z')][string]$Commit)
+
+    "kizamu-release:$Commit"
+}
+
 # リリース対象のイメージとDockerfileの対応。
 function Get-ReleaseImageDefinitions {
     @(

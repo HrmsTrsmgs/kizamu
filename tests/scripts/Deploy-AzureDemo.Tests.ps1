@@ -78,6 +78,20 @@ function Register-AuthDirectory([string]$Path) {
 
 function Invoke-FakeDocker([object[]]$Arguments, [object[]]$LoginInput) {
     $parts = @($Arguments)
+    if ($parts[0] -ceq 'build') {
+        $context = [string]$parts[-1]
+        if (($IsWindows -and $context -cne '/fixture/release') -or
+            (-not $IsWindows -and (Split-Path $context -Leaf) -cnotlike 'kizamu-release-*')) {
+            throw 'リリースバンドルのビルドパスが異なります。'
+        }
+        $parts[2] = ([string]$parts[2]).Replace($context, '<release>')
+        $parts[-1] = '<release>'
+        Complete-Call "docker $($parts -join ' ')"
+        $buildDirectory = if ($IsWindows) { $releaseBundleBuildFixture.ContextPath } else { $context }
+        $manifest = Get-Content -LiteralPath (Join-Path $buildDirectory 'release.json') -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable
+        $releaseBundleBuildFixture.Images = $manifest.images
+        return
+    }
     if ($parts[0] -ne '--config') { throw 'Dockerに隔離した認証領域が指定されていません。' }
     if ($IsWindows) {
         if ($parts[1] -cne '/fixture/auth') { throw 'WSLの認証パスが異なります。' }
@@ -101,6 +115,9 @@ function Invoke-FakeWsl {
         if ($command[1] -ne '-a') { throw 'WSLへのパス変換引数が異なります。' }
         if ($command[2] -ceq $root.Replace('\', '/')) {
             Complete-Call 'wslpath <root>'
+        } elseif ((Split-Path $command[2] -Leaf) -clike 'kizamu-release-*') {
+            $releaseBundleBuildFixture.ContextPath = $command[2]
+            Complete-Call 'wslpath <release>'
         } else {
             Register-AuthDirectory $command[2]
             Complete-Call 'wslpath <auth>'
@@ -154,7 +171,7 @@ function Expect-Registry {
     Expect-Call 'az acr show --name test-registry --query loginServer -o tsv' $registry
 }
 
-function Expect-Publish([switch]$BuildFailure, [switch]$PushFailure, [switch]$LoginFailure, [switch]$RootPathFailure, [switch]$AuthPathFailure) {
+function Expect-Publish([switch]$BuildFailure, [switch]$PushFailure, [switch]$LoginFailure, [switch]$RootPathFailure, [switch]$AuthPathFailure, [string]$ImageTag = $tag) {
     Expect-Registry
     if ($IsWindows) {
         if ($RootPathFailure) { Expect-Call 'wslpath <root>' -ExitCode 7; return }
@@ -167,7 +184,7 @@ function Expect-Publish([switch]$BuildFailure, [switch]$PushFailure, [switch]$Lo
     if ($LoginFailure) { Expect-Call $loginCommand -ExitCode 7; return }
     Expect-Call $loginCommand 'mock-login-output'
     foreach ($row in $rows) {
-        $target = "$registry/$($row.Repository):$tag"
+        $target = "$registry/$($row.Repository):$ImageTag"
         $build = "docker --config <auth> build --file <root>/$($row.Dockerfile) --tag $target"
         if ($row.Google) { $build += " --build-arg GOOGLE_CLIENT_ID=$clientId" }
         if ($BuildFailure) {
@@ -233,6 +250,71 @@ function Invoke-DeploymentCase([hashtable]$Options, [string]$ExpectedError, [swi
     $output
 }
 
+function Expect-ApplicationImageDigests([string]$ImageTag, [hashtable]$Digests) {
+    foreach ($row in $rows) {
+        Expect-Call "az acr repository show --name test-registry --image $($row.Repository):$ImageTag --query digest -o tsv" $Digests[$row.Key]
+    }
+}
+
+function Expect-ReleaseBundleBuild([string]$LocalBundleImage) {
+    if ($IsWindows) { Expect-Call 'wslpath <release>' '/fixture/release' }
+    Expect-Call "docker build --file <release>/Dockerfile --tag $LocalBundleImage <release>"
+}
+
+function Test-PublishIncludesReleaseBundleAfterApplicationImages {
+    $commit = '0123456789abcdef0123456789abcdef01234567'
+    $applicationTag = "release-$commit"
+    $localBundleImage = "kizamu-release:$commit"
+    $registryBundleImage = "$registry/$localBundleImage"
+    $digests = @{
+        aspnetApi = 'sha256:' + ('1' * 64)
+        nodeApi = 'sha256:' + ('2' * 64)
+        blazor = 'sha256:' + ('3' * 64)
+        react = 'sha256:' + ('4' * 64)
+    }
+    $expectedReferences = @{
+        aspnetApi = "kizamu-api@$($digests.aspnetApi)"
+        nodeApi = "kizamu-node-api@$($digests.nodeApi)"
+        blazor = "kizamu-web@$($digests.blazor)"
+        react = "kizamu-react@$($digests.react)"
+    }
+    ArrangeForTest-PublishIncludesReleaseBundleAfterApplicationImages -Test {
+        Expect-Publish -ImageTag $applicationTag
+        Expect-ApplicationImageDigests $applicationTag $digests
+        Expect-ReleaseBundleBuild $localBundleImage
+        Expect-Call "docker --config <auth> tag $localBundleImage $registryBundleImage"
+        Expect-Call "docker --config <auth> push $registryBundleImage"
+
+        Invoke-DeploymentCase @{ ImageTag = $commit; ReferenceArchive = $releaseBundleBuildFixture.ReferenceArchive } -Publish | Out-Null
+
+        $references = $releaseBundleBuildFixture.Images
+        if ($references.Count -ne $expectedReferences.Count) { throw 'リリースバンドルのイメージ参照数が異なります。' }
+        foreach ($key in $expectedReferences.Keys) {
+            if ($references[$key] -cne $expectedReferences[$key]) { throw "リリースバンドルのイメージ参照が異なります: $key" }
+        }
+    }
+    Write-Output '参照用ZIP付きの公開では、4イメージをpushしてダイジェストを照合した後、同じコミットのリリースバンドルをpushします。'
+}
+
+function ArrangeForTest-PublishIncludesReleaseBundleAfterApplicationImages {
+    param([scriptblock]$Test)
+
+    $archivePath = Join-Path ([IO.Path]::GetTempPath()) ("{0}.zip" -f [guid]::NewGuid())
+    try {
+        $archive = [IO.Compression.ZipFile]::Open($archivePath, [IO.Compression.ZipArchiveMode]::Create)
+        try {
+            $null = $archive.CreateEntry('index.html')
+        } finally {
+            $archive.Dispose()
+        }
+        $releaseBundleBuildFixture = @{ ReferenceArchive = $archivePath; ContextPath = $null; Images = $null }
+
+        & $Test
+    } finally {
+        [IO.File]::Delete($archivePath)
+    }
+}
+
 $configPath = [IO.Path]::GetTempFileName()
 try {
     @{
@@ -291,6 +373,8 @@ try {
         if ($output -notcontains "mock-build-$($row.Key)" -or $output -notcontains "mock-push-$($row.Key)") { throw 'ビルドまたはpushの出力が転送されていません。' }
     }
     Write-Output '通常配備では4イメージを順にビルド・pushし、画面用2件だけにGoogle設定を渡します。'
+
+    Test-PublishIncludesReleaseBundleAfterApplicationImages
 
     Expect-Template 'foundation' $true -ExitCode 7
     Invoke-DeploymentCase @{ Preview = $true } -ExpectedError 'Azure CLIが失敗しました: az deployment group'

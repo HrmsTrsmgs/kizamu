@@ -1,6 +1,6 @@
 #Requires -Version 7.0
 param(
-    [Parameter(Mandatory)][ValidatePattern('\A[0-9a-fA-F]{40}\z')][string]$Commit,
+    [Parameter(Mandatory)][string]$Commit,
     [Parameter(Mandatory)][ValidateScript({ Test-Path -LiteralPath $_ -PathType Leaf })][string]$ReferenceArchive,
     [Parameter(Mandatory)][hashtable]$ImageDigests,
     [string]$Distribution = 'Ubuntu'
@@ -9,6 +9,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'ReleaseImages.ps1')
 . (Join-Path $PSScriptRoot 'Docker.ps1')
 
+$localBundleImage = Get-ReleaseBundleImageReference -Commit $Commit
 $images = Get-ReleaseImageDefinitions
 $manifestImages = @{}
 foreach ($image in $images) {
@@ -31,7 +32,7 @@ try {
     [IO.File]::WriteAllText((Join-Path $buildDirectory.FullName 'release.json'), ($manifest | ConvertTo-Json -Depth 5 -Compress), $utf8)
     [IO.File]::WriteAllText((Join-Path $buildDirectory.FullName 'Dockerfile'), "FROM scratch`nCOPY reference.zip /reference.zip`nCOPY release.json /release.json`n", $utf8)
     $contextPath = Resolve-DockerPath -DockerHost $dockerHost -Path $buildDirectory.FullName -FailureMessage 'Dockerのビルドパスを取得できませんでした。' -RequirePath
-    Invoke-DockerCommand $dockerHost @('build', '--file', "$contextPath/Dockerfile", '--tag', "kizamu-release:$Commit", $contextPath)
+    Invoke-DockerCommand $dockerHost @('build', '--file', "$contextPath/Dockerfile", '--tag', $localBundleImage, $contextPath)
     if ($LASTEXITCODE -ne 0) { throw 'Dockerが失敗しました: build' }
 } finally {
     $tempDirectory = [IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetFullPath($temporaryRoot))
