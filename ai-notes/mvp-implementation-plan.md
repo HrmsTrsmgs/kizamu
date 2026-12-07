@@ -497,4 +497,12 @@ MVP実装前に決めること:
 
 ## DB保存契約の確認事項
 
-.NETではInMemoryとSQLiteインメモリで同じ保存契約を検証し、ファイルを閉じて開き直したときの復元は別の結合テストで検証する。SQLiteの追加順は現在の二件のテストでは再現できるが、取得時に並べ替えを指定しておらず保証は未解決である。[共通契約](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure.Tests/TimeRecords/TimeRecordRepositoryContractTests.cs)・[ファイル復元](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure.Tests/TimeRecords/DatabaseTimeRecordRepositoryTests.cs)
+.NETではInMemoryとSQLiteインメモリで同じ保存契約を検証し、ファイルを閉じて開き直したときの復元は別の結合テストで検証する。[共通契約](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure.Tests/TimeRecords/TimeRecordRepositoryContractTests.cs)・[ファイル復元](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure.Tests/TimeRecords/DatabaseTimeRecordRepositoryTests.cs)
+
+### 作業記録一覧の順序
+
+2026-12-07、Nodeの2件取得テストでは取得順を未定義とし、追加した2件だけが返ることを検証する。利用者に提示する並び順は未決。追加順と開始時刻順が食い違う場合に、利用者がどの並びを必要とするかを先に決める。例えば、開始時刻が10時の記録を先に保存し、9時の記録を後から保存すると、追加順は10時→9時になる。
+
+* 現状、.NETのSQLiteは連番 `Sequence` で追加順を保証する（`7bde08e`）。BlazorとReactは一覧APIの応答順で表示する。既存の保存契約は[判断記録 D019](../docs/decisions.md#d019mvpの記録操作と保存契約を必要な範囲に絞る)を参照。
+* NodeのSQLiteはクエリに順序指定がない。既定設定で2件の追加順テストは通ったが、同じインメモリ接続で `PRAGMA reverse_unordered_selects = ON` を設定すると、実際のリポジトリの一覧が逆順になった。
+* 再開時は[時系列で確認するという履歴の到達条件](../docs/roadmap.md#ステップ2-完了記録と履歴)に沿って並び順を決め、Repositoryと一覧APIのどちらが順序を保証するかを両バックエンド・両画面のテストと照合する。既存の.NETの追加順保証を見直す場合も、利用者に必要な並び順が決まってから判断する。

@@ -4,14 +4,14 @@ import { TimeRecord, TimeRecordAlreadyEndedError } from 'kizamu-domain-typescrip
 import { TimeRecordNotFoundError, type TimeRecordRepository } from '../../../../../src/backends/node/application/timeRecords/timeRecordRepository.js'
 
 /**
- * 空の一覧、追加順、更新の成功・失敗、取得済み一覧の独立性という保存先共通の契約を登録します。
+ * 空の一覧、追加した記録の取得、更新の成功・失敗、取得済み一覧の独立性という保存先共通の契約を登録します。
  * @param createRepository 各テストに空の保存先を用意する関数。
  * @param sqlitePending SQLite保存の未対応契約を個別にSkipするか。
  */
 export function timeRecordRepositoryContract(createRepository: () => TimeRecordRepository, sqlitePending = false) {
-  /** 最初の記録を開始する時点。次の記録とは30分離して順序の違いを観測します。 */
+  /** 最初の記録を開始する時点。 */
   const 開始時刻 = Temporal.Instant.from('2026-08-01T09:00:00Z')
-  /** 開始時刻順と追加順を区別するため、最初の記録より30分遅くします。 */
+  /** 次の記録を開始する時点。 */
   const 次の開始時刻 = Temporal.Instant.from('2026-08-01T09:30:00Z')
   /** 正常な更新と終了済みの記録の復元に使う終了時刻。 */
   const 終了時刻 = Temporal.Instant.from('2026-08-01T10:30:00Z')
@@ -49,11 +49,12 @@ export function timeRecordRepositoryContract(createRepository: () => TimeRecordR
     ;(await tested.all()).should.toStrictEqual([最初の記録])
   })
 
-  test.skipIf(sqlitePending)('作業記録を二件追加すると開始時刻によらず一覧には追加順に並びます', async () => {
+  test('作業記録を二件追加すると一覧にはその二件だけが含まれます', async () => {
     await tested.add(次の記録)
     await tested.add(最初の記録)
 
-    ;(await tested.all()).should.toStrictEqual([次の記録, 最初の記録])
+    ;(await tested.all()).toSorted((left, right) => left.id.localeCompare(right.id))
+      .should.toStrictEqual([最初の記録, 次の記録])
   })
 
   test.skipIf(sqlitePending)('一覧の取得後に記録を追加・更新しても取得済みの一覧は取得時点の内容を保ちます', async () => {
