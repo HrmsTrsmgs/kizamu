@@ -27,6 +27,11 @@ export class TimeRecordOperations {
   start(project?: Project): TimeRecord {
     /** 開始結果として返す、同じ ID と開始時刻を持つ保存対象。 */
     const record = new TimeRecord(this.idProvider(), this.timeProvider(), null, project)
+    if (project?.id !== undefined && this.repository.all().some((savedRecord) =>
+      savedRecord.isRecording && savedRecord.project?.id === project.id)) {
+      throw new Error('このプロジェクトの作業記録はすでに進行中です。')
+    }
+
     this.repository.add(record)
     return record
   }

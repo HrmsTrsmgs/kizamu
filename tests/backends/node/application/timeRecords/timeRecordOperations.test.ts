@@ -50,8 +50,7 @@ test('記録を開始するたびに返した記録を要求順に保存先へ�
   state.add.mock.calls.should.toStrictEqual([[first], [second]])
 })
 
-// 04-業務-06 Nodeのプロジェクト指定時の二重開始防止は未実装です。このケースのRedに着手するときに解除します。
-test.skip('同じ識別子のプロジェクトが記録中なら二件目を開始できません', () => {
+test('同じ識別子のプロジェクトが記録中なら二件目を開始できません', () => {
   /** 開始要求で指定する現在のプロジェクト。 */
   const 開発 = new Project('開発', 'development')
   arrangeStartWithSavedRecord(new TimeRecord('existing', 開始時刻, null, new Project('開発（旧名）', 開発.id)))
