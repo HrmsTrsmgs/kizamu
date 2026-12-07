@@ -42,3 +42,26 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 & (Join-Path $PSScriptRoot 'Build-OpenApiReference.ps1') -OutputDirectory (Join-Path $outputPath 'openapi')
+
+$indexHtml = @'
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kizamu リファレンス</title>
+</head>
+<body>
+  <main>
+    <h1>Kizamu リファレンス</h1>
+    <p>HTTP APIと、.NET・TypeScriptの型やメンバーを参照できます。</p>
+    <ul>
+      <li><a href="openapi/index.html">HTTP API</a></li>
+      <li><a href="dotnet/index.html">.NET</a></li>
+      <li><a href="typescript/index.html">TypeScript</a></li>
+    </ul>
+  </main>
+</body>
+</html>
+'@
+Set-Content -LiteralPath (Join-Path $outputPath 'index.html') -Value $indexHtml -Encoding utf8

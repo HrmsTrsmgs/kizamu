@@ -39,7 +39,7 @@ jobs:
           ./scripts/Build-Reference.ps1 -OutputDirectory .artifacts/reference
           node --test tests/scripts/openApiReference.test.mjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          foreach ($path in @('openapi/index.html', 'dotnet/index.html', 'typescript/index.html')) {
+          foreach ($path in @('index.html', 'openapi/index.html', 'dotnet/index.html', 'typescript/index.html')) {
             if (-not (Test-Path -LiteralPath (Join-Path '.artifacts/reference' $path) -PathType Leaf)) {
               throw "静的資料の出力がありません: $path"
             }
