@@ -39,7 +39,7 @@ export function registerTimeRecordEndpoints(app: FastifyInstance, timeRecords: T
     ) =>
       withAuthenticatedUser(request.headers.authorization, reply, verifier,
         /** @param user 一覧の取得先を決める認証済みの利用者。 */
-        user => timeRecords.for(user).getRecords().map(toTimeRecordResponse)),
+        async user => (await timeRecords.for(user).getRecords()).map(toTimeRecordResponse)),
     )
   }
 
@@ -57,7 +57,7 @@ export function registerTimeRecordEndpoints(app: FastifyInstance, timeRecords: T
     ) =>
       withAuthenticatedUser(request.headers.authorization, reply, verifier,
         /** @param user 新しい記録の保存先を決める認証済みの利用者。 */
-        user => reply.code(HttpStatus.HTTP_STATUS_CREATED).send(toTimeRecordResponse(timeRecords.for(user).start()))),
+        async user => reply.code(HttpStatus.HTTP_STATUS_CREATED).send(toTimeRecordResponse(await timeRecords.for(user).start()))),
     )
     sameOriginApp.post<{
       /** 終了対象をURLから読み取るための経路パラメーター。 */

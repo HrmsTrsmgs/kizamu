@@ -49,7 +49,7 @@ test('末尾にスラッシュがある記録一覧の取得要求には HTTP No
 
 test('二件の記録が保存済みなら、記録中と終了済みの記録を保存順のJSON配列で返します', async () => {
   /** 開始時刻が遅い未終了記録を先に、早い終了済み記録を次に保存します。 */
-  const [最初の記録, 次の記録] = api.arrangeSavedRecords(
+  const [最初の記録, 次の記録] = await api.arrangeSavedRecords(
     TimeRecord.start(記録ID, 終了時刻),
     new TimeRecord(別の記録ID, 開始時刻, 終了時刻),
   )
@@ -79,8 +79,8 @@ test('二件の記録が保存済みなら、記録中と終了済みの記録�
 })
 
 test('記録が保存済みの二人が一覧を要求すると各自の記録だけがJSON配列で返ります', async () => {
-  api.arrangeSavedRecordsFor('first-user', TimeRecord.start(記録ID, 開始時刻))
-  api.arrangeSavedRecordsFor('second-user', TimeRecord.start(別の記録ID, 終了時刻))
+  await api.arrangeSavedRecordsFor('first-user', TimeRecord.start(記録ID, 開始時刻))
+  await api.arrangeSavedRecordsFor('second-user', TimeRecord.start(別の記録ID, 終了時刻))
 
   /** 一人目の認証情報で取得し、本人の記録だけが返るか照合する応答。 */
   const firstResponse = await getTimeRecordsResponse(api.app, 'first-user')

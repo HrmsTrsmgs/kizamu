@@ -1,24 +1,50 @@
-import type { TimeRecord } from 'kizamu-domain-typescript'
+import { Temporal } from 'temporal-polyfill'
+import { DataSource, EntitySchema } from 'typeorm'
+import { TimeRecord } from 'kizamu-domain-typescript'
 import type { TimeRecordRepository } from '../../application/timeRecords/timeRecordRepository.js'
 
-/** 将来のDB保存先の呼び出し契約です。現在は構築時を含め、各操作が未実装エラーを送出します。 */
+interface StoredTimeRecord {
+  id: string
+  startedAt: string
+}
+
+const storedTimeRecordSchema = new EntitySchema<StoredTimeRecord>({
+  name: 'StoredTimeRecord',
+  columns: {
+    id: { type: 'text', primary: true },
+    startedAt: { type: 'text' },
+  },
+})
+
+/** 作業記録をSQLiteへ保存します。 */
 export class DatabaseTimeRecordRepository implements TimeRecordRepository {
-  /**
-   * DB保存先を指定するための契約です。現在は接続を開始せず、未実装エラーを送出します。
-   * @param _connectionString 記録の保存先データベースへの接続文字列。
-   */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  constructor(_connectionString: string) {
-    throw new Error('Not implemented')
-  }
+  private readonly database: DataSource
+  private initialization: Promise<DataSource> | undefined
 
   /**
-   * 作業記録を追加するための契約です。現在は未実装エラーを送出します。
-   * @param _record 保存を要求された時間記録。
+   * メモリ上のSQLiteデータベースを操作時に初期化します。
+   * @param connectionString 今回サポートする ':memory:' の保存先。
    */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  add(_record: TimeRecord): void {
-    throw new Error('Not implemented')
+  constructor(connectionString: string) {
+    if (connectionString !== ':memory:') throw new Error('Not implemented')
+
+    this.database = new DataSource({
+      type: 'better-sqlite3',
+      database: connectionString,
+      entities: [storedTimeRecordSchema],
+      synchronize: true,
+    })
+  }
+
+  /** 今回保存対象外の情報を捨てず、作業記録を新規保存します。 */
+  async add(record: TimeRecord): Promise<void> {
+    if (record.endedAt !== null || record.project !== undefined) throw new Error('Not implemented')
+
+    const database = await this.initializeDatabase()
+    await database.getRepository(storedTimeRecordSchema).insert({
+      id: record.id,
+      startedAt: record.startedAt.toString(),
+    })
   }
 
   /**
@@ -31,8 +57,21 @@ export class DatabaseTimeRecordRepository implements TimeRecordRepository {
     throw new Error('Not implemented')
   }
 
-  /** 保存済みの記録を取得する契約です。現在は未実装エラーを送出します。 */
-  all(): readonly TimeRecord[] {
-    throw new Error('Not implemented')
+  /** 保存済みの記録を取得します。 */
+  async all(): Promise<readonly TimeRecord[]> {
+    const database = await this.initializeDatabase()
+    const records = await database.getRepository(storedTimeRecordSchema).find()
+
+    return records.map(record => new TimeRecord(
+      record.id,
+      Temporal.Instant.from(record.startedAt),
+      null,
+    ))
+  }
+
+  /** 保存操作で初めて接続を初期化し、拒否は呼び出し元へ返します。 */
+  private initializeDatabase(): Promise<DataSource> {
+    this.initialization ??= this.database.initialize()
+    return this.initialization
   }
 }

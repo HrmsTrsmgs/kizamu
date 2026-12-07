@@ -28,18 +28,19 @@ beforeEach(() => {
   最初の記録 = TimeRecord.start('first', 開始時刻)
   次の記録 = TimeRecord.start('second', 次の開始時刻)
   vi.resetAllMocks()
+  state.add.mockResolvedValue(undefined)
   /** 開始要求ごとのIDの違いを確認する、テストのたびにリセットする通し番号。 */
   let nextId = 1
   now = 開始時刻
   tested = new TimeRecordOperations(state, () => 'issued-' + nextId++, () => now)
 })
 
-test('開始を要求するたびに発行元の識別子とその時点の現在時刻が返されます', () => {
+test('開始を要求するたびに発行元の識別子とその時点の現在時刻が返されます', async () => {
   /** 時計を進める前に開始し、最初のIDが発行された記録。 */
-  const first = tested.start()
+  const first = await tested.start()
   now = 次の開始時刻
   /** 時計を進めた後に開始した記録。IDと開始時刻の両方を最初の記録と区別します。 */
-  const second = tested.start()
+  const second = await tested.start()
 
   first.id.should.equal('issued-1')
   first.startedAt.should.deep.equal(開始時刻)
@@ -47,11 +48,11 @@ test('開始を要求するたびに発行元の識別子とその時点の現�
   second.startedAt.should.deep.equal(次の開始時刻)
 })
 
-test('記録を開始するたびに返した記録を要求順に保存先へ追加します', () => {
+test('記録を開始するたびに返した記録を要求順に保存先へ追加します', async () => {
   /** 最初の開始要求で返り、保存先に先に追加されたはずの記録。 */
-  const first = tested.start()
+  const first = await tested.start()
   /** 二番目の開始要求で返り、追加の二回目の引数になる記録。 */
-  const second = tested.start()
+  const second = await tested.start()
 
   state.add.mock.calls.should.toStrictEqual([[first], [second]])
 })
@@ -111,18 +112,18 @@ test.each([
       new TimeRecord('second', 開始時刻, 終了時刻),
     ],
   },
-])('保存先が$nameを返すとそのまま記録一覧として取得できます', ({ records }) => {
+])('保存先が$nameを返すとそのまま記録一覧として取得できます', async ({ records }) => {
   arrangeListedRecords(records)
 
-  tested.getRecords().should.toStrictEqual(records)
+  ;(await tested.getRecords()).should.toStrictEqual(records)
   state.all.should.have.callCount(1)
 })
 
-test('一覧を取得するたびに保存先のallを呼び出しその回の応答を返します', () => {
+test('一覧を取得するたびに保存先のallを呼び出しその回の応答を返します', async () => {
   arrangeSuccessiveRecordLists([最初の記録], [最初の記録, 次の記録])
 
-  tested.getRecords().should.toStrictEqual([最初の記録])
-  tested.getRecords().should.toStrictEqual([最初の記録, 次の記録])
+  ;(await tested.getRecords()).should.toStrictEqual([最初の記録])
+  ;(await tested.getRecords()).should.toStrictEqual([最初の記録, 次の記録])
   state.all.should.have.callCount(2)
 })
 
@@ -151,10 +152,10 @@ function arrangeUpdateFailure(failure: Error) {
 
 /** 一覧取得で指定した保存済みの記録を返します。 */
 function arrangeListedRecords(records: TimeRecord[]) {
-  state.all.mockReturnValue(records)
+  state.all.mockResolvedValue(records)
 }
 
 /** 一覧取得のたびに引数の順で異なる応答を返します。 */
 function arrangeSuccessiveRecordLists(...lists: TimeRecord[][]) {
-  for (const records of lists) state.all.mockReturnValueOnce(records)
+  for (const records of lists) state.all.mockResolvedValueOnce(records)
 }

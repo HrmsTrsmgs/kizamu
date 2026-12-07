@@ -20,10 +20,10 @@ export class TimeRecordOperations {
   ) {}
 
   /** 新しい ID と現在時刻で未終了の記録を作り、保存した記録を返します。 */
-  start(): TimeRecord {
+  async start(): Promise<TimeRecord> {
     /** 開始結果として返す、同じ ID と開始時刻を持つ保存対象。 */
     const record = TimeRecord.start(this.idProvider(), this.timeProvider())
-    this.repository.add(record)
+    await this.repository.add(record)
     return record
   }
 
@@ -41,7 +41,7 @@ export class TimeRecordOperations {
   }
 
   /** 保存されている作業記録を保存順に取得します。 */
-  getRecords(): readonly TimeRecord[] {
+  async getRecords(): Promise<readonly TimeRecord[]> {
     return this.repository.all()
   }
 }

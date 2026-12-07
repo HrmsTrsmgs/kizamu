@@ -9,7 +9,7 @@ export interface TimeRecordRepository {
    * 新しい作業記録を保存順の末尾に加えます。
    * @param record 追加する記録。後から同じ識別子で更新できます。
    */
-  add(record: TimeRecord): void
+  add(record: TimeRecord): Promise<void>
   /**
    * 指定した記録に変更を適用し、更新後の記録を返します。変更が失敗した場合は保存状態を変えません。
    * @param id 時間記録を特定する識別子。
@@ -18,7 +18,7 @@ export interface TimeRecordRepository {
    */
   update(id: string, update: (/** 更新処理に渡す保存済みの時間記録。 */ record: TimeRecord) => TimeRecord): TimeRecord
   /** 保存順の取得時点の一覧を返します。 */
-  all(): readonly TimeRecord[]
+  all(): Promise<readonly TimeRecord[]>
 }
 
 /** 指定した作業記録が保存先に存在しないことを示します。 */

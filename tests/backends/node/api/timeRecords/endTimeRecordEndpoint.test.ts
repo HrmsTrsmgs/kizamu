@@ -22,8 +22,8 @@ const 別の記録 = TimeRecord.start(別の記録ID, 開始時刻.add({
 const 終了API = `/api/time-records/${記録ID}/end`
 
 describe('記録中の作業が保存済みのとき', () => {
-  beforeEach(() => {
-    api.arrangeSavedRecords(記録)
+  beforeEach(async () => {
+    await api.arrangeSavedRecords(記録)
   })
 
   test.each([
@@ -54,7 +54,7 @@ describe('記録中の作業が保存済みのとき', () => {
       })
 
       response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
-      api.repository().all().should.toStrictEqual([記録])
+      ;(await api.repository().all()).should.toStrictEqual([記録])
     },
   )
 
@@ -81,7 +81,7 @@ describe('記録中の作業が保存済みのとき', () => {
 
     response.statusCode.should.equal(HttpStatus.HTTP_STATUS_FORBIDDEN)
     api.verifyToken.should.not.toHaveBeenCalled()
-    api.repository().all().should.toStrictEqual([記録])
+    ;(await api.repository().all()).should.toStrictEqual([記録])
   })
 
   test('所有者が保存先にない記録の終了を要求すると HTTP Not Found が返り元の記録は変わりません', async () => {
@@ -91,7 +91,7 @@ describe('記録中の作業が保存済みのとき', () => {
     const response = await postFromSameOrigin(api.app, `/api/time-records/${不在の記録ID}/end`)
 
     response.statusCode.should.equal(HttpStatus.HTTP_STATUS_NOT_FOUND)
-    api.repository().all().should.toStrictEqual([記録])
+    ;(await api.repository().all()).should.toStrictEqual([記録])
   })
 
   test('終了時の予期しない保存障害は状態の衝突ではなく HTTP Internal Server Error になります', async () => {
@@ -110,24 +110,24 @@ describe('記録中の作業が保存済みのとき', () => {
 })
 
 test('終了済みの記録の終了を再び要求すると HTTP Conflict が返り保存済みの記録は変わりません', async () => {
-  api.arrangeSavedRecords(終了済みの記録, 別の記録)
+  await api.arrangeSavedRecords(終了済みの記録, 別の記録)
   arrangeCurrentTime(終了時刻.add({ minutes: 30 }))
 
   /** 保存済みの終了時刻を持つ記録にもう一度終了を要求した結果。 */
   const response = await postFromSameOrigin(api.app, 終了API)
 
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_CONFLICT)
-  api.repository().all().should.toStrictEqual([終了済みの記録, 別の記録])
+  ;(await api.repository().all()).should.toStrictEqual([終了済みの記録, 別の記録])
 })
 
 test('他の利用者が記録の終了を要求すると HTTP Not Found が返り、所有者の記録は変わりません', async () => {
-  api.arrangeSavedRecordsFor('first-user', 記録)
+  await api.arrangeSavedRecordsFor('first-user', 記録)
 
   /** 他の利用者の資格情報で本人の記録IDを指定したときの応答。 */
   const response = await postFromSameOrigin(api.app, 終了API, 'second-user')
 
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_NOT_FOUND)
-  api.repository('first-user').all().should.toStrictEqual([記録])
+  ;(await api.repository('first-user').all()).should.toStrictEqual([記録])
 })
 
 /** 次の要求の現在時刻を設定します。 */

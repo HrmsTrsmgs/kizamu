@@ -21,7 +21,7 @@ test('未認証の利用者が記録の開始を要求すると HTTP Unauthorize
   const response = await postWithoutAuthorization(api.app, '/api/time-records/start')
 
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
-  api.repository().all().should.toStrictEqual([])
+  ;(await api.repository().all()).should.toStrictEqual([])
 })
 
 test('記録の開始要求には HTTP Created と発行済みの識別子・開始時刻・nullの終了時刻を含むJSONが返されます', async () => {
@@ -48,6 +48,6 @@ test.each(同一オリジンを示さないヘッダー値)(
 
     response.statusCode.should.equal(HttpStatus.HTTP_STATUS_FORBIDDEN)
     api.verifyToken.should.not.toHaveBeenCalled()
-    api.repository().all().should.toStrictEqual([])
+    ;(await api.repository().all()).should.toStrictEqual([])
   },
 )

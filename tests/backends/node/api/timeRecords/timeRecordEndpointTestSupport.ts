@@ -73,10 +73,10 @@ export function setupTimeRecordEndpointTests() {
    * @param user 保存した利用者の識別子。
    * @param records 保存済みの記録。
    */
-  function arrangeSavedRecordsFor(user: string, ...records: TimeRecord[]) {
+  async function arrangeSavedRecordsFor(user: string, ...records: TimeRecord[]) {
     /** 本人の保存先。 */
     const savedRecords = repository(user)
-    for (const record of records) savedRecords.add(record)
+    for (const record of records) await savedRecords.add(record)
   }
 
   return {
@@ -93,8 +93,8 @@ export function setupTimeRecordEndpointTests() {
      * @param records 保存済みとして扱う記録。
      * @returns 期待値の照合に使用する保存済みの記録。
      */
-    arrangeSavedRecords(...records: TimeRecord[]) {
-      arrangeSavedRecordsFor(defaultUser, ...records)
+    async arrangeSavedRecords(...records: TimeRecord[]) {
+      await arrangeSavedRecordsFor(defaultUser, ...records)
       return records
     },
     arrangeSavedRecordsFor,

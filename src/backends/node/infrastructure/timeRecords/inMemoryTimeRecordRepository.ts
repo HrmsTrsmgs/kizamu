@@ -10,7 +10,7 @@ export class InMemoryTimeRecordRepository implements TimeRecordRepository {
    * 指定された記録を一覧の末尾に追加します。
    * @param record 処理の対象となる一件の時間記録。
    */
-  add(record: TimeRecord): void {
+  async add(record: TimeRecord): Promise<void> {
     this.records.push(record)
   }
 
@@ -31,7 +31,7 @@ export class InMemoryTimeRecordRepository implements TimeRecordRepository {
   }
 
   /** 後続の追加・更新が反映されない、呼び出し時点の記録の配列を追加順に返します。 */
-  all(): readonly TimeRecord[] {
+  async all(): Promise<readonly TimeRecord[]> {
     return [...this.records]
   }
 }
