@@ -29,7 +29,7 @@ export function timeRecordRepositoryContract(createRepository: () => TimeRecordR
   })
 
   // SQLite保存契約: 残る契約は未対応のため、各契約の実装に着手するときに個別に解除する。
-  test.skipIf(sqlitePending)('作業記録を追加していない場合は空の一覧を取得できます', async () => {
+  test('作業記録を追加していない場合は空の一覧を取得できます', async () => {
     ;(await tested.all()).should.toStrictEqual([])
   })
 
