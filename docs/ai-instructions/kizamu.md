@@ -4,7 +4,7 @@
 
 Kizamuを第三者がビルド、テスト、利用、レビューできるアプリケーションとして整備する。
 機能数より、記録操作の軽さ、理解しやすいUI、責務分離、変更箇所の局所化、テスト可能性を優先する。
-詳細な製品コンセプトは `docs/concept.md`、MVPまでの暫定的な実装順序は `docs/roadmap.md`、現在の具体的な作業順は `ai-notes/mvp-implementation-plan.md` を参照する。
+詳細な製品コンセプトは [製品コンセプト](../concept.md) を参照する。実装予定と着手順は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) の対応項目で確認する。
 
 ## 製品設計
 
@@ -33,7 +33,7 @@ Kizamuを第三者がビルド、テスト、利用、レビューできるア�
 * Clockify連携は、独立したKizamuが外部サービスとの相互運用性を持つものとして設計する。
 * AsData連携では、Excel向けのSpreadsheetAsDataとDOCX向けのDocumentAsDataの両方を確認する。名前だけで対応形式やブラウザー実行への適合を判断せず、採用前に各実装、既存テスト、制約を確認する。DocumentAsDataによるDOCXのデータ読み書きと、PDFレンダリング・レイアウト計算を混同しない。
 * MVPではKizamuで終了した記録だけをClockifyへ送信し、実行中の記録やClockifyからの取り込みは対象外とする。
-* 同時記録では、Kizamuに残す元の時刻・按分割合と、Clockifyへ送る計上時間を区別する。仕様は[ロードマップの時間按分](../roadmap.md#ステップ7-重複時間の按分)を参照する。
+* 同時記録では、Kizamuに残す元の時刻・按分割合と、Clockifyへ送る計上時間を区別する。仕様は[Issue #53](https://github.com/HrmsTrsmgs/kizamu/issues/53)を参照する。
 * ローカル保存、サーバー永続化、ログイン、ユーザー管理は、仕様が確定するまで追加しない。
 
 ## Domain・画面・テストの責務
@@ -126,7 +126,7 @@ Kizamuを第三者がビルド、テスト、利用、レビューできるア�
 * .NETの共有テスト補助は利用範囲ごとのクラスライブラリへ集約する。全.NETテスト共通は `tests/TestSupport/Kizamu.TestSupport.csproj`、ASP.NET Core固有は `tests/backends/aspnetcore/TestSupport/Kizamu.Backend.AspNetCore.TestSupport.csproj`、Blazor固有は `tests/frontends/dotnet/blazor/TestSupport/Kizamu.Frontend.Blazor.TestSupport.csproj` に置く。テスト実行プロジェクトから利用する補助ライブラリへの `ProjectReference` で共用し、製品プロジェクトからは参照しない。共通ライブラリは実装固有の製品プロジェクトに依存させない。
 * MVPの第一実装はASP.NET CoreとBlazor WebAssemblyとする。まず既存の開始、終了、一覧、時間表示をBlazorへ移してから、残りのMVP機能へ進む。
 * バックエンドの修正はASP.NET CoreとNodeを、フロントエンドの修正はBlazorとReactをセットで扱い、対応する実装とテストを確認する。片方を先に進めた場合、次の作業に移る前にもう片方の確認と必要な対応から始める。.NETの業務APIと画面配信サーバーの分離を維持し、Nodeも業務APIだけを担当する。
-* 対応構成を限定した機能は、その範囲を優先する。[WordとExcelの入出力](../roadmap.md#ステップ9-wordとexcelの入出力)を全構成へ移植することはMVPの必須条件ではない。
+* 対応構成を限定した機能は、その範囲を優先する。WordとExcelの入出力（[Issue #39](https://github.com/HrmsTrsmgs/kizamu/issues/39)・[Issue #40](https://github.com/HrmsTrsmgs/kizamu/issues/40)）を全構成へ移植することはMVPの必須条件ではない。
 * 実装間の互換性は言語非依存のHTTP API契約で扱う。共通契約を `contracts/openapi.yaml` に定義し、通信用DTOを各言語向けに生成する方針とする。生成物は `src/api/<言語・実行基盤>/` に置き、Domainとは分離する。未導入の契約や生成物を、構成整理のためだけに先行実装しない。
 * API呼び出しコードの生成も検討対象とする。生成ツールは対象言語・ランタイムの進化への追随、機能対応の速度、拡張性、更新履歴、実際の生成結果で評価する。DTO生成への同意だけで呼び出しコード生成の採用を決めず、新しい依存関係を導入する前に確認する。
 * 同じ業務ロジックが必要なら、ブラウザーで動作する.NETのDomainをASP.NET CoreとBlazorで、実行環境に依存しないTypeScriptのDomainをNodeとReactで共用してよい。ApplicationやInfrastructureの共用、全利用側への同じ内部モデルの強制、異なる言語間での直接ライブラリ参照は前提にしない。Domainを通信用DTOへ依存させない。
@@ -144,4 +144,4 @@ Kizamuを第三者がビルド、テスト、利用、レビューできるア�
 * READMEの起動、ビルド、テスト、Lint手順は、実際に確認した構成と一致させる。
 * 利用者向け文書と画面表示は日本語にし、プロダクトコードの識別子は各言語の標準的な英語命名規則に従う。テストコードの日本語識別子は、技術別指示に従って仕様の読みやすさを優先する。
 * 未実装機能をREADMEや画面で利用可能なように見せない。
-* 次の実装対象は `docs/roadmap.md` と `ai-notes/mvp-implementation-plan.md` の順序と現在の到達点を確認し、小さな単位で仕様を確定してから進める。
+* 次の実装対象は、GitHub Projectの対応項目と現在の実装を照合し、小さな単位で仕様を確定してから進める。

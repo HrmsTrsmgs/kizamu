@@ -40,10 +40,11 @@
 | 内容 | 記録先 |
 | --- | --- |
 | 確定仕様・利用例 | 既存の機能文書・テストの該当箇所 |
+| 今後の実装予定・合意した製品要件 | [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) の対応するIssueまたは下書き。先の項目は目的と範囲を示し、着手が近づいたら具体的な振る舞いと完了条件を追記する |
 | 判断理由・不採用案 | [docs/decisions.md](docs/decisions.md) |
 | 未確定仕様・候補 | [ai-notes/development-candidates.md](ai-notes/development-candidates.md)、具体化済みの保留仕様はSkipテスト |
 | 通常の進捗・検証結果・次の着手点 | 対象のチャット。作業項目の状態はGitHub Project |
-| チャット・Project・Git履歴から追えない再開情報 | 既存の実装計画・調査記録の該当箇所 |
+| 再開に必要な情報 | GitHub Projectの対応項目。そこから追えない調査や引継ぎは既存の記録に残す |
 
 工程担当へは必要な確定契約だけを渡す。
 
