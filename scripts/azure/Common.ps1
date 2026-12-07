@@ -1,4 +1,5 @@
 #Requires -Version 7.0
+. (Join-Path $PSScriptRoot '../ReleaseImages.ps1')
 
 function Invoke-Az {
     $output = & az @args
@@ -22,14 +23,18 @@ function Read-AzureConfig([string]$Path) {
     $config
 }
 
-# Azureの配布イメージと、ビルド・配備・プレビューで使う設定の対応。
+# 各リリースイメージにAzureのプレビューで参照するアプリを対応付ける。
 function Get-AzureImageDefinitions {
-    @(
-        @{ Key = 'aspnetApi'; Repository = 'kizamu-api'; Dockerfile = 'src/backends/aspnetcore/Dockerfile'; PreviewAppKey = 'aspnetApi'; RequiresGoogleClientId = $false },
-        @{ Key = 'nodeApi'; Repository = 'kizamu-node-api'; Dockerfile = 'src/backends/node/Dockerfile'; PreviewAppKey = 'nodeApi'; RequiresGoogleClientId = $false },
-        @{ Key = 'blazor'; Repository = 'kizamu-web'; Dockerfile = 'src/frontends/dotnet/blazor/Dockerfile'; PreviewAppKey = 'blazorAspnet'; RequiresGoogleClientId = $true },
-        @{ Key = 'react'; Repository = 'kizamu-react'; Dockerfile = 'src/frontends/typescript/react/Dockerfile'; PreviewAppKey = 'reactAspnet'; RequiresGoogleClientId = $true }
-    )
+    $previewAppKeys = @{
+        aspnetApi = 'aspnetApi'
+        nodeApi = 'nodeApi'
+        blazor = 'blazorAspnet'
+        react = 'reactAspnet'
+    }
+    foreach ($image in (Get-ReleaseImageDefinitions)) {
+        $image.PreviewAppKey = $previewAppKeys[$image.Key]
+        $image
+    }
 }
 
 # JSONを必要とするCLIへの受け渡しが終わるまで一時ファイルを保持する。

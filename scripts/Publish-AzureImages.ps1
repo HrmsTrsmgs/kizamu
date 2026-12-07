@@ -32,13 +32,10 @@ try {
     )
     if ($LASTEXITCODE -ne 0) { throw 'レジストリへのサインインに失敗しました。' }
     $token = $null
-    foreach ($image in (Get-AzureImageDefinitions)) {
+    foreach ($image in (Get-ReleaseImageDefinitions)) {
         $target = "$registry/$($image.Repository):$ImageTag"
-        $buildArguments = @('build', '--file', "$dockerRoot/$($image.Dockerfile)", '--tag', $target)
-        if ($image.RequiresGoogleClientId) {
-            $buildArguments += @('--build-arg', "GOOGLE_CLIENT_ID=$GoogleClientId")
-        }
-        Invoke-PublishDocker @buildArguments $dockerRoot
+        $buildArguments = New-ReleaseImageBuildArguments -Image $image -Target $target -DockerRoot $dockerRoot -GoogleClientId $GoogleClientId
+        Invoke-PublishDocker @buildArguments
         Invoke-PublishDocker push $target
     }
 } finally {
