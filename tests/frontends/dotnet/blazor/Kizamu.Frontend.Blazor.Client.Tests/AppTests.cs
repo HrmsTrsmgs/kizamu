@@ -212,6 +212,47 @@ public sealed class AppTests : IDisposable
         await プロジェクト名を入力する(projectName);
     }
 
+    /// <summary>登録成功後は開いたダイアログを閉じ終えてから取り除きます。</summary>
+    [Fact(Skip = "F04-01 登録成功後のモーダル終了順の対応を保留中です。登録成功後の close と DOM 除去の順を検証するとき解除します。")]
+    public async Task 登録成功後は開いたダイアログを閉じ終えてから取り除きます()
+    {
+        var (module, 閉じる処理, 開いたダイアログ) = await ArrangeFor登録成功後は開いたダイアログを閉じ終えてから取り除きます();
+
+        var 登録 = Tested.Find(".project-register-button").ClickAsync(new());
+
+        var 呼び出し = module.VerifyInvoke("closeModal");
+        呼び出し.Arguments.Should().ContainSingle().Which.Should().Be(開いたダイアログ);
+        Tested.FindAll("dialog").Should().ContainSingle();
+        閉じる処理.SetVoidResult();
+        await 登録;
+        Tested.WaitForAssertion(() => Tested.FindAll("dialog").Should().BeEmpty());
+    }
+
+    /// <summary>実際の登録ダイアログを開き、有効なプロジェクト名を入力します。</summary>
+    async Task<(BunitJSModuleInterop Module, JSRuntimeInvocationHandler Close, object? OpenedElement)>
+        ArrangeFor登録成功後は開いたダイアログを閉じ終えてから取り除きます()
+    {
+        var dialog = await Arrange実際のダイアログを開きます();
+        Tested.Find("dialog input").Change("プロジェクトA");
+        return dialog;
+    }
+
+    /// <summary>キャンセル後は標準モーダルを閉じ終えてからdialog要素を外します。</summary>
+    [Fact(Skip = "F04-02 キャンセル時の既存の終了順を実画面との接続でも確認するケースです。実ダイアログで close 完了までの DOM 保持と完了後の除去を検証するとき解除します。")]
+    public async Task キャンセル後は標準モーダルを閉じ終えてからdialog要素を外します()
+    {
+        var (module, 閉じる処理, 開いたダイアログ) = await Arrange実際のダイアログを開きます();
+
+        var キャンセル = Tested.Find(".project-cancel-button").ClickAsync(new());
+
+        var 呼び出し = module.VerifyInvoke("closeModal");
+        呼び出し.Arguments.Should().ContainSingle().Which.Should().Be(開いたダイアログ);
+        Tested.FindAll("dialog").Should().ContainSingle();
+        閉じる処理.SetVoidResult();
+        await キャンセル;
+        Tested.FindAll("dialog").Should().BeEmpty();
+    }
+
     /// <summary>タブで選んだプロジェクトをタブと記録画面の両方へ渡します。</summary>
     [Fact]
     public async Task タブで選んだプロジェクトをタブと記録画面の両方へ渡します()
@@ -261,6 +302,22 @@ public sealed class AppTests : IDisposable
     {
         await ログインする();
         await 追加ダイアログを開く();
+    }
+
+    /// <summary>実際の登録ダイアログを開き、閉じる処理を後から完了できるようにします。</summary>
+    async Task<(BunitJSModuleInterop Module, JSRuntimeInvocationHandler Close, object? OpenedElement)>
+        Arrange実際のダイアログを開きます()
+    {
+        var dialogFactory = context.ComponentFactories.Single(it => it.CanCreate(typeof(ProjectRegistrationDialog)));
+        context.ComponentFactories.Remove(dialogFactory);
+        var module = context.JSInterop.SetupModule("./project-registration-dialog.js");
+        module.SetupVoid("showModal", _ => true).SetVoidResult();
+        var close = module.SetupVoid("closeModal", _ => true);
+        await Arrange追加ダイアログ();
+
+        var openedElement = module.VerifyInvoke("showModal").Arguments.Should().ContainSingle().Which;
+        openedElement.ShouldBeElementReferenceTo(Tested.Find("dialog"));
+        return (module, close, openedElement);
     }
 
     /// <summary>認証結果ごとにどの記録サービスを使うかをテスト側で指定します。</summary>

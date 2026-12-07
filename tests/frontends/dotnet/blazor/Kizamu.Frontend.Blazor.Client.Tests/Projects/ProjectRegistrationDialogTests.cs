@@ -130,7 +130,7 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
     [Fact]
     public async Task キャンセル時はダイアログを閉じてから親へ一度通知します()
     {
-        var (tested, 閉じる処理) = ArrangeForキャンセル時はダイアログを閉じてから親へ一度通知します();
+        var (tested, 閉じる処理) = Arrange終了待ちのダイアログ();
         var 開いたダイアログ = module.VerifyInvoke(モーダルを開くJS関数)
             .Arguments.Should().ContainSingle().Which;
         開いたダイアログ.ShouldBeElementReferenceTo(tested.Find("dialog"));
@@ -145,12 +145,83 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
         操作の通知.Should().Equal("キャンセル");
     }
 
-    /// <summary>モーダルを閉じる処理を後から完了できるようにして描画します。</summary>
-    (IRenderedComponent<ProjectRegistrationDialog> Dialog, JSRuntimeInvocationHandler Close)
-        ArrangeForキャンセル時はダイアログを閉じてから親へ一度通知します()
+    /// <summary>モーダル表示の完了前にキャンセルした場合、表示後に閉じて親へ一度通知することを確かめます。</summary>
+    [Fact(Skip = "F04-03 表示処理中のキャンセルの対応を保留中です。表示、終了、親通知の順序を検証するとき解除します。")]
+    public async Task モーダル表示の完了前にキャンセルすると表示後に閉じて親へ一度通知します()
     {
-        var close = module.SetupVoid("closeModal", _ => true);
-        return (Arrangeダイアログ(), close);
+        var (tested, 表示処理, 閉じる処理) = Arrange表示と終了待ちのダイアログ();
+        module.VerifyInvoke(モーダルを開くJS関数);
+
+        var キャンセル = tested.FindAll("button").Single(it => it.TextContent == "キャンセル").ClickAsync(new());
+
+        キャンセル.IsCompleted.Should().BeFalse();
+        module.VerifyNotInvoke("closeModal");
+        操作の通知.Should().BeEmpty();
+        表示処理.SetVoidResult();
+        tested.WaitForAssertion(() => module.VerifyInvoke("closeModal"));
+        キャンセル.IsCompleted.Should().BeFalse();
+        操作の通知.Should().BeEmpty();
+        閉じる処理.SetVoidResult();
+        await キャンセル;
+
+        操作の通知.Should().Equal("キャンセル");
+    }
+
+    /// <summary>表示完了前に親が閉じた場合も、モーダルの終了が完了するまで描画済みのダイアログを保持することを確かめます。</summary>
+    [Fact(Skip = "F04-04 親の開閉要求を受ける境界が未決定です。境界を決めてテストをつなぎ、表示完了前に親が閉じた場合の DOM の保持と除去を検証するとき解除します。")]
+    public void モーダル表示の完了前に親が閉じると終了完了後にダイアログを除去します()
+    {
+        var (tested, 表示処理, 閉じる処理) = Arrange表示と終了待ちのダイアログ();
+        var 開いたダイアログ = module.VerifyInvoke(モーダルを開くJS関数)
+            .Arguments.Should().ContainSingle().Which;
+        開いたダイアログ.ShouldBeElementReferenceTo(tested.Find("dialog"));
+
+        tested.Render(親の開閉指定(isOpen: false));
+
+        tested.FindAll("dialog").Should().ContainSingle();
+        module.VerifyNotInvoke("closeModal");
+        表示処理.SetVoidResult();
+        tested.WaitForAssertion(() => module.VerifyInvoke("closeModal"));
+        module.VerifyInvoke("closeModal").Arguments.Should().ContainSingle().Which.Should().Be(開いたダイアログ);
+        tested.FindAll("dialog").Should().ContainSingle();
+        閉じる処理.SetVoidResult();
+        tested.WaitForAssertion(() => tested.FindAll("dialog").Should().BeEmpty());
+    }
+
+    /// <summary>親がモーダルの終了中に再び開くよう指定すると、終了後に再表示することを確かめます。</summary>
+    [Fact(Skip = "F04-05 親の開閉要求を受ける境界が未決定です。境界を決めてテストをつなぎ、終了中に親が再度開いた場合の再表示を検証するとき解除します。")]
+    public void 親がダイアログの終了中に再び開くと終了後にモーダルを再表示します()
+    {
+        var (tested, 閉じる処理) = Arrange終了待ちのダイアログ();
+        module.VerifyInvoke(モーダルを開くJS関数, 1);
+
+        tested.Render(親の開閉指定(isOpen: false));
+        tested.WaitForAssertion(() => module.VerifyInvoke("closeModal"));
+        tested.Render(親の開閉指定(isOpen: true));
+
+        module.VerifyInvoke(モーダルを開くJS関数, 1);
+        tested.FindAll("dialog").Should().ContainSingle();
+        閉じる処理.SetVoidResult();
+        tested.WaitForAssertion(() => module.VerifyInvoke(モーダルを開くJS関数, 2));
+        tested.FindAll("dialog").Should().ContainSingle();
+    }
+
+    /// <summary>登録後のモーダル終了中にキャンセルされても、終了後に親へ一度通知することを確かめます。</summary>
+    [Fact(Skip = "F04-06 親の開閉要求を受ける境界が未決定です。境界を決めてテストをつなぎ、登録後の終了中に届いた cancel イベントの通知順と回数を検証するとき解除します。")]
+    public async Task 登録後にダイアログを閉じている間のcancelイベントは終了後に親へ一度通知します()
+    {
+        var (tested, 閉じる処理) = Arrange終了待ちのダイアログ();
+
+        tested.FindAll("button").Single(it => it.TextContent == "登録").Click();
+        tested.Render(親の開閉指定(isOpen: false));
+        tested.WaitForAssertion(() => module.VerifyInvoke("closeModal"));
+        var キャンセル = tested.Find("dialog").TriggerEventAsync("oncancel", EventArgs.Empty);
+        キャンセル.IsCompleted.Should().BeFalse();
+        操作の通知.Should().Equal("登録");
+        閉じる処理.SetVoidResult();
+        await キャンセル;
+
+        操作の通知.Should().Equal("登録", "キャンセル");
     }
 
     /// <summary>登録ダイアログの cancel イベントを親に一度通知することを確かめます。</summary>
@@ -166,6 +237,27 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
 
     /// <summary>ケース内で描画したコンポーネントとその描画環境を解放します。</summary>
     public void Dispose() => context.Dispose();
+
+    /// <summary>モーダルの表示と終了をそれぞれ後から完了できるようにして描画します。</summary>
+    (IRenderedComponent<ProjectRegistrationDialog> Dialog, JSRuntimeInvocationHandler Show, JSRuntimeInvocationHandler Close)
+        Arrange表示と終了待ちのダイアログ()
+    {
+        var show = module.SetupVoid(モーダルを開くJS関数, _ => true);
+        var (dialog, close) = Arrange終了待ちのダイアログ();
+        return (dialog, show, close);
+    }
+
+    /// <summary>モーダルを閉じる処理を後から完了できるようにして描画します。</summary>
+    (IRenderedComponent<ProjectRegistrationDialog> Dialog, JSRuntimeInvocationHandler Close)
+        Arrange終了待ちのダイアログ()
+    {
+        var close = module.SetupVoid("closeModal", _ => true);
+        return (Arrangeダイアログ(), close);
+    }
+
+    /// <summary>保留ケースで親の開閉要求を渡す仮の入口です。各ケースの解除時に確定した入口へ合わせます。</summary>
+    static ParameterView 親の開閉指定(bool isOpen) =>
+        ParameterView.FromDictionary(new Dictionary<string, object?> { ["IsOpen"] = isOpen });
 
     /// <summary>下書きと失敗状態を指定し、親への入力・ボタン操作通知を記録するフォームを描画します。</summary>
     IRenderedComponent<ProjectRegistrationDialog> Arrangeダイアログ(
