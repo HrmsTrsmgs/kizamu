@@ -84,9 +84,9 @@ export function registerTimeRecordEndpoints(app: FastifyInstance, timeRecords: T
  * @param id 時間記録を特定する識別子。
  * @param reply ハンドラーがステータスと応答本文を返すための Fastify の応答。
  */
-function endRecord(operations: TimeRecordOperations, id: string, reply: FastifyReply) {
+async function endRecord(operations: TimeRecordOperations, id: string, reply: FastifyReply) {
   try {
-    return toTimeRecordResponse(operations.end(id))
+    return toTimeRecordResponse(await operations.end(id))
   } catch (/** 不在・終了済みを HTTP 応答に対応付けるための例外。その他の例外は呼び出し元に伝えます。 */ error) {
     if (error instanceof TimeRecordNotFoundError) return reply.code(HttpStatus.HTTP_STATUS_NOT_FOUND).send()
     if (error instanceof TimeRecordAlreadyEndedError) return reply.code(HttpStatus.HTTP_STATUS_CONFLICT).send()

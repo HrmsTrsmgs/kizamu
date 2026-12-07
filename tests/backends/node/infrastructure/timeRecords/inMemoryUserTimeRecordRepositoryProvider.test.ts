@@ -64,12 +64,12 @@ describe('利用者の記録を保存したとき', () => {
         /** @param record 処理の対象となる一件の時間記録。 */
         record => record.end(終了時刻))
 
-      他人の記録を更新する.should.throw(TimeRecordNotFoundError)
+      await 他人の記録を更新する().should.rejects.toThrow(TimeRecordNotFoundError)
       ;(await tested.for(別の利用者).all()).should.toStrictEqual([別の利用者の記録])
       ;(await tested.for(利用者).all()).should.toStrictEqual([記録])
 
       /** 本人の保存先が返した更新結果。一覧に同じ内容が保存されたことを照合します。 */
-      const 終了済みの記録 = tested.for(利用者).update(記録.id,
+      const 終了済みの記録 = await tested.for(利用者).update(記録.id,
         /** @param record 処理の対象となる一件の時間記録。 */
         record => record.end(終了時刻))
 

@@ -33,13 +33,13 @@ export function timeRecordRepositoryContract(createRepository: () => TimeRecordR
     ;(await tested.all()).should.toStrictEqual([])
   })
 
-  test.skipIf(sqlitePending)('空の保存先で記録を更新するとTimeRecordNotFoundErrorが投げられます', async () => {
+  test('空の保存先で記録を更新するとTimeRecordNotFoundErrorが投げられます', async () => {
     /** 空の保存先で更新を試し、見つからなかったときの例外を観測する操作。 */
-    const 更新する = () => tested.update(最初の記録.id,
+    const 更新する = async () => tested.update(最初の記録.id,
       /** @param record 処理の対象となる一件の時間記録。 */
       record => record.end(終了時刻))
 
-    更新する.should.throw(TimeRecordNotFoundError)
+    await 更新する().should.rejects.toThrow(TimeRecordNotFoundError)
     ;(await tested.all()).should.toStrictEqual([])
   })
 
@@ -64,7 +64,7 @@ export function timeRecordRepositoryContract(createRepository: () => TimeRecordR
     await tested.add(次の記録)
     /** 更新後の新しい一覧に含まれるはずの内容。 */
     const 終了した記録 = 最初の記録.end(終了時刻)
-    tested.update(最初の記録.id,
+    await tested.update(最初の記録.id,
       /** @param record 処理の対象となる一件の時間記録。 */
       (record) => record.end(終了時刻))
 
@@ -85,7 +85,7 @@ export function timeRecordRepositoryContract(createRepository: () => TimeRecordR
       minutes: 30
     })))
 
-    更新する.should.throw(TimeRecordAlreadyEndedError)
+    await 更新する().should.rejects.toThrow(TimeRecordAlreadyEndedError)
     ;(await tested.all()).should.toStrictEqual([終了済みの記録, 次の記録])
   })
 
@@ -98,9 +98,10 @@ export function timeRecordRepositoryContract(createRepository: () => TimeRecordR
       /** 更新結果と、一覧の元の位置に残る内容の両方を照合する期待値。 */
       const 終了した記録 = 最初の記録.end(終了時刻)
 
-      tested.update(最初の記録.id,
+      const 更新結果 = await tested.update(最初の記録.id,
         /** @param record 処理の対象となる一件の時間記録。 */
-        record => record.end(終了時刻)).should.toStrictEqual(終了した記録)
+        record => record.end(終了時刻))
+      更新結果.should.toStrictEqual(終了した記録)
 
       ;(await tested.all()).should.toStrictEqual([終了した記録, 次の記録])
     })
@@ -110,7 +111,7 @@ export function timeRecordRepositoryContract(createRepository: () => TimeRecordR
       const 更新する = () => tested.update('unsaved',
         /** @param record 処理の対象となる一件の時間記録。 */
         (record) => record.end(終了時刻))
-      更新する.should.throw(TimeRecordNotFoundError)
+      await 更新する().should.rejects.toThrow(TimeRecordNotFoundError)
       ;(await tested.all()).should.toStrictEqual([最初の記録, 次の記録])
     })
   })

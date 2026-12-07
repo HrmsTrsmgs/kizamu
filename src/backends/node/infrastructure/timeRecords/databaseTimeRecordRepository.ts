@@ -1,7 +1,7 @@
 import { Temporal } from 'temporal-polyfill'
 import { DataSource, EntitySchema } from 'typeorm'
 import { TimeRecord } from 'kizamu-domain-typescript'
-import type { TimeRecordRepository } from '../../application/timeRecords/timeRecordRepository.js'
+import { TimeRecordNotFoundError, type TimeRecordRepository } from '../../application/timeRecords/timeRecordRepository.js'
 
 interface StoredTimeRecord {
   id: string
@@ -48,12 +48,16 @@ export class DatabaseTimeRecordRepository implements TimeRecordRepository {
   }
 
   /**
-   * 識別子で選んだ作業記録に変換を適用する契約です。現在は未実装エラーを送出します。
-   * @param _id 更新を要求された記録の識別子。
-   * @param _update 保存済みの記録から更新後の記録を作る関数。
+   * 識別子で記録を検索し、不在ならTimeRecordNotFoundErrorを送出します。存在する記録の更新は未実装です。
+   * @param id 更新を要求された記録の識別子。
+   * @param _update 対象が存在する場合に適用する更新処理。現在は呼び出されません。
    */
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  update(_id: string, _update: (/** 更新処理に渡す保存済みの時間記録。 */ record: TimeRecord) => TimeRecord): TimeRecord {
+  async update(id: string, _update: (/** 更新処理に渡す保存済みの時間記録。 */ record: TimeRecord) => TimeRecord): Promise<TimeRecord> {
+    const database = await this.initializeDatabase()
+    const record = await database.getRepository(storedTimeRecordSchema).findOneBy({ id })
+    if (record === null) throw new TimeRecordNotFoundError()
+
     throw new Error('Not implemented')
   }
 

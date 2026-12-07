@@ -34,7 +34,7 @@ export class TimeRecordOperations {
    * @throws {TimeRecordNotFoundError} この利用者の保存先に指定した記録がない場合。
    * @throws {TimeRecordAlreadyEndedError} 指定した記録が終了済みの場合。
    */
-  end(id: string): TimeRecord {
+  async end(id: string): Promise<TimeRecord> {
     return this.repository.update(id,
       /** @param record 処理の対象となる一件の時間記録。 */
       (record) => record.end(this.timeProvider()))

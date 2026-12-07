@@ -16,7 +16,7 @@ export interface TimeRecordRepository {
    * @param update 保存済みの記録を受け取り、同じ識別子の更新後の記録を返す関数。
    * @throws {TimeRecordNotFoundError} 指定した識別子がこの保存先に存在しない場合。
    */
-  update(id: string, update: (/** 更新処理に渡す保存済みの時間記録。 */ record: TimeRecord) => TimeRecord): TimeRecord
+  update(id: string, update: (/** 更新処理に渡す保存済みの時間記録。 */ record: TimeRecord) => TimeRecord): Promise<TimeRecord>
   /** 保存順の取得時点の一覧を返します。 */
   all(): Promise<readonly TimeRecord[]>
 }

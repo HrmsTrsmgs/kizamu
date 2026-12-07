@@ -66,39 +66,39 @@ describe('記録中の記録の終了', () => {
     arrangeSavedRecordForEnd(record, 終了時刻)
   })
 
-  test('指定した記録を終了すると、その識別子と開始時刻と今回の終了時刻が返されます', () => {
-    tested.end(record.id).should.toStrictEqual(new TimeRecord(record.id, 開始時刻, 終了時刻))
+  test('指定した記録を終了すると、その識別子と開始時刻と今回の終了時刻が返されます', async () => {
+    ;(await tested.end(record.id)).should.toStrictEqual(new TimeRecord(record.id, 開始時刻, 終了時刻))
     state.update.mock.calls.map(([id]) => id).should.deep.equal([record.id])
   })
 })
 
-test('終了済みの記録の終了を要求すると終了済みのエラーが投げられます', () => {
+test('終了済みの記録の終了を要求すると終了済みのエラーが投げられます', async () => {
   /** 再終了の要求対象として保存済みの記録。 */
   const record = arrangeSavedRecordForEnd(new TimeRecord('record', 開始時刻, 終了時刻), 再終了時刻)
 
   /** 既に終了した記録の終了を要求し、操作層が通知する例外を確かめます。 */
   const 終了する = () => tested.end(record.id)
 
-  終了する.should.throw(TimeRecordAlreadyEndedError)
+  await 終了する().should.rejects.toThrow(TimeRecordAlreadyEndedError)
 })
 
-test('保存先にない記録の終了を要求すると不在のエラーが投げられます', () => {
+test('保存先にない記録の終了を要求すると不在のエラーが投げられます', async () => {
   arrangeUpdateFailure(new TimeRecordNotFoundError())
 
   /** 保存先にないIDで終了を要求し、不在が伝わることを確かめます。 */
   const 終了する = () => tested.end('missing-id')
 
-  終了する.should.throw(TimeRecordNotFoundError)
+  await 終了する().should.rejects.toThrow(TimeRecordNotFoundError)
 })
 
-test('終了時に保存先で予期しない障害が起きると元のエラーを呼び出し元に返します', () => {
+test('終了時に保存先で予期しない障害が起きると元のエラーを呼び出し元に返します', async () => {
   /** 保存先が送出したものと同一の例外が伝わるかを照合する基準。 */
   const failure = arrangeUpdateFailure(new Error('storage failure'))
 
   /** 予期しない保存障害が呼び出し元まで届くかを調べる終了操作。 */
   const 終了する = () => tested.end('record')
 
-  終了する.should.throw(failure)
+  await 終了する().should.rejects.toBe(failure)
 })
 
 test.each([
@@ -140,7 +140,7 @@ function arrangeSavedRecordForEnd(record: TimeRecord, endTime: Temporal.Instant)
      * @param _ 更新対象の識別子。この代役は用意した記録に更新処理を適用する。
      * @param update 現在の記録を受け取り、同じ識別子で保存する更新後の記録を返す関数。
      */
-    (_, update) => update(record))
+    async (_, update) => update(record))
   return record
 }
 

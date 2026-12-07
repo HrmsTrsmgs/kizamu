@@ -20,7 +20,7 @@ export class InMemoryTimeRecordRepository implements TimeRecordRepository {
    * @throws TimeRecordNotFoundError 指定された識別子の記録がない場合。
    * @param id 時間記録を特定する識別子。
    */
-  update(id: string, update: (/** 更新処理に渡す保存済みの時間記録。 */ record: TimeRecord) => TimeRecord): TimeRecord {
+  async update(id: string, update: (/** 更新処理に渡す保存済みの時間記録。 */ record: TimeRecord) => TimeRecord): Promise<TimeRecord> {
     /** 更新対象の位置。追加順を保つため、見つけた位置に更新結果を戻します。 */
     const index = this.records.findIndex(
       /** @param record 目的の記録かどうか判定する一覧の一件。 */
