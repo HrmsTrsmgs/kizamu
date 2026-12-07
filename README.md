@@ -193,7 +193,7 @@ ReactとNodeのイメージを作る場合は `./scripts/Build-ReactNodeImages.p
 
 プロジェクトと記録の関連付け、記録の修正、永続保存、重複時間の按分、Clockify連携は今後の項目です。Word・ExcelはKizamu所定の形式で時間記録を入出力できるようにする予定です。公開ベータとMVPの範囲は[ロードマップ](docs/roadmap.md)を参照してください。
 
-[Wordの標準ひな型](src/libraries/data-exchange/templates/KizamuData.docx)と[Excelの標準ひな型](src/libraries/data-exchange/templates/KizamuData.xlsx)には、作業記録の開始・終了日時とプロジェクト名の欄があります。画面からの入出力は開発中です。
+[Wordの標準ひな型](src/libraries/data-exchange/templates/KizamuData.docx)と[Excelの標準ひな型](src/libraries/data-exchange/templates/distribution/KizamuData.xlsx)には、作業記録の開始・終了日時とプロジェクト名の欄があります。画面からの入出力は開発中です。
 
 ## ライセンス
 

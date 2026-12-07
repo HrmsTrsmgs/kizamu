@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Kizamu.DataExchange.Templates;
 using Kizamu.DataExchange.Templates.Spreadsheets;
+using Marimo.SpreadsheetAsData;
 
 namespace Kizamu.Backend.AspNetCore.Infrastructure.Tests.DataExchange;
 
@@ -22,10 +23,11 @@ public sealed class StandardTemplateTests
     [Fact]
     public void Excelの標準ひな型には作業記録とプロジェクトの入力欄があり初期値は空です()
     {
-        using var tested = new KizamuDataBook();
-
-        tested.TimeRecords.Should().NotBeEmpty().And.OnlyContain(it => it.StartedAt == "" && it.EndedAt == "");
-        tested.Projects.Should().NotBeEmpty().And.OnlyContain(it => it.Name == "");
+        using var generatedBook = new KizamuDataBook();
+        generatedBook.TimeRecords.Rows.Should().NotBeEmpty().And.OnlyContain(
+            it => it["開始日時"].Value is BlankValue && it["終了日時"].Value is BlankValue);
+        generatedBook.Projects.Rows.Should().NotBeEmpty().And.OnlyContain(
+            it => it["プロジェクト名"].Value is BlankValue);
     }
 
     [Fact]
@@ -41,7 +43,15 @@ public sealed class StandardTemplateTests
     {
         using var tested = KizamuDataBook.Open(FilledSample("xlsx"));
 
-        tested.TimeRecords.Select(it => (it.StartedAt, it.EndedAt)).Should().Equal((FirstStart, FirstEnd), (SecondStart, ""));
+        var firstRecord = tested.TimeRecords.First();
+        firstRecord.StartedAt.Should().Be(new DateTime(2026, 11, 30, 9, 15, 20));
+        firstRecord.EndedAt.Should().Be(new DateTime(2026, 11, 30, 10, 45, 31));
+
+        tested.TimeRecords.Last().EndedAt.Should().BeNull();
+        var secondRecord = tested.TimeRecords.Rows.Last();
+        (secondRecord["開始日時"].Value as object).Should().Be(new DateTime(2026, 11, 30, 13, 0, 0));
+        (secondRecord["終了日時"].Value as object).Should().BeOfType<BlankValue>();
+        tested.TimeRecords.Rows.Should().HaveCount(2);
     }
 
     [Fact]

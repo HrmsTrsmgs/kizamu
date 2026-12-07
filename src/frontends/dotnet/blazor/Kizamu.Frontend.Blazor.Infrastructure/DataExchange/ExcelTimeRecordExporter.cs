@@ -1,6 +1,8 @@
+using Kizamu.DataExchange.Templates.Spreadsheets;
 using Kizamu.Domain;
 using Marimo.SpreadsheetAsData;
 using Riok.Mapperly.Abstractions;
+using ExcelTimeRecord = Kizamu.DataExchange.Templates.Spreadsheets.TimeRecords;
 
 namespace Kizamu.Frontend.Blazor.Infrastructure.DataExchange;
 
@@ -27,71 +29,85 @@ public static partial class ExcelTimeRecordExporter
 
         var input = seekableTemplate ?? template;
         var templatePosition = input.Position;
-        if (!TryPrepareAdditionalRows(input, records, destination, out var rows, out var rowsToAdd, out var timeRecordsTableName))
+        using var originalWorkbook = KizamuDataBook.Open(input, allowMissingTargets: true);
+        var timeRecordsTable = FindTimeRecordsTable(originalWorkbook);
+        var rows = timeRecordsTable is null ? null : records.ToArray();
+        using var expandedTemplate =
+            ExpandTemplateIfNeeded(
+                originalWorkbook,
+                input,
+                templatePosition,
+                timeRecordsTable,
+                rows?.Length ?? 0);
+
+        using var expandedWorkbook = expandedTemplate is null ? null : KizamuDataBook.Open(expandedTemplate, allowMissingTargets: true);
+        var workbook = expandedWorkbook ?? originalWorkbook;
+        if (rows is not null)
         {
-            return;
+            workbook.Replace(ToExportData(rows));
         }
-
-        input.Position = templatePosition;
-        using var adjustedTemplate = new MemoryStream();
-        ExcelTemplateRows.Insert(input, timeRecordsTableName, rowsToAdd, adjustedTemplate);
-
-        adjustedTemplate.Position = 0;
-        using var expandedWorkbook = Workbook.Open(adjustedTemplate);
-        ReplaceRows(expandedWorkbook, rows, destination);
-    }
-
-    /// <summary>
-    /// Determines whether the template needs additional detail rows and writes directly when it does not.
-    /// </summary>
-    static bool TryPrepareAdditionalRows(Stream input, IEnumerable<TimeRecord> records, Stream destination,
-        out IEnumerable<TimeRecord> rows, out int rowsToAdd, out string timeRecordsTableName)
-    {
-        rows = records;
-        rowsToAdd = 0;
-        timeRecordsTableName = string.Empty;
-        {
-            using var workbook = Workbook.Open(input);
-            var timeRecordsTable = workbook.Tables.SingleOrDefault(
-                it => it.Name.ToCSharpIdentifier() == nameof(TimeRecordExportData.TimeRecords));
-            if (timeRecordsTable is null)
-            {
-                ReplaceRows(workbook, records, destination);
-                return false;
-            }
-
-            var materializedRows = records.ToArray();
-            rowsToAdd = materializedRows.Length - timeRecordsTable.Rows.Count();
-            if (rowsToAdd <= 0)
-            {
-                ReplaceRows(workbook, materializedRows, destination);
-                return false;
-            }
-
-            rows = materializedRows;
-            timeRecordsTableName = timeRecordsTable.Name;
-        }
-
-        return true;
-    }
-
-    /// <summary>
-    /// Writes the generated row data to an already opened compatible workbook.
-    /// </summary>
-    static void ReplaceRows(Workbook workbook, IEnumerable<TimeRecord> records, Stream destination)
-    {
-        workbook.Replace(new TimeRecordExportData
-        {
-            TimeRecords = records.Select(ToRow),
-        });
         workbook.SaveAs(destination);
     }
 
     /// <summary>
+    /// Finds the single table that maps to the time records using the AsData name rules.
+    /// </summary>
+    static Table? FindTimeRecordsTable(Workbook workbook) =>
+        workbook.Tables.SingleOrDefault(
+            it => it.Name.ToCSharpIdentifier() == nameof(KizamuDataBook.TimeRecords));
+
+    /// <summary>
+    /// Expands the template when its time record table cannot hold all records.
+    /// </summary>
+    /// <returns>The expanded template, or <see langword="null"/> if the original workbook can still be used.</returns>
+    /// <remarks>Releases the original workbook before rereading the template for row insertion.</remarks>
+    static MemoryStream? ExpandTemplateIfNeeded(
+        Workbook originalWorkbook,
+        Stream input,
+        long templatePosition,
+        Table? timeRecordsTable,
+        int recordCount)
+    {
+        if (timeRecordsTable is null)
+        {
+            return null;
+        }
+
+        var rowsToAdd = recordCount - timeRecordsTable.Rows.Count();
+        if (rowsToAdd <= 0)
+        {
+            return null;
+        }
+
+        var tableName = timeRecordsTable.Name;
+        originalWorkbook.Dispose();
+        input.Position = templatePosition;
+
+        var expandedTemplate = new MemoryStream();
+        try
+        {
+            ExcelTemplateRows.Insert(input, tableName, rowsToAdd, expandedTemplate);
+            expandedTemplate.Position = 0;
+            return expandedTemplate;
+        }
+        catch
+        {
+            expandedTemplate.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Maps the records to the compatible template's time record table.
+    /// </summary>
+    [MapperRequiredMapping(RequiredMappingStrategy.Target)]
+    [MapPropertyFromSource(nameof(TimeRecordExportData.TimeRecords))]
+    private static partial TimeRecordExportData ToExportData(IEnumerable<TimeRecord> records);
+    /// <summary>
     /// Maps the record timestamps to the date values used in Excel.
     /// </summary>
     [MapperRequiredMapping(RequiredMappingStrategy.Target)]
-    private static partial TimeRecordExportRow ToRow(TimeRecord record);
+    private static partial ExcelTimeRecord ToRow(TimeRecord record);
 
     /// <summary>
     /// Keeps the timestamp's clock time as an Excel date value.
@@ -100,31 +116,13 @@ public static partial class ExcelTimeRecordExporter
     static DateTime ToExcelDateTime(DateTimeOffset timestamp) => timestamp.DateTime;
 
     /// <summary>
-    /// Maps exported records to the compatible template's time record table.
+    /// Limits workbook replacement to the time record table.
     /// </summary>
     sealed class TimeRecordExportData
     {
         /// <summary>
-        /// Gets or sets the time record rows written to the workbook.
+        /// Gets or sets the generated rows to write to the time record table.
         /// </summary>
-        public IEnumerable<TimeRecordExportRow> TimeRecords { get; set; } = [];
-    }
-
-    /// <summary>
-    /// Maps an exported record to columns in the compatible template.
-    /// </summary>
-    sealed class TimeRecordExportRow
-    {
-        /// <summary>
-        /// Gets or sets the record start time as an Excel date value.
-        /// </summary>
-        [SpreadsheetName("開始日時")]
-        public DateTime StartedAt { get; set; }
-
-        /// <summary>
-        /// Gets or sets the record end time as an Excel date value.
-        /// </summary>
-        [SpreadsheetName("終了日時")]
-        public DateTime? EndedAt { get; set; }
+        public IEnumerable<ExcelTimeRecord> TimeRecords { get; set; } = [];
     }
 }

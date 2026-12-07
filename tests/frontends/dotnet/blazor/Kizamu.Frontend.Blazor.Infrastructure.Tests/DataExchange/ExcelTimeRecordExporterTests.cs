@@ -33,6 +33,28 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     }
 
     /// <summary>
+    /// 標準ひな型に出力した作業記録の開始・終了日時を Excel の日時値として読み戻せることを確認します。
+    /// </summary>
+    [Fact]
+    public void 標準Excelひな型に終了済みの作業記録を出力すると開始日時と終了日時がExcel日時として入ります()
+    {
+        using var 標準ひな型 = ArrangeFor標準Excelひな型に終了済みの作業記録を出力すると開始日時と終了日時がExcel日時として入ります();
+
+        ExcelTimeRecordExporter.Export([作業記録], template: 標準ひな型, destination: 出力);
+
+        using var ブック = OpenExportedWorkbook();
+        var 作業記録行 = ブック.Tables["TimeRecords"].Rows.Single();
+        (作業記録行["開始日時"].Value as object).Should().Be(開始日時.DateTime);
+        (作業記録行["終了日時"].Value as object).Should().Be(終了日時.DateTime);
+    }
+
+    /// <summary>
+    /// 製品が配布する標準 Excel ひな型を読み取り用に開きます。
+    /// </summary>
+    static FileStream ArrangeFor標準Excelひな型に終了済みの作業記録を出力すると開始日時と終了日時がExcel日時として入ります()
+        => File.OpenRead(Path.Combine(AppContext.BaseDirectory, "templates", "KizamuData.xlsx"));
+
+    /// <summary>
     /// 指定したひな型のタイトルが残り、同じブックに本人の記録が書き込まれることを確認します。
     /// </summary>
     [Fact]
@@ -118,6 +140,47 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
             [(開始日時.DateTime, 終了日時.DateTime), (二件目の開始日時.DateTime, 二件目の終了日時.DateTime)]);
     }
 
+    /// <summary>
+    /// 既存のプロジェクト名を含むひな型に作業記録を出力しても、プロジェクト名が残ることを確認します。
+    /// </summary>
+    [Fact]
+    public void プロジェクト名が入ったExcelひな型に作業記録を出力してもプロジェクト名は変わりません()
+    {
+        using var ひな型 = ArrangeForプロジェクト名が入ったExcelひな型に作業記録を出力してもプロジェクト名は変わりません();
+
+        ExcelTimeRecordExporter.Export([作業記録], template: ひな型, destination: 出力);
+
+        using var ブック = OpenExportedWorkbook();
+        (ブック.Tables["Projects"].Rows.Single()["プロジェクト名"].Value as object).Should().Be("既存プロジェクト");
+    }
+
+    /// <summary>
+    /// 標準ひな型のプロジェクト表に既存の名前を入れます。
+    /// </summary>
+    static MemoryStream ArrangeForプロジェクト名が入ったExcelひな型に作業記録を出力してもプロジェクト名は変わりません()
+    {
+        using var 元ひな型 = ArrangeTemplate();
+        using var ブック = Workbook.Open(元ひな型);
+        ブック.Tables["Projects"].Rows.Single()["プロジェクト名"].Value = "既存プロジェクト";
+        var ひな型 = new MemoryStream();
+        ブック.SaveAs(ひな型);
+        ひな型.Position = 0;
+        return ひな型;
+    }
+    /// <summary>
+    /// プロジェクト表を省いたひな型にも作業記録を出力できることを確認します。
+    /// </summary>
+    [Fact]
+    public void プロジェクト表がないExcelひな型にも作業記録を出力できます()
+    {
+        using var ひな型 = ArrangeTemplate("CustomTimeRecordTemplateWithoutProjects.xlsx");
+
+        ExcelTimeRecordExporter.Export([作業記録], template: ひな型, destination: 出力);
+
+        using var ブック = OpenExportedWorkbook();
+        ブック.Tables.Select(it => it.Name).Should().NotContain("Projects");
+        (ブック.Tables["TimeRecords"].Rows.Single()["開始日時"].Value as object).Should().Be(開始日時.DateTime);
+    }
     /// <summary>
     /// テストで使用した出力のストリームを閉じます。
     /// </summary>

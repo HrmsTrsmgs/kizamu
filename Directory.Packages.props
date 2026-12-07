@@ -17,7 +17,7 @@
         <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.0.0" />
         <PackageVersion Include="Moq" Version="4.21.0" />
         <PackageVersion Include="Marimo.DocumentAsData" Version="0.5.0" />
-        <PackageVersion Include="Marimo.SpreadsheetAsData" Version="0.5.0" />
+        <PackageVersion Include="Marimo.SpreadsheetAsData" Version="0.5.1" />
         <PackageVersion Include="Riok.Mapperly" Version="4.3.1" />
         <PackageVersion Include="xunit.v3.extensibility.core" Version="4.0.2" />
         <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.2" />
