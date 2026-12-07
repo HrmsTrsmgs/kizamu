@@ -57,6 +57,19 @@ OIDC subjectはGitHubの現在設定から取得する。所有者・リポジ�
 
 初回セットアップ後、workflowがmainへ入ると自動デプロイを開始できる。新規環境の6サービスは最初のデプロイで作成される。
 
+### GitHub Actionsで構成を確認する
+
+CI/CDで継続する配置は、環境設定後にGitHub Actions上で対象のワークフローを実行して確認する。共有デモのワークフローが既定ブランチにある場合は、Kizamuのリポジトリで次のように手動起動できる。この実行は `main` のコミットを公開中の共有デモへ配置する。
+
+```powershell
+gh workflow run ci-cd.yml --ref main
+gh run list --workflow ci-cd.yml --branch main --event workflow_dispatch
+```
+
+対象コミットの実行で、検証・Azure認証・配置が成功し、公開先に意図した変更が反映されたことを確認する。PRのマージ後に自動公開する構成では、`main` の更新でワークフローが自動起動し、マージ後のコミットが公開先に反映されたことも確認する。
+
+ポータルと仕様書の配置を自動化するときも、対象の配置ワークフローと公開URLで同じ確認を行う。共有デモのワークフローが配置するのはContainer Appsである。
+
 ## 手動デプロイとプレビュー
 
 ```powershell
