@@ -238,7 +238,7 @@ public sealed class AppTests : IDisposable
     }
 
     /// <summary>キャンセル後は標準モーダルを閉じ終えてからdialog要素を外します。</summary>
-    [Fact(Skip = "F04-02 キャンセル時の既存の終了順を実画面との接続でも確認するケースです。実ダイアログで close 完了までの DOM 保持と完了後の除去を検証するとき解除します。")]
+    [Fact]
     public async Task キャンセル後は標準モーダルを閉じ終えてからdialog要素を外します()
     {
         var (module, 閉じる処理, 開いたダイアログ) = await Arrange実際のダイアログを開きます();
