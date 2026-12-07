@@ -23,6 +23,9 @@
     /// <summary>破棄後にモーダル表示を中止するためのフラグです。</summary>
     bool disposed;
 
+    /// <summary>キャンセル時に表示完了を待つためのモーダル表示処理です。</summary>
+    Task? modalOpening;
+
     /// <summary>同時に表示したダイアログ間で見出しと入力欄の参照を取り違えないための識別子です。</summary>
     readonly string dialogId = $"project-registration-{Guid.NewGuid():N}";
 
@@ -74,7 +77,8 @@
         await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./project-registration-dialog.js");
         if (disposed) return;
 
-        await module.InvokeVoidAsync("showModal", dialog);
+        modalOpening = module.InvokeVoidAsync("showModal", dialog).AsTask();
+        await modalOpening;
     }
 
     /// <summary>後続のモーダル表示を止めるため、コンポーネントを破棄済みにします。</summary>
@@ -112,6 +116,8 @@
         Justification = "ブラウザーで標準モーダルを閉じるためのJavaScript interopです。")]
     async Task キャンセル()
     {
+        if (modalOpening is not null) await modalOpening;
+
         await CloseAsync();
         await OnCancel.InvokeAsync();
     }

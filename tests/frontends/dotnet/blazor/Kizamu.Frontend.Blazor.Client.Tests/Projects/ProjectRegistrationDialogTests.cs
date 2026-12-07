@@ -150,25 +150,62 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
     }
 
     /// <summary>モーダル表示の完了前にキャンセルした場合、表示後に閉じて親へ一度通知することを確かめます。</summary>
-    [Fact(Skip = "F04-03 表示処理中のキャンセルの対応を保留中です。表示、終了、親通知の順序を検証するとき解除します。")]
+    [Fact]
     public async Task モーダル表示の完了前にキャンセルすると表示後に閉じて親へ一度通知します()
     {
-        var (tested, 表示処理, 閉じる処理) = Arrange表示と終了待ちのダイアログ();
-        module.VerifyInvoke(モーダルを開くJS関数);
+        var (tested, 表示処理, 閉じる処理, 閉じる呼び出し) =
+            ArrangeForモーダル表示の完了前にキャンセルすると表示後に閉じて親へ一度通知します();
+        Task? キャンセル = null;
+        var 表示完了 = false;
+        var 終了完了 = false;
 
-        var キャンセル = tested.FindAll("button").Single(it => it.TextContent == "キャンセル").ClickAsync(new());
+        try
+        {
+            module.VerifyInvoke(モーダルを開くJS関数);
+            キャンセル = tested.FindAll("button").Single(it => it.TextContent == "キャンセル").ClickAsync(new());
 
-        キャンセル.IsCompleted.Should().BeFalse();
-        module.VerifyNotInvoke("closeModal");
-        操作の通知.Should().BeEmpty();
-        表示処理.SetVoidResult();
-        tested.WaitForAssertion(() => module.VerifyInvoke("closeModal"));
-        キャンセル.IsCompleted.Should().BeFalse();
-        操作の通知.Should().BeEmpty();
-        閉じる処理.SetVoidResult();
-        await キャンセル;
+            キャンセル.IsCompleted.Should().BeFalse();
+            module.VerifyNotInvoke("closeModal");
+            操作の通知.Should().BeEmpty();
+            表示処理.SetVoidResult();
+            表示完了 = true;
+            await 閉じる呼び出し.WaitAsync(TimeSpan.FromSeconds(1), Xunit.TestContext.Current.CancellationToken);
+            await tested.InvokeAsync(() => { module.VerifyInvoke("closeModal"); });
+            キャンセル.IsCompleted.Should().BeFalse();
+            操作の通知.Should().BeEmpty();
+            閉じる処理.SetVoidResult();
+            終了完了 = true;
+            await キャンセル.WaitAsync(TimeSpan.FromSeconds(1), Xunit.TestContext.Current.CancellationToken);
 
-        操作の通知.Should().Equal("キャンセル");
+            操作の通知.Should().Equal("キャンセル");
+        }
+        finally
+        {
+            if (!表示完了) 表示処理.SetVoidResult();
+            if (!終了完了) 閉じる処理.SetVoidResult();
+            if (キャンセル is not null)
+            {
+#pragma warning disable xUnit1051 // テストが取り消されても、解放後の処理を待ちます。
+                await Task.WhenAny(キャンセル, Task.Delay(TimeSpan.FromSeconds(1), CancellationToken.None));
+#pragma warning restore xUnit1051
+                if (キャンセル.IsFaulted) _ = キャンセル.Exception;
+            }
+        }
+    }
+
+    /// <summary>表示と終了を保留し、終了のJavaScript呼び出しを待てるダイアログを描画します。</summary>
+    (IRenderedComponent<ProjectRegistrationDialog> Dialog, JSRuntimeInvocationHandler Show,
+        JSRuntimeInvocationHandler Close, Task CloseCalled)
+        ArrangeForモーダル表示の完了前にキャンセルすると表示後に閉じて親へ一度通知します()
+    {
+        var show = module.SetupVoid(モーダルを開くJS関数, _ => true);
+        var closeCalled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var close = module.SetupVoid("closeModal", _ =>
+        {
+            closeCalled.TrySetResult();
+            return true;
+        });
+        return (Arrangeダイアログ(), show, close, closeCalled.Task);
     }
 
     /// <summary>表示完了前に親が閉じた場合も、モーダルの終了が完了するまで描画済みのダイアログを保持することを確かめます。</summary>
