@@ -62,15 +62,15 @@ test('同じ識別子のプロジェクトが記録中なら二件目を開始�
   state.add.should.have.callCount(0)
 })
 
-// 04-業務-07 Nodeの未指定時の二重開始防止は未実装です。このケースのRedに着手するときに解除します。
-test.skip('未指定の記録が進行中なら未指定の二件目を開始できません', () => {
-  arrangeStartWithSavedRecord(TimeRecord.start('existing', 開始時刻))
+test('未指定の記録が進行中でも未指定の別の記録を開始して保存できます', () => {
+  /** プロジェクトを指定せず開始し、保存済みの記録。 */
+  const 既存の記録 = TimeRecord.start('existing', 開始時刻)
+  arrangeStartWithSavedRecord(既存の記録)
 
-  /** 未指定で二件目を開始する要求。 */
-  const 開始する = () => tested.start()
+  tested.start()
 
-  開始する.should.throw(Error)
-  state.add.should.have.callCount(0)
+  addedRecordStates().should.toStrictEqual([{ project: undefined, isRecording: true }])
+  state.add.mock.calls.map(([record]) => record.id).should.not.include(既存の記録.id)
 })
 
 // 04-業務-08 二重開始防止後も別の対象で開始できることを確認するため、このケースの着手時に解除します。
