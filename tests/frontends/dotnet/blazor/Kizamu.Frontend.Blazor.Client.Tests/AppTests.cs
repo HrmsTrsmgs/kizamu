@@ -213,7 +213,7 @@ public sealed class AppTests : IDisposable
     }
 
     /// <summary>登録成功後は開いたダイアログを閉じ終えてから取り除きます。</summary>
-    [Fact(Skip = "F04-01 登録成功後のモーダル終了順の対応を保留中です。登録成功後の close と DOM 除去の順を検証するとき解除します。")]
+    [Fact]
     public async Task 登録成功後は開いたダイアログを閉じ終えてから取り除きます()
     {
         var (module, 閉じる処理, 開いたダイアログ) = await ArrangeFor登録成功後は開いたダイアログを閉じ終えてから取り除きます();
@@ -251,6 +251,38 @@ public sealed class AppTests : IDisposable
         閉じる処理.SetVoidResult();
         await キャンセル;
         Tested.FindAll("dialog").Should().BeEmpty();
+    }
+
+    /// <summary>登録通信中にキャンセルした後、遅れて成功してもダイアログを再表示しません。</summary>
+    [Fact(Skip = "F04-07 既存のキャンセル契約を別サイクルで検証します。登録中のキャンセル完了後に成功応答が届くケースに着手するとき解除します。")]
+    public async Task 登録通信中にキャンセルした後に成功応答が届いてもダイアログを再表示しません()
+    {
+        var 応答 = new TaskCompletionSource<Project>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var (gateway, 閉じる処理) = await ArrangeFor登録通信中にキャンセルした後に成功応答が届いてもダイアログを再表示しません(応答.Task);
+
+        var 登録 = Tested.Find(".project-register-button").ClickAsync(new());
+        gateway.ShouldHaveReceivedRegistrationRequest("プロジェクトA", Times.Once());
+        var キャンセル = Tested.Find(".project-cancel-button").ClickAsync(new());
+        閉じる処理.SetVoidResult();
+        await キャンセル;
+        Tested.FindAll("dialog").Should().BeEmpty();
+
+        応答.SetResult(new Project("プロジェクトA"));
+        await 登録;
+
+        Tested.FindAll("dialog").Should().BeEmpty();
+    }
+
+    /// <summary>登録応答を保留し、実際のダイアログにプロジェクト名を入力します。</summary>
+    async Task<(IProjectGateway Gateway, JSRuntimeInvocationHandler Close)>
+        ArrangeFor登録通信中にキャンセルした後に成功応答が届いてもダイアログを再表示しません(Task<Project> response)
+    {
+        var gateway = ProjectGatewayMocks.Create();
+        gateway.RespondWithRegistration(response);
+        Arrangeプロジェクトサービスの生成(_ => gateway);
+        var (_, close, _) = await Arrange実際のダイアログを開きます();
+        Tested.Find("dialog input").Change("プロジェクトA");
+        return (gateway, close);
     }
 
     /// <summary>タブで選んだプロジェクトをタブと記録画面の両方へ渡します。</summary>

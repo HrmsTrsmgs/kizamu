@@ -2,6 +2,7 @@
 @using Kizamu.Frontend.Blazor.Client.Projects
 @using Kizamu.Frontend.Blazor.Presentation.Authentication
 @using Kizamu.Frontend.Blazor.Presentation.Projects
+@using Kizamu.Frontend.Blazor.Presentation
 @inject Func<string, ITimeRecordGateway> CreateAuthenticatedTimeRecords
 @inject Func<string, IProjectGateway> CreateAuthenticatedProjects
 
@@ -34,12 +35,14 @@
                               OnLoad="() => Sessions.LoadRecordsAsync(currentSession)"
                               OnToggleRecording="() => Sessions.ToggleRecordingAsync(currentSession)" />
         </div>
-        @if (tabs.Registration.IsOpen)
+        @if (tabs.Registration.IsOpen || ReferenceEquals(projectRegistrationClosingSession, currentSession))
         {
             <ProjectRegistrationDialog @bind-ProjectName="tabs.Registration.ProjectName"
                                        IsRegistrationFailed="tabs.Registration.IsRegistrationFailed"
-                                       OnRegister="() => Sessions.RegisterProjectAsync(currentSession)"
-                                       OnCancel="tabs.Registration.Cancel" />
+                                       OnRegister="() => RegisterProjectAsync(currentSession)"
+                                       IsRegistrationOpen="() => tabs.Registration.IsOpen"
+                                       OnRegistrationCompleted="() => CompleteProjectRegistration(currentSession)"
+                                       OnCancel="() => CancelProjectRegistration(currentSession)" />
         }
     }
     <footer class="app-footer">
@@ -50,6 +53,38 @@
 @code {
     /// <summary>この画面のログイン状態とセッションの終了を管理するモデルです。</summary>
     RecordingSessionViewModel Sessions => field ??= new(CreateAuthenticatedTimeRecords, CreateAuthenticatedProjects);
+    /// <summary>登録成功後にモーダル終了を待っているセッションです。</summary>
+    RecordingViewSession? projectRegistrationClosingSession;
+    /// <summary>キャンセルにより無効になった登録応答を閉鎖待ちにしないための世代です。</summary>
+    object projectRegistrationCancellationGeneration = new();
     /// <summary>選択タブから記録画面の表示領域を参照する固有のIDです。</summary>
     readonly string timeRecorderPanelId = $"time-recorder-panel-{Guid.NewGuid():N}";
+
+    /// <summary>登録成功時はブラウザーのモーダルを閉じてから画面から取り除きます。</summary>
+    async Task RegisterProjectAsync(RecordingViewSession currentSession)
+    {
+        var cancellationGeneration = projectRegistrationCancellationGeneration;
+        await Sessions.RegisterProjectAsync(currentSession);
+        if (ReferenceEquals(projectRegistrationCancellationGeneration, cancellationGeneration)
+            && ReferenceEquals(Sessions.Session, currentSession)
+            && !currentSession.ProjectTabs.Registration.IsOpen)
+            projectRegistrationClosingSession = currentSession;
+    }
+
+    /// <summary>現在のセッションの登録をキャンセルし、開始済みの登録完了を閉鎖待ち対象から外します。</summary>
+    void CancelProjectRegistration(RecordingViewSession currentSession)
+    {
+        if (!ReferenceEquals(Sessions.Session, currentSession)) return;
+
+        projectRegistrationCancellationGeneration = new();
+        currentSession.ProjectTabs.Registration.Cancel();
+    }
+
+    /// <summary>ダイアログが登録後の閉鎖を終えたため画面から取り除ける状態にします。</summary>
+    Task CompleteProjectRegistration(RecordingViewSession currentSession)
+    {
+        if (ReferenceEquals(projectRegistrationClosingSession, currentSession))
+            projectRegistrationClosingSession = null;
+        return Task.CompletedTask;
+    }
 }

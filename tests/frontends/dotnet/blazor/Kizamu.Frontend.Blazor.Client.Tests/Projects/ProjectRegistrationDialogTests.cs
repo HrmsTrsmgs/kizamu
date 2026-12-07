@@ -30,10 +30,14 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
                 {
                     builder.OpenComponent<ProjectRegistrationDialog>(0);
                     builder.AddComponentParameter(1, nameof(ProjectRegistrationDialog.ProjectName), "");
+                    builder.AddComponentParameter(2, nameof(ProjectRegistrationDialog.IsRegistrationOpen), (Func<bool>)(() => true));
+                    builder.AddComponentParameter(3, nameof(ProjectRegistrationDialog.OnRegistrationCompleted), EventCallback.Factory.Create(this, () => { }));
                     builder.CloseComponent();
 
-                    builder.OpenComponent<ProjectRegistrationDialog>(2);
-                    builder.AddComponentParameter(3, nameof(ProjectRegistrationDialog.ProjectName), "");
+                    builder.OpenComponent<ProjectRegistrationDialog>(4);
+                    builder.AddComponentParameter(5, nameof(ProjectRegistrationDialog.ProjectName), "");
+                    builder.AddComponentParameter(6, nameof(ProjectRegistrationDialog.IsRegistrationOpen), (Func<bool>)(() => true));
+                    builder.AddComponentParameter(7, nameof(ProjectRegistrationDialog.OnRegistrationCompleted), EventCallback.Factory.Create(this, () => { }));
                     builder.CloseComponent();
                 });
 
@@ -269,5 +273,7 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
                 .Add(it => it.IsRegistrationFailed, isRegistrationFailed)
                 .Add(it => it.ProjectNameChanged, 名前の通知.Add)
                 .Add(it => it.OnRegister, () => 操作の通知.Add("登録"))
+                .Add(it => it.IsRegistrationOpen, () => true)
+                .Add(it => it.OnRegistrationCompleted, () => { })
                 .Add(it => it.OnCancel, () => 操作の通知.Add("キャンセル")));
 }

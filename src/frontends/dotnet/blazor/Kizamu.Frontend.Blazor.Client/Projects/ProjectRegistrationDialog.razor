@@ -12,7 +12,7 @@
     }
     <div class="project-dialog-actions">
         <button class="project-cancel-button" type="button" @onclick="キャンセル">キャンセル</button>
-        <button class="project-register-button" type="button" @onclick="OnRegister">登録</button>
+        <button class="project-register-button" type="button" disabled="@isRegistrationClosing" @onclick="登録">登録</button>
     </div>
 </dialog>
 
@@ -31,6 +31,9 @@
     /// <summary>名前のラベルと入力欄を結び付けるIDです。</summary>
     string NameInputId => $"{dialogId}-name";
 
+    /// <summary>登録成功後のモーダル終了待ちに再登録を受け付けない状態です。</summary>
+    bool isRegistrationClosing;
+
     /// <summary>登録失敗の通知を表示するかどうかを取得または設定します。</summary>
     [Parameter]
     public bool IsRegistrationFailed { get; set; }
@@ -46,6 +49,14 @@
     /// <summary>登録ボタンを押したときに呼ぶ操作を取得または設定します。</summary>
     [Parameter, EditorRequired]
     public EventCallback OnRegister { get; set; }
+
+    /// <summary>登録結果を画面から取り除く必要があるかを取得する操作です。</summary>
+    [Parameter, EditorRequired]
+    public Func<bool> IsRegistrationOpen { get; set; } = default!;
+
+    /// <summary>登録後のダイアログ終了が完了したことを親へ通知する操作です。</summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnRegistrationCompleted { get; set; }
 
     /// <summary>キャンセル操作が行われたときに呼ぶ操作を取得または設定します。</summary>
     [Parameter, EditorRequired]
@@ -72,13 +83,36 @@
         disposed = true;
     }
 
+    /// <summary>ブラウザーで開いたモーダルを閉じます。</summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "BL0016",
+        Justification = "ブラウザーで標準モーダルを閉じるためのJavaScript interopです。")]
+    async Task CloseAsync()
+    {
+        await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./project-registration-dialog.js");
+        await module.InvokeVoidAsync("closeModal", dialog);
+    }
+
+    /// <summary>登録結果を受け取り、成功時はモーダルを閉じてから親へ完了を通知します。</summary>
+    async Task 登録()
+    {
+        if (isRegistrationClosing) return;
+
+        await OnRegister.InvokeAsync();
+        if (!IsRegistrationOpen())
+        {
+            isRegistrationClosing = true;
+            StateHasChanged();
+            await CloseAsync();
+            await OnRegistrationCompleted.InvokeAsync();
+        }
+    }
+
     /// <summary>ブラウザーでダイアログを閉じてから親へキャンセルを通知します。</summary>
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "BL0016",
         Justification = "ブラウザーで標準モーダルを閉じるためのJavaScript interopです。")]
     async Task キャンセル()
     {
-        await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./project-registration-dialog.js");
-        await module.InvokeVoidAsync("closeModal", dialog);
+        await CloseAsync();
         await OnCancel.InvokeAsync();
     }
 }
