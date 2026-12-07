@@ -4,6 +4,7 @@ import type { ProjectGateway } from '../../presentation/projects/projectGateway'
 import type { TimeRecordGateway } from '../../presentation/timeRecords/timeRecordGateway'
 import ProjectRegistrationDialog from '../projects/ProjectRegistrationDialog'
 import ProjectTabs from '../projects/ProjectTabs'
+import { projectTabId, projectTabPanelId } from '../projects/projectTabPanelId'
 import { useTimeRecorder } from '../../presentation/timeRecords/useTimeRecorder'
 import { TimeRecorderView } from './TimeRecorderView'
 
@@ -22,7 +23,7 @@ type AuthenticatedTimeRecordsViewProps = {
 /** ログイン後のタブと登録ダイアログを管理し、未指定タブに記録の操作欄を表示します。 */
 export default function AuthenticatedTimeRecordsView({ timeRecords, projectGateway, onSignOut, onAuthenticationRequired }: AuthenticatedTimeRecordsViewProps) {
   /** タブの一覧と選択操作、および登録ダイアログが使う状態と操作。 */
-  const { projects, isListUnconfirmed, selectedProject, selectProject, registration } = useProjectTabs(projectGateway)
+  const { tabs, isListUnconfirmed, selectedProject, selectProject, getAdjacentTabIndex, registration } = useProjectTabs(projectGateway)
   /** 未指定タブの操作欄と一覧に渡す記録状態と切り替え操作。 */
   const recorder = useTimeRecorder(timeRecords)
 
@@ -40,14 +41,17 @@ export default function AuthenticatedTimeRecordsView({ timeRecords, projectGatew
       <button type="button" onClick={onSignOut}>ログアウト</button>
       {isListUnconfirmed && <p role="alert">プロジェクト一覧を確認できませんでした。</p>}
       <ProjectTabs
-        projects={projects}
+        tabs={tabs}
         selectedProject={selectedProject}
+        getAdjacentTabIndex={getAdjacentTabIndex}
         onAddProject={registration.open}
         onSelectProject={selectProject}
       />
-      {selectedProject
-        ? <p>プロジェクトへの記録の関連付けは未実装です。</p>
-        : <TimeRecorderView {...recorder} />}
+      <div id={projectTabPanelId} role="tabpanel" aria-labelledby={projectTabId}>
+        {selectedProject
+          ? <p>プロジェクトへの記録の関連付けは未実装です。</p>
+          : <TimeRecorderView {...recorder} />}
+      </div>
       {registration.isOpen && (
         <ProjectRegistrationDialog
           projectName={registration.projectName}
