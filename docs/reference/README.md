@@ -20,7 +20,13 @@ dotnet tool restore
 
 OpenAPIは[Swagger UI](https://swagger.io/tools/swagger-ui/)、.NETは[DocFX](https://dotnet.github.io/docfx/)、TypeScriptは[TypeDoc](https://typedoc.org/)で表示・生成します。API資料は閲覧用で、APIを実行する操作は無効です。Swagger UIの配布物には、パッケージの`LICENSE`と`NOTICE`も含めます。
 
-生成物と.NETの中間メタデータはGit管理外です。公開するのは`.artifacts/reference/`の閲覧用出力だけで、`.artifacts/reference-metadata/`は含めません。生成スクリプトは、DocFXが作る端末固有のパスを含む`manifest.json`を閲覧用出力から除外します。Azureへの配置はまだ自動化していません。
+生成物と.NETの中間メタデータはGit管理外です。公開するのは`.artifacts/reference/`の閲覧用出力だけで、`.artifacts/reference-metadata/`は含めません。生成スクリプトは、DocFXが作る端末固有のパスを含む`manifest.json`を閲覧用出力から除外します。CI間で受け渡すZIPは、次のように公開用ツリーの外に作成します。ZIPには`.map`ファイルを含めず、Azureには展開した閲覧用ファイルを配置します。
+
+```powershell
+./scripts/Pack-Reference.ps1 -ReferenceDirectory .artifacts/reference -OutputPath .artifacts/kizamu-reference.zip
+```
+
+Azureへの配置はまだ自動化していません。
 
 ## 手元で見る
 
@@ -60,4 +66,5 @@ $arguments = @{
 
 ```powershell
 node --test tests/scripts/openApiReference.test.mjs
+pwsh -NoProfile -File tests/scripts/Pack-Reference.Tests.ps1
 ```
