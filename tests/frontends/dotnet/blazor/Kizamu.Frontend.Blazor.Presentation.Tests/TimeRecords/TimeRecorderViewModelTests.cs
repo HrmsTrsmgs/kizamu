@@ -307,6 +307,19 @@ public sealed class TimeRecorderViewModelTests
         service.EndRequests.Should().HaveCount(1);
     }
 
+    /// <summary>選んだプロジェクトの記録の終了に失敗しても、その記録は進行中のまま残ります。</summary>
+    [Fact]
+    public async Task 選んだプロジェクトの終了に失敗してもその記録は記録中のまま残ります()
+    {
+        var 調査 = new Project("調査", "research");
+        var 調査の進行中記録 = Arrange進行中の記録(調査);
+        await Arrange終了要求に失敗する初回一覧([調査の進行中記録], new HttpRequestException());
+
+        await tested.ToggleRecordingAsync(調査);
+
+        tested.ActiveRecordFor(調査).Should().Be(調査の進行中記録);
+    }
+
     /// <summary>認証エラーを受け取る前は再ログインが必要な状態ではありません。</summary>
     [Fact]
     public async Task 認証エラーを受け取る前は再ログインが必要な状態ではありません()
