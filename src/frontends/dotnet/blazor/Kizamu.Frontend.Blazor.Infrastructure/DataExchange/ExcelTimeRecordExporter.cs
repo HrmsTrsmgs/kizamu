@@ -27,13 +27,14 @@ public static partial class ExcelTimeRecordExporter
             if (ExcelTemplateRows.GetTimeRecordsCapacity(workbook) is { } capacity)
             {
                 TimeRecord[] rows = [.. records];
-                workbook =
-                    ExcelTemplateRows.EnsureCapacity(
-                        workbook,
-                        input,
-                        capacity,
-                        rows.Length,
-                        workingTemplate);
+                var missingRows = rows.Length - capacity.WritableRows;
+                if (missingRows > 0)
+                {
+                    workbook.Dispose();
+                    ExcelTemplateRows.AddRows(input, capacity.TableName, missingRows, workingTemplate);
+                    workbook = KizamuDataBook.Open(workingTemplate, allowMissingTargets: true);
+                }
+
                 workbook.Replace(new KizamuDataData { TimeRecords = rows.Select(ToRow) });
             }
 

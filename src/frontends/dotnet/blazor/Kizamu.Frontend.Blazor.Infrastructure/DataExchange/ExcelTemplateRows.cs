@@ -23,43 +23,26 @@ static class ExcelTemplateRows
     }
 
     /// <summary>
-    /// 明細行が足りない場合は、ひな型に行を追加して開き直します。
+    /// 表の末尾に明細行を追加し、結果を先頭から読み出せるようにします。
     /// </summary>
-    /// <param name="workbook">明細行数を確認した元のブック。</param>
-    /// <param name="input">ひな型の入力ストリームと、最初に開いた位置。</param>
-    /// <param name="capacity">作業記録の表の実名と書き込める明細行数。</param>
-    /// <param name="recordCount">出力する作業記録の件数。</param>
-    /// <param name="workingTemplate">行を追加したひな型の保存に使う作業用ストリーム。</param>
-    /// <returns>必要な明細行を持つブック。</returns>
-    /// <remarks>開き直す際は元のブックを閉じます。呼び出し元が戻り値のブックを破棄します。</remarks>
-    public static KizamuDataBook EnsureCapacity(
-        KizamuDataBook workbook,
+    /// <param name="input">入力ストリームとひな型の開始位置。</param>
+    /// <param name="tableName">明細を追加する表の名前。</param>
+    /// <param name="rowsToAdd">明細の追加件数。</param>
+    /// <param name="destination">加工済みひな型の保存先。</param>
+    public static void AddRows(
         (Stream Stream, long Position) input,
-        (string TableName, int WritableRows) capacity,
-        int recordCount,
-        MemoryStream workingTemplate)
+        string tableName,
+        int rowsToAdd,
+        MemoryStream destination)
     {
-        var shortage = recordCount - capacity.WritableRows;
-        if (shortage <= 0)
+        input.Stream.Position = input.Position;
+        using (var workbook = new XLWorkbook(input.Stream))
         {
-            return workbook;
+            var table = workbook.Table(tableName, StringComparison.Ordinal);
+            table.DataRange.LastRow().InsertRowsBelow(rowsToAdd);
+            workbook.SaveAs(destination);
         }
 
-        workbook.Dispose();
-        input.Stream.Position = input.Position;
-        Insert(input.Stream, capacity.TableName, shortage, workingTemplate);
-        workingTemplate.Position = 0;
-        return KizamuDataBook.Open(workingTemplate, allowMissingTargets: true);
-    }
-
-    /// <summary>
-    /// 表の最後の明細行の下に行を追加し、ひな型を保存します。
-    /// </summary>
-    static void Insert(Stream template, string tableName, int rowsToAdd, Stream destination)
-    {
-        using var workbook = new XLWorkbook(template);
-        var table = workbook.Table(tableName, StringComparison.Ordinal);
-        table.DataRange.LastRow().InsertRowsBelow(rowsToAdd);
-        workbook.SaveAs(destination);
+        destination.Position = 0;
     }
 }
