@@ -16,7 +16,13 @@
                     type="button"
                     @ref="tabReferences[index]"
                     @onclick="() => OnSelectProject.InvokeAsync(project)"
-                    @onkeydown="args => OnKeyDownAsync(index, args)">@(project is null ? "未指定" : project.Name)</button>
+                    @onkeydown="args => OnKeyDownAsync(index, args)">
+                @(project is null ? "未指定" : project.Name)
+                @if (project is not null && ActiveRecordFor(project) is not null)
+                {
+                    <span>記録中</span>
+                }
+            </button>
         }
     </div>
 </section>
@@ -30,6 +36,10 @@
     internal static string GetSelectedTabId(string panelId) => $"{panelId}-tab";
     /// <summary>表示順のタブの位置をフォーカス可能なボタンへ対応付けます。</summary>
     ElementReference[] tabReferences = [];
+
+    /// <summary>指定プロジェクトの記録中の作業を取得します。</summary>
+    [Parameter]
+    public Func<Project?, TimeRecord?> ActiveRecordFor { get; set; } = _ => null;
 
     /// <summary>タブの表示順と選択状態を提供するViewModelを取得または設定します。</summary>
     [Parameter, EditorRequired]

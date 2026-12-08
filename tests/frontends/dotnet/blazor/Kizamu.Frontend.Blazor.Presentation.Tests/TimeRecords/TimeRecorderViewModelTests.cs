@@ -61,6 +61,20 @@ public sealed class TimeRecorderViewModelTests
         tested.RecordsFor(null).Should().Equal(過去の記録);
     }
 
+    /// <summary>同時に記録中のプロジェクトごとに、所属する進行中記録を操作対象として取得できます。</summary>
+    [Fact]
+    public async Task 複数のプロジェクトで記録中ならそれぞれの操作対象を取得できます()
+    {
+        var 開発 = new Project("開発", "development");
+        var 調査 = new Project("調査", "research");
+        var 開発の進行中記録 = Arrange進行中の記録(開発);
+        var 調査の進行中記録 = Arrange進行中の記録(調査);
+        await Arrange初回一覧([開発の進行中記録, 調査の進行中記録]);
+
+        tested.ActiveRecordFor(調査).Should().Be(調査の進行中記録);
+        tested.ActiveRecordFor(開発).Should().Be(開発の進行中記録);
+    }
+
     /// <summary>初回一覧を取得する前は記録の開始を要求できません。</summary>
     [Fact]
     public async Task 初回一覧を取得する前は記録の開始を要求できません()
@@ -139,6 +153,29 @@ public sealed class TimeRecorderViewModelTests
         tested.ActiveRecord.Should().Be(service.StartedRecord);
     }
 
+    /// <summary>別のプロジェクトで記録中でも、選んだプロジェクトを対象に開始を要求します。</summary>
+    [Fact]
+    public async Task 別のプロジェクトで記録中でも選んだプロジェクトへ開始を求めます()
+    {
+        var 調査 = new Project("調査", "research");
+        await ArrangeFor別のプロジェクトで記録中でも選んだプロジェクトへ開始を求めます(
+            new Project("開発", "development"),
+            調査);
+
+        await tested.ToggleRecordingAsync(調査);
+
+        service.StartProjectRequests.Should().Equal(調査);
+    }
+
+    /// <summary>別のプロジェクトの進行中記録を読み込み、選んだプロジェクトの開始応答を用意します。</summary>
+    async Task ArrangeFor別のプロジェクトで記録中でも選んだプロジェクトへ開始を求めます(
+        Project activeProject,
+        Project selectedProject)
+    {
+        await Arrange初回一覧([Arrange進行中の記録(activeProject)]);
+        service.StartedRecord = Arrange進行中の記録(selectedProject);
+    }
+
     /// <summary>初回一覧で記録中だった記録を終了すると元の位置で更新し他の履歴は残ります。</summary>
     [Fact]
     public async Task 初回一覧で記録中だった記録を終了すると元の位置で更新し他の履歴は残ります()
@@ -149,6 +186,30 @@ public sealed class TimeRecorderViewModelTests
 
         service.EndRequests.Should().Equal(service.StartedRecord);
         tested.Records.Should().Equal(過去の記録, service.EndedRecord, 後の履歴);
+    }
+
+    /// <summary>複数のプロジェクトで記録中に、選んだプロジェクトの進行中記録だけを対象として終了を要求します。</summary>
+    [Fact]
+    public async Task 複数のプロジェクトで記録中に操作すると選んだプロジェクトの記録だけに終了を要求します()
+    {
+        var 調査 = new Project("調査", "research");
+        var 調査の進行中記録 = Arrange進行中の記録(調査);
+        await ArrangeFor複数のプロジェクトで記録中に操作すると選んだプロジェクトの記録だけに終了を要求します(
+            new Project("開発", "development"),
+            調査の進行中記録);
+
+        await tested.ToggleRecordingAsync(調査);
+
+        service.EndRequests.Should().Equal(調査の進行中記録);
+    }
+
+    /// <summary>両方の進行中記録を読み込み、選んだ記録の終了応答を用意します。</summary>
+    async Task ArrangeFor複数のプロジェクトで記録中に操作すると選んだプロジェクトの記録だけに終了を要求します(
+        Project otherProject,
+        TimeRecord selectedRecord)
+    {
+        await Arrange初回一覧([Arrange進行中の記録(otherProject), selectedRecord]);
+        service.EndResponse = Task.FromResult(selectedRecord.End(終了時刻));
     }
 
     /// <summary>この画面で開始した記録を終了すると操作欄は待機中になり次の記録を開始できます。</summary>
@@ -254,6 +315,26 @@ public sealed class TimeRecorderViewModelTests
         service.EndRequests.Should().HaveCount(1);
     }
 
+    /// <summary>選んだプロジェクトの記録の終了に失敗しても、その記録は進行中のまま残ります。</summary>
+    [Fact]
+    public async Task 選んだプロジェクトの終了に失敗してもその記録は記録中のまま残ります()
+    {
+        var 調査 = new Project("調査", "research");
+        var 調査の進行中記録 = Arrange進行中の記録(調査);
+        await ArrangeFor選んだプロジェクトの終了に失敗してもその記録は記録中のまま残ります(調査の進行中記録);
+
+        await tested.ToggleRecordingAsync(調査);
+
+        tested.ActiveRecordFor(調査).Should().Be(調査の進行中記録);
+    }
+
+    /// <summary>指定した記録を読み込み、その終了要求を失敗させます。</summary>
+    async Task ArrangeFor選んだプロジェクトの終了に失敗してもその記録は記録中のまま残ります(TimeRecord record)
+    {
+        await Arrange初回一覧([record]);
+        service.EndResponse = Task.FromException<TimeRecord>(new HttpRequestException());
+    }
+
     /// <summary>認証エラーを受け取る前は再ログインが必要な状態ではありません。</summary>
     [Fact]
     public async Task 認証エラーを受け取る前は再ログインが必要な状態ではありません()
@@ -321,6 +402,9 @@ public sealed class TimeRecorderViewModelTests
         tested.IsAuthenticationRequired.Should().BeTrue();
         tested.IsStateUnconfirmed.Should().BeFalse();
     }
+
+    /// <summary>指定のプロジェクトに属する進行中記録を用意します。</summary>
+    static TimeRecord Arrange進行中の記録(Project project) => new(Guid.NewGuid(), 開始時刻, null, project);
 
     /// <summary>初回一覧の取得要求に指定の失敗を返します。</summary>
     void Arrange初回一覧の失敗(Exception error) =>
