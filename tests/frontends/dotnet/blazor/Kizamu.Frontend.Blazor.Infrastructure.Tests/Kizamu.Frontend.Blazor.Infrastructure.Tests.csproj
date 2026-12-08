@@ -5,6 +5,7 @@
         <ProjectReference Include="../TestSupport/Kizamu.Frontend.Blazor.TestSupport.csproj" />
     </ItemGroup>
     <ItemGroup>
+        <None Include="../../../../backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure.Tests/DataExchange/TestData/KizamuDataSample.xlsx" Link="DataExchange/TestData/KizamuDataSample.xlsx" CopyToOutputDirectory="PreserveNewest" />
         <None Update="DataExchange/TestData/CustomTimeRecordTemplate.xlsx" CopyToOutputDirectory="PreserveNewest" />
         <None Update="DataExchange/TestData/CustomTimeRecordTemplateWithThreeBlankRows.xlsx" CopyToOutputDirectory="PreserveNewest" />
         <None Update="DataExchange/TestData/CustomTimeRecordTemplateWithoutEndedAt.xlsx" CopyToOutputDirectory="PreserveNewest" />
