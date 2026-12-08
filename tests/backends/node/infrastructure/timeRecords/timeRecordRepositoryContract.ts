@@ -56,7 +56,7 @@ export function timeRecordRepositoryContract(createRepository: () => TimeRecordR
     ;(await tested.all()).should.have.deep.members([最初の記録, 次の記録])
   })
 
-  test.skipIf(sqlitePending)('一覧の取得後に記録を追加・更新しても取得済みの一覧は取得時点の内容を保ちます', async () => {
+  test('一覧の取得後に記録を追加・更新しても取得済みの一覧は取得時点の内容を保ちます', async () => {
     await arrangeSavedRecords(最初の記録)
     /** 後から記録を追加・更新しても、取得時点の内容が保たれるかを確かめる一覧。 */
     const 一覧 = await tested.all()
