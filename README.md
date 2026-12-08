@@ -97,7 +97,7 @@ ASP.NET CoreとNodeはどちらも既定でポート5213を使います。いず
 | [src/domains/](src/domains/) | 作業記録の状態と作業時間の計算。ASP.NET CoreとBlazorは.NET版を、NodeとReactはTypeScript版を共用 |
 | [src/libraries/web-ui/](src/libraries/web-ui/) | 画面のスタイルとGoogleログインボタンの描画を共用 |
 | [tests/](tests/) | 各画面、API、作業記録モデルのテスト |
-| [docs/](docs/) | [製品の考え方](docs/concept.md)、[ロードマップ](docs/roadmap.md)、[設計上の判断](docs/decisions.md) |
+| [docs/](docs/) | [製品の考え方](docs/concept.md)、[設計上の判断](docs/decisions.md) |
 
 .NETの実装は `Kizamu.<所属>.<技術>.<役割>` の名前で揃えています。たとえば、ASP.NET Coreの記録APIは `Kizamu.Backend.AspNetCore.Api`、Blazorの画面は `Kizamu.Frontend.Blazor.Client`、画面を配信する側は `Kizamu.Frontend.Blazor.Server` です。TypeScriptのパッケージは実装ごとに分け、依存関係のインストールはルートのnpm workspacesで行います。 Nodeバックエンドでは、ESLintがAPI、Application、Infrastructureの間で規則に反する静的importを検出します。
 
@@ -180,7 +180,15 @@ ReactとNodeのイメージを作る場合は `./scripts/Build-ReactNodeImages.p
 
 ## 今後の開発
 
-プロジェクトと記録の関連付け、記録の修正、永続保存、重複時間の按分、Clockify連携は今後の項目です。Word・ExcelはKizamu所定の形式で時間記録を入出力できるようにする予定です。公開ベータとMVPの範囲は[ロードマップ](docs/roadmap.md)を参照してください。
+<details>
+<summary>公開ベータとMVPで予定していること</summary>
+
+- **公開ベータ**では、ログインしてプロジェクト指定・未指定の記録を開始し、進行中の記録を確認して、選んだ記録だけを終了できるようにします。
+- **MVP**では、記録とプロジェクトの永続保存、記録の修正と後からの分類、プロジェクトの改名・アーカイブ、重複時間の按分を予定しています。Word・Excelでの入出力と、必要に応じたClockifyへの送信にも対応する予定です。
+
+</details>
+
+各段階の詳しい達成条件、作業項目、開発の進捗は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) で確認できます。
 
 ## ライセンス
 
