@@ -6,6 +6,7 @@ import { TimeRecordNotFoundError, type TimeRecordRepository } from '../../applic
 interface StoredTimeRecord {
   id: string
   startedAt: string
+  endedAt: string | null
 }
 
 const storedTimeRecordSchema = new EntitySchema<StoredTimeRecord>({
@@ -13,6 +14,7 @@ const storedTimeRecordSchema = new EntitySchema<StoredTimeRecord>({
   columns: {
     id: { type: 'text', primary: true },
     startedAt: { type: 'text' },
+    endedAt: { type: 'text', nullable: true },
   },
 })
 
@@ -42,21 +44,26 @@ export class DatabaseTimeRecordRepository implements TimeRecordRepository {
     await database.getRepository(storedTimeRecordSchema).insert({
       id: record.id,
       startedAt: record.startedAt.toString(),
+      endedAt: null,
     })
   }
 
   /**
-   * 識別子で記録を検索し、不在ならTimeRecordNotFoundErrorを送出します。存在する記録の更新は未実装です。
+   * 識別子で記録を検索し、変更を適用して保存します。
    * @param id 更新を要求された記録の識別子。
-   * @param _update 対象が存在する場合に適用する更新処理。現在は呼び出されません。
+   * @param update 対象が存在する場合に適用する更新処理。
    */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  async update(id: string, _update: (/** 更新処理に渡す保存済みの時間記録。 */ record: TimeRecord) => TimeRecord): Promise<TimeRecord> {
+  async update(id: string, update: (/** 更新処理に渡す保存済みの時間記録。 */ record: TimeRecord) => TimeRecord): Promise<TimeRecord> {
     const database = await this.initializeDatabase()
     const record = await database.getRepository(storedTimeRecordSchema).findOneBy({ id })
     if (record === null) throw new TimeRecordNotFoundError()
 
-    throw new Error('Not implemented')
+    const updated = update(new TimeRecord(record.id, Temporal.Instant.from(record.startedAt),
+      record.endedAt === null ? null : Temporal.Instant.from(record.endedAt)))
+    await database.getRepository(storedTimeRecordSchema).update({ id }, {
+      endedAt: updated.endedAt?.toString() ?? null,
+    })
+    return updated
   }
 
   /** 保存済みの記録を取得します。 */
@@ -67,7 +74,7 @@ export class DatabaseTimeRecordRepository implements TimeRecordRepository {
     return records.map(record => new TimeRecord(
       record.id,
       Temporal.Instant.from(record.startedAt),
-      null,
+      record.endedAt === null ? null : Temporal.Instant.from(record.endedAt),
     ))
   }
 

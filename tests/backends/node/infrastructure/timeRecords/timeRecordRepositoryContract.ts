@@ -94,7 +94,7 @@ export function timeRecordRepositoryContract(createRepository: () => TimeRecordR
       await arrangeSavedRecords(最初の記録, 次の記録)
     })
 
-    test.skipIf(sqlitePending)('指定した記録を更新すると更新後の記録が返り一覧にはその記録だけ変更が反映されます', async () => {
+    test('指定した記録を更新すると更新後の記録が返り一覧にはその記録だけ変更が反映されます', async () => {
       /** 更新結果と、一覧に含まれる内容の両方を照合する期待値。 */
       const 終了した記録 = 最初の記録.end(終了時刻)
 
