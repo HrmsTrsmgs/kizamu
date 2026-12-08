@@ -1,9 +1,10 @@
 import { constants as HttpStatus } from 'node:http2'
+import { Project, TimeRecord } from 'kizamu-domain-typescript'
 import { test } from 'vitest'
-import { 同一オリジンを示さないヘッダー値 } from '../authentication/endpointAuthenticationTestSupport.js'
+import { authorization, 同一オリジンを示さないヘッダー値 } from '../authentication/endpointAuthenticationTestSupport.js'
 import {
   postFromSameOrigin, postWithFetchSite, postWithoutAuthorization,
-  setupTimeRecordEndpointTests, 記録ID, 開始時刻のJSON, type TimeRecordResponse,
+  setupTimeRecordEndpointTests, 記録ID, 開始時刻, 開始時刻のJSON, type TimeRecordResponse,
 } from './timeRecordEndpointTestSupport.js'
 
 /** 時計とID発行を固定し、開始時のJSONと保存内容を確認するHTTPテスト環境。 */
@@ -38,6 +39,24 @@ test('記録の開始要求には HTTP Created と発行済みの識別子・開
     endedAt: null,
   })
 })
+
+test('本人のプロジェクトに記録中の記録があるとき同じプロジェクトで開始を要求すると HTTP Conflict が返ります', async () => {
+  const project = new Project('開発', 'development')
+  api.arrangeSavedProject(project)
+  arrangeFor本人のプロジェクトに記録中の記録があるとき同じプロジェクトで開始を要求するとHTTPConflictが返ります(project)
+
+  const response = await api.app.inject({
+    method: 'POST', url: '/api/time-records/start',
+    headers: { authorization: authorization(), 'sec-fetch-site': 'same-origin' },
+    payload: { projectId: project.id },
+  })
+
+  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_CONFLICT)
+})
+
+function arrangeFor本人のプロジェクトに記録中の記録があるとき同じプロジェクトで開始を要求するとHTTPConflictが返ります(project: Project) {
+  api.arrangeSavedRecords(new TimeRecord(記録ID, 開始時刻, null, project))
+}
 
 test.each(同一オリジンを示さないヘッダー値)(
   'Sec-Fetch-Siteが同一オリジンを示さない開始要求（%s）には HTTP Forbidden が返り、保存先は空のままです',

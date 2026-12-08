@@ -29,7 +29,7 @@ export class TimeRecordOperations {
     const record = new TimeRecord(this.idProvider(), this.timeProvider(), null, project)
     if (project?.id !== undefined && this.repository.all().some((savedRecord) =>
       savedRecord.isRecording && savedRecord.project?.id === project.id)) {
-      throw new Error('このプロジェクトの作業記録はすでに進行中です。')
+      throw new TimeRecordAlreadyRecordingError()
     }
 
     this.repository.add(record)
@@ -62,3 +62,10 @@ export class TimeRecordOperations {
 
 /** 指定した作業記録がすでに終了していることを示します。 */
 export class TimeRecordAlreadyEndedError extends Error {}
+
+/** 指定したプロジェクトの作業記録がすでに進行中であることを示します。 */
+export class TimeRecordAlreadyRecordingError extends Error {
+  constructor() {
+    super('このプロジェクトの作業記録はすでに進行中です。')
+  }
+}

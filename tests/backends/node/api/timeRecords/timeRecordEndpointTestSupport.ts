@@ -1,5 +1,5 @@
 import Fastify, { type FastifyInstance } from 'fastify'
-import { TimeRecord, User } from 'kizamu-domain-typescript'
+import { TimeRecord, User, type Project } from 'kizamu-domain-typescript'
 import { Temporal } from 'temporal-polyfill'
 import { afterEach, beforeEach, vi, type Mock } from 'vitest'
 import type { IdTokenVerifier } from '../../../../../src/backends/node/api/authentication/bearerAuthentication.js'
@@ -40,6 +40,8 @@ export function setupTimeRecordEndpointTests() {
   let app: FastifyInstance
   /** 各ケースで初期化し、本人別の保存内容をHTTP要求の前後で参照するためのプロバイダー。 */
   let repositories: InMemoryUserTimeRecordRepositoryProvider
+  /** 本人のプロジェクトをHTTPを経由せず準備する保存先。 */
+  let projectRepositories: InMemoryUserProjectRepositoryProvider
   /** 既定では受け取ったテスト用トークンを識別子とする、差し替え可能な検証器。 */
   let verifyToken: Mock<IdTokenVerifier['verify']>
 
@@ -47,11 +49,12 @@ export function setupTimeRecordEndpointTests() {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(開始時刻.epochMilliseconds)
     repositories = new InMemoryUserTimeRecordRepositoryProvider()
+    projectRepositories = new InMemoryUserProjectRepositoryProvider()
     verifyToken = createTokenVerifierMock()
     app = Fastify()
     /** 固定の記録ID発行元とテスト時計を、本人の保存先に接続するファクトリー。 */
     const operations = new TimeRecordOperationsFactory(repositories, () => 記録ID, timeProvider)
-    registerTimeRecordEndpoints(app, operations, new ProjectOperationsFactory(new InMemoryUserProjectRepositoryProvider()), { verify: verifyToken })
+    registerTimeRecordEndpoints(app, operations, new ProjectOperationsFactory(projectRepositories), { verify: verifyToken })
   })
 
   afterEach(async () => {
@@ -100,6 +103,13 @@ export function setupTimeRecordEndpointTests() {
       return records
     },
     arrangeSavedRecordsFor,
+    /**
+     * 既定の利用者の保存先にプロジェクトを追加します。
+     * @param project 保存済みとして扱うプロジェクト。
+     */
+    arrangeSavedProject(project: Project) {
+      projectRepositories.for(new User(defaultUser)).add(project)
+    },
     repository,
   }
 }
