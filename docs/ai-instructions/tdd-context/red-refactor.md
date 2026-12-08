@@ -1,7 +1,7 @@
-# テストのリファクタリング
+# Refactor the test
 
-共通TDDの参照版。正本は `codex-workflows/skills/tdd-workflow/references/red-refactor.md`。
+Bundled TDD reference from `codex-workflows/skills/tdd-workflow/references/red-refactor.md`.
 
-テスト記述工程のサブ工程として行う。工程共通とこの文書を読み、テスト本文の記述後の対象版・テスト・入力・期待結果と、判定担当が指定した変更範囲を受け取る。対象のテストと準備だけを整理し、検証する契約、入力・操作・期待結果、有効・Skip状態、プロダクトコードや仮APIを保つ。
+This is a substage of test writing. Read the shared stage rules and this file. Receive the revision after the test body was written, the test, input and expected result, and the assessor's scope. Reorganize only this test and its setup. Preserve the contract, operations, inputs, expectations, active/Skip state, production code and placeholder APIs.
 
-変更後は、実行前提に関わる差分とテストの登録状態を確認する。有効にした一件の実行と失敗確認はRedで行う。登録したSkipテストはSkipのまま扱う。整理中に別の具体例に気づいたら、根拠とともに進行役へ返す。整理後の対象版・差分・テストの場所・識別子・実行コマンドと検証結果は、進行役を通して再判定に渡す。
+After the change, verify compilation and test registration. Red runs the active case and checks its failure; registered Skips stay skipped. Return any separate concrete example found during cleanup, with its basis, to the coordinator. Send the resulting revision, diff, test location and ID, command and verification through the coordinator for reassessment.

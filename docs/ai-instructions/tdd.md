@@ -1,31 +1,29 @@
-# TDDの入口
+# TDD entry point
 
-[共通版の選び方](../../AGENTS.md#共通版の選び方) で対応版を確認できたら、共通Skill `tdd-workflow` を使う。それ以外は [同梱の進行手順](tdd-context/run.md) を使う。固有の制約と記録先は [AGENTS.md](../../AGENTS.md) に従う。
+Check [the required versions](../../AGENTS.md#active-common-guidance). Use the matching `tdd-workflow` skill or the [bundled coordinator guide](tdd-context/run.md). Follow [project constraints and records](../../AGENTS.md). The coordinator reads the chosen run guide and model policy. A delegated worker reads only the same source’s [shared stage rules](tdd-context/common.md) and its assigned phase. Use one source for reviews, commit approval and stopping points.
 
-進行役は選んだ進行手順とモデル方針、委任された工程担当は同じ側の [工程共通](tdd-context/common.md) と担当工程だけを読む。共通Skillと参照版を混用しない。レビュー・コミット・段階停止の詳細は進行手順に集約する。
-
-- [テスト記述・Skip解除](tdd-context/test-writing.md)
+- [Write tests or unskip a case](tdd-context/test-writing.md)
 - [Red](tdd-context/red.md)
 - [Green](tdd-context/green.md)
 - [Refactor](tdd-context/refactor.md)
-- [モデル方針（工程開始前に確認）](tdd-context/models.md)
+- [Model policy before starting a stage](tdd-context/models.md)
 
-## モデル割り当てと引き継ぎ
+## Model assignment and handoffs
 
-Codexで委任するときは、導入済みの共通Skillと同梱版のどちらでも、以下の割り当てと引き継ぎを優先する。
+When delegating in Codex, these rules take precedence with both the installed shared skill and the bundled reference.
 
-| 担当 | モデルと推論レベル |
+| Role | Model and reasoning level |
 | --- | --- |
-| テスト記述・Skip解除・Skip登録 | 統括と同じモデルID。推論レベルは統括が `medium` 以下なら `high`、`high` 以上なら統括と同じレベル |
-| Red | Luna系を `medium` で起動できる場合はその構成を使う。指定できなければ統括と同じモデルID・推論レベル |
-| Greenチェック | 統括と同じモデルIDで `medium` |
+| Test writing and enabling or registering Skip tests | Use the coordinator's model ID. Use `high` when the coordinator's level is `medium` or lower. Otherwise use the coordinator's level. |
+| Red | Use an available Luna-family model at `medium` when that combination can be launched. Otherwise use the coordinator's model ID and reasoning level. |
+| Green check | Use the coordinator's model ID at `medium`. |
 
-テスト記述担当には、今回の振る舞いと確定契約に加え、把握している関連テストの場所・識別子・検証する契約、対応するSkip、関連するArrange・テストデータの参照先を渡す。担当は同じ契約の既存テストを活用し、同じ前提の準備を再利用して、今回の一件を用意する。
+Give the test writer the behavior and settled contracts, along with known locations, identifiers and contracts of relevant tests, corresponding Skip tests, and references to related Arrange helpers and test data. Reuse tests for the same contract and setup for the same preconditions to prepare the one case.
 
-リファクタリングの判定担当には、基準版・開始時の既存差分・対象版、判定範囲、維持する契約と関連テストを渡す。再判定は同じ担当に最新版を渡し、担当が自身の前回の指摘を最新版に照らして確認する。
+Give the refactoring assessor the baseline, pre-existing changes, target revision, assessment scope, contracts to preserve and relevant tests. For reassessment, give the updated revision to the same assessor, who checks their earlier findings against that revision.
 
-## サブエージェントの待機
+## Waiting for subagents
 
-担当の結果に依存しない作業があれば先に進める。結果が必要になったら、通知で復帰できる待機を上限60秒で使う。`wait_agent` では `timeout_ms` に `60000` を指定する。結果が必要な担当が複数いて、待機先をまとめて指定できる環境では一度に待つ。
+Continue independent work when available. When the result is needed, use an interruptible wait of up to 60 seconds. Set timeout_ms to 60000 for wait_agent. Wait for multiple required agents together when supported.
 
-完了・失敗・判断依頼の通知を受けたら、内容に応じて次の処理へ進む。ユーザーの判断が必要な場合は、その論点をユーザーに確認する。タイムアウトだけで状況が変わらなければ、同じ上限で待機を続ける。停止や連絡漏れの具体的な兆候があれば、担当の状態やログを確認する。
+Act on completion, failure, or decision requests. Ask the user when their decision is needed. If a timeout brings no change, wait again with the same limit. Check status or logs when there is a concrete sign of interruption or a missed message.

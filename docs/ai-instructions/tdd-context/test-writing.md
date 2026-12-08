@@ -1,37 +1,37 @@
-# テスト記述工程
+# Test writing
 
-共通TDDの参照版。正本は `codex-workflows/skills/tdd-workflow/references/test-writing.md`。
+Bundled TDD reference from `codex-workflows/skills/tdd-workflow/references/test-writing.md`.
 
-工程共通とこの文書を読む。今回扱う一件を、Skipなしの新規テストの記述か、登録済みテスト一件のSkip解除で有効にする。同じ失敗を検証できる有効なテストがすでにあれば再利用する。パラメーター化テストでも、独立して成否を判定できるデータごとに一件と数える。
+Read the common phase rules and this guide. Activate one example by writing a new unskipped test or unskipping a registered test. Reuse an active test that demonstrates the same failure. Count each independently passable or failable data case in a parameterized test as one example.
 
-## テストを記述する
+## Write a test
 
-今回の要求と確定済み契約から、責務、呼び出し、入力、戻り値、外から見える状態変化を利用側から設計する。内部アルゴリズムや実装しやすさからAPIを逆算しない。
+Design responsibilities, calls, inputs, return values and observable state changes from the caller's perspective, using the request and established contracts. Do not derive the API from an internal algorithm or implementation convenience.
 
-対象機能、同じドメイン、公開境界、類似ユースケース、呼び出し側、互換性に関係するテストやAPI利用例を検索する。最初から全テスト全文を読み込まず、既存テストの現行契約・互換性・旧仕様・意味未確認を根拠付きで区別する。
+Search for tests and API usage examples for the feature, domain, public boundary, similar use cases, callers and compatibility requirements. Read selectively. Cite the evidence that distinguishes current contracts, compatibility requirements, past specifications and tests whose meaning remains uncertain.
 
-実装本体や内部設計資料は原則参照せず、AGENTSの既存コード確認はAPI宣言と利用例を中心に満たす。確定契約を毎回再設計せず、次の振る舞いを示す具体例を一件選ぶ。全件テスト計画や完成実装の計画を先に作らない。
+Normally inspect API declarations and usage examples to satisfy the existing-code review required by AGENTS. Avoid implementation bodies and internal design documents. Reuse settled contracts and choose one example for the next behavior. Defer exhaustive test plans and plans for the finished implementation.
 
-テストに実際の利用者のcall siteを書く。呼び出しだけで意味が伝わるか、名前がドメインの言葉か、引数の意味・順序を推測させないか、実装都合の余分な手順がないか、既存APIと不必要に異ならないかを読む。具体的問題がある場合だけ代替案を比較する。
+Write the real caller's call site in the test. Check that the call conveys intent, names use domain language, argument meanings and order are evident, and the call avoids unnecessary implementation steps or unwarranted differences from existing APIs. Compare alternatives only for a concrete problem.
 
-期待値は利用側の要求・公開契約・独立に確認した例から決める。製品の出力や検証対象の対応表から期待値を作ると、その誤りを検出できない。一つの仕様を明らかにする複数Assertはよいが、独立した仕様を詰め込まない。テスト本体を書いた後、実行の前提に必要な場合は、公開APIの最小の宣言と仮実装を追加できる。
+Derive expectations from user requirements, public contracts or independently verified examples. Expectations copied from product output or the lookup table under test cannot reveal its errors. Several assertions may express one behavior. Separate independent requirements. After writing the test body, add a minimal stub such as `NotImplementedException` only if needed to compile the proposed public API.
 
-契約を切り替えるサイクルで、対象の期待値を新契約に合わせた有効なテストを一件用意する。他の期待値を実装都合で弱めず、privateの直接検査のためだけに公開範囲を広げない。明示的に投げる例外契約は原則先にテストで示す。
+In the cycle that switches contracts, activate one test with the new expectation. Preserve other expectations independently of implementation convenience. Never expose private members solely for direct inspection. Normally specify an explicit exception contract with a test first.
 
-## Skipを解除する
+## Unskip one case
 
-Skip解除の対象はプロジェクト固有の指定に従う。指定がなければ、解除するグループをユーザーに確認し、そのグループで番号が最小のSkipを一つだけ解除する。対象が一意に決まらなければ変更せず報告する。解除用スクリプトを利用できる場合はAIが実行してよい。解除対象と差分を確認し、選んだ一件を進行役へ返す。
+Follow project-specific selection rules. Otherwise ask the user which group to use and unskip only its lowest-numbered case. If the target remains ambiguous, report it and leave the tests unchanged. The agent may run an available unskip script. Verify the chosen case and diff, then return that one case to the coordinator.
 
-## テストのリファクタリングと工程の完了
+## Test refactoring and handoff
 
-段階的な仕様変更では、切替までは旧契約を検証する例を有効に保ち、その失敗は回帰として扱う。別の有効なテストが同じ条件と外部結果を保証していれば、旧例の重複は不要。新契約の期待値は切替を行うサイクルで有効にする。合意済みの新しい例を先に書く場合は、切替を解除条件としてSkipにする。
+During a staged specification change, keep examples of the old contract active until the switch and treat failures as regressions. An old example is redundant if another active test guarantees the same conditions and external result. Activate the new expectation in the switching cycle. Earlier tests of agreed new cases stay skipped, with the switch as their activation condition.
 
-有効にした一件と後続のSkip状態を差分で確認する。実行の前提を[工程共通の規則](common.md#検証範囲と根拠)に沿って整え、テストの場所・識別子・入力・実行コマンド・期待結果・必要な契約を進行役へ返す。新規記述やテスト内容の変更は、この工程内のリファクタリング判定に渡す。必要な整理と再判定を含むサブ工程を済ませた版を、テスト記述工程の成果物としてRedへ渡す。有効にした一件の通常の実行に含まれるビルド・型検査の結果は、Redで確認する。
+Verify compilation and active/skipped status. Enable only one new example. Give the coordinator its location, ID, input, command, expected result and necessary contract. Submit new or changed tests for assessment within this phase. Hand Red the final version after assessment, any necessary cleanup and reassessment.
 
-## Skipテストを登録する
+## Register a skipped test
 
-変更案を思いついた時点で、確定契約を検証する具体例と既存テストの重複を確認し、実行可能なテスト本体を理由・解除条件付きのSkipとして追加する。未合意の将来仕様は候補として返す。今回実行する一件を用意する作業と同時に登録しても、新規ケースはSkipのままにする。Skip登録だけの依頼では有効にするケースを選ばない。
+When a change idea arises, check the example against a settled contract and existing tests for duplication. Add a compilable skipped test with its rationale and activation condition. Return unagreed future behavior as a candidate. Keep newly registered cases skipped even when preparing another case to execute. For a registration-only request, activate zero cases.
 
-Skipの書式はプロジェクト固有の指定に従う。指定がなければ、理由の先頭にグループ名とグループ内番号を付ける。データ単位で段階的に扱う場合は各データを個別にSkipする。テスト基盤で対応できない場合は実現方法を確認し、無断で依存関係を変更しない。
+Use the project's Skip format. In the absence of one, prefix the reason with the group and its number within the group. Skip each data item individually when introducing cases incrementally. If the test framework cannot express this, clarify how to implement it. Obtain authorization before changing dependencies.
 
-登録したテストの場所・識別子・理由・解除条件とSkip状態を進行役へ返す。登録したテストにも有効にするテストと同じリファクタリング判定・必要な整理・再判定を適用し、Skip状態を維持し、期待値は未実行として扱う。Skip登録だけで完了する場合は、整理済みの版に必要な実行前提が成立することを、通常のビルド・型検査などの結果で確かめる。後のRGRでは、テスト準備でその一件のSkipを解除し、Redで実行する。
+Return the test location, ID, reason, activation condition, compilation result and skipped status to the coordinator. Apply the same assessment, necessary cleanup and reassessment as for active tests while keeping the case skipped. In its later RGR cycle, unskip that one case during preparation and execute it in Red.

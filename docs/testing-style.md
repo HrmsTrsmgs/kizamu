@@ -1,125 +1,88 @@
-# テストコードの記述方針
+# Test style
 
-共通の設計・可読性・準備の判断基準は、個人共通AGENTSの「テストの設計と準備」に従う。同じ指示は [リポジトリ内の参照版](ai-instructions/common.md#テストの設計と準備) で確認できる。
+For test design, readability and preparation, follow common AGENTS or the [bundled rules](ai-instructions/common.md#test-design-and-setup).
 
-## 可読性の優先順位
+## Readability
 
-ライブラリや記法は実際のテストで比較し、検証の意味を維持する。
+Compare libraries and syntax using real tests and preserve the observation. For instance, keep Domain layer, HTTP and JSON dependency restrictions in three separate tests. Test list order with one ordered expected list and the actual list. [Domain dependency tests](../tests/domains/dotnet/Kizamu.Domain.Tests/DomainDependenciesTests.cs)
 
-例えば、Domainの依存テストは「実装固有の層を参照しない」「HTTPを参照しない」「JSONを参照しない」の三つに分ける。一覧の順序は、複数の記録を並べた期待値と取得した一覧を一つのテストで比較する。[Domainの依存テスト](../tests/domains/dotnet/Kizamu.Domain.Tests/DomainDependenciesTests.cs)
+## Test names
 
-## テスト名
+Name C# test methods and TypeScript cases in polite Japanese (です・ます調), including internal behavior. Give the condition, action and concrete observable outcome actually asserted. Distinguish the actor, subject and observer when they could be confused, e.g. 「別の利用者が記録の終了を要求しても所有者の一覧では終了時刻は未設定のままです」.
 
-Kizamuでは、C#のテストメソッド名とTypeScriptの各テストケース名を、内部処理のテストも含め、日本語の「です・ます調」に揃える。
+## Test setup and helpers
 
-テスト名だけで、どの条件で何をすると、呼び出し側や利用者からどのような結果を観測できるのかが分かるようにする。操作する人、操作の対象、結果を受け取る人などを取り違えそうな場合は、その違いを名前に明示する。期待結果はテスト本文が実際に確認している範囲で具体的に書く。
+Move preparation unrelated to the specific behavior out of the test, even if only two lines. Keep differences from default conditions, the tested operation and its expected result visible. Follow common AGENTS for extracting, naming and placing Arrange helpers. Keep setup checks separate from assertions about the behavior. Moq verification may use helpers as described below.
 
-例えば「別の利用者が記録の終了を要求しても所有者の一覧では終了時刻は未設定のままです」なら、要求する人と結果を確認する人、確認する値が分かる。
+Reuse setup for tests sharing the same assumptions. Create shared subjects/dependencies in the xUnit constructor or the relevant Vitest `describe` block's `beforeEach`. Extract unrelated case-specific setup per the common Arrange rules. For multiple values returned by case-specific setup, consider deconstructing a C# named tuple or TypeScript object after establishing shared defaults.
 
-## テストの準備と補助メソッド
+For example, shared setup can supply two recording tabs. A test for the stop target after a refresh should show which record the list response contains and the order of refresh and tab switching.
 
-共通セットアップは、確認する仕様に直接関係しない準備の手順を本文から外すために使う。抽出の要否は行数ではなくテスト名が示す仕様との関係で判断し、2行程度の準備も確認対象とする。本文には、その仕様に対応する既定状態との差分・操作・期待結果を残す。準備の抽出・命名・配置は共通AGENTSに従い、Kizamuでは次の技術別の補足を使う。
+## Moq setup and verification
 
-* 今回確認する操作と期待結果は本文で読めるようにする。Moqの呼び出し検証は後述の方針に従い、検証処理を補助メソッドへ外出ししてよい。準備の成立確認を補助メソッド内で行う場合も、主題の検証をそこへ混在させない。
+Normally put `Setup`, `SetupGet` and `Verify` in nearby, meaningfully named helpers so the test reads as precondition, operation and expectation. Name shared Arrange helpers for the state established. Name verification helpers so the subject is followed by the expected operation, e.g. `ShouldHaveReceivedUpdateRequest`. Pass expected call counts (`Times`), arguments, configured values and relevant deviations from defaults at the call site. Helpers may perform the assertion itself. Avoid unnecessary shared DSLs.
 
-* 共通する対象・依存オブジェクトの生成と初期化には、同じ前提を持つテストの既存準備を使う。C#／xUnitではテストクラスのコンストラクター、TypeScript／Vitestでは該当する `describe` の `beforeEach` を使う。仕様に直接対応しないテスト固有の準備は、共通AGENTSのArrangeの規則に従って切り出す。
-* 既定値や既定状態に含めるかは利用箇所の数ではなく、そのテストグループが扱う通常の前提として自然かで判断する。たとえば正常なプロジェクトがあればよい場合、利用するテストが1件でも通常のプロジェクトを共通初期処理で準備してよい。検証する仕様に固有の入力・境界値・対象間の関係は本文に残し、無関係な依存の起動や準備の副作用を増やさない。
-* 個別の準備から複数の結果を返す場合は、C#の名前付きタプルやTypeScriptのオブジェクトを使い、呼び出し側で分解して受ける形を検討する。共通準備をコンストラクター／`beforeEach` へまとめたうえで、テスト固有の準備に適用する。
+## Temporaries in setup
 
-たとえば、二つのタブで記録中という前提は共通準備に置く。再取得後の終了対象を確認するテストでは、一覧応答にどちらの記録を含めるかと、再取得・タブ切替の順序を本文に示す。
+Inline a value passed only once to the next construction or call when clear. Use a temporary for reuse, evaluation order/count, async control, a meaningful observation or readability. Preserve evaluation timing and test meaning when inlining.
 
-## Moqの設定と呼び出し検証
+## Assert the subject directly
 
-テスト本文では、モックの構文よりも前提・操作・期待結果を読み取れることを優先する。Moqの `Setup`、`SetupGet`、`Verify` は原則として、意味が分かる名前の補助メソッドへ外出しする。
-
-* 共用するArrangeの名前は、設定する状態を表す。
-* 呼び出し検証の補助メソッドは、対象に続いて期待する操作を読めるようにする。C#では既存のアサーションと同様に `ShouldHaveReceivedUpdateRequest` などの期待結果を表す名前を使い、回数・引数は呼び出し側で指定する。
-* `Times`、設定する値、検証する引数など、検証する仕様に対応する既定状態との差分や期待値は補助メソッドの引数として本文に示す。呼び出し回数や期待値を補助メソッド内へ隠さない。
-* 検証自体は補助メソッドが行ってよい。テスト本文には、何をどの条件で確認するかが補助メソッド名と引数から読める呼び出しを残す。
-* 補助メソッドはまずテストクラスの近くに置き、不要な汎用化やDSLを作らない。
-
-## 既定のテスト対象の命名
-
-テストグループで既定のテスト対象となるインスタンスの名前は、役割名より `tested` を優先する。C#のプロパティとして保持する場合は `Tested` とする。比較相手、操作前後の別の状態、依存オブジェクトや通常のテストデータには役割名を使う。命名規則のためだけに不要な変数や対象のラッパーを作らない。
-
-## テスト準備の一時変数
-
-テスト対象や依存オブジェクトの準備でも、値を一度だけ次の生成や呼び出しに渡すための一時変数は原則として作らず、使用する場所に直接記述する。複数回使用する値の共有、評価回数や順序の固定、非同期処理の制御、検証や可読性に意味がある場合は変数を使用してよい。インライン化によって評価のタイミングやテストの意味を変えず、短さだけを優先しない。
-
-## 検証対象を直接アサーションへ渡す
-
-共通AGENTSの直接Assertの原則に、以下のTypeScript固有の記法を適用する。
-
-Vitestが公開するChaiの `should` での例:
+Apply the common direct-assertion rules to TypeScript using the Chai `should` exposed by Vitest. For example, compare the time point itself:
 
 ```ts
-// 判定結果だけを検証しない。
+// Checks only the predicate result.
 expect(record.startedAt.equals(開始時刻)).toBe(true)
 
-// 対象 → should → 期待すること、の順で日時点を直接比較する。
+// Direct comparison: subject, should, expectation.
 record.startedAt.should.deep.equal(開始時刻)
 ```
 
-Domainクラスの種類も保証する構造比較では、期待値にクラスのインスタンスを置き、配列や親オブジェクトごと `should.toStrictEqual(...)` で比較する。`should.deep.equal(...)` は同じプロパティを持つplain objectも等しいと扱うため、クラスの保証には使わない。`toStrictEqual` は `undefined` のキーや疎配列も区別するので、変更前後の検証内容を確認し、日時・期間などの値比較やJSONの比較を一律に置き換えない。
+If the structural assertion guarantees the runtime Domain class, use class instances in the expected array or parent object and compare with `should.toStrictEqual(...)`. `should.deep.equal(...)` accepts plain objects with the same properties. Strict equality also distinguishes undefined keys and sparse arrays. Check what each assertion guarantees before changing a time/duration comparison or JSON assertion.
 
-構造比較による一致は、TypeScriptの実行時の `===` や、オブジェクトをキーに使った `Map` での一致を保証しない。識別子によって同じ利用者などの業務対象を扱う契約は、その契約を担う操作で同じ識別子と異なる識別子に対する結果を確かめる。
+Structural equality does not establish JavaScript `===` or object-key equality in `Map`. Verify identifier-based domain identity at the responsible operation with both matching and different IDs.
 
-`should` はテスト環境内だけで有効化する。基本の初期化と型宣言は [共通のテスト初期化](../tests/should.mts) に集約し、各テストプロジェクトから読み込む。JSDOMのDOMノードは別系統のオブジェクトであるため、[Reactのテスト初期化](../tests/frontends/typescript/react/test/setup.ts) でも標準の `should` getterを登録する。
+Enable `should` only in tests. Keep setup and type declarations in the [shared test initializer](../tests/should.mts) and load it in each test project. JSDOM DOM nodes have a separate prototype chain. Register the standard getter in the [React test initializer](../tests/frontends/typescript/react/test/setup.ts) too.
 
-`null`／`undefined` には直接 `.should` をつなげられないため、nullableなプロパティは親オブジェクトから `should.have.property(...)` などで検証する。画面検索の不在確認には標準の `should.not.exist(...)` を使う。optional chainingで検証を飛ばしたり、非nullアサーションで回避したりしない。
+For nullable properties use a parent-object assertion such as `should.have.property(...)`. Use `should.not.exist(...)` when a UI query should find nothing. Avoid optional chaining that skips assertions and non-null assertions that hide the case. Compare the parent with `should.toStrictEqual(...)` to cover both a nullable value's contents and class. Type-check matcher combinations against the installed version. Follow common AGENTS for boolean subjects and changes that merely swap assertion syntax.
 
-nullableな値の内容とクラスをまとめて比べる場合は、値を含む親オブジェクトを `should.toStrictEqual(...)` で比較できる。マッチャーの組み合わせは採用中のバージョンの型検査でも確認する。
+## JSON and time representations
 
-真偽値を直接検証する例外と、記法だけを置換しない原則は共通AGENTSに従う。
+Name a JSON contract explicitly. Assert directly on parsed keys, presence, nulls or values, and on the exact string where its spelling is contractual. Check the received time string, the instant it represents and the rendered HTML `datetime` string at their respective boundaries. When both instant and representation are guaranteed, make the observation clear from the name and expected value.
 
-## JSONと日時の表現
+## CSharp conventions
 
-JSONの契約を観測するテストでは、名前にJSONであることを明記する。キーの有無、`null`、値などが契約なら、解析したJSONの該当箇所を直接検証する。文字列そのものが契約に含まれる場合は期待する表記を検証する。
+Read this fallback only if you are not already using the installed C# test-style guide. Confirm the adopted libraries in the [project supplement](ai-instructions/csharp.md#project-supplement).
 
-日時は、通信で受信した文字列、値が表す日時点、HTMLの `datetime` 属性に出す文字列を、それぞれの責務を担う境界で確認する。表記と日時点の両方を保証する場合は、どちらを検証しているかが名前や期待値から分かるようにする。
+### When to name a value
 
-## CSharp共通記法
+Default to `var` for locals and exception-check lambdas. Use concrete types for fields, public signatures, lambdas without an inferable type, API examples demonstrating the type itself, or where inference seriously obscures intent. Select an appropriate delegate type when return or async semantics matter.
 
-共通Skill `csharp-conventions` のテスト記述を使う場合は、ここから先を重ねて読まない。採用ライブラリは [C#の補足](ai-instructions/csharp.md#プロジェクトの補足) を確認する。
-
-### 変数を作る理由
-
-ローカルと例外検証のラムダは原則 `var`。フィールド、公開シグネチャ、推論できないラムダ、具体型自体を示すAPI例など、型を明記する意味がある場合は具体型を使う。戻り値・非同期処理の違いを示す必要があれば適切なデリゲート型を選び、`var` で意図が著しく読みにくくなる場合も具体型を許容する。
-
-一時変数は次のいずれかに意味がある場合に作る。
-
-- 複数回使う値・検証対象を共有する。
-- 列挙や評価、例外アサーションの実行を一度に固定する。
-- 独立した概念を示す。
-- デバッグで途中結果を観察する価値がある。
-
-単に `actual`、`result`、`value`、`expected` と名付けても右辺以上の情報が増えなければ、直接検証へつなぐ。短さのために長すぎる式へインライン化することも目的にしない。
+Use a temporary to share a repeated value or test subject, evaluate/enumerate or assert an exception once, name an independent concept, or inspect an intermediate result during debugging. Avoid generic `actual`, `result`, `value` or `expected` names that add nothing. Keep long expressions readable.
 
 ```csharp
-// 値を受けるだけの中間変数は不要です。
 tested.Value.Should().Be(expected);
 
-// 一度の評価結果を複数の観点で使うときは、変数に意味があります。
 var rows = tested.ToArray();
 rows.Select(it => it.Id).Should().Equal(1, 2, 3);
 rows.Select(it => it.Name).Should().Equal("a", "b", "c");
 ```
 
-これらは記述方針の模式例であり、具体的な型やAPIの存在を前提にするものではない。
+These examples illustrate style without assuming the specific types or APIs exist.
 
-既定のテスト対象となるインスタンスを保持するローカル変数・フィールドは `tested`、プロパティは `Tested` とする。その他の変数は役割名を優先する。比較相手、操作前後の状態、依存オブジェクトなどの役割を表す名前は維持する。命名のための不自然な抽象化は作らない。日本語識別子の方が仕様を読みやすくできるなら使う。
+Prefer a name for the role. For the subject, use `tested` for a local/field if a different name would just repeat the type or be generic. Use `Tested` for a default subject held in a property. Preserve names for the comparison object, before/after states or dependencies. Avoid abstractions created solely for naming. Use Japanese identifiers when they clarify the specification.
 
-### 準備とデータ
+### Setup and data
 
-共通の既定状態として自然な対象は、具体型のreadonlyフィールドとコンストラクターで準備する。利用箇所が一つでも既定値として扱うべきものは前述のKizamuの補足に従う。検証する仕様に固有の値は本文で明示し、準備の抽出は共通AGENTSの「テストの設計と準備」に従う。共通化するためだけのフィールド・定数は増やさない。
+Prepare class-wide assumptions and subjects shared by many tests in the constructor using concretely typed readonly fields. Keep one-test values local by default. Follow the common AGENTS rules for test design and setup when extracting preparation. Avoid fields or constants introduced solely to share setup.
 
-見て意味が分かる短い期待値はアサーション内に置く。長いGUIDや時刻など、値だけでは何のデータか読めないサンプルには意味のある名前を付ける。期待値を分離するのは複数回利用、長さによる読みにくさ、独立概念、別々にデバッグする価値があるときとする。
+Inline short self-explanatory expected values. Name opaque samples such as long GUIDs or timestamps. Extract an expected value for reuse, excessive inline length, independent meaning or useful separate debugging.
 
-### Fluentなアサーション
+### Fluent assertions
 
-採用ライブラリとバージョンで使えるAPIを確認する。`Should()` と最終アサーションは原則同じ行に置き、英文の述語を分断しない。短いプロパティ、`Which`、`ToString()` も一続きの句として読めれば縦に切りすぎない。長い期待値は引数側で改行する。
+Verify the API in the adopted library and version. Normally keep `Should()` and its final assertion on one line so the English predicate reads as one phrase. Keep short properties, `Which` and `ToString()` together when clear. Wrap long expected values inside the arguments.
 
-例外の複数プロパティを検証するときは例外アサーションを一度だけ実行して変数へ受け、`Which` から各検証へつなぐ。`Which` の結果を受けるだけの別変数を増やさない。
+To check multiple exception properties, run the exception assertion once and keep the assertion result. Assert each property through `Which` directly.
 
 ```csharp
 var action = () => tested.Execute();
@@ -128,6 +91,6 @@ thrown.Which.ParamName.Should().Be("value");
 thrown.Which.Message.Should().Contain("value");
 ```
 
-nullableな値の非null性を仕様として確認する場合に `NotBeNull()` を使う。採用版のnullable解析に対応した検証後は、同じ値を続けて使うためだけの `!`、`?? throw`、`Which` を足さない。コンパイラが保証した事実まで別Assertで重ねない。
+Use `NotBeNull()` when a nullable value's non-nullness is part of the specification. After an assertion recognized by the installed version's nullability analysis, avoid `!`, `?? throw` or `Which` merely to reuse the value. Avoid extra asserts for compiler guarantees.
 
-整理するときは検証内容、テスト名、Skip状態と理由、列挙回数、評価タイミングを保つ。英語名や変数の数ではなく、どの振る舞いを確認するかが読めることを判断基準にする。
+Preserve what is verified, test names, Skip state and reason, enumeration counts and evaluation timing when reorganizing. Judge whether the behavior under test is legible, independent of naming language or variable count.

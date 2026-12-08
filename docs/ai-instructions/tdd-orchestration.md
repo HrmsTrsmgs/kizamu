@@ -1,3 +1,3 @@
-# TDDオーケストレーションの入口
+# TDD orchestration
 
-既存リンクの互換入口。[TDDの入口](tdd.md)で対応する共通Skillまたは同梱の手順を選ぶ。進行・レビュー・停止位置の規則は選んだ進行手順に集約する。
+Compatibility entry point. Select the matching shared skill or bundled workflow at [the TDD entry](tdd.md). The selected workflow owns coordination, reviews and stopping points.

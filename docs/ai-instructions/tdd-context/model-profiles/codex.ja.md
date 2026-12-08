@@ -1,0 +1,17 @@
+# Codexのモデル方針
+
+共通TDDの参照版。正本は `codex-workflows/skills/tdd-workflow/references/model-profiles/codex.ja.md`。
+
+委任時の担当割り当て。
+
+| 担当 | モデル・推論レベル |
+| --- | --- |
+| テスト記述・Skip解除・Skip登録、テストのリファクタリング、Red | 統括と同じモデルID・推論レベル |
+| Green | `gpt-6-luna`・`medium` |
+| Greenチェック | `gpt-6.1-terra`・`high` |
+| Refactor | 統括と同じモデルID・推論レベル |
+| テストのリファクタリング判定、Green後のリファクタリング判定・単独Refactorの判定 | 統括と同じモデルID。統括の推論レベルが `medium` 以下なら `high`、`high` 以上なら統括と同じレベル |
+
+委任ツールがモデルIDと推論レベルの指定を受け付けることを確認する。統括と同じ設定を使う場合も、親の会話履歴を引き継がずにその設定を指定または継承できることを確認する。
+
+[Codexのサブエージェント公式ガイド](https://learn.chatgpt.com/docs/agent-configuration/subagents)

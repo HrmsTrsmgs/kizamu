@@ -1,15 +1,17 @@
-# Greenチェック: 過剰実装と根拠を確認する
+# Green check: justify the implementation
 
-共通TDDの参照版。正本は `codex-workflows/skills/tdd-workflow/references/green-check.md`。
+Bundled TDD reference from `codex-workflows/skills/tdd-workflow/references/green-check.md`.
 
-工程共通とこの文書を読み、Redの一件と既存の確定契約、基準版・開始時差分、Greenの提出差分と検証結果を使う。共有作業ツリーとテストは読み取り専用とする。
+Read the shared stage rules and this file. Use the one Red case, confirmed existing contracts, baseline revision and starting diff, submitted Green diff and verification. Treat the shared worktree and tests as read-only.
 
-## 変更の必要性を検証する
+## Verify necessity
 
-基準コミットと開始時の差分を照合し、テスト準備からGreenまでの差分全体を確認する。追加・変更した処理ごとに、Redで確認した対象の契約、維持する既存契約、またはそれらの実行前提との対応を示す。複合条件の各項や列挙した選択肢も個別に確認し、判定箇所と、それを必要とするテストの識別子・入力または実行前提を示す。処理の追加や状態の受け渡しも、必要性と標準機能で代替できるかを確認する。
+Compare the base commit and pre-existing changes at cycle start. Review the whole new diff from test preparation through Green. Justify each independent added or changed operation (e.g. condition, branch, data item, sort or conversion) by the observed failing expectation, existing behavior to preserve or setup/processing necessary for those results.
 
-新たに使える独立した操作は、委譲も含め、変更前と同じ利用側の境界で照合する。範囲外の操作を有効にしたと差分から分かれば、その根拠で差し戻す。例えば、一覧のRedで新しい保存先の追加・更新まで使える差分は返す。既存契約の維持を根拠にする場合は、変更前から成立していた振る舞いと、それを変更前後で確認する有効な既存テストを特定する。標準APIが同じ操作の別の入力も自然に扱う場合は、そのAPIが今回の契約に必要かで採否を判断する。
+For each added or changed explicit decision, return one line naming its location, the active test ID and input that require it, the observed failure with only that part removed or reverted, and the result on the target revision. Handle each term of a compound condition and each listed alternative, including array entries, separately.
 
-[工程共通の規則](common.md#検証範囲と根拠)に従い、差分と既存の結果で判定できず、実測の結果で採否が変わる項目だけを実行で確かめる。省略や置換を試す場合は、同じ基準と検証条件の一時コピーで該当箇所だけを変え、対象と必要な回帰テストをそのまま実行する。期待結果が維持され、他に成立させるべき要件も残らなければ不要として返す。期待結果が崩れた場合や実行の前提で止まった場合は、到達箇所と観測結果を記録する。範囲外の操作が成功したという観測は差し戻しの根拠に使い、一時検証や後付けテストで正当化しない。
+Reuse an observed individual Red or equivalent run under the same conditions when it directly accounts for that item in the final diff. Where evidence is missing, remove or revert just that part in a temporary copy and run the target and relevant regressions with tests unchanged. If all pass, return the change as unnecessary. If an expectation breaks, record the case and actual result. If compilation or setup stops execution, report how far it reached; necessity remains unverified.
 
-対象版と、残す根拠、不要または根拠不足の項目を進行役へ返す。実測した場合は条件と結果も添える。修正が必要なら進行役が同じGreen担当に返し、Greenチェック担当は再提出された版で変更箇所と根拠を再照合する。
+Check that added processing and passed state serve this contract or existing behavior and whether standard features could replace them. Reproduce the baseline and verification conditions in a temporary copy for removal/substitution experiments. Keep the shared tree intact. Avoid retroactive tests to justify independent untested specifications.
+
+Return the target revision, reasons to retain changes, unnecessary or unsupported items, observations and conditions. If revision is needed, the coordinator sends it to the same Green worker. Recheck the affected parts and evidence on resubmission, reusing observations for unchanged revisions and conditions.

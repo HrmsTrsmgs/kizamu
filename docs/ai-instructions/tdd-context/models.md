@@ -1,20 +1,20 @@
-# モデル選択の開始方針
+# Model selection
 
-共通TDDの参照版。正本は `codex-workflows/skills/tdd-workflow/references/models.md`。
+Bundled TDD reference from `codex-workflows/skills/tdd-workflow/references/models.md`.
 
-進行役は工程開始前に読む。サブエージェントへの委任は、利用環境で委任機能を使える統括モデルから、起動可能と確認できたモデルへだけ行う。モデル名や系列だけで対応可否を決めず、実在する委任ツールの対応モデルID、推論設定、指定権限を確認する。
+The coordinator reads this policy before starting stages. Delegate only from a coordinator with functioning delegation tools to models those tools can actually launch. Check supported IDs, reasoning settings and permissions in the available tools. A model family or name alone does not establish support.
 
-## 利用環境の選択
+## Select the environment
 
-プロジェクトがモデル方針を指定していればその文書を使う。指定がなければ、統括を動かしている環境に対応する文書を一つだけ選ぶ。
+Use a project-specified model policy when present. Otherwise choose exactly one profile for the coordinator's actual environment:
 
 - [Codex](model-profiles/codex.md)
 - [Claude Code](model-profiles/claude-code.md)
 
-共通の工程と担当の責務は進行手順に従う。別の導入先ではモデル方針の参照先だけを指定すれば、工程文書を共用できる。
+The workflow defines shared stages and responsibilities. Other installations can reuse it by specifying a different model policy.
 
-統括の実際の設定と環境別文書に基づいて、履歴を分離した担当の設定を決める。指定を省略する場合は、起動時に意図したモデルと推論レベルが適用されることを確認する。指定した組み合わせで起動できない場合は、その条件を報告し、下記の統括による代行に従う。
+Choose settings for isolated workers using the coordinator's actual settings and the environment profile. If leaving settings unspecified, verify that the intended model and reasoning level take effect at launch. If that combination cannot launch, report the limitation and use the coordinator fallback below.
 
-サブエージェントを起動できないモデル・環境では、統括が現在のモデル・推論レベルのまま工程を担当する。起動できないことを理由に作業を止めたり、モデルを無断で変更したりしない。判定・チェックを含めた各工程を区別して順番に進め、現在の工程に必要な指示を読み、テスト先行、各工程の作業範囲、ユーザー指定の停止位置、人間レビュー・コミット了承の境界を守る。委任時の履歴分離・専用担当・兼任禁止の規則は、この代行を妨げない。同じコンテキストで実行した事実は示し、履歴を分離できたとは報告しない。
+If delegation is unavailable, the coordinator performs each stage sequentially at its current model and reasoning level. Include assessments and checks. Read only what the current stage requires. Preserve test-first order, allowed scope, user stopping points, human reviews and commit approvals. Delegation-specific isolation, dedicated-worker and single-role rules allow this fallback. Report that stages shared a context. Do not stop or switch models just because delegation failed.
 
-ユーザーの明示指定を優先し、利用できない指定や統括の設定が不明な場合はその事実を報告する。費用や利用枠を未確認のまま断定せず、ユーザーの承認済み範囲を超えない。情報不足は必要資料の取得で解消し、選択の議論を工程担当へ渡したり、工程中に細かくモデルを交代させたりしない。
+Honor explicit user selections. Report unavailable settings or an unknown coordinator configuration. Keep within approved scope and avoid unsupported claims on costs or quotas. Obtain missing material. Keep model selection discussions away from stage workers and avoid churn during a stage.

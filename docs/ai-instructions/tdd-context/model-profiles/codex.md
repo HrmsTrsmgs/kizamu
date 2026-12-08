@@ -1,17 +1,17 @@
-# Codexのモデル方針
+# Codex model policy
 
-共通TDDの参照版。正本は `codex-workflows/skills/tdd-workflow/references/model-profiles/codex.md`。
+Bundled TDD reference from `codex-workflows/skills/tdd-workflow/references/model-profiles/codex.md`.
 
-委任できる場合の割り当ては次のとおり。
+When delegation is available, use these assignments.
 
-| 担当 | モデル・推論レベル |
+| Role | Model and reasoning level |
 | --- | --- |
-| テスト記述・Skip解除・Skip登録、テストのリファクタリング、Red | 統括と同じモデルID・推論レベル |
-| Green | `gpt-6-luna`・`medium` |
-| Greenチェック | `gpt-6.1-terra`・`high` |
-| Refactor | 統括と同じモデルID・推論レベル |
-| テストのリファクタリング判定、Green後のリファクタリング判定・単独Refactorの判定 | 統括と同じモデルID。統括の推論レベルが `medium` 以下なら `high`、`high` 以上なら統括と同じレベル |
+| Test writing, enabling/registering Skips, test refactoring, Red | Same model ID and reasoning as coordinator |
+| Green | `gpt-6-luna`, `medium` |
+| Green check | `gpt-6.1-terra`, `high` |
+| Refactor | Same model ID and reasoning as coordinator |
+| Assess test, post-Green or standalone refactoring | Coordinator's model ID. Use `high` when its reasoning is `medium` or lower; otherwise match its level. |
 
-委任ツールがモデルIDと推論レベルの指定を受け付けることを確認する。統括と同じ設定を使う場合も、親の会話履歴を引き継がずにその設定を指定または継承できることを確認する。
+Verify that the delegation tool accepts the model ID and reasoning level. Even when matching the coordinator, confirm those settings can be selected or inherited without inheriting parent conversation history.
 
-[Codexのサブエージェント公式ガイド](https://learn.chatgpt.com/docs/agent-configuration/subagents)
+[Codex subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents)

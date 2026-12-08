@@ -1,40 +1,36 @@
-# Refactor: 外部契約を保って内部設計を整える
+# Refactor while preserving external contracts
 
-共通TDDの参照版。正本は `codex-workflows/skills/tdd-workflow/references/refactor.md`。
+Bundled TDD reference from `codex-workflows/skills/tdd-workflow/references/refactor.md`.
 
-`common.md` とこの文書だけを工程指示として読む。GのSHA（単独Refactorでは開始時の基準SHAと差分）、対象設計領域、現行コード・テスト・契約、品質規約、必要な呼び出し元と先、判定担当が示した変更範囲と検証方法を読む。Greenの思考過程や未実装要求一覧は引き継がない。
+Read only `common.md` and this guide for phase instructions. Inspect the G commit SHA (for standalone Refactor, the starting SHA and diff), target design area, current code, tests, contracts, quality standards, relevant callers and callees, and the assessor's change scope and verification method. Exclude Green's reasoning and the backlog of unimplemented requests.
 
-差分は読み直す場所の索引であり、現行コードの代用品ではない。継続する場合は最後に同期したSHAから今回の対象版までを確認し、版や契約が不明なら現行の正本から組み立て直す。
+Use the diff to locate current code and reread it. When continuing prior work, check from the last synchronized SHA through the target revision. Reconstruct context from current sources if the revision or contract is uncertain.
 
-抽象化を主要な検討事項とし、今回の追加行だけでなく対象領域の意味・変更理由・責務・依存・命名・変更波及を見る。似た形だけで共通化せず、現在の責務を局所化する。未確定の将来機能や形式的な拡張点は増やさない。責務を移す場合は、現在どの箇所に判断が分散し、読むときや変更するときに何が負担か、移した後はどこを読めば判断が分かるかを先に示す。
+Make abstraction a primary concern across the target area. Examine domain meaning, reasons to change, responsibilities, dependencies, names and the reach of a change beyond newly added lines. Localize current responsibilities. Similar shapes alone do not justify sharing code. Avoid speculative features and empty extension points. Before moving responsibility, show where decisions are scattered, what readers or maintainers must currently trace or change, and where the decision will be found afterward.
 
-全体またはクラス単位のリファクタリングでは、現在の製品仕様、利用場面、ディレクトリや層の構成を把握し、対象の型・モジュールとその呼び出し側、対応テストを照合する。共通AGENTSの「設計と依存関係」に従い、何を表す型か、適切な所属層と名前か、公開操作が意図を伝えるか、状態・操作・判断がまとまっているか、型間の重複や不要な依存がないか、現在の構造が読みやすいかを確認する。メソッド本文の精査と併せ、型の追加・統合・分割・移動も検討する。
+For area-wide or class-level refactoring, establish current product requirements, use cases, directories and layers. Compare each target type or module with its callers and tests. Apply the common AGENTS design and dependency rules. Check what each type represents, whether its layer and name fit, whether its public operations convey intent, how state, actions and decisions belong together, duplication or unnecessary dependencies between types, and structural readability. Alongside method bodies, consider adding, merging, splitting or moving types.
 
-Greenから分けたアルゴリズムの正当性とロジックの不足もここで検討する。検討自体を省略せず、既存契約に対する不足が見つかった場合は以下の手順で別のRedへ渡し、挙動変更をRefactorへ混ぜない。
+Examine algorithmic correctness and missing logic deferred from Green. If an established contract is unmet, send the case to a separate Red as described below. Keep behavior changes out of Refactor. Allow generalizations that preserve current external behavior even when tests leave internals unspecified. Verify each small change. Passing tests alone cannot prove arbitrary changes equivalent.
 
-現在の外部挙動を保つ一般化は、テストが内部構造を指定していないことだけを理由に禁止しない。小さな変更ごとに検証し、テスト成功を任意の変更の同値証明にしない。
+If a temporary constant during triangulation, a hardcoded input, a restricted input range or a similar limitation clearly misses a requirement or external contract and no test checks it, give the coordinator a minimal usage example and evidence for its expectation. Record failures observed at the target revision and hand them to Red after this phase. Send unobserved cases for Skip registration. Never derive expectations from temporary behavior or internals. Missing features and behavior-changing generalizations need their own Red and Green.
 
-三角測量途中の固定値、特定入力への直書き、処理対象の限定などにより、既存要求・外部契約を満たせていないことが明らかで確認テストがない場合は、最小利用例と期待結果の根拠を進行役へ返す。対象版で失敗を観測した例は記録し、今回の工程の終了後にRedへ渡す。失敗をまだ観測していない例はSkip登録へ渡す。現在の仮挙動や内部構造を期待値にせず、不足機能の実装・挙動を変える一般化は別のRedとGreenへ渡す。
+When several rules could fit and external behavior is unsettled, return a distinguishing example and the decision needed. An untested existing branch cannot establish new specifications. Report unsettled feature candidates and the reason for considering them without exploring or designing additional candidates.
 
-一般則が複数考えられて外部挙動を確定できない場合は、区別できる利用例と必要な判断を返す。未テストの既存分岐を発見しただけで新仕様を決めない。未決定の追加機能は対象と理由を報告し、候補を増やす調査・設計をしない。
+For extracted/new types or internal APIs and moved responsibilities, apply the common AGENTS test design and preparation rules. Check for direct tests of each contract. Return missing examples and the basis for their expectations. Assess full coverage of all new, changed or moved code, including lines, branches, conditions and exceptions, under the common phase rules. Verify with existing active tests. Route new test ideas through Skip registration and test cleanup. Exclude skipped paths from execution and coverage. Preserve outer-boundary and integration tests. Keep assertions meaningful during cleanup and avoid widening access solely for tests.
 
-抽出・新設した型や内部API、移動した責務については、共通AGENTSの「テストの設計と準備」に従い、その型や操作の契約を直接検証するテストを確認し、不足する具体例を、期待結果の根拠とともに進行役へ返す。変更の影響を受ける既存契約を有効なテストで検証し、カバレッジは[工程共通の規則](common.md#検証範囲と根拠)に従って確認する。今回思いついた追加テストはSkip登録とテストの整理へ渡し、Skipで登録した例は、実行結果や網羅の根拠に数えない。外側の境界・結合テストを残す。テストの整理で意味を弱めず、テスト対象のためだけに公開範囲を広げない。
+When sharing test logic, keep expectations independent. HTTP destination tests may share a table of paths derived from the public contract. If the product uses the same table to send requests and supply expected paths, an incorrect destination will pass.
 
-テストを共通化するときも期待値の独立性を保つ。たとえばHTTP送信先のテストでは、公開契約から作ったパス表をテスト間で共有できる。送信に使う製品側の表を期待値にも使うと、誤った宛先を検出できない。
+Within the assessed scope, identify active tests of existing behavior before editing each part. For untested behavior, hand the test writer a concrete example and defer that product change. Stop and return to the coordinator if the evidence or target revision changes. Leave verified edits uncommitted and return them to the coordinator for reassessment. Report structural changes and reasons, verification results, cases for Skip registration and their evidence, and open questions. Leave Green implementation work to Green.
 
-判定担当から渡された範囲で、変更前に対象の既存の振る舞いを検証する有効なテストを特定できた箇所を改善する。対応するテストがない箇所は、その振る舞いの具体例をテスト記述担当へ渡し、製品コードの変更を保留する。根拠や対象版が変わった場合は停止して進行役へ返す。変更があれば検証後も未コミット差分を残し、進行役へ返してリファクタリング判定に渡す。返すのは構造変更と理由、検証結果、Skip登録へ渡す具体例とその根拠、未確定事項。Refactor工程にGreenの実装作業を混ぜない。
+## Before completing Refactor
 
-## 変更箇所のルール確認
+DRY in the common AGENTS design and dependency rules is a completion criterion. Compare both target implementation and tests with existing uses. Check for duplicated specifications or decisions. List the location and concrete justification for every retained DRY exception.
 
-共通指示の「設計と依存関係」にあるDRYをRefactorの完了条件とする。対象範囲の実装とテストそれぞれを既存の利用箇所と照合し、同じ仕様や判断の重複が残っていないことを確認する。DRYの例外として残した重複は、該当箇所と具体的な理由を完了報告に記す。
+- **Readability.** Names and structure should make caller intent and control flow easy to follow.
+- **Domain abstractions and responsibilities.** Check that class, module and layer boundaries reflect domain concepts and reasons to change, and that each owns the related state, operations and decisions. Check names, placement and public operations of types, methods and modules against their responsibilities.
 
-DRYとあわせて、次の観点を確認する。
+Reread the diff. Check all changed or relocated implementation and tests against applicable common, technical, project and Refactor rules. Correct violations while preserving external behavior and verify the final diff. Report the location, relevant rule and reason for anything unresolved within this phase.
 
-- **可読性**。名前と構成から、呼び出し側の意図と処理の流れを追えるか確認する。
-- **概念に合った抽象化と責務分離**。クラス・モジュール・レイヤーの境界が対象領域の概念と変更理由に沿っており、同じ責務に属する状態・操作・判断が対応する境界にまとまっているか確認する。型・メソッド・モジュールの名前・配置・公開操作が、担う責務に合っているかも確認する。
+For a whole-area review, also inspect unchanged types and modules. Compare actual responsibility placement and abstractions against the existence and substance of corresponding tests. Green tests and passing dependency checks alone do not establish design quality. Report any unexamined scope or criteria.
 
-Refactorの完了前に、担当者は今回の差分を読み返し、変更・移動した実装とテストを、適用される共通・技術別・プロジェクト固有の規則、およびRefactorの工程規則と照合する。違反があれば外部挙動を保てる範囲で修正し、修正した差分と必要な検証結果を確認する。この工程内で解消できない場合は、該当箇所・規則・理由を完了報告に含める。
-
-全体精査の依頼では、変更しなかった型・モジュールも確認対象に含める。各責務の配置・抽象化と、対応するテストの有無・内容を実際に照合する。テストや依存関係検査が成功したことだけでこの設計確認を完了したと判断しない。未確認の範囲や観点が残る場合は、完了報告に明記する。
-
-各Refactorの完了前には、今回の指摘と設計判断から規約の追加・明確化が必要かも検討する。既存規約の適用漏れと規約自体の不足を区別する。規約の更新が必要なら、対象規約と変更内容を完了報告に含め、主担当は合意済みの方針を共通AGENTSの「仕様・判断と再開記録」に従って反映する。
+For every Refactor, decide whether its findings and design choices call for new or clearer conventions. Distinguish missed application from gaps in the rules. If an update is needed, report the rule and proposed change. The coordinator records agreed policy under the common AGENTS rules on specifications, decisions and resuming work.

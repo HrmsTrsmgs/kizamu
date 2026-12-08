@@ -1,13 +1,13 @@
-# Red: 用意した一件を実行して失敗を確認する
+# Red: run the prepared case and verify its failure
 
-共通TDDの参照版。正本は `codex-workflows/skills/tdd-workflow/references/red.md`。
+Bundled TDD reference from `codex-workflows/skills/tdd-workflow/references/red.md`.
 
-工程共通とこの文書を読む。必要なテストのリファクタリングを含むテスト記述工程を終えた版を受け取る。
+Read the shared stage rules and this file. Receive the completed test-writing revision, including any necessary test refactoring.
 
-**実行直前に差分を確認する。** 新たに実行対象となる具体例があれば今回の一件だけで、追加した後続の例は理由・解除条件付きのSkipであることを確認する。違いがあれば、対象を実行する前に進行役へ返す。
+**Check the diff immediately before execution.** If examples are newly active, only this one may be enabled. Later examples added to the suite must be Skips with reasons and enabling conditions. Report discrepancies before running the target.
 
-実装を変える前に選んだ入力でテストを実行し、その例の期待結果と実際の結果を照合する。失敗した場合は、選んだ契約が満たされなかったのか、実行の前提で止まったのかを[工程共通の規則](common.md#検証範囲と根拠)に従って区別する。意図と違えば、見直すべきテスト・データ・契約を進行役へ返す。
+Before changing the implementation, run the test with the selected input. Compare its expected and actual result. Distinguish failure from a missing API, stub, target behavior or broken environment. If it is unintended, return the test, data or contract that needs reconsideration.
 
-実装変更前にテストが通った場合は、選んだテストが意図した入力・操作で対象の実際の振る舞いを通り、確定契約に対応する期待値まで評価したことを確認する。その成功が意図した確認を満たすなら、確認した根拠とともに返し、Greenで製品実装を追加しない。準備やテストダブルで本来の経路を通っていない、期待値が弱い、または今回の契約を区別できない場合は、進行役を通してテスト記述担当へ返し、テスト・前提・入力を見直した最終版を改めて実行する。対象の挙動を壊して失敗させない。
+If the test passes before implementation, verify that it exercised the actual behavior with the intended input and operation and reached the expectation for the confirmed contract. If the success meets that purpose, return its basis; Green adds no product implementation. If setup or doubles bypass the real path, the assertion is weak, or the test cannot distinguish the contract, return it through the coordinator to test writing. Rerun the final test with the revised assumptions and input. Preserve working behavior.
 
-テストの場所・識別子・入力、実行コマンド、期待結果と実際に観測した結果を、対象版とともに進行役へ返す。実装前に通った場合は、意図した成功かどうかと根拠も返す。その版で意図した失敗を確認した一件を進行役からGreenへ渡す。
+Return revision, test location and ID, input, command, expected and observed results. For a pre-implementation pass, include whether it was intended and why. The coordinator hands Green the one case with its intended failure verified on that revision.

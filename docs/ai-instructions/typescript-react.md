@@ -1,47 +1,50 @@
-# TypeScript/React開発指示
+# TypeScript and React rules
 
-## プロジェクトの補足
+## Project supplement
 
-共通Skill `typescript-react-conventions` とこの節を使う。未導入時は後述の参照版も読む。
+Use this section with the installed `typescript-react-conventions` skill. If unavailable, also use the bundled reference below.
 
-Nodeの業務APIはFastifyを使い、HTTP契約はVitestとFastifyの `inject` で検証する。対象パッケージは `kizamu-backend-node` と `kizamu-backend-node-tests`。ルートのlint・test・buildにはReactとNodeの両方を含める。Nodeへ画面配信やフロント側のAPI中継を持ち込まない。
+- Use Fastify for Node's business API and verify HTTP contracts with Vitest and Fastify `inject`. Target packages are `kizamu-backend-node` and `kizamu-backend-node-tests`. Include React and Node in root lint/test/build. Keep UI delivery and front-end API proxying outside the Node API.
+- Default UI and user-facing text to Japanese. Use Vitest and React Testing Library. Follow [test names](../testing-style.md#test-names) and [React test boundaries](#react-test-boundaries) for state, hooks and `act`.
+- Write assertions in subject → should → expectation order. Consult [subject assertions](../testing-style.md#assert-the-subject-directly) and [setup and helpers](../testing-style.md#test-setup-and-helpers). Preserve DOM/mock-specific observations and strict class restoration checks.
+- Manage npm workspaces and the lockfile at the root. Normally run `npm ci`. After changes run focused tests, `npm run lint`, `npm test` and `npm run build`.
+- Inherit common TypeScript settings from [tsconfig.base.json](../../tsconfig.base.json) and [tsconfig.node-next.json](../../tsconfig.node-next.json), plus [React's tsconfig.base.json](../../src/frontends/typescript/react/tsconfig.base.json) for React settings. Keep differences in ambient types, module systems, outputs and inputs in each configuration. Manage the Visual Studio JavaScript SDK version in [global.json](../../global.json) and npm-install suppression and Vitest launch settings in the root/tests Directory.Build.props.
+- See [development environment and documentation](kizamu.md#development-environment-and-documentation) for Vite proxy, IDE startup and the responsibilities of UI delivery and business APIs. Distinguish CLI success from actual IDE verification.
 
-* UIの標準表示言語と利用者向け文言は日本語とする。VitestとReact Testing Libraryを使う。
-* テスト名はKizamuの方針に従う。 [テスト名](../testing-style.md#テスト名)
-* Reactの状態遷移とフックの検証範囲、`act` の使い方は技術別方針に従う。 [Reactのテスト境界](#reactのテスト境界)
-* アサーションは「対象 → should → 期待すること」の順に記述する。具体的な初期化・nullable・クラスの比較は [テスト記述](../testing-style.md#検証対象を直接アサーションへ渡す)、共通準備は同文書の「テストの準備と補助メソッド」に従う。DOM・モック専用の検証やクラス復元の厳密比較を記法統一のために弱めない。
-* npm workspacesとlockfileをルートで管理する。通常は `npm ci`、変更後は対象テストと `npm run lint`、`npm test`、`npm run build` を実行する。
-* TypeScriptの共通コンパイラー設定はルートの [tsconfig.base.json](../../tsconfig.base.json) と [tsconfig.node-next.json](../../tsconfig.node-next.json)、React固有の共通設定は [Reactのtsconfig.base.json](../../src/frontends/typescript/react/tsconfig.base.json) を継承する。型環境・モジュール方式・出力先・対象ファイルなどの差は各設定に残す。Visual StudioのJavaScript SDK版は [global.json](../../global.json)、npm install抑止とVitestの起動設定はルートとtestsのDirectory.Build.propsで管理する。
-* Vite proxy、Visual Studioの起動統合、画面配信と業務APIの責務は [固有指示](kizamu.md#開発環境と文書) に従う。CLIの成功とIDEの実機確認を区別する。
+## Bundled reference
 
-## 未導入環境の参照版
+These transferable conventions come from Kizamu. Check project decisions on display language, state management, packages and startup integration.
 
-Kizamuの技術別指示から、他のTypeScript・React開発にも適用できる部分を取り込む。表示言語、状態管理方式、採用パッケージ、起動統合は各プロジェクトの決定を確認する。
+## Code and tests
 
-## コードとテスト
+- Follow strict settings, existing lint rules and conventional English names. Keep uncertain state visible instead of silencing it with `any`, type assertions or non-null assertions.
+- Trust static guarantees. Validate external inputs and values outside those guarantees at the receiving boundary. Match presence checks to the actual type: `!value` works for `object | undefined`. Compare explicitly to the absent value if `0`, `false` or an empty string can be valid.
+- Represent fixed sets of states, operations and responses with literal types or unions. Preserve inference with `as const` when deriving types from fixed data. Give identifiers and free input their real contract types.
+- Prefer `switch` when choosing one action by comparing one value against alternatives. Use a lookup table when the value-to-data/action mapping reads clearly as a list. Use `if` for independent conditions and guards.
+- Keep business logic and transport details out of overloaded components. Introduce generic clients, state management, shared components or custom hooks only for an established need.
+- Use existing transport boundaries and configuration for API URLs. Check project configuration for a Vite proxy or equivalent. In async `useEffect` work, account for effect lifetime, including updates after unmount.
+- Use the existing test stack to verify user-visible output and actions. Follow project decisions on Vitest and React Testing Library. Applying these conventions does not itself justify new dependencies.
+- Substitute the transport boundary in unit and component tests. Exercise actual external services only in explicitly scoped integration tests.
+- Preserve design when testing internals such as state. Write Japanese test and data names that express the specification. Avoid unrelated, bulk renaming of existing conventions.
+- Inline short self-explanatory values and name opaque samples such as GUIDs or long timestamps. Avoid empty `actual`/`result` aliases. Use `tested` when a subject needs a variable but a generic name would just repeat the type. For instance destructure `renderHook`'s public property as `{ result: tested }` when it holds the primary subject. Retain names for meaningful roles such as comparisons, before/after states and dependencies.
+- For parameterized tests whose actions vary, keep the display name, action function, case-specific responses and expected values with each case. Invoke its action from the test body.
+- Avoid dependencies on real-time waits, run order and personal environments. Verify requested failure displays and boundary states as well as successes. Confirm demo elements are absent when removal is required.
 
-- strict設定、既存Lint、通常の英語命名に従う。`any`、型アサーション、非nullアサーションで不確かな状態を隠さない。
-- 型で保証済みの条件を実行時に重ねて検査しない。外部入力など型だけでは保証できない値は、受け取る境界で必要な条件を検証する。存在判定は型が取り得る値に合わせる。`object | undefined` なら `!value` で不在を判定できる。`0`、`false`、空文字列なども有効な値になり得る場合は、不在を表す値を明示して比較する。
-- 取り得る値が契約で決まっている状態・操作・応答は、リテラル型やリテラルのユニオン型で表す。固定のデータから型を導く場合は、必要に応じて `as const` でリテラル型の推論を保つ。識別子や自由入力は実際の契約に合う型で表す。
-- 一つの値を複数の候補と比較して実行する処理を一つ選ぶ場合は `switch` を優先する。値とデータや操作の対応が一覧で分かる場合は対応表を使う。独立した条件やガード節には `if` を使う。
-- コンポーネントに業務ロジックや通信詳細を集中させない。必要性のない汎用クライアント、状態管理、共通コンポーネント、カスタムフックは先行追加しない。
-- API URLを画面へ直接埋め込まず、既存の通信境界や設定に従う。Vite proxy等を使う場合はプロジェクトの構成を確認する。
-- `useEffect` の非同期処理は、アンマウント後の更新など副作用の寿命を確認する。
-- 既存のテスト基盤を使い、利用者が観測する表示・操作を検証する。Vitest・React Testing Libraryの採用は既存決定に従い、共通規則の適用だけで依存を追加しない。
-- 通信境界を差し替え、単体・コンポーネントテストから実外部通信をしない。外部サービスとの結合テストは別の明示された範囲として扱う。
-- stateなど内部値を直接検査するために設計を歪めない。仕様を表す日本語のテスト名とデータ名を使い、既存の異なる命名は無関係に一括変更しない。
-- 見て意味が分かる短い値は即値にし、GUID・長い時刻等の読めないサンプルには名前を付ける。単なる `actual`・`result` への代入は不要で、検証対象を受ける意味があり、型名や汎用的な名前を言い換えるだけなら `tested` とする。例えば `renderHook` の戻り値の `result` を主な検証対象として使う場合は `{ result: tested }` と分割代入し、公開されたプロパティ名を保つ。比較相手、遷移前後の状態、依存などの役割を表す名前は維持する。
-- パラメーター化テストでケースごとに操作が異なる場合は、表示名・操作関数・ケース固有の応答や期待値を同じケースに持たせる。テスト本文ではケースから受け取った操作関数を呼ぶ。
-- 実時間待機、実行順序、個人の環境に依存させない。成功だけでなく要求された失敗表示や境界状態を確認する。削除が要件のデモ要素も残存確認する。
+## Documentation comments
 
-## Reactのテスト境界
+- In production and tests, add `/** ... */` JSDoc to every declaration for which TypeScript IntelliSense recognizes documentation, including locals, regardless of exports, access or how clear the name is.
+- Document public APIs for callers: role, contract, units, return semantics and failure conditions that types do not convey. Use `@param` and `@returns` when appropriate. For internal declarations explain what the value or operation represents and the assumptions changes must preserve.
+- Document the UI or interaction each React component handles, what each prop means or when its callback fires, and what state or operations a custom hook supplies.
+- For named test functions document the behavior verified. For test helpers and data describe the preconditions they establish. Since `it(...)` and `test(...)` are calls, state the expected outcome in the Japanese test name.
+- Update associated comments in the same change as the behavior or constraint.
 
-- UIに依存しない状態遷移、操作可否、非同期要求と応答による状態更新は、ReactやDOMに依存しないReducerや操作モジュールに置き、直接テストする。操作に必要な状態や判断を呼び出し側やフックで毎回組み立て直さず、その責務を担うモジュールに集約する。フックはReactの更新、購読、操作との接続やUI固有の副作用の寿命を扱い、その境界をテストする。画面テストは表示・入力と代表的な接続を確認する。
-- フックから取り出した操作をテストが直接呼び、Reactの更新を起こす場合は `act` で反映を待つ。後続の操作が更新後の状態を使う場合は、その反映を待ってから呼ぶ。モック設定、アサーション、純粋関数の呼び出しや、テストライブラリが更新を処理する操作に手動の `act` を追加しない。
+## React test boundaries
 
-## 検証
+- Put UI-independent transitions, operation eligibility and request/response updates in reducers or operation modules independent of React/DOM. Test them directly. Keep required state and decisions in the module responsible, rather than reconstructing them in callers or hooks. Hooks connect React updates, subscriptions and actions and manage UI-specific effect lifetimes. Test that boundary. Keep display, input and representative wiring checks in UI tests.
+- If a test directly invokes an operation obtained from a hook and triggers a React update, wait for it with `act`. Wait before a later action that needs the updated state. Avoid manual `act` for mock setup, assertions, pure functions or interactions for which the testing library handles updates.
 
-- `package.json`、lockfile、実在するscript、Nodeとパッケージマネージャーのバージョンを確認する。
-- lockfileを維持し、採用済みのパッケージマネージャーで再現可能な導入方法を使う。npmと `package-lock.json` のプロジェクトなら通常 `npm ci` を使う。他のlockfileへ無断で切り替えない。
-- パッケージを必要なく追加・更新・移動・削除しない。コードやテストの変更後は対象・関連テストと、実在するlint・test・buildのscriptを実行する。テストコードの型検査が別にある場合は、その結果も確認する。
-- proxy変更は可能なら実起動で疎通を確認する。IDE起動統合はCLI検証と区別し、実操作していなければ未確認と報告する。
+## Verification
+
+- Check `package.json`, the lockfile, existing scripts, Node and package manager versions. Keep the lockfile and use the adopted package manager's reproducible install method, normally `npm ci` with npm and `package-lock.json`. Obtain approval before switching lockfiles.
+- Change packages only as needed. After code or test changes run target/related tests and the existing lint, test and build scripts. Check a separate test-code type check when provided.
+- After proxy changes, verify connectivity with a running app when possible. Distinguish IDE launch integration from CLI checks and report an untested IDE launch as unverified.

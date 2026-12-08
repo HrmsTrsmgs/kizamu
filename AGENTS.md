@@ -1,57 +1,40 @@
-# Kizamu 作業指示
+# Kizamu contributor instructions
 
-## 今回の共通版
+## Active common guidance
 
-共通AGENTSとTDDの対応版、および同梱参照版は [共通版の選び方](#共通版の選び方) に従う。
+Use the [shared version selection](#select-the-shared-version) below.
 
-## 読むべき指示
+## Which instructions to use
 
-* 文書だけの変更は [共通の文書変更ルール](docs/ai-instructions/common.md#gitと作業ツリー) に従う。
-* 主担当は、作業の登録・進捗・完了とPRとの関連を [GitHub Projectsによる作業管理](docs/ai-instructions/common.md#github-projectsによる作業管理) に従って扱う。
-* 方針の検討が必要な場合や、未確認の前提が大きな手戻りにつながる場合は [方針の検討と前提の確認](docs/ai-instructions/common.md#方針の検討と前提の確認) に従う。
-* クラス・型・モジュールと公開APIの設計・検証では [設計と依存関係](docs/ai-instructions/common.md#設計と依存関係)、全体の精査では [調査と検証](docs/ai-instructions/common.md#調査と検証) に従う。Greenで既存コードを再利用する場合は [適用先での確認](docs/ai-instructions/tdd-context/green.md#既存コードを再利用するときの確認) に従う。
-* Refactor担当は、型・モジュールの設計と対応テストも [Refactorの手順](docs/ai-instructions/tdd-context/refactor.md) に従って確認し、作業単位ごとに [変更箇所のルール確認と規約化の検討](docs/ai-instructions/tdd-context/refactor.md#変更箇所のルール確認) を完了前に行う。対応版を確認できない場合は、同梱のRefactor手順を使う。
-* TypeScriptの型・分岐・テストの書き方は技術別指示に従う。 [コードとテスト](docs/ai-instructions/typescript-react.md#コードとテスト) · [Reactのテスト境界](docs/ai-instructions/typescript-react.md#reactのテスト境界)
-* テストの追加・整理・レビューでは、Kizamuの責務分担と記述方針を確認する。共通規則は選んだ版の「テストの設計と準備」に従う。 [テストの責務](docs/ai-instructions/kizamu.md#domain画面テストの責務) · [テストの記述方針](docs/testing-style.md) · [テストの設計と準備](docs/ai-instructions/common.md#テストの設計と準備)
-* 処理・画面部品・状態を共用するときは、既存の責務と契約を照合する。 [共通化の判断](docs/ai-instructions/common.md#共通化の判断) · [画面部品と状態の共用](docs/ai-instructions/kizamu.md#画面部品と状態の共用)
-* 進行役は、委任の可否・統括による代行を選んだ共通版のモデル方針で確認する。Codexの担当モデル・推論レベルと受け渡しでは、[Kizamuのモデル割り当てと引き継ぎ](docs/ai-instructions/tdd.md#モデル割り当てと引き継ぎ) の該当箇所を優先する。
-* Codexで委任した担当の結果を待つときは、[サブエージェントの待機](docs/ai-instructions/tdd.md#サブエージェントの待機) に従う。
-* 共通方針は [共通版の選び方](#共通版の選び方) に従う。
-* 新しいCodexチャットで作業ツリーを使う場合は、[作業ツリー付きチャットの共通指示](docs/ai-instructions/common.md#gitと作業ツリー) を確認する。
-* 振る舞い追加・仕様変更・不具合修正、および挙動を維持するリファクタリングは [TDDの入口](docs/ai-instructions/tdd.md) から始める。運用文書の編集や性能調査・計測だけでは製品TDDを起動しない。
-* C#/.NETは共通Skill `csharp-conventions` と [プロジェクトの補足](docs/ai-instructions/csharp.md#プロジェクトの補足) を使う。未導入時だけ同文書の参照版を読む。
-* TypeScript/Reactは共通Skill `typescript-react-conventions` と [プロジェクトの補足](docs/ai-instructions/typescript-react.md#プロジェクトの補足) を使う。未導入時だけ同文書の参照版を読む。
-* 固有の仕様・制約は [Kizamuの指示](docs/ai-instructions/kizamu.md) を確認する。工程担当は担当範囲の節だけを読む。
+- Start with the [version selection](#active-common-guidance) and the [project rules](docs/ai-instructions/kizamu.md). Workers read only the sections needed for their assignments.
+- Use the [TDD entry point](docs/ai-instructions/tdd.md) for new or changed behavior, bug fixes and behavior-preserving refactors. Operational documentation and measurement-only tasks do not start product TDD. Use the shared model policy to determine delegation and coordinator fallback. For Codex worker models, reasoning levels and handoffs, apply [Kizamu's model assignment and handoffs](docs/ai-instructions/tdd.md#model-assignment-and-handoffs).
+- When waiting for delegated agents in Codex, follow [Waiting for subagents](docs/ai-instructions/tdd.md#waiting-for-subagents).
+- For C#/.NET use `csharp-conventions` and the [project supplement](docs/ai-instructions/csharp.md#project-supplement). Read the bundled C# fallback only when needed.
+- The lead follows [Project tracking](docs/ai-instructions/common.md#github-projects) for registration, progress, completion and PR links. Use [public contract design](docs/ai-instructions/common.md#design-and-dependencies), the [Green reuse check](docs/ai-instructions/tdd-context/green.md#reusing-code) and the [pre-completion Refactor rules](docs/ai-instructions/tdd-context/refactor.md#before-completing-refactor) for their respective decisions.
+- For documentation-only work, follow [Git and worktrees](docs/ai-instructions/common.md#git-and-worktrees). For uncertain direction or high-cost assumptions, use [choosing a direction](docs/ai-instructions/common.md#choosing-a-direction).
+- For a new worktree-bound Codex chat follow [the common worktree procedure](docs/ai-instructions/common.md#git-and-worktrees).
+- Inspect type/module design and corresponding tests during full reviews and Refactor. Use [investigation and verification](docs/ai-instructions/common.md#investigation-and-verification), [changed-code coverage](docs/ai-instructions/common.md#changed-code-coverage) for every unit and the [shared stage rules](docs/ai-instructions/tdd-context/common.md).
+- For TypeScript/React use `typescript-react-conventions` and the [project supplement](docs/ai-instructions/typescript-react.md#project-supplement). Without the skill use the bundled [code and tests](docs/ai-instructions/typescript-react.md#code-and-tests) and [React test boundaries](docs/ai-instructions/typescript-react.md#react-test-boundaries).
+- In test changes/reviews match [Domain and UI test responsibilities](docs/ai-instructions/kizamu.md#domain-and-ui-test-responsibilities), the [project test style](docs/testing-style.md) and common test design rules. For shared processing, UI and state, compare responsibilities and contracts in [shared behavior](docs/ai-instructions/common.md#deciding-what-to-share) and [shared UI components and state](docs/ai-instructions/kizamu.md#shared-ui-components-and-state).
 
-## 共通版の選び方
+## Select the shared version
 
-サブエージェントの原則委任・継続利用は、導入済み共通AGENTSを使う場合も [開発環境とセキュリティ](docs/ai-instructions/common.md#開発環境とセキュリティ) の該当規則を適用する。
+Check the installed personal AGENTS (`2026-12-04.4`) and `tdd-workflow` (`2026-12-04.2`) separately. Use each installed source when its declared version matches. For an absent, unknown or different version, complete that responsibility using the [bundled common rules](docs/ai-instructions/common.md) or [bundled TDD workflow](docs/ai-instructions/tdd-context/run.md). Public contributors need no access to the private upstream repository.
 
-共通AGENTSの対応版は `2026-12-06.2`、出典は `codex-workflows` のコミット `e00ce391bd5f34198f8b41971d037bb7252d10a0`。TDDの対応版は `2026-12-07.1`、出典はコミット `4c3f8fe9115b9b457d3a5deea96b27848d8af6f8`。
+The previous published baseline, common AGENTS `2026-12-04.3` and TDD `2026-12-04.1`, came from `codex-workflows` commit `fa5afdf059d2ac74f0d17b7295334ab9f32dd745`. This bilingual revision incorporates subsequent uncommitted upstream changes. The fixed-filename rule was synchronized from `2026-12-03.4` (`ebfa4f1ce4a90e863210f459b7fd599325672eb4`), and test design/setup from `2026-12-03.3` (`43b33d6d32ef1a2f02487a0cbd8176b891809608`). Apply the bundled [fixed-filename rule](docs/ai-instructions/common.md#interpreting-requests) and [test design and setup](docs/ai-instructions/common.md#test-design-and-setup) even with installed common AGENTS.
 
-共通AGENTSのファイル名固定の規則は `2026-12-03.4` の差分を適用する。出典は `codex-workflows` の `ebfa4f1ce4a90e863210f459b7fd599325672eb4`。導入済み共通AGENTSを使う場合も [指示の解釈](docs/ai-instructions/common.md#指示の解釈) の該当規則を適用する。
+The coordinator takes its workflow and model policy from the same source. Give a worker only that source's shared stage rules and its own phase guide. Do not rerun its entry point on resumption. Project requirements govern model selection, technology, product constraints, IDE and work tracking.
 
-共通AGENTSの参照版の「テストの設計と準備」は、共通正本 `43b33d6d32ef1a2f02487a0cbd8176b891809608`（版 `2026-12-03.3`）に同期している。この節の規則は導入済みの共通AGENTSを使う場合にも優先して適用する。
+## Specifications and records
 
-個人共通AGENTSと `tdd-workflow` は、それぞれ入口に記載された版が一致する場合に使う。未導入・版違い・版不明の場合は、その用途を [同梱の共通指示](docs/ai-instructions/common.md) または [同梱のTDD手順](docs/ai-instructions/tdd-context/run.md) で完結させる。私用の共通リポジトリへのアクセスは不要。
+On start/resume the lead checks the chat and Project, follows the [record index](ai-notes/README.md) to relevant specifications, decisions and handoff details, and reconciles these with Git. Apply the common recording rules.
 
-進行役は選んだ側の進行手順とモデル方針を使い、担当には同じ側の工程共通と担当工程だけを渡す。再開時に担当の入口を再実行しない。モデルの指定、技術・製品の補足、IDE、作業管理先はこのプロジェクトの指示に従う。
+- Confirmed behavior and usage: relevant feature docs and tests. For decision reasons and rejected options see [technical decisions](docs/decisions.md).
+- Tentative specifications: [development candidates](ai-notes/development-candidates.md), or Skip tests for concrete deferred behavior.
+- Keep progress, verification and next actions in the chat and item status in GitHub Project. Put otherwise untraceable resumption details in the existing implementation plan or investigation. Give phase workers only the confirmed contracts needed.
 
-## 仕様・判断と記録先
+## Maintaining instructions
 
-主担当は開始・再開時に対象のチャットとGitHub Projectを確認し、[記録の索引](ai-notes/README.md) から必要な仕様・判断・引継ぎをたどって、現在のGit状態と照合する。記録の更新・重複整理は共通AGENTSの「仕様・判断と再開記録」に従う。
+Keep policy in the corresponding `*.ja.md` source and check matching English instructions and links when it changes. Translation-only fixes may update English while preserving the Japanese policy. Use only the English set during ordinary tasks.
 
-| 内容 | 記録先 |
-| --- | --- |
-| 確定仕様・利用例 | 既存の機能文書・テストの該当箇所 |
-| 今後の実装予定・合意した製品要件 | [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) の対応するIssueまたは下書き。先の項目は目的と範囲を示し、着手が近づいたら具体的な振る舞いと完了条件を追記する |
-| 判断理由・不採用案 | [docs/decisions.md](docs/decisions.md) |
-| 未確定仕様・候補 | [ai-notes/development-candidates.md](ai-notes/development-candidates.md)、具体化済みの保留仕様はSkipテスト |
-| 通常の進捗・検証結果・次の着手点 | 対象のチャット。作業項目の状態はGitHub Project |
-| 再開に必要な情報 | GitHub Projectの対応項目。そこから追えない調査や引継ぎは既存の記録に残す |
-
-工程担当へは必要な確定契約だけを渡す。
-
-## 指示の更新
-
-他の開発にも共有できる規則は `codex-workflows` の共通AGENTS・技術別Skill・工程別指示を正本とし、未導入環境向け参照版も同期する。製品の仕様、採用パッケージ、検証対象、記録先はこのプロジェクトに残す。一時的な操作ログや未合意の案を共通規則へ昇格させず、他プロジェクト固有のデータ・公開手順・実装を機械的に転用しない。
+Keep cross-project policies in the common AGENTS, technology skills and TDD guides in `codex-workflows`. Synchronize the public fallbacks. Keep product specifications, adopted packages, verification targets and record locations here. Do not promote temporary logs or unagreed proposals, or copy another project’s data, release procedure or implementation indiscriminately.

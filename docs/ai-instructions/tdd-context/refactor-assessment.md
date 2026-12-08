@@ -1,10 +1,10 @@
-# リファクタリング判定: 必要性と変更範囲を判断する
+# Assess refactoring: need and scope
 
-共通TDDの参照版。正本は `codex-workflows/skills/tdd-workflow/references/refactor-assessment.md`。
+Bundled TDD reference from `codex-workflows/skills/tdd-workflow/references/refactor-assessment.md`.
 
-工程共通とこの文書を読み、対象版・差分・関連する現行コードとテスト・確定契約を照合する。共有作業ツリーは読み取り専用とし、整理の必要なし、または必要ありと判断する。必要ありの場合は対象箇所、読み手や変更者の具体的な負担、変更範囲、維持する契約と検証方法を進行役へ返す。
+Read the shared stage rules and this file. Compare target revision, diff, relevant current code/tests and confirmed contracts. Review the shared worktree read-only. Decide if refactoring is needed. If so, return the location, concrete burden on readers or maintainers, scope, contracts to preserve and verification method.
 
-判定に入る前に基準版と対象版を照合し、今回のテスト準備からGreenまでの差分を、開始時点の既存差分から区別する。テスト記述工程内では、本文の記述を終えたテストの追加・変更と準備コード、Green後はテスト準備からGreenまでで追加・変更されたコードを、対応する現行ファイルの前後と利用箇所を読みながら一行ずつ判定する。単独Refactorでは依頼で指定されたコードを一行ずつ判定する。確認したファイル・範囲と、必要と判断した行・根拠を返す。同じ理由の連続行はまとめて報告してよい。読めなかった範囲があれば明記する。実施後の再判定では前回の指摘を最新版で照合し、整理で変更された行も一行ずつ確認する。前回の指摘が消えた場合も、追加の改善が必要かを最新版で判定する。
+Compare baseline and target first. Separate the diff from test preparation through Green from pre-existing work. During test writing, review every added/changed test and its setup after the body has been written. After Green, review every line added or changed since test preparation. In both cases read surrounding code and callers. For standalone Refactor, read the requested code line by line. Report reviewed files and ranges, lines needing changes and reasons. Group adjacent lines with the same reason. Identify any unread portion. On reassessment, check prior findings against the latest revision and inspect every line touched by cleanup. Even when earlier findings are gone, determine whether more remains.
 
-- テスト記述工程のサブ工程では、テストの名前・配置・準備の責務、本文から前提・操作・期待結果を追えるかを確認する。追加したSkipテストも、同じ観点で一行ずつ判定する。新しい公開契約の設計に疑義がある場合は進行役からテスト記述担当へ返す。テストの整理で契約や検証内容を変更しない。
-- Green後または単独Refactorでは、既存の呼び出し側を含め、抽象化・責務・命名・変更の波及・重複や依存を確認する。不足している確定契約や、確認テストのない具体例に気づいた場合は、期待結果の根拠を添えて進行役へ返す。整理の必要性と外部仕様の不足は独立して判断する。
+- **Within test writing:** Check test names, placement, setup responsibilities, and whether the body reveals preconditions, operations and expectations. Review new Skip tests line by line on the same basis. Route questions on a new public contract's design through the coordinator to test writing. Keep contracts and assertions intact during cleanup.
+- **After Green or in standalone Refactor:** Including existing callers, examine abstractions, responsibilities, naming, spread of changes, duplication and dependencies. Report missing confirmed contracts or concrete examples lacking a test and the basis of their expected results. Assess the need for cleanup separately from missing external specifications.
