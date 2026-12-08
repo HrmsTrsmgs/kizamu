@@ -51,11 +51,19 @@ export class DatabaseTimeRecordRepository implements TimeRecordRepository {
    * 識別子で記録を検索し、変更を適用して保存します。
    * @param id 更新を要求された記録の識別子。
    * @param update 対象が存在する場合に適用する更新処理。
+   * @param user 指定した場合は本人の記録だけを更新対象として検索します。
    */
-  async update(id: string, update: (/** 更新処理に渡す保存済みの時間記録。 */ record: TimeRecord) => TimeRecord): Promise<TimeRecord> {
+  async update(
+    id: string,
+    update: (/** 更新処理に渡す保存済みの時間記録。 */ record: TimeRecord) => TimeRecord,
+    user?: User,
+  ): Promise<TimeRecord> {
     const database = await this.initializeDatabase()
-    const record = await database.getRepository(storedTimeRecordSchema).findOneBy({ id })
+    const record = await database.getRepository(storedTimeRecordSchema).findOneBy(
+      user === undefined ? { id } : { id, userId: user.id },
+    )
     if (record === null) throw new TimeRecordNotFoundError()
+    if (user !== undefined) throw new Error('Not implemented')
 
     const updated = update(toTimeRecord(record))
     const { startedAt, endedAt } = toStoredTimeRecord(updated)

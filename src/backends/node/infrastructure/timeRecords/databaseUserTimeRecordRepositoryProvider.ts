@@ -16,7 +16,7 @@ export class DatabaseUserTimeRecordRepositoryProvider implements UserTimeRecordR
     return {
       add: record => this.database.add(record, user),
       all: () => this.database.all(user),
-      update: () => Promise.reject(new Error('Not implemented')),
+      update: (id, update) => this.database.update(id, update, user),
     }
   }
 }
