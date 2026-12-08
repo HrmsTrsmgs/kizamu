@@ -63,6 +63,26 @@ describe('プロジェクトごとの記録画面', () => {
     vi.setSystemTime(Temporal.Instant.from(now).epochMilliseconds)
   }
 
+  it('タブを切り替えるだけでは進行中の記録を終了しません', async () => {
+    const 終了要求 = ArrangeForタブを切り替えるだけでは進行中の記録を終了しません([
+      { projectName: '開発', startedAt: '2026-08-01T09:00:00Z' },
+      { projectName: '調査', startedAt: '2026-08-01T10:30:00Z' },
+    ])
+    fireEvent.click(await screen.findByRole('tab', { name: /開発/ }))
+
+    fireEvent.click(await screen.findByRole('tab', { name: /調査/ }))
+
+    終了要求.should.have.callCount(0)
+  })
+
+  function ArrangeForタブを切り替えるだけでは進行中の記録を終了しません(
+    entries: readonly { projectName: string; startedAt: string }[],
+  ) {
+    const 終了要求 = vi.fn(createTimeRecordGatewayStub().endTimeRecord)
+    Arrangeプロジェクトごとの記録画面(entries, { endTimeRecord: 終了要求 })
+    return 終了要求
+  }
+
   it('選んだプロジェクト名が記録操作欄の見出しに表示されます', async () => {
     Arrangeプロジェクトごとの記録画面([
       { projectName: '開発', startedAt: '2026-08-01T09:00:00Z' },
@@ -79,6 +99,7 @@ describe('プロジェクトごとの記録画面', () => {
   /** @param entries プロジェクトごとの進行中の記録を用意するための所属名と開始時刻。 */
   function Arrangeプロジェクトごとの記録画面(
     entries: readonly { projectName: string; startedAt: string }[],
+    overrides: Parameters<typeof createTimeRecordGatewayStub>[0] = {},
   ) {
     const records = entries.map(({ projectName, startedAt }) => {
       const project = new Project(projectName, projectName)
@@ -86,7 +107,7 @@ describe('プロジェクトごとの記録画面', () => {
     })
     render(<AuthenticatedTimeRecordsView
       projectGateway={createProjectGatewayStubWith({ getProjects: async () => records.map(({ project }) => project) })}
-      timeRecords={createTimeRecordGatewayStub({ getTimeRecords: async () => records.map(({ record }) => record) })}
+      timeRecords={createTimeRecordGatewayStub({ getTimeRecords: async () => records.map(({ record }) => record), ...overrides })}
       onSignOut={vi.fn()}
       onAuthenticationRequired={vi.fn()}
     />)
