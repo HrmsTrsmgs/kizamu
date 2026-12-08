@@ -59,6 +59,25 @@ public sealed class ProjectRecordingFlowTests : IDisposable
             .TextContent.Should().NotContain("記録中");
     }
 
+    /// <summary>タブを切り替えると選んだプロジェクトの記録中の経過時間が表示されます。</summary>
+    [Fact]
+    public async Task タブを切り替えると選んだプロジェクトの記録中の経過時間が表示されます()
+    {
+        var 開発 = new Project("開発", "development");
+        var 調査 = new Project("調査", "research");
+        var tested =
+            await Arrange記録画面を開く(
+                [開発, 調査],
+                [new(Guid.NewGuid(), DateTimeOffset.Parse("2026-08-01T09:00:00Z"), null, 開発),
+                 new(Guid.NewGuid(), DateTimeOffset.Parse("2026-08-01T10:30:00Z"), null, 調査)]);
+        tested.FindAll("[role=tab]").Single(it => it.TextContent.Contains("開発", StringComparison.Ordinal)).Click();
+
+        tested.FindAll("[role=tab]").Single(it => it.TextContent.Contains("調査", StringComparison.Ordinal)).Click();
+
+        tested.Find(".recorder-panel h2").TextContent.Should().Be("調査");
+        tested.Find(".recorder-panel .time-record-duration-value").TextContent.Should().Be("0時間30分");
+    }
+
     /// <summary>指定したプロジェクトと所属付き記録を返す画面をログイン後の状態で開きます。</summary>
     async Task<IRenderedComponent<Client.App>> Arrange記録画面を開く(
         ImmutableArray<Project> projects, ImmutableArray<TimeRecord> records)

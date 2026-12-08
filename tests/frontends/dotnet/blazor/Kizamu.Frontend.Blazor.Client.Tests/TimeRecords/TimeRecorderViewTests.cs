@@ -99,7 +99,7 @@ public sealed class TimeRecorderViewTests : IDisposable
         操作パネル.Get(it => it.CanOperate).Should().BeFalse();
     }
 
-    /// <summary>プロジェクト選択中は未指定の記録を一覧から隠し未指定に戻ると再取得せず同じ記録を渡します。</summary>
+    /// <summary>プロジェクト選択中は対象の操作欄を待機状態で表示し未指定に戻ると同じ記録を渡します。</summary>
     [Fact]
     public void プロジェクト選択中は未指定の記録を一覧から隠し未指定に戻ると再取得せず同じ記録を渡します()
     {
@@ -107,7 +107,9 @@ public sealed class TimeRecorderViewTests : IDisposable
 
         Tested.Render(parameters => parameters.Add(it => it.SelectedProject, new Project("プロジェクトA", "project-a")));
 
-        Tested.FindComponents<Stub<TimeRecorderPanel>>().Should().BeEmpty();
+        操作パネル.Get(it => it.SelectedProject).Should().BeSameAs(Tested.Instance.SelectedProject);
+        操作パネル.Get(it => it.ActiveRecord).Should().BeNull();
+        操作パネル.Get(it => it.CanOperate).Should().BeFalse();
         一覧の記録.Should().BeEmpty();
 
         Tested.Render(parameters => parameters.Add(it => it.SelectedProject, (Project?)null));
