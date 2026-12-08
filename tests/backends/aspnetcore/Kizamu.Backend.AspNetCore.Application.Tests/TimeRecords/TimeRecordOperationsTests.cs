@@ -67,17 +67,26 @@ public sealed class TimeRecordOperationsTests
             new TimeRecord(second.Id, second.StartedAt, null));
     }
 
-    /// <summary>プロジェクト未指定の記録が進行中なら、未指定の二件目を拒否し、新しい記録を追加しないことを確かめます。</summary>
+    /// <summary>未指定の記録がある状態で未指定の記録を開始すると、一覧に識別子が異なる進行中の記録が二件あることを確かめます。</summary>
     [Fact]
-    public void プロジェクト未指定の記録中は未指定の二件目を開始できません()
+    public void 未指定の記録中にもう一件未指定で開始すると両方の記録を進行中として取得できます()
     {
-        Arrange保存済みの一覧([最初の記録]);
+        ArrangeFor未指定の記録中にもう一件未指定で開始すると両方の記録を進行中として取得できます(最初の記録);
+
+        var 開始結果 = tested.Start();
+        var 一覧 = tested.GetRecords();
+
+        開始結果.Id.Should().NotBe(最初の記録.Id);
+        追加された記録.Should().ContainSingle().Which.Project.Should().BeNull();
+        一覧.Select(it => it.Id).Should().BeEquivalentTo<Guid>([最初の記録.Id, 開始結果.Id]);
+        一覧.Should().OnlyContain(it => it.EndedAt == null);
+    }
+
+    /// <summary>進行中の既存記録と今回追加された記録を同じ一覧から取得できるようにします。</summary>
+    void ArrangeFor未指定の記録中にもう一件未指定で開始すると両方の記録を進行中として取得できます(TimeRecord record)
+    {
+        Arrange保存済みの一覧(追加された記録.Prepend(record));
         Arrange開始要求(中間の時刻);
-
-        var 開始する = () => tested.Start();
-
-        開始する.Should().ThrowExactly<TimeRecordAlreadyRecordingException>();
-        追加された記録.Should().BeEmpty();
     }
 
     /// <summary>プロジェクト未指定の終了済み記録があっても、新しい未指定の記録を一件追加できることを確かめます。</summary>
