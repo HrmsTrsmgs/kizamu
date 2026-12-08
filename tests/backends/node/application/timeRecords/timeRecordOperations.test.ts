@@ -85,8 +85,7 @@ test('別のプロジェクトが記録中でも指定先の記録を開始で�
   addedRecordStates().should.toStrictEqual([{ project: 資料作成, isRecording: true }])
 })
 
-// 04-業務-09 二重開始防止後も同じプロジェクトで再開できることを確認するため、このケースの着手時に解除します。
-test.skip('終了済みの記録があるプロジェクトで再び記録を開始できます', () => {
+test('終了済みの記録があるプロジェクトで再び記録を開始できます', () => {
   /** 終了済みの記録の所属先であり、今回も指定するプロジェクト。 */
   const 開発 = new Project('開発', 'development')
   arrangeStartWithSavedRecord(new TimeRecord('existing', 開始時刻, 終了時刻, 開発))
