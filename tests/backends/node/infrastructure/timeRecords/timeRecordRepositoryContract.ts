@@ -117,7 +117,7 @@ export function timeRecordRepositoryContract(createRepository: () => TimeRecordR
       ;(await tested.all()).should.have.deep.members([終了した記録, 次の記録])
     })
 
-    test.skipIf(sqlitePending)('未保存の記録を更新するとTimeRecordNotFoundErrorが投げられ、保存済みの記録は変わりません', async () => {
+    test('未保存の記録を更新するとTimeRecordNotFoundErrorが投げられ、保存済みの記録は変わりません', async () => {
       /** 他の記録が存在する保存先で、未登録の識別子を指定する更新操作。 */
       const 更新する = () => tested.update('unsaved',
         /** @param record 処理の対象となる一件の時間記録。 */
