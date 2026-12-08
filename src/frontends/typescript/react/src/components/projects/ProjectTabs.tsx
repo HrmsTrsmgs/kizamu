@@ -15,10 +15,12 @@ type ProjectTabsProps = {
   onAddProject: () => void
   /** クリックや矢印キーで選んだプロジェクトを通知します。 */
   onSelectProject: (project: Project | null) => void
+  /** プロジェクトに進行中の記録があるかを返します。 */
+  hasActiveRecord: (project: Project) => boolean
 }
 
 /** プロジェクトのタブと追加ボタンを表示し、選択やフォーカス移動を扱います。 */
-export default function ProjectTabs({ tabs, selectedProject, getAdjacentTabIndex, onAddProject, onSelectProject }: ProjectTabsProps) {
+export default function ProjectTabs({ tabs, selectedProject, getAdjacentTabIndex, onAddProject, onSelectProject, hasActiveRecord }: ProjectTabsProps) {
   const titleId = useId()
   /** 表示順のタブの位置をフォーカス可能なボタンへ対応付けます。 */
   const tabReferences = useRef<(HTMLButtonElement | null)[]>([])
@@ -69,7 +71,7 @@ export default function ProjectTabs({ tabs, selectedProject, getAdjacentTabIndex
               ref={tab => { tabReferences.current[index] = tab }}
               onClick={() => onSelectProject(project)}
               onKeyDown={event => selectTabWithArrow(index, event)}
-            >{project ? project.name : '未指定'}</button>
+            >{project ? <>{project.name}{hasActiveRecord(project) && <span>記録中</span>}</> : '未指定'}</button>
           )
         })}
       </div>

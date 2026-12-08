@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { Project, TimeRecord } from 'kizamu-domain-typescript'
 import { Temporal } from 'temporal-polyfill'
-import { beforeEach, describe, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ProjectRegistrationDialog from '../../../../../../src/frontends/typescript/react/src/components/projects/ProjectRegistrationDialog'
 import ProjectTabs from '../../../../../../src/frontends/typescript/react/src/components/projects/ProjectTabs'
 import AuthenticatedTimeRecordsView from '../../../../../../src/frontends/typescript/react/src/components/timeRecords/AuthenticatedTimeRecordsView'
@@ -30,7 +30,7 @@ describe('AuthenticatedTimeRecordsView', () => {
   /** プロジェクトの選択・登録状態をケースごとに指定するフックの戻り値。 */
   let tabs: ReturnType<typeof useProjectTabs>
   /** 未指定タブの操作パネルへ渡す記録状態と操作。 */
-  let recorder: ReturnType<typeof useTimeRecorder>
+  let recorder: Omit<ReturnType<typeof useTimeRecorder>, 'recordsFor' | 'activeRecordFor'>
   /** タブに表示し、選択にも使う同一のプロジェクト。 */
   const プロジェクト = new Project('プロジェクトA')
   /** 記録中の状態を子画面へ渡すための作業記録。 */
@@ -51,7 +51,7 @@ describe('AuthenticatedTimeRecordsView', () => {
     recorder = {
       records: [記録], activeRecord: 記録, canOperate: true, isStateUnconfirmed: false, isAuthenticationRequired: false, toggleRecording: vi.fn(),
     }
-    vi.mocked(useTimeRecorder).mockReturnValue(recorder)
+    vi.mocked(useTimeRecorder).mockReturnValue({ ...recorder, recordsFor: vi.fn(() => []), activeRecordFor: vi.fn(() => null) })
   })
 
   it('渡された記録サービスを使い未指定では記録画面へ状態と操作を渡します', () => {
@@ -79,7 +79,16 @@ describe('AuthenticatedTimeRecordsView', () => {
       onAddProject: tabs.registration.open,
       /** タブを選んだときにプロジェクトまたは「未指定」の null を受け取る。 */
       onSelectProject: tabs.selectProject,
+      /** 各プロジェクトに記録中の記録があるかを調べる。 */
+      hasActiveRecord: expect.any(Function),
     }])
+  })
+
+  it('記録中の記録がないプロジェクトはタブへ記録中でないと伝えます', () => {
+    arrangeView()
+
+    const [props] = vi.mocked(ProjectTabs).mock.calls[0]
+    props.hasActiveRecord(プロジェクト).should.equal(false)
   })
 
   it('追加画面が閉じている場合は登録ダイアログを配置しません', () => {
