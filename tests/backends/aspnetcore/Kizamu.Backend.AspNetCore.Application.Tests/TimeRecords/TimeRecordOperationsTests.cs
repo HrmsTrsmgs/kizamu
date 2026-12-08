@@ -133,16 +133,16 @@ public sealed class TimeRecordOperationsTests
         tested.GetRecords().Should().BeEmpty();
     }
 
-    /// <summary>未終了と終了済みの記録を混在させ、識別子と各時刻が保存順で返ることを確かめます。</summary>
+    /// <summary>未終了と終了済みの記録を混在させ、識別子と各時刻が一覧に含まれることを確かめます。</summary>
     [Fact]
-    public void 記録一覧では記録中と終了済みの各記録の識別子と時刻を保存順に取得できます()
+    public void 記録一覧では記録中と終了済みの各記録の識別子と時刻を取得できます()
     {
         var 終了時刻 = 中間の時刻.AddHours(1);
         Arrange保存済みの一覧([次の記録.End(終了時刻), 最初の記録]);
 
-        tested.GetRecords().Should().Equal(
+        tested.GetRecords().Should().BeEquivalentTo([
             new GetTimeRecordResult(次の記録.Id, 中間の時刻, 終了時刻),
-            new GetTimeRecordResult(最初の記録.Id, 早い時刻, null));
+            new GetTimeRecordResult(最初の記録.Id, 早い時刻, null)]);
     }
 
     /// <summary>プロジェクトに属する保存済み記録も、現在の一覧結果では識別子と時刻を返すことを確かめます。</summary>
@@ -176,9 +176,9 @@ public sealed class TimeRecordOperationsTests
         var 次の一覧 = tested.GetRecords();
 
         一覧.Should().Equal(new GetTimeRecordResult(最初の記録.Id, 早い時刻, null));
-        次の一覧.Should().Equal(
+        次の一覧.Should().BeEquivalentTo([
             new GetTimeRecordResult(最初の記録.Id, 早い時刻, null),
-            new GetTimeRecordResult(次の記録.Id, 中間の時刻, null));
+            new GetTimeRecordResult(次の記録.Id, 中間の時刻, null)]);
     }
 
     /// <summary>後から変更できる保存先の一覧に指定した記録を用意します。</summary>

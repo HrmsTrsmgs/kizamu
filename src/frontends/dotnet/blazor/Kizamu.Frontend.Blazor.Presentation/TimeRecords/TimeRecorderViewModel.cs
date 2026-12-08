@@ -25,7 +25,7 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
     /// <summary>確定した記録を表示順で保持し、終了時は元の位置で応答の記録に差し替えます。</summary>
     List<TimeRecord> records = [];
 
-    /// <summary>取得した順序に、新たに開始した記録を追加した一覧を取得します。</summary>
+    /// <summary>取得した記録と、この画面で新たに開始した記録の一覧を取得します。</summary>
     public IReadOnlyList<TimeRecord> Records => records;
 
     /// <summary>指定したプロジェクトに属する記録を取得します。</summary>
@@ -57,7 +57,7 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
     public Task ToggleRecordingAsync() =>
         CanOperate ? RunOperationAsync(ChangeRecordingAsync) : Task.CompletedTask;
 
-    /// <summary>進行中なら終了結果を一覧の元の位置に反映し、待機中なら新たな開始結果を末尾に加えます。</summary>
+    /// <summary>進行中なら終了結果を一覧の元の位置に反映し、待機中なら新たな開始結果を一覧に加えます。</summary>
     async Task ChangeRecordingAsync()
     {
         if (ActiveRecord is { } active)

@@ -40,7 +40,7 @@ export class TimeRecordOperations {
       (record) => record.end(this.timeProvider()))
   }
 
-  /** 保存されている作業記録を保存順に取得します。 */
+  /** 保存されている作業記録を取得します。一覧の順序は未定義です。 */
   async getRecords(): Promise<readonly TimeRecord[]> {
     return this.repository.all()
   }

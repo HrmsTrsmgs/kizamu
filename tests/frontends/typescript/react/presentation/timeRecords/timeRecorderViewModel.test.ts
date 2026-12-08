@@ -175,11 +175,11 @@ describe('TimeRecorderViewModel', () => {
       await arrangeLoadedRecords([過去の記録])
     })
 
-    it('記録を開始すると確定した記録を一覧の末尾と操作欄に反映します', async () => {
+    it('記録を開始すると確定した記録を一覧と操作欄に反映します', async () => {
       await tested.toggleRecording()
 
       service.startTimeRecord.should.have.callCount(1)
-      tested.getSnapshot().records.should.toStrictEqual([過去の記録, 記録])
+      tested.getSnapshot().records.should.have.deep.members([過去の記録, 記録])
       tested.getSnapshot().should.have.property('activeRecord', 記録)
     })
 
@@ -194,7 +194,7 @@ describe('TimeRecorderViewModel', () => {
       arrangeOperationResponse('startTimeRecord', 次の記録)
       await tested.toggleRecording()
 
-      tested.getSnapshot().records.should.toStrictEqual([過去の記録, 終了済み記録, 次の記録])
+      tested.getSnapshot().records.should.have.deep.members([過去の記録, 終了済み記録, 次の記録])
       tested.getSnapshot().should.have.property('activeRecord', 次の記録)
     })
   })
@@ -262,7 +262,7 @@ describe('TimeRecorderViewModel', () => {
       service.getTimeRecords.should.have.callCount(1)
       service.startTimeRecord.should.have.callCount(startCount)
       service.endTimeRecord.should.have.callCount(endCount)
-      tested.getSnapshot().records.should.toStrictEqual(records)
+      tested.getSnapshot().records.should.have.deep.members(records)
       tested.getSnapshot().should.have.property('activeRecord', activeRecord)
       tested.getSnapshot().canOperate.should.equal(false)
       tested.getSnapshot().isAuthenticationRequired.should.equal(true)
@@ -275,7 +275,7 @@ describe('TimeRecorderViewModel', () => {
       await tested.toggleRecording()
 
       service.getTimeRecords.should.have.callCount(1)
-      tested.getSnapshot().records.should.toStrictEqual(records)
+      tested.getSnapshot().records.should.have.deep.members(records)
       tested.getSnapshot().should.have.property('activeRecord', activeRecord)
       tested.getSnapshot().isStateUnconfirmed.should.equal(true)
       tested.getSnapshot().isAuthenticationRequired.should.equal(false)

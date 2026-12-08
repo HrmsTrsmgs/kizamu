@@ -117,7 +117,7 @@ test('終了済みの記録の終了を再び要求すると HTTP Conflict が�
   const response = await postFromSameOrigin(api.app, 終了API)
 
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_CONFLICT)
-  ;(await api.repository().all()).should.toStrictEqual([終了済みの記録, 別の記録])
+  ;(await api.repository().all()).should.have.deep.members([終了済みの記録, 別の記録])
 })
 
 test('他の利用者が記録の終了を要求すると HTTP Not Found が返り、所有者の記録は変わりません', async () => {

@@ -6,7 +6,13 @@
 
 ライブラリや記法は実際のテストで比較し、検証の意味を維持する。
 
-例えば、Domainの依存テストは「実装固有の層を参照しない」「HTTPを参照しない」「JSONを参照しない」の三つに分ける。一覧の順序は、複数の記録を並べた期待値と取得した一覧を一つのテストで比較する。[Domainの依存テスト](../tests/domains/dotnet/Kizamu.Domain.Tests/DomainDependenciesTests.cs)
+例えば、Domainの依存テストは「実装固有の層を参照しない」「HTTPを参照しない」「JSONを参照しない」の三つに分ける。[Domainの依存テスト](../tests/domains/dotnet/Kizamu.Domain.Tests/DomainDependenciesTests.cs)
+
+## 一覧の順序
+
+一覧の順序が確認対象に含まれないテストでは、件数や要素の内容など、そのテストが対象とする結果を順不同で検証する。C#では `Should().BeEquivalentTo(...)`、TypeScriptでは `should.have.deep.members(...)` など、利用中のライブラリのアサーションを使う。
+
+順序を追加する場合は、並べ方とそれを保証する境界を仕様として決め、その境界で順序自体を確かめるテストを追加する。
 
 ## テスト名
 

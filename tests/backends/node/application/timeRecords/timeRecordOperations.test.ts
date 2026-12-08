@@ -105,17 +105,17 @@ test.each([
   { name: '空の一覧', records: [] },
   {
     /** テスト結果に表示する条件または操作の名前。 */
-    name: '保存順で記録中と終了済みの記録を含む一覧',
+    name: '記録中と終了済みの記録を含む一覧',
     /** この時点の記録一覧。 */
     records: [
       TimeRecord.start('first', 次の開始時刻),
       new TimeRecord('second', 開始時刻, 終了時刻),
     ],
   },
-])('保存先が$nameを返すとそのまま記録一覧として取得できます', async ({ records }) => {
+])('保存先が$nameを返すと同じ内容の一覧を取得できます', async ({ records }) => {
   arrangeListedRecords(records)
 
-  ;(await tested.getRecords()).should.toStrictEqual(records)
+  ;(await tested.getRecords()).should.have.deep.members(records)
   state.all.should.have.callCount(1)
 })
 
@@ -123,7 +123,7 @@ test('一覧を取得するたびに保存先のallを呼び出しその回の�
   arrangeSuccessiveRecordLists([最初の記録], [最初の記録, 次の記録])
 
   ;(await tested.getRecords()).should.toStrictEqual([最初の記録])
-  ;(await tested.getRecords()).should.toStrictEqual([最初の記録, 次の記録])
+  ;(await tested.getRecords()).should.have.deep.members([最初の記録, 次の記録])
   state.all.should.have.callCount(2)
 })
 

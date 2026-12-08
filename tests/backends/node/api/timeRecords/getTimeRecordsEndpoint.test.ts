@@ -47,18 +47,18 @@ test('末尾にスラッシュがある記録一覧の取得要求には HTTP No
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_NOT_FOUND)
 })
 
-test('二件の記録が保存済みなら、記録中と終了済みの記録を保存順のJSON配列で返します', async () => {
-  /** 開始時刻が遅い未終了記録を先に、早い終了済み記録を次に保存します。 */
+test('二件の記録が保存済みなら、記録中と終了済みの両方を含むJSON配列で返します', async () => {
+  /** 未終了記録と終了済み記録を保存します。 */
   const [最初の記録, 次の記録] = await api.arrangeSavedRecords(
     TimeRecord.start(記録ID, 終了時刻),
     new TimeRecord(別の記録ID, 開始時刻, 終了時刻),
   )
 
-  /** 開始時刻とは逆の順で追加した二件を、保存順で照合する一覧応答。 */
+  /** 保存済みの二件を照合する一覧応答。 */
   const response = await getTimeRecordsResponse(api.app)
 
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
-  response.json<TimeRecordResponse[]>().should.deep.equal([
+  response.json<TimeRecordResponse[]>().should.have.deep.members([
     {
       /** 時間記録の識別子。 */
       id: 最初の記録.id,

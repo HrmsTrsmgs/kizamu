@@ -21,7 +21,8 @@ public sealed class TimeRecordListViewTests : IDisposable
     /// <summary>時刻表示をスタブにして、行ごとに渡された作業記録を調べられるようにします。</summary>
     public TimeRecordListViewTests()
     {
-        context.ComponentFactories.AddStub<TimeRecordTimesView>();
+        context.ComponentFactories.AddStub<TimeRecordTimesView>(
+            it => $"<span data-record-id=\"{it.Get(view => view.Record).Id}\"></span>");
     }
 
     /// <summary>一覧に渡された順に各記録を時刻表示へ渡します。</summary>
@@ -42,10 +43,13 @@ public sealed class TimeRecordListViewTests : IDisposable
     {
         var tested = Arrange一覧([早い記録.End(開始時刻.AddHours(1)), 遅い記録]);
 
-        var 各行の記録中の印 =
+        var 記録ごとの印 =
             from 印 in tested.FindAll(".record-status")
-            select 印.ClassList.Contains("is-active");
-        各行の記録中の印.Should().Equal(false, true);
+            let 行 = 印.Closest("li")
+            select (
+                行?.QuerySelector("[data-record-id]")?.GetAttribute("data-record-id"),
+                印.ClassList.Contains("is-active"));
+        記録ごとの印.Should().BeEquivalentTo([(早い記録.Id.ToString(), false), (遅い記録.Id.ToString(), true)]);
     }
 
     /// <summary>ケース内で描画したコンポーネントとその描画環境を解放します。</summary>

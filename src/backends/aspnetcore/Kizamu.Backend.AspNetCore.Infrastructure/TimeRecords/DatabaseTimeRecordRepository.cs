@@ -49,14 +49,14 @@ public sealed class DatabaseTimeRecordRepository : ITimeRecordRepository, IDispo
 
     /// <inheritdoc />
     public IEnumerable<TimeRecord> All =>
-        from record in database.TimeRecords.AsNoTracking().OrderBy(record => record.Sequence).AsEnumerable()
+        from record in database.TimeRecords.AsNoTracking().AsEnumerable()
         select ToTimeRecord(record);
 
     /// <summary>指定した利用者の作業記録を読み取ります。</summary>
     /// <param name="user">記録を取得する利用者。</param>
     /// <returns>指定した利用者の作業記録。</returns>
     internal IEnumerable<TimeRecord> ReadFor(User user) =>
-        from record in RecordsFor(user).AsNoTracking().OrderBy(record => record.Sequence)
+        from record in RecordsFor(user).AsNoTracking()
         select ToTimeRecord(record);
 
     /// <summary>利用者が所有する記録だけを対象にします。</summary>

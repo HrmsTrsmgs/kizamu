@@ -19,7 +19,7 @@ export function timeRecordRepositoryContract(createRepository: () => TimeRecordR
   let tested: TimeRecordRepository
   /** 早い時刻に開始した記録。識別子を指定する更新の対象にします。 */
   let 最初の記録: TimeRecord
-  /** 遅い時刻に開始した別の記録。追加順や、他の記録の更新からの独立性を確かめます。 */
+  /** 遅い時刻に開始した別の記録。他の記録の更新からの独立性を確かめます。 */
   let 次の記録: TimeRecord
 
   beforeEach(() => {
@@ -53,8 +53,7 @@ export function timeRecordRepositoryContract(createRepository: () => TimeRecordR
     await tested.add(次の記録)
     await tested.add(最初の記録)
 
-    ;(await tested.all()).toSorted((left, right) => left.id.localeCompare(right.id))
-      .should.toStrictEqual([最初の記録, 次の記録])
+    ;(await tested.all()).should.have.deep.members([最初の記録, 次の記録])
   })
 
   test.skipIf(sqlitePending)('一覧の取得後に記録を追加・更新しても取得済みの一覧は取得時点の内容を保ちます', async () => {
@@ -70,10 +69,10 @@ export function timeRecordRepositoryContract(createRepository: () => TimeRecordR
       (record) => record.end(終了時刻))
 
     一覧.should.toStrictEqual([最初の記録])
-    ;(await tested.all()).should.toStrictEqual([終了した記録, 次の記録])
+    ;(await tested.all()).should.have.deep.members([終了した記録, 次の記録])
   })
 
-  test.skipIf(sqlitePending)('更新処理が失敗しても保存済みの記録と一覧の順序は変わりません', async () => {
+  test.skipIf(sqlitePending)('更新処理が失敗しても保存済みの記録は変わりません', async () => {
     /** 更新関数内の再終了を失敗させるため、最初から終了時刻を持たせた記録。 */
     const 終了済みの記録 = new TimeRecord(最初の記録.id, 開始時刻, 終了時刻)
     await arrangeSavedRecords(終了済みの記録, 次の記録)
@@ -87,7 +86,7 @@ export function timeRecordRepositoryContract(createRepository: () => TimeRecordR
     })))
 
     await 更新する().should.rejects.toThrow(TimeRecordAlreadyEndedError)
-    ;(await tested.all()).should.toStrictEqual([終了済みの記録, 次の記録])
+    ;(await tested.all()).should.have.deep.members([終了済みの記録, 次の記録])
   })
 
   describe('二件の記録が保存済みのとき', () => {
@@ -95,15 +94,15 @@ export function timeRecordRepositoryContract(createRepository: () => TimeRecordR
       await arrangeSavedRecords(最初の記録, 次の記録)
     })
 
-    test.skipIf(sqlitePending)('指定した記録を更新すると更新後の記録が返り一覧の元の位置に保存されます', async () => {
-      /** 更新結果と、一覧の元の位置に残る内容の両方を照合する期待値。 */
+    test.skipIf(sqlitePending)('指定した記録を更新すると更新後の記録が返り一覧にはその記録だけ変更が反映されます', async () => {
+      /** 更新結果と、一覧に含まれる内容の両方を照合する期待値。 */
       const 終了した記録 = 最初の記録.end(終了時刻)
 
       ;(await tested.update(最初の記録.id,
         /** @param record 処理の対象となる一件の時間記録。 */
         record => record.end(終了時刻))).should.toStrictEqual(終了した記録)
 
-      ;(await tested.all()).should.toStrictEqual([終了した記録, 次の記録])
+      ;(await tested.all()).should.have.deep.members([終了した記録, 次の記録])
     })
 
     test.skipIf(sqlitePending)('未保存の記録を更新するとTimeRecordNotFoundErrorが投げられ、保存済みの記録は変わりません', async () => {
@@ -112,11 +111,11 @@ export function timeRecordRepositoryContract(createRepository: () => TimeRecordR
         /** @param record 処理の対象となる一件の時間記録。 */
         (record) => record.end(終了時刻))
       await 更新する().should.rejects.toThrow(TimeRecordNotFoundError)
-      ;(await tested.all()).should.toStrictEqual([最初の記録, 次の記録])
+      ;(await tested.all()).should.have.deep.members([最初の記録, 次の記録])
     })
   })
 
-  /** 記録を引数の順で保存しておきます。 */
+  /** 指定された記録を保存しておきます。 */
   async function arrangeSavedRecords(...records: TimeRecord[]) {
     for (const record of records) await tested.add(record)
   }

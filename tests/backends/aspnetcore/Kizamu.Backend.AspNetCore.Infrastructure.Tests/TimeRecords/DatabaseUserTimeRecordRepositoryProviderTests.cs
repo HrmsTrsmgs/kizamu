@@ -46,23 +46,23 @@ public sealed class DatabaseUserTimeRecordRepositoryProviderTests : IDisposable
         tested.For(本人).All.Should().Equal(本人の記録);
     }
 
-    /// <summary>開始時刻と逆順に追加した記録が、SQLiteの一覧に追加順で並ぶことを確かめます。</summary>
+    /// <summary>順序未指定の取得を反転する設定でも、本人が追加した記録をすべて取得できることを確かめます。</summary>
     [Fact]
-    public void SQLiteで本人の記録を二件追加すると一覧は追加順に並びます()
+    public void SQLiteで順序未指定の取得を反転する設定でも本人の一覧には追加した二件だけが含まれます()
     {
-        var (tested, database) = ArrangeForSQLiteで本人の記録を二件追加すると一覧は追加順に並びます();
+        var (tested, database) = ArrangeForSQLiteで順序未指定の取得を反転する設定でも本人の一覧には追加した二件だけが含まれます();
         using var 保存先 = database;
         var 後の開始時刻の記録 = TimeRecord.Start(本人の記録.StartedAt.AddHours(1));
 
         tested.For(本人).Add(後の開始時刻の記録);
         tested.For(本人).Add(本人の記録);
 
-        tested.For(本人).All.Should().Equal(後の開始時刻の記録, 本人の記録);
+        tested.For(本人).All.Should().BeEquivalentTo([後の開始時刻の記録, 本人の記録]);
     }
 
     /// <summary>順序未指定の取得を逆順にするSQLiteを使い、利用者別の保存先を用意します。</summary>
     static (DatabaseUserTimeRecordRepositoryProvider Provider, DatabaseTimeRecordRepository Database)
-        ArrangeForSQLiteで本人の記録を二件追加すると一覧は追加順に並びます()
+        ArrangeForSQLiteで順序未指定の取得を反転する設定でも本人の一覧には追加した二件だけが含まれます()
     {
         var database = OrderedSqliteTestSupport.CreateDatabaseWithReversedUnorderedSelects();
         return (new(database), database);

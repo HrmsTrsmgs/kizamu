@@ -6,7 +6,7 @@ import type { TimeRecord } from 'kizamu-domain-typescript'
  */
 export interface TimeRecordRepository {
   /**
-   * 新しい作業記録を保存順の末尾に加えます。
+   * 新しい作業記録を保存します。
    * @param record 追加する記録。後から同じ識別子で更新できます。
    */
   add(record: TimeRecord): Promise<void>
@@ -17,7 +17,7 @@ export interface TimeRecordRepository {
    * @throws {TimeRecordNotFoundError} 指定した識別子がこの保存先に存在しない場合。
    */
   update(id: string, update: (/** 更新処理に渡す保存済みの時間記録。 */ record: TimeRecord) => TimeRecord): Promise<TimeRecord>
-  /** 保存順の取得時点の一覧を返します。 */
+  /** 取得時点の一覧を返します。順序は未定義です。 */
   all(): Promise<readonly TimeRecord[]>
 }
 

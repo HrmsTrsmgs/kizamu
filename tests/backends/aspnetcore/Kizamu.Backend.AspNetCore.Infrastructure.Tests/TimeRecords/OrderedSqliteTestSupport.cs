@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace Kizamu.Backend.AspNetCore.Infrastructure.Tests.TimeRecords;
 
-/// <summary>SQLiteの順序指定を検証するための保存先を用意します。</summary>
+/// <summary>順序未指定の取得を反転する設定でSQLiteの保存先を用意します。</summary>
 static class OrderedSqliteTestSupport
 {
     /// <summary>順序未指定の取得を逆順にするSQLite接続を開きます。</summary>
