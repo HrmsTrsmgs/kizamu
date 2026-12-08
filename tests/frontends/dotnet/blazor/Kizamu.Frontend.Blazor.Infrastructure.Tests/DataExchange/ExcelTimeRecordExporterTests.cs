@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Kizamu.DataExchange.Templates.Spreadsheets;
 using Kizamu.Domain;
 using Kizamu.Frontend.Blazor.Infrastructure.DataExchange;
 using Marimo.SpreadsheetAsData;
@@ -49,6 +50,22 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     }
 
     /// <summary>
+    /// 所属先のプロジェクト名が標準ひな型のプロジェクト表に出力されることを確認します。
+    /// </summary>
+    [Fact(Skip = "[プロジェクト付き作業記録の入出力 1] 標準Excelひな型のプロジェクト表への名前の出力に着手するときに解除します。")]
+    public void 標準Excelひな型にプロジェクト付きの作業記録を出力するとプロジェクト表に所属先の名前が入ります()
+    {
+        using var 標準ひな型 = ArrangeStandardTemplate();
+        const string プロジェクト名 = "調査";
+
+        ExcelTimeRecordExporter.Export([ArrangeProjectRecord(プロジェクト名)], template: 標準ひな型, destination: 出力);
+
+        出力.Position = 0;
+        using var ブック = KizamuDataBook.Open(出力);
+        ブック.Projects.Select(it => it.Name).Should().Contain(プロジェクト名);
+    }
+
+    /// <summary>
     /// 標準ひな型に出力した記録を取り込むと、開始と終了の時点が保たれることを確認します。
     /// </summary>
     [Fact]
@@ -84,6 +101,47 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
 
         取り込んだ記録.Select(it => (it.StartedAt, it.EndedAt)).Should().BeEquivalentTo(
             [(開始日時, (DateTimeOffset?)終了日時), (記録中の開始日時, (DateTimeOffset?)null)]);
+    }
+
+    /// <summary>
+    /// 標準ひな型への出力と取り込みを経て、各作業記録に対応するプロジェクト名が復元されることを確認します。
+    /// </summary>
+    [Fact(Skip = "[プロジェクト付き作業記録の入出力 2] 標準Excelひな型で関連付けを表す項目を決め、その往復の検証に着手するときに解除します。")]
+    public void プロジェクト付きの作業記録を標準Excelひな型に出力して取り込むと各記録と所属先の名前の対応が復元されます()
+    {
+        using var 標準ひな型 = ArrangeStandardTemplate();
+        const string 最初のプロジェクト名 = "調査";
+        const string 次のプロジェクト名 = "資料作成";
+        var 次の開始日時 = 終了日時.AddHours(1);
+
+        ExcelTimeRecordExporter.Export(
+            [ArrangeProjectRecord(最初のプロジェクト名), ArrangeProjectRecord(次のプロジェクト名, 次の開始日時)],
+            template: 標準ひな型,
+            destination: 出力);
+        出力.Position = 0;
+        var 取り込んだ記録とプロジェクト名 =
+            ExcelTimeRecordImporter.Import(出力).Select(it => (it.StartedAt, it.Project?.Name));
+
+        取り込んだ記録とプロジェクト名.Should().BeEquivalentTo(
+            [(開始日時, 最初のプロジェクト名), (次の開始日時, 次のプロジェクト名)]);
+    }
+
+    /// <summary>
+    /// 標準ひな型への出力と取り込みを経ても、所属を指定していない作業記録がプロジェクト未指定であることを確認します。
+    /// </summary>
+    [Fact(Skip = "[作業記録とプロジェクトの復元 4] Excelでプロジェクトへの所属と未指定の区別を往復させるときに解除します。")]
+    public void 所属がある記録とプロジェクト未指定の記録を標準Excelで往復しても未指定の記録は未指定のままです()
+    {
+        using var 標準ひな型 = ArrangeStandardTemplate();
+        var 未指定の記録の開始日時 = 終了日時.AddHours(1);
+
+        ExcelTimeRecordExporter.Export(
+            [ArrangeProjectRecord("調査"), TimeRecord.Start(未指定の記録の開始日時)],
+            template: 標準ひな型,
+            destination: 出力);
+        出力.Position = 0;
+
+        ExcelTimeRecordImporter.Import(出力).Single(it => it.StartedAt == 未指定の記録の開始日時).Project.Should().BeNull();
     }
 
     /// <summary>
@@ -264,6 +322,15 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     {
         出力.Position = 0;
         return Workbook.Open(出力);
+    }
+
+    /// <summary>
+    /// 既定と同じ長さで、指定した名前のプロジェクトに属する終了済みの作業記録を用意します。
+    /// </summary>
+    TimeRecord ArrangeProjectRecord(string projectName, DateTimeOffset? startedAt = null)
+    {
+        var 記録の開始日時 = startedAt ?? 開始日時;
+        return new(Guid.NewGuid(), 記録の開始日時, 記録の開始日時 + (終了日時 - 開始日時), new(projectName));
     }
 
     /// <summary>

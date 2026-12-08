@@ -24,6 +24,30 @@ public sealed class WordTimeRecordExporterTests : IDisposable
     public WordTimeRecordExporterTests() => 出力 = new();
 
     /// <summary>
+    /// 所属先のプロジェクト名が標準ひな型のプロジェクト表に出力されることを確認します。
+    /// </summary>
+    [Fact(Skip = "[プロジェクト付き作業記録の入出力 3] MVP後。標準Wordひな型のプロジェクト表への名前の出力に着手するときに解除します。")]
+    public void 標準Wordひな型にプロジェクト付きの作業記録を出力するとプロジェクト表に所属先の名前が入ります()
+    {
+        using var 標準ひな型 = ArrangeStandardTemplate();
+        const string プロジェクト名 = "調査";
+        var 作業記録 =
+            ArrangeFor標準Wordひな型にプロジェクト付きの作業記録を出力するとプロジェクト表に所属先の名前が入ります(プロジェクト名);
+
+        WordTimeRecordExporter.Export([作業記録], template: 標準ひな型, destination: 出力);
+
+        using var 文書 = OpenExportedDocument();
+        文書.Projects.Select(it => it.Name).Should().Contain(プロジェクト名);
+    }
+
+    /// <summary>
+    /// 指定した名前のプロジェクトに属する記録中の作業記録を用意します。
+    /// </summary>
+    TimeRecord ArrangeFor標準Wordひな型にプロジェクト付きの作業記録を出力するとプロジェクト表に所属先の名前が入ります(
+        string projectName)
+        => new(Guid.NewGuid(), 開始日時, endedAt: null, project: new(projectName));
+
+    /// <summary>
     /// 指定したひな型の固定見出しが残り、記録中の明細にオフセット付きの開始日時が入り、終了日時が空欄になることを確認します。
     /// </summary>
     [Fact]
@@ -107,6 +131,22 @@ public sealed class WordTimeRecordExporterTests : IDisposable
     }
 
     /// <summary>
+    /// UTC の開始時点が、標準 Word ひな型に日本時間のオフセットと現地日時で出力されることを確認します。
+    /// </summary>
+    [Fact(Skip = "[日本時間での入出力 1] MVP後。標準Wordの日時も日本時間のオフセット +09:00 に揃えて出力する仕様が決まったら解除します。")]
+    public void UTCで開始した作業記録を標準Wordひな型に出力すると開始日時が日本時間で入ります()
+    {
+        using var 標準ひな型 = ArrangeStandardTemplate();
+        var UTCの開始日時 = new DateTimeOffset(2026, 11, 30, 16, 30, 0, TimeSpan.Zero);
+
+        WordTimeRecordExporter.Export([TimeRecord.Start(UTCの開始日時)], template: 標準ひな型, destination: 出力);
+
+        using var 文書 = OpenExportedDocument();
+        ReadTimestamp(文書.TimeRecords.First().StartedAt)
+            .Should().BeExactly(new DateTimeOffset(2026, 12, 1, 1, 30, 0, TimeSpan.FromHours(9)));
+    }
+
+    /// <summary>
     /// テストで使用した出力のストリームを閉じます。
     /// </summary>
     public void Dispose() => 出力.Dispose();
@@ -130,6 +170,12 @@ public sealed class WordTimeRecordExporterTests : IDisposable
         日時を読み取れた.Should().BeTrue("出力された日時は読み戻せる必要があるため");
         return 日時;
     }
+
+    /// <summary>
+    /// 製品が配布する標準 Word ひな型を読み取り用に開きます。
+    /// </summary>
+    static FileStream ArrangeStandardTemplate()
+        => File.OpenRead(Path.Combine(AppContext.BaseDirectory, "templates", "KizamuData.docx"));
 
     /// <summary>
     /// テスト用の Word ひな型を開きます。指定がなければ開始日時欄と終了日時欄を持つひな型を使用します。
