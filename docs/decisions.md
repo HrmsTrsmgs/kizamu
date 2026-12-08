@@ -7,14 +7,14 @@
 | 情報 | 記録先 |
 | --- | --- |
 | 製品の目的・概念 | [concept.md](concept.md) |
-| MVPの範囲・制約・暫定的な順序 | [roadmap.md](roadmap.md) |
+| 公開ベータとMVPの条件、作業単位、着手前の確認事項 | [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) |
 | AIの作業記録の入口 | [ai-notes/README.md](../ai-notes/README.md) |
-| 作業単位、着手前の質問 | [実装計画](../ai-notes/mvp-implementation-plan.md) |
 | APIや画面の具体的な振る舞い | [既存テスト](../tests/)。説明が必要な仕様だけ既存文書へ補います |
 | 重要な判断の理由・採用しなかった案 | このファイル |
-| 上記へまだ収まらない未確定の検討事項 | [開発候補](../ai-notes/development-candidates.md)。Skipテストや計画の質問と重複させません |
+| 上記へまだ収まらない未確定の検討事項 | [開発候補](../ai-notes/development-candidates.md)。SkipテストやProjectの確認事項と重複させません |
 | 中断・再開のための短い作業状況 | 原則としてチャットとGitHub Project。そこで追えない引継ぎだけを既存の適切な記録先へ残します |
 | 起動方法・現在の実装状況 | [README](../README.md) |
+| Project移行前の計画資料 | [暫定ロードマップ](https://github.com/HrmsTrsmgs/kizamu/blob/5630286e09411f5fb516a4a424baec93b3369e38/docs/roadmap.md)・[MVP実装計画](https://github.com/HrmsTrsmgs/kizamu/blob/5630286e09411f5fb516a4a424baec93b3369e38/ai-notes/mvp-implementation-plan.md) |
 
 ## 軽量な運用
 
@@ -42,13 +42,15 @@
 * 根拠：開発者との配置・命名の議論、`cc48124`、`e89f7cc`、`74549e9`、[Kizamu固有指示](ai-instructions/kizamu.md)。
 * 具体化（2026-11-26、開発者との合意）：各業務APIと各フロントエンドを独立したリリース単位とする。片方の実装だけを知る保守担当者や片方だけのフォークを想定し、ブラウザー向けの共通コードは利用する実装を参照しないWeb UIライブラリへ置く。CSSとGoogleログインボタンの描画を共用し、各クライアントの配布物へ取り込む。CSS等の複製は同じ規則の二重保守になるため、共通化を維持する。`shared` という相対的な名前は利用実装が一つになった場合に意味が分かりにくいため、役割名 `web-ui` を採用する。独立したライブラリの公開・バージョン管理は必要性が具体化した時点で判断する。現行の構成は[README](../README.md#リポジトリ構成)に記す。
 
+* 具体化（2026-12-04、開発者との合意）：フロントエンドは言語・実行基盤で分け、その下に独立してリリースするクライアントを並べます。製品とテストで配置をそろえ、複数の.NETクライアントが使うApplicationとInfrastructureは必要なプロジェクトだけを参照できる場所に置きます。
+
 ## D002：MVPの第一実装をASP.NET CoreとBlazorにする
 
 * 状態：確定。既存の記録機能はBlazorへ移植済み。
 * 決定：第一実装と別実装の時期は [READMEの実装とリリースの方針](../README.md#実装とリリースの方針) に従います。
 * 理由：Blazor版も公開したいという開発者の希望に沿って第一実装を変更し、移植後はMVP機能の追加へ進むためです。
 * 採らなかった案：Reactを第一実装のまま進める案は変更しました。当初はReactの追加開発とNode導入をMVP後の検討へ保留しましたが、2026-11-05にNode導入を前倒ししました（D007）。当時は既存Reactの追加機能開発を保留しましたが、後に両実装を組として扱う方針へ更新しました（D008）。
-* 根拠：開発者との第一実装変更の議論、`b9e12af`、[ロードマップの現在の到達点](roadmap.md#現在の到達点と当面の順序)。
+* 根拠：開発者との第一実装変更の議論、`b9e12af`、[移行前の到達点](https://github.com/HrmsTrsmgs/kizamu/blob/5630286e09411f5fb516a4a424baec93b3369e38/docs/roadmap.md#現在の到達点と当面の順序)。
 
 ## D003：画面の状態はDomainで扱い、DTOは通信境界で変換する
 
@@ -61,23 +63,23 @@
 * 共有化に伴う依存（2026-11-06承認）：既存の `temporal-polyfill 1.0.2`（MIT）を共有DomainとNodeの実行時にも利用します。日時APIを自作せず既存のライブラリを共通利用するための追加先変更です。Node配布物とlockfileの依存構成が変わりますが、新しい種類・バージョンの外部ライブラリは増やしません。
 * TypeScriptモデルの形式（2026-11-06指示）：共有 `TimeRecord` は不変クラスとし、記録のデータと開始・終了操作を一つにまとめます。終了操作は元の記録を変更せず新しいインスタンスを返します。現在すでにある業務概念をまとめ、C#側との対応を追いやすくするためです。先行した「Readonlyの型＋独立した開始・終了関数」も有効な形式ですが、今回はC#との対応を優先して変更します。Reactの関数コンポーネント推奨を、Domainのクラスまで避ける理由とはしません。DTOは型定義、画面状態はフック／Reducer、通信サービスはオブジェクトとし、この時点では独立した期間計算を純粋関数のまま維持しました。
 * 経過時間（2026-11-20変更）：終了済みなら終了時刻、記録中なら指定した基準時刻までを計る判断は記録自身に属するため、C#・TypeScriptとも `TimeRecord` の `DurationAt`／`durationAt` にまとめます。現在時刻の取得と画面への書式設定は表示側が担います。
-* 根拠：開発者の修正指示、`d2adae0`、[TimeRecordApiTests](../tests/frontends/blazor/Kizamu.Frontend.Blazor.Infrastructure.Tests/TimeRecords/TimeRecordApiClientTests.cs)、[TimeRecordTests](../tests/domains/dotnet/Kizamu.Domain.Tests/TimeRecordTests.cs)。
+* 根拠：開発者の修正指示、`d2adae0`、[TimeRecordApiTests](../tests/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Infrastructure.Tests/TimeRecords/TimeRecordApiClientTests.cs)、[TimeRecordTests](../tests/domains/dotnet/Kizamu.Domain.Tests/TimeRecordTests.cs)。
 
 ## D004：Clockifyへは終了済み記録だけを送る
 
-* 状態：MVPの送信対象として確定。利用者側の条件は[ロードマップのClockify連携](roadmap.md#ステップ8-clockify連携)を参照します。
+* 状態：MVPの送信対象として確定。利用者側の条件は[Issue #38](https://github.com/HrmsTrsmgs/kizamu/issues/38)を参照します。
 * 理由：実行中の記録を送ると、Clockify側でも終了操作を求める使い方になり得るためです。Kizamu側の操作で完結できる範囲から始めます。
 * 採らなかった案：実行中記録の送信とClockifyからの取り込みはMVP外です。当初は時間按分も後回しにし、重なった記録を元の時刻のまま送る予定でした。
-* 変更：2026-11-29、[Issue #53](https://github.com/HrmsTrsmgs/kizamu/issues/53)で按分をMVPに追加。2026-11-30の確認で、元の記録と「重複時間をどの作業に計上するか」を分け、Kizamuには割合を保存し、送信時に時間に読み替えることにしました。操作と具体例は[時間按分](roadmap.md#ステップ7-重複時間の按分)を参照してください。
+* 変更：2026-11-29、[Issue #53](https://github.com/HrmsTrsmgs/kizamu/issues/53)で按分をMVPに追加。2026-11-30の確認で、元の記録と「重複時間をどの作業に計上するか」を分け、Kizamuには割合を保存し、送信時に時間に読み替えることにしました。操作と具体例は[Issue #53](https://github.com/HrmsTrsmgs/kizamu/issues/53)を参照してください。
 
 ## D005：MVPの作業種別はプロジェクトの違いで区別する
 
-* 状態：MVP方針として確定。実装の到達点は[ロードマップ](roadmap.md#現在の到達点と当面の順序)を参照します。
+* 状態：MVP方針として確定。実装の到達点は[GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1)を参照します。
 * 当初の決定：プロジェクト未指定も一つの作業種別とし、同じ種別の同時進行は一件としました。
 * 理由：作業ノードを含めないMVPで、後に導入する作業の概念と矛盾しない識別を行うためです。同一作業の複数同時開始は、具体的なユースケースが挙がらずUI設計も複雑になるとして見送りました。
 * 採らなかった案：同じプロジェクト内の異なる作業の識別を、作業自体の概念より先に導入する案は不採用。作業ツリーはMVP後へ保留します。
 * 2026-11-30の確認：同一プロジェクトの重複は、手動追加・時刻修正でも作りません。プロジェクトの利用終了の扱いはD023を参照してください。
-* 根拠：開発者とのMVPの作業種別・同時記録の議論、[ロードマップ](roadmap.md)。
+* 根拠：開発者とのMVPの作業種別・同時記録の議論、[移行前のロードマップ](https://github.com/HrmsTrsmgs/kizamu/blob/5630286e09411f5fb516a4a424baec93b3369e38/docs/roadmap.md)。
 * 2026-12-07の変更：記録開始時にプロジェクトを決めずに独立した作業を計測できるよう、開発者は未指定の記録を複数同時に進められる方針を選択しました。指定した同じプロジェクトでの同時進行は一件です。仕様の正本は[記録操作](concept.md#記録操作)です。
 
 ## D006：継続開発のための軽量AI-DLC運用
@@ -122,7 +124,7 @@
 * 決定：Webから受け取ったIDでApplicationが保存済みの記録を取得し、Domainの記録オブジェクトを終了します。終了済み記録への再要求では終了時刻を更新し、他の記録は変更しません。
 * 理由：内部では記録オブジェクトを中心に扱い、両バックエンドの対象の取得方法を揃えるという開発者の指示によります。再終了の扱いも、開発者がNodeの現行動作へ揃える方針を選択しました。
 * 検討した別案：最初の終了時刻を保持する案も確認しました。開発者は再要求時の時刻で更新する案を選択しました。
-* 根拠：開発者のASP.NETをNodeへ揃える指示と、再終了時刻の選択回答。確定仕様は [ロードマップ](roadmap.md#ステップ1-プロジェクト単位の複数同時記録)、実装の確認は両バックエンドのApplication単体テストを参照します。
+* 根拠：開発者のASP.NETをNodeへ揃える指示と、再終了時刻の選択回答。確定仕様は [現在の再終了の扱い](#d019mvpの記録操作と保存契約を必要な範囲に絞る)、実装の確認は両バックエンドのApplication単体テストを参照します。
 
 2026-11-20に、開発者は対象が見つからない終了要求を異常系として扱う方針を選びました。値なしを返す案も検討しました。終了操作を完了できなかったことを明示するため、両バックエンドのApplicationは専用例外で通知します。HTTPでは対象不在を既存の不明IDと同じ404に変換します。両バックエンドのApplicationとHTTPのテストで確認しました。
 
@@ -151,22 +153,22 @@
 * 実装での具体化：未確認の間は開始・終了をViewModel／hookで抑止します。手動の再取得に成功したら一覧と終了対象を更新して操作を戻し、再失敗したら未確認の状態を維持して再試行できるようにします。再取得中の追加操作も抑止します。再取得した一覧で既知の記録が終了済みと確認できたら、別のタブに切り替えていても元のタブの終了対象から解除します。BlazorとReactを組として対応します。
 * 理由：通信失敗だけではサーバーで操作が完了したか判断できません。古い状態のまま開始・終了を繰り返すことを避け、一覧の取得で現在の状態を確認してから操作を再開するためです。
 * 比較した案：古い一覧を表示したまま開始・終了も許可する案に対し、今回は状態を確認するまで操作を止める実装方針としました。初回読み込み失敗の扱いや自動リトライは、この変更の対象にしません。
-* 根拠：開発者による「失敗を知らせて一覧を再取得する」の選択回答と、今回の復旧対応を進める指示。振る舞いは [Blazor ViewModelのテスト](../tests/frontends/blazor/Kizamu.Frontend.Blazor.Presentation.Tests/TimeRecords/TimeRecorderViewModelTests.cs) と [Reactの要求と復旧のテスト](../tests/frontends/react/presentation/timeRecords/timeRecorderViewModel.test.ts)、[フックとの接続テスト](../tests/frontends/react/presentation/timeRecords/useTimeRecorder.test.ts)、表示と委譲は両画面のテストを参照します。
+* 根拠：開発者による「失敗を知らせて一覧を再取得する」の選択回答と、今回の復旧対応を進める指示。振る舞いは [Blazor ViewModelのテスト](../tests/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Presentation.Tests/TimeRecords/TimeRecorderViewModelTests.cs) と [Reactの要求と復旧のテスト](../tests/frontends/typescript/react/presentation/timeRecords/timeRecorderViewModel.test.ts)、[フックとの接続テスト](../tests/frontends/typescript/react/presentation/timeRecords/useTimeRecorder.test.ts)、表示と委譲は両画面のテストを参照します。
 
 ## D013：公開サービス向けユーザー管理をMVPで優先する
 
 * 確認日・状態：2026-11-12、公開形態と優先順位は確定。当面のベータ版の認証方針はD014で具体化した。保存方式は別途検討。検証ライブラリの採用・追加はD014で了承済み。
-* 決定：誰でも登録できるWebサービスとして公開し、ユーザー管理を残るMVP機能より先に進める。MVPの範囲は [ロードマップ](roadmap.md#優先工程u-登録認証と利用者ごとのデータ分離)、作業分割と未決事項は [実装計画](../ai-notes/mvp-implementation-plan.md#優先工程u-公開サービス向けのユーザー管理) を参照する。
+* 決定：誰でも登録できるWebサービスとして公開し、ユーザー管理を残るMVP機能より先に進める。MVPの範囲、作業分割、着手前の確認事項は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) の登録・認証に関する項目を参照する。
 * 理由：開発者から公開に向けてユーザー管理を早める指示があり、公開形態への回答で「誰でも登録できるWebサービス」が選ばれたため。
 * 公開順序の変更（2026-11-17、開発者指示）：ログイン機能は別に進め、認証・利用者別分離の完成を待たず、4組み合わせを共有デモとして外部公開する。認証・利用者別分離の実装方針を取り消すものではない。
-* 2026-11-30の確認：先行の共有デモとは別に、[利用者向け公開ベータ](roadmap.md#mvp前の公開ベータ)では本人のプロジェクト別記録まで必要。再読み込み後に同じタブへ戻れると便利ですが、必須なのは記録の所属と状態を再び確認・操作できることです。API再起動時の消失をログイン前に明示すれば、メモリ保存の段階でも公開できます。
+* 2026-11-30の確認：先行の共有デモとは別に、利用者向け公開ベータでは本人のプロジェクト別記録まで必要。再読み込み後に同じタブへ戻れると便利ですが、必須なのは記録の所属と状態を再び確認・操作できることです。API再起動時の消失をログイン前に明示すれば、メモリ保存の段階でも公開できます。
 * 変更した旧方針：単一利用者のローカル利用をMVPとし、認証・利用者ごとのデータ分離をMVP後に置く順序を変更する。認証製品、依存パッケージ、サーバーの配備先を採用した判断ではない。
 * 根拠：開発者のユーザー管理優先・計画作成の指示と公開形態への回答。この判断時点では記録は両業務APIの共有メモリにあり、認証と所有者は未実装だった。現在の認証境界はD014を参照。
 
 ## D014：ベータ版はGoogleのIDトークンで本人を識別する
 
 * 確認日・状態：2026-11-12、当面の認証方針とログアウトの制約、検証ライブラリの採用・追加を開発者が了承。両バックエンドのトークン検証器はGreen完了、開発者が差分のコミットを了承。その後、両画面と両記録APIへの認証接続、メモリ内の記録の所有者別分離を実装した。実機で確認した組み合わせは [README](../README.md) を参照。永続化の方式は別途検討。
-* 決定：利用者向けの範囲は [ロードマップの優先工程U](roadmap.md#優先工程u-登録認証と利用者ごとのデータ分離) を参照する。Googleで本人を識別し、各自の記録を分離する最小構成から始める。Kizamuで氏名・メールアドレス・パスワードを管理する機能は設けない。
+* 決定：利用者向けの範囲は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) の登録・認証に関する項目を参照する。Googleで本人を識別し、各自の記録を分離する最小構成から始める。Kizamuで氏名・メールアドレス・パスワードを管理する機能は設けない。
 * 2026-11-25、両業務APIで、利用者を指定すると本人の作業記録を操作できる形にした。当初Applicationに置いた `User` は、作業記録を持つ人を表すため、両言語のDomainに置く。GoogleのIDトークンから本人を特定する処理は認証側が担う。これにより開始・終了・一覧取得のたびに識別子を渡す必要がなくなり、HTTPを通さずに利用者間の記録の分離を確認できる。 [ASP.NET Coreの記録操作](../src/backends/aspnetcore/Kizamu.Backend.AspNetCore.Application/TimeRecords/TimeRecordOperations.cs) · [Nodeの記録操作](../src/backends/node/application/timeRecords/timeRecordOperations.ts)
 * 2026-11-25、Applicationの型名がDomainモデルやコレクションと紛らわしい場合に、実際の役割を示す接尾辞を使う方針を開発者が了承した。旧名 `TimeRecords` は作業記録のコレクションに読め、C#では同名の名前空間と区別するために型エイリアスが必要だった。開始・終了・一覧取得を担う型を両業務APIで `TimeRecordOperations` に改名した。 [Kizamuの命名規約](ai-instructions/kizamu.md#domain画面テストの責務)
 * 2026-11-29、ASP.NET Core側の開始・終了・一覧取得を `TimeRecordOperations` の各メソッドへ集約した。個別操作型はアプリケーション内部の委譲先としてだけ使われ、直接の呼び出しはテストに限られており、独立したライブラリの配布契約はないため、毎回の型生成と委譲を廃止した。HTTP契約、操作の結果型、Repositoryの契約は維持し、Nodeと同じ操作の境界にした。
@@ -191,7 +193,7 @@
 * DTOのコンストラクターに同じ項目の転記を書く案と比較した。同名項目の対応付けをビルド時に生成し、対応が見つからない項目をビルド時の診断で追えるようにする。開始応答の終了時刻は `null` を明示する。 [変換の宣言](../src/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api/Endpoints/TimeRecords/TimeRecordResponseMapper.cs)
 * `Riok.Mapperly` 4.3.1（Apache-2.0）をASP.NET CoreのAPI・ApplicationとBlazorのInfrastructureのビルド時依存にする。両アプリのRelease公開物でMapperlyの実行時依存がゼロであることを確認した。 [パッケージ](https://www.nuget.org/packages/Riok.Mapperly/4.3.1) · [公式の導入手順](https://mapperly.riok.app/docs/getting-started/installation/)
 * 応答の値と開始応答の `endedAt: null` は既存のHTTPテストで確認した。 [開始APIのテスト](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api.Tests/Endpoints/TimeRecords/StartTimeRecordEndpointTests.cs)
-* コンストラクター呼び出しを毎回書く費用と、共通項目の変更時に見直す箇所を減らすため、同じ方針をApplicationの開始・終了・一覧の結果と、BlazorでのHTTP応答からの記録復元にも適用した。開始結果は識別子と開始時刻を持ち、終了結果は操作で確定した終了時刻を受け取る。 [Applicationの変換](../src/backends/aspnetcore/Kizamu.Backend.AspNetCore.Application/TimeRecords/TimeRecordResultMapper.cs) · [Blazorの変換](../src/frontends/blazor/Kizamu.Frontend.Blazor.Infrastructure/TimeRecords/TimeRecordResponseMapper.cs)
+* コンストラクター呼び出しを毎回書く費用と、共通項目の変更時に見直す箇所を減らすため、同じ方針をApplicationの開始・終了・一覧の結果と、BlazorでのHTTP応答からの記録復元にも適用した。開始結果は識別子と開始時刻を持ち、終了結果は操作で確定した終了時刻を受け取る。 [Applicationの変換](../src/backends/aspnetcore/Kizamu.Backend.AspNetCore.Application/TimeRecords/TimeRecordResultMapper.cs) · [Blazorの変換](../src/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Infrastructure/TimeRecords/TimeRecordResponseMapper.cs)
 
 ## D017：Nodeの作業記録の応答変換にTypeSugarを使う
 
@@ -202,8 +204,7 @@
 ## D018：作業記録の応答には endedAt を必須とする
 
 * 2026-11-26、開発者が了承。一覧・開始の HTTP 成功応答は `endedAt` を含み、記録中は `null` を明示する。欠落は応答契約違反として扱う。
-* Blazor では欠落も `null` として記録中に見えていた。欠落を受け入れる従来の読み取りを改め、既に欠落を拒否する React と揃えた。2026-11-28に読み取り設定を一本化し、終了を含むすべての記録応答で `endedAt` を必須とした（D019）。終了応答は指定した記録と終了時刻を引き続き確認する。 [Blazorの通信テスト](../tests/frontends/blazor/Kizamu.Frontend.Blazor.Infrastructure.Tests/TimeRecords/TimeRecordApiClientTests.cs)
-
+* Blazor では欠落も `null` として記録中に見えていた。欠落を受け入れる従来の読み取りを改め、既に欠落を拒否する React と揃えた。2026-11-28に読み取り設定を一本化し、終了を含むすべての記録応答で `endedAt` を必須とした（D019）。終了応答は指定した記録と終了時刻を引き続き確認する。 [Blazorの通信テスト](../tests/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Infrastructure.Tests/TimeRecords/TimeRecordApiClientTests.cs)
 
 ## D019：MVPの記録操作と保存契約を必要な範囲に絞る
 
@@ -215,7 +216,7 @@
 * 同日の共有構成に関する確認と判断：InMemoryの利用者別ProviderはSingletonで、同じ利用者の要求は同じRepositoryを共有する。開発者へこの構成を説明した上で、内部コピーも除き、追加・更新と並行した列挙を保証対象外にする方針が明示選択された。内部コピーを残す案は採用しない。Add/Updateの既存同期と原子的な終了更新は維持する。DB側も不要な配列化を外す。HTTP応答の形式・経路、NodeとプロジェクトRepositoryのAPIはこの変更に含めない。
 * 再終了：D009の終了時刻を再更新する仕様を変更し、終了済み記録の再終了をDomainで拒否する。正常な状態遷移ではないという開発者の判断による。確定時刻をそのまま成功として返す案も検討したが、誤った操作を正常系にしない。HTTP境界は409で通知する。不在・本人の範囲・認証の契約は変更しない。終了時刻の修正は独立した操作で扱う。
 * 認証・通信：通常ログインで画面を生成し、ログアウトで破棄する。テストの準備専用の初期認証・SDKなしログイン・接続差し替え経路と無認証の記録APIクライアントを除く。各記録応答は一つのJSON契約とし、終了時刻のプロパティは一覧・開始・終了とも必須。契約外の大小文字を許す設定と、欠落時の異なる設定、表示で使用しない元ISO表記を除く。外部入力・認証・利用者分離・実際のログアウト時の非同期処理の隔離は維持する。
-* 根拠：[C004の調査と個別判断](../ai-notes/development-candidates.md#c004mvpで扱うエッジケースの必要性を再評価する) と、2026-11-28の開発者による実装・テスト削減の指示。現在の動作は[ロードマップ](roadmap.md)・[README](../README.md)・対応する両Domain、両業務API、両画面のテストを正本とする。
+* 根拠：[C004の調査と個別判断](../ai-notes/development-candidates.md#c004mvpで扱うエッジケースの必要性を再評価する) と、2026-11-28の開発者による実装・テスト削減の指示。現在の動作は[README](../README.md)と、対応する両Domain、両業務API、両画面のテストで確認する。
 
 ## D020：.NET テストを Microsoft.Testing.Platform で実行する
 
@@ -245,9 +246,11 @@
 * 2026-11-30の追加条件：公開デモのSQLiteデータは再デプロイで消えてよい。再デプロイをまたぐファイル保持は必須にしない。デプロイ前の退避・復元スクリプトは今回の提供範囲に含めず、SQLiteで実運用する利用者が環境に合わせて用意する扱いとする。これは開発者の明示指示による公開デモの条件であり、自分用SQL Server実運用のデータ消失許容には広げない。
 * 現在はテスト用SQLiteインメモリを先行する。公開デモの再起動時の保持、保存先と両API間のデータ共有は後続で決める。現在のContainer Apps定義に永続ボリュームはなく、ネットワーク共有上のSQLiteを動作確認だけで採用しない。選定・依存了承だけでクラウドリソース作成や公開構成変更を行わない。作業状況とSQL Server移行予定は[GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1)で管理する。
 
+* 移行前の保存契約の確認：.NETはInMemoryとSQLiteインメモリで保存契約を共用し、ファイルを閉じて開き直したときの復元は別の結合テストで確認する。SQLiteの取得に並べ替え指定がなく、追加順の保証は未解決。[共通契約](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure.Tests/TimeRecords/TimeRecordRepositoryContractTests.cs)・[ファイル復元](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure.Tests/TimeRecords/DatabaseTimeRecordRepositoryTests.cs)
+
 ## D023：公開ベータとMVPの到達条件を分ける
 
-* 2026-11-25の決定：Googleログインと本人のプロジェクト別記録を公開ベータの条件とする。API再起動によるデータ消失を事前に明示すれば、メモリ保存で公開できる。MVPは利用者別の永続化、記録の手動追加と修正、プロジェクト管理、所定書式でのWord・Excel入出力、任意のClockify連携までを含む。[公開ベータとMVPの条件](roadmap.md#mvp前の公開ベータ)
+* 2026-11-25の決定：Googleログインと本人のプロジェクト別記録を公開ベータの条件とする。API再起動によるデータ消失を事前に明示すれば、メモリ保存で公開できる。MVPは利用者別の永続化、記録の手動追加と修正、プロジェクト管理、所定書式でのWord・Excel入出力、任意のClockify連携までを含む。[GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1)
 * 2026-11-29の補足：必須機能の進行に影響せず独立して進められる機能には、MVP完成前から着手できる。時間按分をMVPに追加した判断はD004を参照する。
-* 2026-11-30の変更：プロジェクトを改名・削除する当初の計画から、改名・アーカイブへ切り替えた。アーカイブすると新規記録の候補から外れ、過去の記録とその所属が残る。誤った時間記録自体は削除できる。関連する作業は[Issue #36](https://github.com/HrmsTrsmgs/kizamu/issues/36)と[ロードマップのプロジェクト管理](roadmap.md#ステップ5-プロジェクト管理とタブ切替)を参照する。
+* 2026-11-30の変更：プロジェクトを改名・削除する当初の計画から、改名・アーカイブへ切り替えた。アーカイブすると新規記録の候補から外れ、過去の記録とその所属が残る。誤った時間記録自体は削除できる。関連する作業は[Issue #36](https://github.com/HrmsTrsmgs/kizamu/issues/36)を参照する。
 * 採らなかった案：未指定の記録だけで公開ベータを始める案、Word・Excel入出力をMVPの範囲から外す案は採用しなかった。任意の文書や表を推測で取り込む案は範囲が広いため採用せず、Kizamu所定の書式を扱う。

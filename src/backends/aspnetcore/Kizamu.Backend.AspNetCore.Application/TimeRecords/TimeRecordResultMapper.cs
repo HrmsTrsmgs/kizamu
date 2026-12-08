@@ -17,8 +17,7 @@ static partial class TimeRecordResultMapper
     [MapperIgnoreSource(nameof(TimeRecord.Project))]
     internal static partial EndTimeRecordResult ToEndResult(TimeRecord record, DateTimeOffset endedAt);
 
-    /// <summary>一覧用の結果に記録の時刻を写します。記録中の終了時刻はnullです。</summary>
+    /// <summary>一覧用の結果に記録の時刻と、設定済みの場合はプロジェクトIDを写します。</summary>
     [MapperIgnoreSource(nameof(TimeRecord.IsRecording))]
-    [MapperIgnoreSource(nameof(TimeRecord.Project))]
     internal static partial GetTimeRecordResult ToGetResult(TimeRecord record);
 }

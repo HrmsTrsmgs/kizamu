@@ -35,8 +35,6 @@ public sealed class StartTimeRecordEndpointTests(
     [Fact]
     public async Task 記録を開始するとHTTPCreatedと識別子と開始時刻とendedAtがnullのJSONが返されます()
     {
-        TimeProvider.SetUtcNow(早い時刻);
-
         using var response = await 同一オリジンの認証済みPOST要求を送る("/api/time-records/start");
 
         response.StatusCode.Should().Be(HttpStatusCode.Created);

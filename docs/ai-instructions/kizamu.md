@@ -4,7 +4,7 @@
 
 Kizamuを第三者がビルド、テスト、利用、レビューできるアプリケーションとして整備する。
 機能数より、記録操作の軽さ、理解しやすいUI、責務分離、変更箇所の局所化、テスト可能性を優先する。
-詳細な製品コンセプトは `docs/concept.md`、MVPまでの暫定的な実装順序は `docs/roadmap.md`、現在の具体的な作業順は `ai-notes/mvp-implementation-plan.md` を参照する。
+詳細な製品コンセプトは [製品コンセプト](../concept.md) を参照する。実装予定と着手順は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) の対応項目で確認する。
 
 ## 製品設計
 
@@ -33,7 +33,7 @@ Kizamuを第三者がビルド、テスト、利用、レビューできるア�
 * Clockify連携は、独立したKizamuが外部サービスとの相互運用性を持つものとして設計する。
 * AsData連携では、Excel向けのSpreadsheetAsDataとDOCX向けのDocumentAsDataの両方を確認する。名前だけで対応形式やブラウザー実行への適合を判断せず、採用前に各実装、既存テスト、制約を確認する。DocumentAsDataによるDOCXのデータ読み書きと、PDFレンダリング・レイアウト計算を混同しない。
 * MVPではKizamuで終了した記録だけをClockifyへ送信し、実行中の記録やClockifyからの取り込みは対象外とする。
-* 同時記録では、Kizamuに残す元の時刻・按分割合と、Clockifyへ送る計上時間を区別する。仕様は[ロードマップの時間按分](../roadmap.md#ステップ7-重複時間の按分)を参照する。
+* 同時記録では、Kizamuに残す元の時刻・按分割合と、Clockifyへ送る計上時間を区別する。仕様は[Issue #53](https://github.com/HrmsTrsmgs/kizamu/issues/53)を参照する。
 * ローカル保存、サーバー永続化、ログイン、ユーザー管理は、仕様が確定するまで追加しない。
 
 ## Domain・画面・テストの責務
@@ -122,11 +122,11 @@ Kizamuを第三者がビルド、テスト、利用、レビューできるア�
 
 ### プロジェクト構成と開発環境
 
-* 単一リポジトリの最上位で `src/` と `tests/` を分け、それぞれを役割と実装技術で整理する。業務APIは `src/backends/<技術名>/`、UIは `src/frontends/<技術名>/`、共用可能なDomainは `src/domains/<言語・実行基盤>/` に置き、テストは対応する `tests/` 配下へ置く。各層の内部も認証、プロジェクト、作業記録などの機能・業務概念に沿って整理する。製品コードに対応する単体テストは、テストプロジェクト内でも責務ごとの階層をそろえる。複数の境界をまたぐテストや共有テスト補助は役割が分かる場所に置く。実装ごとに独立してビルド、テストできる構成を保つ。
-* .NETの共有テスト補助は利用範囲ごとのクラスライブラリへ集約する。全.NETテスト共通は `tests/TestSupport/Kizamu.TestSupport.csproj`、ASP.NET Core固有は `tests/backends/aspnetcore/TestSupport/Kizamu.Backend.AspNetCore.TestSupport.csproj`、Blazor固有は `tests/frontends/blazor/TestSupport/Kizamu.Frontend.Blazor.TestSupport.csproj` に置く。テスト実行プロジェクトから利用する補助ライブラリへの `ProjectReference` で共用し、製品プロジェクトからは参照しない。共通ライブラリは実装固有の製品プロジェクトに依存させない。
+* 単一リポジトリの最上位で `src/` と `tests/` を分け、それぞれを役割と実装技術で整理する。業務APIは `src/backends/<技術名>/`、フロントエンドは `src/frontends/<言語・実行基盤>/<クライアント>/`、共用可能なDomainは `src/domains/<言語・実行基盤>/` に置き、テストは対応する `tests/` 配下へ置く。各層の内部も認証、プロジェクト、作業記録などの機能・業務概念に沿って整理する。製品コードに対応する単体テストは、テストプロジェクト内でも責務ごとの階層をそろえる。複数の境界をまたぐテストや共有テスト補助は役割が分かる場所に置く。実装ごとに独立してビルド、テストできる構成を保つ。
+* .NETの共有テスト補助は利用範囲ごとのクラスライブラリへ集約する。全.NETテスト共通は `tests/TestSupport/Kizamu.TestSupport.csproj`、ASP.NET Core固有は `tests/backends/aspnetcore/TestSupport/Kizamu.Backend.AspNetCore.TestSupport.csproj`、Blazor固有は `tests/frontends/dotnet/blazor/TestSupport/Kizamu.Frontend.Blazor.TestSupport.csproj` に置く。テスト実行プロジェクトから利用する補助ライブラリへの `ProjectReference` で共用し、製品プロジェクトからは参照しない。共通ライブラリは実装固有の製品プロジェクトに依存させない。
 * MVPの第一実装はASP.NET CoreとBlazor WebAssemblyとする。まず既存の開始、終了、一覧、時間表示をBlazorへ移してから、残りのMVP機能へ進む。
 * バックエンドの修正はASP.NET CoreとNodeを、フロントエンドの修正はBlazorとReactをセットで扱い、対応する実装とテストを確認する。片方を先に進めた場合、次の作業に移る前にもう片方の確認と必要な対応から始める。.NETの業務APIと画面配信サーバーの分離を維持し、Nodeも業務APIだけを担当する。
-* 対応構成を限定した機能は、その範囲を優先する。[WordとExcelの入出力](../roadmap.md#ステップ9-wordとexcelの入出力)を全構成へ移植することはMVPの必須条件ではない。
+* 対応構成を限定した機能は、その範囲を優先する。WordとExcelの入出力（[Issue #39](https://github.com/HrmsTrsmgs/kizamu/issues/39)・[Issue #40](https://github.com/HrmsTrsmgs/kizamu/issues/40)）を全構成へ移植することはMVPの必須条件ではない。
 * 実装間の互換性は言語非依存のHTTP API契約で扱う。共通契約を `contracts/openapi.yaml` に定義し、通信用DTOを各言語向けに生成する方針とする。生成物は `src/api/<言語・実行基盤>/` に置き、Domainとは分離する。未導入の契約や生成物を、構成整理のためだけに先行実装しない。
 * API呼び出しコードの生成も検討対象とする。生成ツールは対象言語・ランタイムの進化への追随、機能対応の速度、拡張性、更新履歴、実際の生成結果で評価する。DTO生成への同意だけで呼び出しコード生成の採用を決めず、新しい依存関係を導入する前に確認する。
 * 同じ業務ロジックが必要なら、ブラウザーで動作する.NETのDomainをASP.NET CoreとBlazorで、実行環境に依存しないTypeScriptのDomainをNodeとReactで共用してよい。ApplicationやInfrastructureの共用、全利用側への同じ内部モデルの強制、異なる言語間での直接ライブラリ参照は前提にしない。Domainを通信用DTOへ依存させない。
@@ -138,10 +138,10 @@ Kizamuを第三者がビルド、テスト、利用、レビューできるア�
 * 日常の開発、差分レビュー、デバッグ、テスト確認はVisual Studioを基本とする。ReactやNodeを含め、サーバーとクライアントの技術や組み合わせによってIDEを使い分けることを前提にしない。
 * Visual Studio Codeでの作業も考慮する。ビルドとテストの本体は `dotnet` や `npm` のコマンドとして実行できるように保ち、IDE固有の設定はその操作を補助するものとする。別のIDEを使うために、製品のソースやビルド手順を二重に持たない。
 * 業務APIがフロントの開発サーバーを起動するSPA proxy連携は使わず、IDEの複数プロジェクト起動等で組み合わせを管理する。ReactのVite proxyによるAPI中継は維持する。起動・配備の分離を理由に記録操作や画面表示を変えない。
-* 各業務APIと各フロントエンドを独立したリリース単位とする。公開時は実装単体の成果物と利用者向けの組み合わせを区別し、最初はASP.NET CoreとBlazorの組み合わせを配布する方針とする。未実装の配布処理や未検証の組み合わせを利用可能と記載しない。
+* 各業務APIと各フロントエンドを独立したリリース単位とする。複数の.NETフロントエンドで使うライブラリは `src/frontends/dotnet/libraries/` に責務別に置く。共用の操作は `application/`、共用の通信実装は `infrastructure/` に置き、各クライアントから必要なプロジェクトを参照する。公開時は実装単体の成果物と利用者向けの組み合わせを区別し、最初はASP.NET CoreとBlazorの組み合わせを配布する方針とする。未実装の配布処理や未検証の組み合わせを利用可能と記載しない。
 * 独自の複雑な起動基盤や将来用の共通ライブラリを作らない。
-* ユーザーがPRの作成を指示した場合は、作成後にGitHub上の差分・検証結果・マージ可能な状態を確認し、マージまで行う。ユーザーがレビュー待ちやマージ保留を指定した場合は、その指示に従う。
+* ユーザーがPRの作成を指示した場合は、[共通のPR取り込み手順](common.md#gitと作業ツリー)に従ってマージまで行う。ユーザーがPR作成まで、レビュー待ち、マージ保留を指定した場合は、その位置で止める。
 * READMEの起動、ビルド、テスト、Lint手順は、実際に確認した構成と一致させる。
 * 利用者向け文書と画面表示は日本語にし、プロダクトコードの識別子は各言語の標準的な英語命名規則に従う。テストコードの日本語識別子は、技術別指示に従って仕様の読みやすさを優先する。
 * 未実装機能をREADMEや画面で利用可能なように見せない。
-* 次の実装対象は `docs/roadmap.md` と `ai-notes/mvp-implementation-plan.md` の順序と現在の到達点を確認し、小さな単位で仕様を確定してから進める。
+* 次の実装対象は、GitHub Projectの対応項目と現在の実装を照合し、小さな単位で仕様を確定してから進める。

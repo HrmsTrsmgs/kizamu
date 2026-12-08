@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <ItemGroup>
+        <ProjectReference Include="../../../../TestSupport/Kizamu.TestSupport.csproj" />
+        <ProjectReference Include="../../../../../src/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Infrastructure/Kizamu.Frontend.Blazor.Infrastructure.csproj" />
+        <ProjectReference Include="../TestSupport/Kizamu.Frontend.Blazor.TestSupport.csproj" />
+    </ItemGroup>
+</Project>

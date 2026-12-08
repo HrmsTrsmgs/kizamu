@@ -19,8 +19,14 @@ const state = createTimeRecordRepositoryMock()
 let now: Temporal.Instant
 /** IDの発行順と現在時刻をテストから制御できる記録操作。 */
 let tested: TimeRecordOperations
+/** 一覧取得の応答に含める最初の記録。 */
+let 最初の記録: TimeRecord
+/** 最初の記録とは別の記録。 */
+let 次の記録: TimeRecord
 
 beforeEach(() => {
+  最初の記録 = TimeRecord.start('first', 開始時刻)
+  次の記録 = TimeRecord.start('second', 次の開始時刻)
   vi.resetAllMocks()
   /** 開始要求ごとのIDの違いを確認する、テストのたびにリセットする通し番号。 */
   let nextId = 1
@@ -105,9 +111,10 @@ test('未指定の終了済み記録があっても未指定で再び記録を�
 
 describe('記録中の記録の終了', () => {
   /** 終了の成功を確認するために用意する未終了記録。 */
-  const record = TimeRecord.start('record', 開始時刻)
+  let record: TimeRecord
 
   beforeEach(() => {
+    record = TimeRecord.start('record', 開始時刻)
     arrangeSavedRecordForEnd(record, 終了時刻)
   })
 
@@ -165,14 +172,10 @@ test.each([
 })
 
 test('一覧を取得するたびに保存先のallを呼び出しその回の応答を返します', () => {
-  /** 保存先が一回目と二回目のどちらの応答にも含める記録。 */
-  const first = TimeRecord.start('first', 開始時刻)
-  /** 保存先が二回目の応答にだけ含める記録。 */
-  const second = TimeRecord.start('second', 次の開始時刻)
-  arrangeSuccessiveRecordLists([first], [first, second])
+  arrangeSuccessiveRecordLists([最初の記録], [最初の記録, 次の記録])
 
-  tested.getRecords().should.toStrictEqual([first])
-  tested.getRecords().should.toStrictEqual([first, second])
+  tested.getRecords().should.toStrictEqual([最初の記録])
+  tested.getRecords().should.toStrictEqual([最初の記録, 次の記録])
   state.all.should.have.callCount(2)
 })
 

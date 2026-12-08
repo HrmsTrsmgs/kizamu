@@ -3,20 +3,8 @@ $ErrorActionPreference = 'Stop'
 
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $dockerRoot = if ($IsWindows) { '/fixture/root with spaces' } else { $root }
-$expected = [Collections.Generic.Queue[object]]::new()
+. (Join-Path $PSScriptRoot 'test/ExpectedCalls.ps1')
 $state = @{ Distribution = 'Ubuntu'; Id = $null }
-
-function Expect-Call([string]$Command, $Result, [int]$ExitCode = 0) {
-    $expected.Enqueue(@{ Command = $Command; Result = $Result; ExitCode = $ExitCode })
-}
-
-function Complete-Call([string]$Command) {
-    if ($expected.Count -eq 0) { throw "予期しない呼び出しです: $Command" }
-    $call = $expected.Dequeue()
-    if ($call.Command -cne $Command) { throw "呼び出し順序または引数が異なります。期待: $($call.Command) / 実際: $Command" }
-    $global:LASTEXITCODE = $call.ExitCode
-    if ($null -ne $call.Result) { $call.Result }
-}
 
 function Invoke-FakeDocker {
     $normalized = foreach ($argument in $args) {
@@ -76,13 +64,13 @@ function Invoke-Case([string]$Script, [hashtable]$Options = @{}, [string]$Expect
         $failure = $_.Exception.Message
     }
     if ($failure -cne $ExpectedError -and ($failure -or $ExpectedError)) { throw "終了理由が異なります。期待: $ExpectedError / 実際: $failure" }
-    if ($expected.Count -ne 0) { throw "未実行の呼び出しがあります: $($expected.Peek().Command)" }
+    Assert-ExpectedCallsCompleted
     $output
 }
 
 $localBuilds = @(
     'docker build -f <root>/src/backends/node/Dockerfile -t kizamu-node-api:local <root>',
-    'docker build -f <root>/src/frontends/react/Dockerfile -t kizamu-react:local <root>'
+    'docker build -f <root>/src/frontends/typescript/react/Dockerfile -t kizamu-react:local <root>'
 )
 foreach ($case in @(
     @{ Options = @{}; Distribution = 'Ubuntu' },
@@ -107,7 +95,7 @@ Write-Output 'ローカルイメージは指定のディストリビューショ
 # 利用する資源名は一つの検証に固有で、その生成・破棄順を固定した期待値で表す。
 $operations = @(
     @{ Command = 'docker build -f <root>/src/backends/node/Dockerfile -t kizamu-test-backend:<id> <root>'; Result = 'backend output' },
-    @{ Command = 'docker build -f <root>/src/frontends/react/Dockerfile -t kizamu-test-frontend:<id> <root>'; Result = 'frontend output' },
+    @{ Command = 'docker build -f <root>/src/frontends/typescript/react/Dockerfile -t kizamu-test-frontend:<id> <root>'; Result = 'frontend output' },
     @{ Command = 'docker network create kizamu-test-<id>'; Result = 'network output' },
     @{ Command = 'docker create --name kizamu-test-backend-<id> --network kizamu-test-<id> --network-alias backend -e HOST=0.0.0.0 -e PORT=5213 kizamu-test-backend:<id>'; Result = 'create backend output' },
     @{ Command = 'docker start kizamu-test-backend-<id>'; Result = 'start backend output' },

@@ -5,15 +5,17 @@ $ErrorActionPreference = 'Stop'
 $calls = [Collections.Generic.List[object]]::new()
 $exchange = @{ Output = @(); ExitCode = 0 }
 
-function Invoke-RecordingWsl {
-    $calls.Add(@{ Command = 'wsl.exe'; Arguments = @($args); Input = @($input) })
+# 起動先・引数・標準入力を記録し、指定された出力と終了コードを返す。
+function Invoke-RecordedCall([string]$Command, [object[]]$Arguments, [object[]]$InputLines) {
+    $calls.Add(@{ Command = $Command; Arguments = $Arguments; Input = $InputLines })
     $global:LASTEXITCODE = $exchange.ExitCode
     $exchange.Output
 }
+function Invoke-RecordingWsl {
+    Invoke-RecordedCall -Command 'wsl.exe' -Arguments @($args) -InputLines @($input)
+}
 function Invoke-RecordingDocker {
-    $calls.Add(@{ Command = 'docker'; Arguments = @($args); Input = @($input) })
-    $global:LASTEXITCODE = $exchange.ExitCode
-    $exchange.Output
+    Invoke-RecordedCall -Command 'docker' -Arguments @($args) -InputLines @($input)
 }
 Set-Alias -Name wsl.exe -Value Invoke-RecordingWsl -Scope Local -Force
 Set-Alias -Name docker -Value Invoke-RecordingDocker -Scope Local -Force
@@ -35,7 +37,11 @@ function Assert-SingleCall([string]$Command, [string[]]$Arguments, [string[]]$In
 }
 
 $windowsPath = 'C:\path with spaces\repo'
-$windowsHost = New-DockerHost -Distribution 'FixtureLinux' -IsWindowsHost $true
+$windowsHostOptions = @{ Distribution = 'FixtureLinux'; IsWindowsHost = $true }
+$nativeHostOptions = @{ Distribution = 'IgnoredOnNative'; IsWindowsHost = $false }
+$windowsHost = New-DockerHost @windowsHostOptions
+$rootHost = New-DockerHost @windowsHostOptions -RunAsRoot
+
 Arrange-DockerReply @('/mnt/c/path with spaces/repo')
 if ((Resolve-DockerPath -DockerHost $windowsHost -Path $windowsPath -FailureMessage 'conversion failed' -RequirePath) -cne '/mnt/c/path with spaces/repo') {
     throw 'Windowsのパス変換結果が異なります。'
@@ -53,7 +59,6 @@ if ($LASTEXITCODE -ne 0 -or $output -cne 'mock login') { throw '標準入力を�
 Assert-SingleCall 'wsl.exe' @('-d', 'FixtureLinux', '--', 'docker', '--config', '/tmp/auth dir', 'login', 'fixture.invalid', '--password-stdin') @('first-line', 'second-line')
 Write-Output '通常のWSL Dockerはパスのスラッシュ変換、引数、標準入力・出力、終了コードを保ちます。'
 
-$rootHost = New-DockerHost -Distribution 'FixtureLinux' -IsWindowsHost $true -RunAsRoot
 Arrange-DockerReply @('/mnt/c/path with spaces/repo/compose.yaml')
 $output = Resolve-DockerPath -DockerHost $rootHost -Path "$windowsPath\compose.yaml" -FailureMessage 'compose conversion failed'
 if ($output -cne '/mnt/c/path with spaces/repo/compose.yaml') { throw 'Composeファイルのパス変換結果が異なります。' }
@@ -65,7 +70,7 @@ Assert-SingleCall 'wsl.exe' @('--distribution', 'FixtureLinux', '--user', 'root'
 Write-Output 'Composeは従来のパス引数とrootユーザーを保ちます。'
 
 foreach ($runAsRoot in @($false, $true)) {
-    $nativeHost = New-DockerHost -Distribution 'IgnoredOnNative' -IsWindowsHost $false -RunAsRoot:$runAsRoot
+    $nativeHost = New-DockerHost @nativeHostOptions -RunAsRoot:$runAsRoot
     Arrange-DockerReply @('native output') 11
     $global:LASTEXITCODE = 11
     if ((Resolve-DockerPath -DockerHost $nativeHost -Path '/fixture dir/repo' -FailureMessage 'conversion failed' -RequirePath) -cne '/fixture dir/repo' -or $calls.Count -ne 0) {

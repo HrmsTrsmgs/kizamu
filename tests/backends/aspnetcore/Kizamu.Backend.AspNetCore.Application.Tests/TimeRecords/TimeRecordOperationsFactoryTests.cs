@@ -23,20 +23,39 @@ public sealed class TimeRecordOperationsFactoryTests
     /// <summary>操作の作成と本人の保存先の識別に使う利用者です。</summary>
     readonly User 本人 = new("first-user");
 
-    /// <summary>このケースで使う時計と保存先を共有するファクトリを用意します。</summary>
-    public TimeRecordOperationsFactoryTests() => tested = new(clock, repositories.Object, projectRepositories.Object);
+    /// <summary>指定した操作だけを受け付ける本人の保存先です。</summary>
+    readonly Mock<ITimeRecordRepository> repository = new(MockBehavior.Strict);
+
+    /// <summary>このケースで使う時計と本人の保存先を共有するファクトリを用意します。</summary>
+    public TimeRecordOperationsFactoryTests()
+    {
+        repositories.Setup(it => it.For(本人)).Returns(repository.Object);
+        projectRepositories.Setup(it => it.For(本人)).Returns(Mock.Of<IProjectRepository>());
+        tested = new(clock, repositories.Object, projectRepositories.Object);
+    }
 
     /// <summary>二人の利用者から取得した操作で、それぞれの保存先にだけある記録が返ることを確かめます。</summary>
     [Fact]
     public void 利用者を指定するとその利用者の保存先を使う記録操作が得られます()
     {
         var 別の利用者 = new User("second-user");
-        var 本人の記録 = Arrange一覧を返す保存先(本人, 操作時刻);
-        var 別の利用者の記録 = Arrange一覧を返す保存先(別の利用者, 操作時刻.AddMinutes(30));
+        var (本人の記録, 別の利用者の記録) =
+            ArrangeFor利用者を指定するとその利用者の保存先を使う記録操作が得られます(
+                別の利用者, 操作時刻, 操作時刻.AddMinutes(30));
 
         tested.For(本人).GetRecords().Should().Equal(new GetTimeRecordResult(本人の記録.Id, 本人の記録.StartedAt, null));
         tested.For(別の利用者).GetRecords().Should().Equal(
             new GetTimeRecordResult(別の利用者の記録.Id, 別の利用者の記録.StartedAt, null));
+    }
+
+    /// <summary>本人と別の利用者の保存先からそれぞれ指定時刻に開始した記録を返すようにします。</summary>
+    (TimeRecord OwnRecord, TimeRecord OtherRecord) ArrangeFor利用者を指定するとその利用者の保存先を使う記録操作が得られます(
+        User otherUser, DateTimeOffset startedAt, DateTimeOffset otherStartedAt)
+    {
+        var otherRepository = new Mock<ITimeRecordRepository>(MockBehavior.Strict);
+        repositories.Setup(it => it.For(otherUser)).Returns(otherRepository.Object);
+        projectRepositories.Setup(it => it.For(otherUser)).Returns(Mock.Of<IProjectRepository>());
+        return (Arrange一覧を返す保存先(repository, startedAt), Arrange一覧を返す保存先(otherRepository, otherStartedAt));
     }
 
     /// <summary>操作を作成した後に時計を進めると、開始結果には進めた後の時刻が入ることを確かめます。</summary>
@@ -52,23 +71,15 @@ public sealed class TimeRecordOperationsFactoryTests
     }
 
     /// <summary>指定した利用者について、作業の開始時に記録を一件追加できる保存先を用意します。</summary>
-    void ArrangeFor提供される記録操作はFactoryに指定した時計から現在時刻を取得します()
-    {
-        var repository = new Mock<ITimeRecordRepository>(MockBehavior.Strict);
-        repository.SetupGet(it => it.All).Returns([]);
+    void ArrangeFor提供される記録操作はFactoryに指定した時計から現在時刻を取得します() =>
         repository.Setup(it => it.Add(It.IsAny<TimeRecord>()));
-        repositories.Setup(it => it.For(本人)).Returns(repository.Object);
-        projectRepositories.Setup(it => it.For(本人)).Returns(Mock.Of<IProjectRepository>());
-    }
 
-    /// <summary>指定した利用者の一覧取得で、指定時刻から記録中の一件を返す保存先を用意します。</summary>
-    TimeRecord Arrange一覧を返す保存先(User user, DateTimeOffset startedAt)
+    /// <summary>指定した保存先の一覧取得で、指定時刻から記録中の一件を返すようにします。</summary>
+    static TimeRecord Arrange一覧を返す保存先(Mock<ITimeRecordRepository> repository, DateTimeOffset startedAt)
     {
         var record = TimeRecord.Start(startedAt);
-        var repository = new Mock<ITimeRecordRepository>(MockBehavior.Strict);
         repository.SetupGet(it => it.All).Returns([record]);
-        repositories.Setup(it => it.For(user)).Returns(repository.Object);
-        projectRepositories.Setup(it => it.For(user)).Returns(Mock.Of<IProjectRepository>());
+
         return record;
     }
 }

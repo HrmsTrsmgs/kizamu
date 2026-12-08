@@ -10,11 +10,15 @@ using static Kizamu.TestSupport.TestCancellation;
 
 /// <summary>記録終了の HTTP 応答と、成功・拒否の各場合に所有者の保存先に残る内容を検証します。</summary>
 [Collection<AuthenticatedEndpointTestCollection>]
-public sealed class EndTimeRecordEndpointTests(
-    WebApplicationFactory<Program> factory,
-    AuthenticatedEndpointTestBase.SigningKeyFixture signingKey)
-    : TimeRecordEndpointTestBase(factory, signingKey)
+public sealed class EndTimeRecordEndpointTests : TimeRecordEndpointTestBase
 {
+    /// <summary>終了を要求する通常の進行中の記録です。</summary>
+    readonly TimeRecord 開始済みの記録 = new(Guid.NewGuid(), 早い時刻, null);
+
+    /// <summary>終了要求時の時計を通常の終了時刻に合わせます。</summary>
+    public EndTimeRecordEndpointTests(WebApplicationFactory<Program> factory, SigningKeyFixture signingKey)
+        : base(factory, signingKey) => TimeProvider.SetUtcNow(遅い時刻);
+
     /// <summary>認証情報がない場合と期限切れの場合に、終了要求が 401 になり元の記録が残ることを確かめます。</summary>
     /// <param name="期限切れの認証情報を送る">true なら期限切れのトークンを送信し、false なら認証情報を省きます。</param>
     [Theory]
@@ -23,7 +27,7 @@ public sealed class EndTimeRecordEndpointTests(
     public async Task 有効な認証情報なしで記録の終了を要求するとHTTPUnauthorizedが返り所有者の記録は変わりません(
         bool 期限切れの認証情報を送る)
     {
-        var startedRecord = Arrange終了対象の記録(早い時刻, 遅い時刻);
+        Arrange開始済みの記録();
         var authorization =
             期限切れの認証情報を送る
                 ? 認証情報を用意する(expiresAt: DateTimeOffset.UtcNow.AddHours(-1))
@@ -31,31 +35,31 @@ public sealed class EndTimeRecordEndpointTests(
 
         using var response =
             await HTTP要求を送る(
-                HttpMethod.Post, $"/api/time-records/{startedRecord.Id}/end", authorization, secFetchSite: 同一オリジン);
+                HttpMethod.Post, $"/api/time-records/{開始済みの記録.Id}/end", authorization, secFetchSite: 同一オリジン);
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        保存先().All.Should().Equal(startedRecord);
+        保存先().All.Should().Equal(開始済みの記録);
     }
 
     /// <summary>他人の記録に対する終了要求が 404 になり、所有者の記録は未終了のまま残ることを確かめます。</summary>
     [Fact]
     public async Task 別の利用者が記録の終了を要求するとHTTPNotFoundが返り所有者の記録は変わりません()
     {
-        var startedRecord = Arrange終了対象の記録(早い時刻, 遅い時刻, "first-user");
+        Arrange開始済みの記録("first-user");
 
         using var response =
             await 同一オリジンの認証済みPOST要求を送る(
-                $"/api/time-records/{startedRecord.Id}/end", user: "second-user");
+                $"/api/time-records/{開始済みの記録.Id}/end", user: "second-user");
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        保存先("first-user").All.Should().Equal(startedRecord);
+        保存先("first-user").All.Should().Equal(開始済みの記録);
     }
 
     /// <summary>本人の保存先に存在しない識別子を指定すると、終了要求が 404 になることを確かめます。</summary>
     [Fact]
     public async Task 所有者が保存先にない記録の終了を要求するとHTTPNotFoundが返ります()
     {
-        Arrange保存済みの記録(早い時刻);
+        Arrange開始済みの記録();
         var 存在しないID = Guid.NewGuid();
 
         using var response = await 同一オリジンの認証済みPOST要求を送る($"/api/time-records/{存在しないID}/end");
@@ -67,13 +71,13 @@ public sealed class EndTimeRecordEndpointTests(
     [Fact]
     public async Task 記録を終了するとHTTPOKと終了した作業記録のJSONが返されます()
     {
-        var startedRecord = Arrange終了対象の記録(早い時刻, 遅い時刻);
+        Arrange開始済みの記録();
 
-        using var response = await 同一オリジンの認証済みPOST要求を送る($"/api/time-records/{startedRecord.Id}/end");
+        using var response = await 同一オリジンの認証済みPOST要求を送る($"/api/time-records/{開始済みの記録.Id}/end");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var body = await response.Content.ReadFromJsonAsync<TimeRecordResponse>(CancellationToken);
-        body.Should().Be(new TimeRecordResponse(startedRecord.Id, 早い時刻, 遅い時刻));
+        body.Should().Be(new TimeRecordResponse(開始済みの記録.Id, 早い時刻, 遅い時刻));
     }
 
     /// <summary>同じ記録への二度目の終了要求が 409 になり、元の終了時刻と他の記録を保つことを確かめます。</summary>
@@ -106,13 +110,16 @@ public sealed class EndTimeRecordEndpointTests(
     [Fact]
     public async Task 終了APIも同一オリジンでない要求にHTTPForbiddenを返し保存状態を変えません()
     {
-        var startedRecord = Arrange終了対象の記録(早い時刻, 遅い時刻);
+        Arrange開始済みの記録();
 
         using var response =
             await HTTP要求を送る(
-                HttpMethod.Post, $"/api/time-records/{startedRecord.Id}/end", 認証情報を用意する(), "cross-site");
+                HttpMethod.Post, $"/api/time-records/{開始済みの記録.Id}/end", 認証情報を用意する(), "cross-site");
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        保存先().All.Should().Equal(startedRecord);
+        保存先().All.Should().Equal(開始済みの記録);
     }
+
+    /// <summary>通常の進行中の記録を指定した利用者の保存先に追加します。</summary>
+    void Arrange開始済みの記録(string user = 既定の利用者) => 保存先(user).Add(開始済みの記録);
 }

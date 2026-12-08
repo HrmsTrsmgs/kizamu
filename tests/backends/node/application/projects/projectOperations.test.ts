@@ -8,15 +8,21 @@ describe('ProjectOperations', () => {
   let repository: ReturnType<typeof createProjectRepositoryMock>
   /** ケースの登録と一覧を扱う操作。 */
   let tested: ProjectOperations
+  /** 保存済みのプロジェクトの一覧に含めるプロジェクト。 */
+  let 開発: Project
+  /** 開発とは別に一覧に含めるプロジェクト。 */
+  let 調査: Project
 
   beforeEach(() => {
+    開発 = new Project('開発')
+    調査 = new Project('調査')
     repository = createProjectRepositoryMock()
     arrangeRepositoryKeepingRegisteredProjects()
     tested = new ProjectOperations(repository)
   })
 
   test('保存済みのプロジェクトの一覧を取得できます', () => {
-    arrangeListedProjects(new Project('開発'), new Project('調査'))
+    arrangeListedProjects(開発, 調査)
 
     tested.getProjects().map(
       /** @param it 一覧から名前を取り出すプロジェクト。 */

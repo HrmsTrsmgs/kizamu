@@ -1,5 +1,5 @@
 import { constants as HttpStatus } from 'node:http2'
-import { TimeRecord } from 'kizamu-domain-typescript'
+import { Project, TimeRecord } from 'kizamu-domain-typescript'
 import { test } from 'vitest'
 import { authorization } from '../authentication/endpointAuthenticationTestSupport.js'
 import {
@@ -77,6 +77,46 @@ test('二件の記録が保存済みなら、記録中と終了済みの記録�
     },
   ])
 })
+
+test('異なる所属先と所属未指定の記録が保存済みなら一覧JSONに記録IDごとの所属先が返ります', async () => {
+  /** 開発プロジェクトを所属先として識別するID。 */
+  const 開発ID = 'development-project'
+  /** 調査プロジェクトを所属先として識別するID。 */
+  const 調査ID = 'research-project'
+  /** 所属を指定していない記録のID。 */
+  const 未指定の記録ID = 'unassigned-record'
+
+  ArrangeFor異なる所属先と所属未指定の記録が保存済みなら一覧JSONに記録IDごとの所属先が返ります(
+    { id: 記録ID, projectId: 開発ID },
+    { id: 別の記録ID, projectId: 調査ID },
+    未指定の記録ID,
+  )
+
+  /** 三件の保存済み記録を持つ利用者の認証済み一覧応答。 */
+  const response = await getTimeRecordsResponse(api.app)
+
+  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
+  response.json<(TimeRecordResponse & { projectId?: string | null })[]>()
+    .map(({ id, projectId }) => ({ id, projectId: projectId ?? null }))
+    .should.have.deep.members([
+      { id: 記録ID, projectId: 開発ID },
+      { id: 別の記録ID, projectId: 調査ID },
+      { id: 未指定の記録ID, projectId: null },
+    ])
+})
+
+/** 異なるプロジェクトに所属する二件と、所属未指定の一件を保存します。 */
+function ArrangeFor異なる所属先と所属未指定の記録が保存済みなら一覧JSONに記録IDごとの所属先が返ります(
+  developmentRecord: { id: string; projectId: string },
+  researchRecord: { id: string; projectId: string },
+  unassignedRecordId: string,
+) {
+  api.arrangeSavedRecords(
+    new TimeRecord(developmentRecord.id, 開始時刻, 終了時刻, new Project('開発', developmentRecord.projectId)),
+    new TimeRecord(researchRecord.id, 開始時刻, 終了時刻, new Project('調査', researchRecord.projectId)),
+    new TimeRecord(unassignedRecordId, 開始時刻, 終了時刻),
+  )
+}
 
 test('記録が保存済みの二人が一覧を要求すると各自の記録だけがJSON配列で返ります', async () => {
   api.arrangeSavedRecordsFor('first-user', TimeRecord.start(記録ID, 開始時刻))

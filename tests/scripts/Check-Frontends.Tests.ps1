@@ -274,7 +274,7 @@ function Get-ExpectedReactStartup {
         Started = @(
             $api
             @{
-                Name = 'React'; File = 'node'; Dir = Join-Path $Root 'src/frontends/react'
+                Name = 'React'; File = 'node'; Dir = Join-Path $Root 'src/frontends/typescript/react'
                 Args = ('"{0}" --strictPort' -f $vite)
             }
         )
@@ -285,7 +285,7 @@ function Get-ExpectedBlazorStartup {
     param([string]$Root)
 
     $api = Get-ExpectedApiStart -Root $Root -Name 'api'
-    $directory = Join-Path $Root 'src/frontends/blazor/Kizamu.Frontend.Blazor.Server'
+    $directory = Join-Path $Root 'src/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Server'
     $dll = Join-Path $directory 'custom output/Kizamu.Frontend.Blazor.Server.dll'
     @{
         Builds = @("dotnet build $($api.Dir) --nologo", "dotnet build $directory --nologo")
@@ -334,10 +334,10 @@ $startupOutput = 'Startup output.'
 $startupError = 'The frontend startup configuration is invalid.'
 $exitCode = 37
 $apiProject = 'src/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api'
-$blazorProject = 'src/frontends/blazor/Kizamu.Frontend.Blazor.Server'
+$blazorProject = 'src/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Server'
 $frontends = @(
     @{
-        Key = 'React'; Script = 'Check-React.ps1'; ApiName = 'API'; Name = 'React'; Port = 5173; File = 'node'; Directory = 'src/frontends/react'
+        Key = 'React'; Script = 'Check-React.ps1'; ApiName = 'API'; Name = 'React'; Port = 5173; File = 'node'; Directory = 'src/frontends/typescript/react'
         ExpectedStartup = ${function:Get-ExpectedReactStartup}
     },
     @{
