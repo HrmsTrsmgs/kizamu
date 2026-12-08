@@ -13,6 +13,7 @@
 
 # Local launch profile for the hosted Blazor WebAssembly client
 /src/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Client/Properties/launchSettings.json
+/src/frontends/blazor/Kizamu.Frontend.Blazor.Client/Properties/launchSettings.json
 
 # Local configuration for the Blazor WebAssembly client
 /src/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Client/wwwroot/appsettings.json
@@ -428,7 +429,7 @@ FodyWeavers.xsd
 
 # VS Code files for those working on multiple tools
 .vscode/*
-!.vscode/settings.json
+.vscode/settings.json
 !.vscode/tasks.json
 !.vscode/launch.json
 !.vscode/extensions.json
