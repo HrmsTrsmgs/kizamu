@@ -342,7 +342,7 @@ C# 15への更新の基準は `5ef1933`。.NET 11にプロジェクト・依存�
 
 | 条件 | 現在の結果 | 決まった後の変更単位 |
 | --- | --- | --- |
-| サーバーから初めて受けた未終了記録にプロジェクト情報がない | この版の通信契約には記録の所属がない。02で再現したのは、画面自身がAで開始し、既に所属が分かる記録。 | 再ログインや再読込をまたぐ所属の復元は、プロジェクトと記録の保存の仕様が決まってから扱う。02は独立して修正できる。 [ロードマップ](../docs/roadmap.md) |
+| サーバーから初めて受けた未終了記録にプロジェクト情報がない | この版の通信契約には記録の所属がない。02で再現したのは、画面自身がAで開始し、既に所属が分かる記録。 | 再ログインや再読込をまたぐ所属の復元は、プロジェクトと記録の保存の仕様が決まってから扱う。02は独立して修正できる。 [移行前のロードマップ](https://github.com/HrmsTrsmgs/kizamu/blob/5630286e09411f5fb516a4a424baec93b3369e38/docs/roadmap.md) |
 | 開始・終了の応答待ちにタブを切り替えたとき、操作欄にどの時刻を表示するか | Aを終了したときの開始・終了時刻は共にAの記録から取る方針が確定済み。終了対象IDと直近の表示記録は別の値。選択中のプロジェクトだけの履歴を表示するか、直近の操作結果を表示するかで期待結果が変わる。Reactには別タブで開始応答を受けた例もある。 | 表示方針を決める場合は、Aの応答をBで受けた時点とAに戻った時点の期待表示を別途指定する。01・02はどちらの表示方針でも必要。 |
 
 初回一覧の応答にない記録の追加順は、[開始順に決定](../docs/decisions.md#d015一覧に補う記録は開始した順に追加する)した。 2026-11-24、基準は `bb4b679`。Blazorの既存テストが成功し、Reactで変更した期待順のテストは順序の違いで失敗した。Reactの合成を修正すると対象テストが成功し、`npm test`、`npm run lint`、`npm run build`、差分検査も通った。
@@ -360,7 +360,7 @@ TS Domainの不変性、.NETの値等価、通信でのクラス復元、参照�
 ### 確定仕様との差
 
 - **修正済み。終了の失敗後の再取得で、別タブの終了対象を更新する。** 進行中のAとBがあり、Bの終了応答を待つ間にAに切り替える。従来は応答が失敗し、再取得でBの終了を確認しても、Bに戻ると終了を再送できた。D009では再終了が終了時刻を更新するため、意図せず時刻を変えられる。D012に従い、再取得した一覧で終了済みと確認できた別タブの対象を解除した。進行中の既知対象と、所属不明の記録に対する既存の割当は維持する。 [D012](../docs/decisions.md#d012記録操作の結果が未確認なら一覧の再取得で復旧する)
-- **修正済み。同じ対象で記録中なら開始要求を送らない。** BlazorのViewModelとReactのhookは、選択中のプロジェクトまたは未指定の対象が記録中と分かっている場合、開始要求を送らず完了する。初回一覧取得中の扱いは別途決める。 [Blazor](../src/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Presentation/TimeRecords/TimeRecorderViewModel.cs#L170) · [React](https://github.com/HrmsTrsmgs/kizamu/blob/f96272cdda5a88076a11fc648c7fb26266ffc380/src/frontends/react/src/presentation/useTimeRecorder.ts#L79) · [MVPの同時記録の条件](../docs/roadmap.md#ステップ1-プロジェクト単位の複数同時記録)
+- **修正済み。同じ対象で記録中なら開始要求を送らない。** BlazorのViewModelとReactのhookは、選択中のプロジェクトまたは未指定の対象が記録中と分かっている場合、開始要求を送らず完了する。初回一覧取得中の扱いは別途決める。 [Blazor](../src/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Presentation/TimeRecords/TimeRecorderViewModel.cs#L170) · [React](https://github.com/HrmsTrsmgs/kizamu/blob/f96272cdda5a88076a11fc648c7fb26266ffc380/src/frontends/react/src/presentation/useTimeRecorder.ts#L79) · [移行前の同時記録の条件](https://github.com/HrmsTrsmgs/kizamu/blob/5630286e09411f5fb516a4a424baec93b3369e38/docs/roadmap.md#ステップ1-プロジェクト単位の複数同時記録)
 - **修正済み。終了応答のIDと終了時刻を通信境界で検証する。** BlazorとReactは、指定IDの終了済み記録を受け取ったときだけ終了結果を返し、別IDや終了時刻の `null`・欠落は呼び出し元にエラーで伝える。 [Blazor](../src/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Infrastructure/TimeRecords/TimeRecordApiClient.cs#L33) · [React](https://github.com/HrmsTrsmgs/kizamu/blob/329857cf8672daf82715d570e00cff5c2a075c15/src/frontends/react/src/infrastructure/timeRecordService.ts#L36)
 - **修正済み。保存APIの差し替えで対象の不在を通知する。** ASP.NET Coreの `Update` とNodeの `replace` は、未保存IDの更新時に既存の専用例外を投げる。保存テストで、失敗時に既存記録と保存順が保たれ、新規追加もないことを確かめた。 [C#](../src/backends/aspnetcore/Kizamu.Backend.AspNetCore.Application/TimeRecords/ITimeRecordRepository.cs#L33) · [Node](../src/backends/node/application/timeRecords/timeRecordOperations.ts#L4)
 - **認証期限を両バックエンドで揃えた。** Google IDトークンは有効期限に達した時点から拒否する。本人識別子は、両バックエンドで空でないJSON文字列のsubをそのまま使う。公開鍵取得の失敗は記録APIで500として扱う。Nodeの鍵取得エラーの修正はコミット済み。 [D014](../docs/decisions.md#d014ベータ版はgoogleのidトークンで本人を識別する) · [Node検証器](../src/backends/node/infrastructure/authentication/googleIdTokenVerifier.ts)
@@ -372,7 +372,7 @@ TS Domainの不変性、.NETの値等価、通信でのクラス復元、参照�
 
 - 初回の一覧取得が失敗した場合はD012の対象外。Reactでは未処理の拒否となり、Blazorでは初期表示時の例外になる。空一覧と区別する表示、再取得の方法、初回取得中の操作可否を決める。サービス切替と古い応答は既存候補C003を参照する。 [D012](../docs/decisions.md#d012記録操作の結果が未確認なら一覧の再取得で復旧する) · [候補一覧](development-candidates.md)
 - 所属不明の記録をどのタブに割り当てるか、どの記録を操作欄に表示するかは「仕様の決定が必要な差」を参照する。既知の割当に対する優先順も、新しい割当と区別して扱う。
-- 保存先に既にあるIDを再度追加した場合の責務、取得済み一覧が後の更新を反映するかは保存契約の論点。C#の `All` のライブ性と `CopyAll` の固定スナップショットは既存テストが保証する。Nodeの取得済み一覧のライブ性に同じ保証はない。終了時刻が開始時刻より前になる入力はロードマップの未決事項にある。 [C#の保存テスト](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure.Tests/TimeRecords/InMemoryTimeRecordRepositoryTests.cs#L79) · [ロードマップ](../docs/roadmap.md#ステップ3-記録の修正)
+- 保存先に既にあるIDを再度追加した場合の責務、取得済み一覧が後の更新を反映するかは保存契約の論点。C#の `All` のライブ性と `CopyAll` の固定スナップショットは既存テストが保証する。Nodeの取得済み一覧のライブ性に同じ保証はない。終了時刻が開始時刻より前になる入力はロードマップの未決事項にある。 [C#の保存テスト](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure.Tests/TimeRecords/InMemoryTimeRecordRepositoryTests.cs#L79) · [移行前の記録修正の検討事項](https://github.com/HrmsTrsmgs/kizamu/blob/5630286e09411f5fb516a4a424baec93b3369e38/docs/roadmap.md#ステップ3-記録の修正)
 
 ### 保存APIの差し替え
 

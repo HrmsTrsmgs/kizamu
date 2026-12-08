@@ -42,29 +42,68 @@ export class TimeRecorderViewModel {
       record => record.project?.id === project?.id)
   }
 
+  /**
+   * 指定した所属の進行中の記録を返します。記録中でない場合は null を返します。
+   * @param project 記録を探す所属先。undefined は所属未指定を表します。
+   */
+  activeRecordFor(project: Project | undefined): TimeRecord | null {
+    return this.findActiveRecord(this.recordsFor(project))
+  }
+
   /** セッションの最初の一度だけ記録一覧を取得します。 */
   async loadTimeRecords() {
     if (this.status !== 'notLoaded') return
     await this.runOperation(() => this.service.getTimeRecords())
   }
 
+  /**
+   * 指定したプロジェクトの記録開始を要求します。
+   * @param project 記録を開始する所属先。
+   */
+  startRecordingFor(project: Project): Promise<void> {
+    if (!this.snapshot.canOperate) return Promise.resolve()
+
+    const { records } = this.snapshot
+    return this.runOperation(() => this.startRecording(records, project))
+  }
+
+  /**
+   * 指定した記録の終了を要求します。
+   * @param record 画面が保持している進行中の記録。
+   */
+  endRecording(record: TimeRecord): Promise<void> {
+    if (!this.snapshot.canOperate) return Promise.resolve()
+
+    const { records } = this.snapshot
+    return this.runOperation(async () => {
+      /** 終了が確定した記録。 */
+      const ended = await this.service.endTimeRecord(record)
+      return records.map(
+        /** @param current 一覧内で終了結果と置き換える記録。 */
+        current => current.id === ended.id ? ended : current)
+    })
+  }
+
   /** 記録中なら終了し、待機中なら開始します。 */
   toggleRecording = async () => {
     /** この操作の開始前に確定していた記録一覧と、開始・終了を判断する状態。 */
     const { activeRecord, records, canOperate } = this.snapshot
+
+    if (activeRecord) {
+      await this.endRecording(activeRecord)
+      return
+    }
+
     if (!canOperate) return
+    await this.runOperation(() => this.startRecording(records))
+  }
 
-    await this.runOperation(async () => {
-      if (activeRecord) {
-        /** 一覧の同じ ID の項目と置き換える、終了が確定した記録。 */
-        const ended = await this.service.endTimeRecord(activeRecord)
-        return records.map(
-          /** @param record 処理の対象となる一件の時間記録。 */
-          record => record.id === ended.id ? ended : record)
-      }
-
-      return [...records, await this.service.startTimeRecord()]
-    })
+  /** 指定した一覧に開始応答を追加します。 */
+  private async startRecording(
+    records: readonly TimeRecord[],
+    ...selection: [] | [Project]
+  ) {
+    return [...records, await this.service.startTimeRecord(...selection)]
   }
 
   /**
@@ -101,9 +140,7 @@ export class TimeRecorderViewModel {
    */
   private view(records: readonly TimeRecord[]) {
     /** 一覧内で最初に見つかった進行中の記録。該当がなければ null。 */
-    const activeRecord = records.find(
-      /** @param record 目的の記録かどうか判定する一覧の一件。 */
-      record => record.isRecording) ?? null
+    const activeRecord = this.findActiveRecord(records)
     return {
       /** この時点の記録一覧。 */
       records,
@@ -116,5 +153,10 @@ export class TimeRecorderViewModel {
       /** 記録操作を続けるために再認証が必要なときに真。 */
       isAuthenticationRequired: this.status === 'authenticationRequired',
     }
+  }
+
+  /** 渡された一覧から最初の進行中の記録を選びます。 */
+  private findActiveRecord(records: readonly TimeRecord[]): TimeRecord | null {
+    return records.find(record => record.isRecording) ?? null
   }
 }

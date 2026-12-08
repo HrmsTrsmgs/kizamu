@@ -16,6 +16,13 @@ public sealed class ProjectTabsViewModelTests
     /// <summary>各ケースで一覧応答を指定する同じプロジェクトサービスです。</summary>
     readonly IProjectGateway gateway = ProjectGatewayMocks.Create();
 
+    /// <summary>一覧の取得やタブの選択で使う通常のプロジェクトです。</summary>
+    readonly Project プロジェクトA = new("プロジェクトA");
+    /// <summary>一覧に複数のプロジェクトがある場合の二件目です。</summary>
+    readonly Project プロジェクトB = new("プロジェクトB");
+    /// <summary>一件取得に成功した場合の通常のプロジェクトです。</summary>
+    readonly Project 開発 = new("開発");
+
     /// <summary>各ケースの一覧と登録を同じサービスへ接続します。</summary>
     public ProjectTabsViewModelTests() => tested = new(gateway);
 
@@ -23,20 +30,11 @@ public sealed class ProjectTabsViewModelTests
     [Fact]
     public async Task サーバーから取得したプロジェクトが順序どおり一覧に反映されます()
     {
-        var プロジェクト =
-            ArrangeForサーバーから取得したプロジェクトが順序どおり一覧に反映されます(
-                new Project("プロジェクトA"), new Project("プロジェクトB"));
+        Arrange一覧応答(プロジェクトA, プロジェクトB);
 
         await tested.LoadAsync();
 
-        tested.Projects.Should().Equal(プロジェクト);
-    }
-
-    /// <summary>指定した順序でプロジェクト一覧を返す応答を用意します。</summary>
-    Project[] ArrangeForサーバーから取得したプロジェクトが順序どおり一覧に反映されます(params Project[] projects)
-    {
-        gateway.RespondWithList(Task.FromResult<ImmutableArray<Project>>([.. projects]));
-        return projects;
+        tested.Tabs.Should().Equal(null, プロジェクトA, プロジェクトB);
     }
 
     /// <summary>プロジェクト一覧の応答待ちに再度取得を求めても要求は一度だけ送ります。</summary>
@@ -47,7 +45,7 @@ public sealed class ProjectTabsViewModelTests
 
         var 最初の取得 = tested.LoadAsync();
         var 重ねた取得 = tested.LoadAsync();
-        応答.SetResult([new("開発")]);
+        応答.SetResult([開発]);
         await Task.WhenAll(最初の取得, 重ねた取得);
 
         gateway.ShouldHaveReceivedListRequest(Times.Once());
@@ -57,26 +55,101 @@ public sealed class ProjectTabsViewModelTests
     [Fact]
     public void プロジェクトを選ぶとそのタブが選択され未指定タブを選ぶと選択対象は未指定に戻ります()
     {
-        var プロジェクト = new Project("プロジェクトA");
+        tested.SelectProject(プロジェクトA);
 
-        tested.SelectProject(プロジェクト);
-
-        tested.SelectedProject.Should().BeSameAs(プロジェクト);
+        tested.SelectedProject.Should().BeSameAs(プロジェクトA);
 
         tested.SelectProject(null);
 
         tested.SelectedProject.Should().BeNull();
     }
 
-    /// <summary>登録ダイアログから確定したプロジェクトがタブの一覧に加わります。</summary>
+    /// <summary>登録したプロジェクトが未指定タブの後ろに登録順で並ぶことを確認します。</summary>
     [Fact]
-    public async Task 登録ダイアログから確定したプロジェクトがタブの一覧に加わります()
+    public async Task 登録したプロジェクトは未指定タブの後ろに登録順で並びます()
     {
-        tested.Registration.ProjectName = "プロジェクトA";
+        await 三件のプロジェクトを登録する();
 
+        tested.Tabs.Select(it => it?.Name).Should().Equal(null, "プロジェクトA", "プロジェクトB", "プロジェクトC");
+    }
+
+    /// <summary>未指定タブだけがあるときは、そのタブの位置が左右どちらの移動先にもなります。</summary>
+    [Fact]
+    public void 未指定タブしかない場合は前後どちらの移動先も未指定タブです()
+    {
+        tested.Tabs.Should().ContainSingle().Which.Should().BeNull();
+
+        tested.GetPreviousTabIndex(0).Should().Be(0);
+        tested.GetNextTabIndex(0).Should().Be(0);
+    }
+
+    /// <summary>次の位置は押下元を起点にし、末尾からは先頭へ戻ります。</summary>
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(2, 3)]
+    [InlineData(3, 0)]
+    public async Task 次のタブは表示順で一つ後で末尾の次は未指定タブです(int focusedIndex, int nextIndex)
+    {
+        await 三件のプロジェクトを登録する();
+
+        tested.GetNextTabIndex(focusedIndex).Should().Be(nextIndex);
+    }
+
+    /// <summary>前の位置は押下元を起点にし、先頭からは末尾へ戻ります。</summary>
+    [Theory]
+    [InlineData(2, 1)]
+    [InlineData(0, 3)]
+    public async Task 前のタブは表示順で一つ前で未指定タブの前は末尾です(int focusedIndex, int previousIndex)
+    {
+        await 三件のプロジェクトを登録する();
+
+        tested.GetPreviousTabIndex(focusedIndex).Should().Be(previousIndex);
+    }
+
+    /// <summary>未指定タブの後ろに、登録した三件のタブが並ぶ状態を用意します。</summary>
+    async Task 三件のプロジェクトを登録する()
+    {
+        foreach (var name in new[] { "プロジェクトA", "プロジェクトB", "プロジェクトC" })
+        {
+            tested.Registration.ProjectName = name;
+            await tested.Registration.RegisterAsync();
+        }
+    }
+
+    /// <summary>初回一覧の応答待ちに登録が成功し、一覧にも同じIDのプロジェクトがあるとき、タブには一度だけ表示されます。</summary>
+    [Fact]
+    public async Task 初回一覧の応答待ちに登録したプロジェクトは同じIDの一覧項目が届いても一度だけ表示されます()
+    {
+        const string 登録済みID = "development";
+        var 登録結果 = new Project("開発", 登録済みID);
+        var 応答 = Arrange一覧応答の保留();
+        gateway.RespondWithRegistration(登録結果.Name, 登録結果);
+        tested.Registration.ProjectName = 登録結果.Name;
+
+        var 初回取得 = tested.LoadAsync();
+        await tested.Registration.RegisterAsync();
+        応答.SetResult([new(登録結果.Name, 登録済みID)]);
+        await 初回取得;
+
+        tested.Tabs.Should().ContainSingle(it => it != null && it.Id == 登録済みID);
+    }
+
+    /// <summary>初回一覧に表示済みのプロジェクトと同じIDが登録の応答で届いても、タブには一度だけ表示されます。</summary>
+    [Fact]
+    public async Task 初回一覧に表示されたプロジェクトは同じIDの登録応答が届いても一度だけ表示されます()
+    {
+        const string 登録済みID = "development";
+        var 登録結果 = new Project("開発", 登録済みID);
+        var 応答 = Arrange一覧応答の保留();
+        gateway.RespondWithRegistration(登録結果.Name, 登録結果);
+
+        var 初回取得 = tested.LoadAsync();
+        応答.SetResult([new(登録結果.Name, 登録済みID)]);
+        await 初回取得;
+        tested.Registration.ProjectName = 登録結果.Name;
         await tested.Registration.RegisterAsync();
 
-        tested.Projects.Should().ContainSingle().Which.Name.Should().Be("プロジェクトA");
+        tested.Tabs.Should().ContainSingle(it => it != null && it.Id == 登録済みID);
     }
 
     /// <summary>通信で一覧を取得できない場合は一覧未確認の状態になります。</summary>
@@ -94,14 +167,20 @@ public sealed class ProjectTabsViewModelTests
     [Fact]
     public async Task 一覧の取得に再挑戦して成功すると未確認の状態を解除します()
     {
-        Arrange一覧取得の失敗(new ProjectListUnavailableException(new InvalidOperationException()));
-        await tested.LoadAsync();
-        gateway.RespondWithList(Task.FromResult<ImmutableArray<Project>>([new("開発")]));
+        await ArrangeFor一覧の取得に再挑戦して成功すると未確認の状態を解除します();
+        Arrange一覧応答(開発);
 
         await tested.LoadAsync();
 
         tested.IsListUnconfirmed.Should().BeFalse();
-        tested.Projects.Should().ContainSingle().Which.Name.Should().Be("開発");
+        tested.Tabs.Select(it => it?.Name).Should().Equal(null, "開発");
+    }
+
+    /// <summary>通常の通信失敗で一覧が未確認になった状態を用意します。</summary>
+    async Task ArrangeFor一覧の取得に再挑戦して成功すると未確認の状態を解除します()
+    {
+        Arrange一覧取得の失敗(new ProjectListUnavailableException(new InvalidOperationException()));
+        await tested.LoadAsync();
     }
 
     /// <summary>一覧の通信失敗を待つ重複要求も一度の通信で同じ結果を受け取ります。</summary>
@@ -144,6 +223,10 @@ public sealed class ProjectTabsViewModelTests
         (await 操作.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(error);
         tested.IsListUnconfirmed.Should().BeFalse();
     }
+
+    /// <summary>指定した順序のプロジェクトを返す応答を用意します。</summary>
+    void Arrange一覧応答(params Project[] projects) =>
+        gateway.RespondWithList(Task.FromResult<ImmutableArray<Project>>([.. projects]));
 
     /// <summary>プロジェクト一覧の応答をテストから後で完了できるようにします。</summary>
     TaskCompletionSource<ImmutableArray<Project>> Arrange一覧応答の保留()

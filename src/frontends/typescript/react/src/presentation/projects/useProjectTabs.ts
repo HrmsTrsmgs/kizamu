@@ -4,7 +4,7 @@ import { AuthenticationRequiredError } from '../authentication/authenticationReq
 import type { ProjectGateway } from './projectGateway'
 import { createProjectRegistrationOperation } from './projectRegistrationOperation'
 import { getProjectRegistrationView } from './projectRegistrationReducer'
-import { initialProjectTabsViewState, projectTabsReducer } from './projectTabsReducer'
+import { getAdjacentProjectTabIndex, initialProjectTabsViewState, projectTabsReducer, type ProjectTabDirection } from './projectTabsReducer'
 
 /**
  * 初回の一覧取得、タブの選択、ダイアログでの入力・登録・キャンセルを画面に提供します。
@@ -35,7 +35,7 @@ export function useProjectTabs(gateway: ProjectGateway) {
 
   return {
     /** 認証中の利用者のプロジェクト一覧。 */
-    projects: state.projects,
+    tabs: state.tabs,
     /** 一覧の取得に失敗し、表示内容を確定できないときに真。 */
     isListUnconfirmed: state.isListUnconfirmed,
     /** 選択中のプロジェクト。「未指定」のタブでは null。 */
@@ -44,6 +44,8 @@ export function useProjectTabs(gateway: ProjectGateway) {
     selectProject:
       /** @param project タブに対応するプロジェクト。「未指定」の場合は null。 */
       (project: Project | null) => dispatch({ type: 'projectSelected', project }),
+    /** 現在のタブ一覧から、指定方向の移動先の位置を取得します。 */
+    getAdjacentTabIndex: (index: number, direction: ProjectTabDirection) => getAdjacentProjectTabIndex(state.tabs, index, direction),
     /** プロジェクト追加ダイアログの状態と操作。 */
     registration: {
       ...getProjectRegistrationView(state.registration),

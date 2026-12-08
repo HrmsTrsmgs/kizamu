@@ -24,15 +24,17 @@
         {
             <p role="alert">プロジェクト一覧を確認できませんでした。</p>
         }
-        <ProjectTabs Projects="tabs.Projects"
+        <ProjectTabs ViewModel="tabs"
+                     PanelId="@timeRecorderPanelId"
                      ActiveRecordFor="currentSession.Recorder.ActiveRecordFor"
-                     SelectedProject="tabs.SelectedProject"
                      OnAddProject="tabs.Registration.Open"
                      OnSelectProject="tabs.SelectProject" />
-        <TimeRecorderView ViewModel="currentSession.Recorder"
-                          SelectedProject="tabs.SelectedProject"
-                          OnLoad="() => Sessions.LoadRecordsAsync(currentSession)"
-                          OnToggleRecording="() => Sessions.ToggleRecordingAsync(currentSession)" />
+        <div id="@timeRecorderPanelId" role="tabpanel" aria-labelledby="@ProjectTabs.GetSelectedTabId(timeRecorderPanelId)">
+            <TimeRecorderView ViewModel="currentSession.Recorder"
+                              SelectedProject="tabs.SelectedProject"
+                              OnLoad="() => Sessions.LoadRecordsAsync(currentSession)"
+                              OnToggleRecording="() => Sessions.ToggleRecordingAsync(currentSession)" />
+        </div>
         @if (tabs.Registration.IsOpen)
         {
             <ProjectRegistrationDialog @bind-ProjectName="tabs.Registration.ProjectName"
@@ -49,4 +51,6 @@
 @code {
     /// <summary>この画面のログイン状態とセッションの終了を管理するモデルです。</summary>
     RecordingSessionViewModel Sessions => field ??= new(CreateAuthenticatedTimeRecords, CreateAuthenticatedProjects);
+    /// <summary>選択タブから記録画面の表示領域を参照する固有のIDです。</summary>
+    readonly string timeRecorderPanelId = $"time-recorder-panel-{Guid.NewGuid():N}";
 }

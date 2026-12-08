@@ -46,12 +46,16 @@ public sealed class TimeRecordApiClientTests : IDisposable
     [Fact]
     public async Task 作業記録一覧の取得には一覧APIへGET要求を送ります()
     {
-        handler.RespondWithJson<TimeRecordJson[]>([]);
+        ArrangeFor作業記録一覧の取得には一覧APIへGET要求を送ります();
 
         await tested.GetTimeRecordsAsync();
 
         handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Get, "/api/time-records", "Bearer id-token", Times.Once());
     }
+
+    /// <summary>要求経路の確認に必要な通常の空一覧応答を用意します。</summary>
+    void ArrangeFor作業記録一覧の取得には一覧APIへGET要求を送ります() =>
+        handler.RespondWithJson<TimeRecordJson[]>([]);
 
     /// <summary>記録一覧APIのJSONに並んだ順に作業記録が返ります。</summary>
     [Fact]
@@ -91,7 +95,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     [Fact]
     public async Task 作業記録の開始には記録開始APIへPOST要求を送ります()
     {
-        handler.RespondWithJson(開始した記録);
+        Arrange開始応答();
 
         await tested.StartTimeRecordAsync();
 
@@ -102,7 +106,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     [Fact]
     public async Task 記録開始APIのJSON応答を作業記録へ変換します()
     {
-        handler.RespondWithJson(開始した記録);
+        Arrange開始応答();
 
         TimeRecord 受信した記録 = await tested.StartTimeRecordAsync();
 
@@ -157,7 +161,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     [Fact]
     public async Task 作業記録の終了には指定した記録IDの終了APIへPOST要求を送ります()
     {
-        handler.RespondWithJson(終了した記録);
+        Arrange終了応答();
 
         await tested.EndTimeRecordAsync(終了対象の記録);
 
@@ -168,7 +172,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     [Fact]
     public async Task 記録終了APIのJSON応答を作業記録へ変換します()
     {
-        handler.RespondWithJson(終了した記録);
+        Arrange終了応答();
 
         TimeRecord 受信した記録 = await tested.EndTimeRecordAsync(終了対象の記録);
 
@@ -214,7 +218,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     [InlineData(HttpStatusCode.InternalServerError)]
     public async Task 作業記録一覧APIの応答がHTTPエラーなら本文が正常でもステータスコード付きの例外が発生します(HttpStatusCode statusCode)
     {
-        handler.RespondWithJson<TimeRecordJson[]>([開始した記録], statusCode);
+        Arrange記録が一件の一覧応答(statusCode);
 
         var 操作 = () => tested.GetTimeRecordsAsync();
 
@@ -226,7 +230,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     [Fact]
     public async Task 記録開始APIの応答がHTTPエラーなら本文が正常でもステータスコード付きの例外が発生します()
     {
-        handler.RespondWithJson(開始した記録, HttpStatusCode.Forbidden);
+        Arrange開始応答(HttpStatusCode.Forbidden);
 
         var 操作 = () => tested.StartTimeRecordAsync();
 
@@ -238,7 +242,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     [Fact]
     public async Task 記録終了APIの応答がHTTPエラーなら本文が正常でもステータスコード付きの例外が発生します()
     {
-        handler.RespondWithJson(終了した記録, HttpStatusCode.Forbidden);
+        Arrange終了応答(HttpStatusCode.Forbidden);
 
         var 操作 = () => tested.EndTimeRecordAsync(終了対象の記録);
 
@@ -250,7 +254,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     [Fact]
     public async Task 作業記録一覧APIが認証を拒否すると再ログインが必要なことを呼び出し元へ通知します()
     {
-        handler.RespondWithJson(new[] { 開始した記録 }, HttpStatusCode.Unauthorized);
+        Arrange記録が一件の一覧応答(HttpStatusCode.Unauthorized);
 
         var 操作 = () => tested.GetTimeRecordsAsync();
 
@@ -261,7 +265,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     [Fact]
     public async Task 記録開始APIが認証を拒否すると再ログインが必要なことを呼び出し元へ通知します()
     {
-        handler.RespondWithJson(開始した記録, HttpStatusCode.Unauthorized);
+        Arrange開始応答(HttpStatusCode.Unauthorized);
 
         var 操作 = () => tested.StartTimeRecordAsync();
 
@@ -272,7 +276,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     [Fact]
     public async Task 記録終了APIが認証を拒否すると再ログインが必要なことを呼び出し元へ通知します()
     {
-        handler.RespondWithJson(終了した記録, HttpStatusCode.Unauthorized);
+        Arrange終了応答(HttpStatusCode.Unauthorized);
 
         var 操作 = () => tested.EndTimeRecordAsync(終了対象の記録);
 
@@ -281,6 +285,18 @@ public sealed class TimeRecordApiClientTests : IDisposable
 
     /// <summary>このテストケースが所有するHTTPクライアントを解放します。</summary>
     public void Dispose() => client.Dispose();
+
+    /// <summary>通常の開始結果を含む応答に指定したHTTP状態を設定します。</summary>
+    void Arrange開始応答(HttpStatusCode statusCode = HttpStatusCode.OK) =>
+        handler.RespondWithJson(開始した記録, statusCode);
+
+    /// <summary>通常の終了結果を含む応答に指定したHTTP状態を設定します。</summary>
+    void Arrange終了応答(HttpStatusCode statusCode = HttpStatusCode.OK) =>
+        handler.RespondWithJson(終了した記録, statusCode);
+
+    /// <summary>通常の記録一件を含む一覧応答に指定したHTTP状態を設定します。</summary>
+    void Arrange記録が一件の一覧応答(HttpStatusCode statusCode) =>
+        handler.RespondWithJson<TimeRecordJson[]>([開始した記録], statusCode);
 
     /// <summary>実際の応答型から独立して、模擬サーバーが返す記録JSONの項目を定義します。</summary>
     sealed record TimeRecordJson(
