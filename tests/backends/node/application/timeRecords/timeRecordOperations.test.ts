@@ -95,8 +95,7 @@ test('終了済みの記録があるプロジェクトで再び記録を開始�
   addedRecordStates().should.toStrictEqual([{ project: 開発, isRecording: true }])
 })
 
-// 04-業務-10 二重開始防止後も未指定で再開できることを確認するため、このケースの着手時に解除します。
-test.skip('未指定の終了済み記録があっても未指定で再び記録を開始できます', () => {
+test('未指定の終了済み記録があっても未指定で再び記録を開始できます', () => {
   arrangeStartWithSavedRecord(new TimeRecord('existing', 開始時刻, 終了時刻))
 
   tested.start()
