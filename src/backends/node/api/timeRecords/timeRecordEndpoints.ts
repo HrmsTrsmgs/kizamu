@@ -6,7 +6,7 @@ import type { TimeRecordOperationsFactory } from '../../application/timeRecords/
 import type { IdTokenVerifier } from '../authentication/bearerAuthentication.js'
 import { withAuthenticatedUser } from '../authentication/withAuthenticatedUser.js'
 import { requireSameOrigin } from '../authentication/sameOrigin.js'
-import { toTimeRecordResponse } from './timeRecordResponse.js'
+import { toTimeRecordListResponse, toTimeRecordResponse } from './timeRecordResponse.js'
 
 /**
  * 記録の一覧・開始・終了を利用者ごとに扱う経路を登録します。
@@ -39,7 +39,7 @@ export function registerTimeRecordEndpoints(app: FastifyInstance, timeRecords: T
     ) =>
       withAuthenticatedUser(request.headers.authorization, reply, verifier,
         /** @param user 一覧の取得先を決める認証済みの利用者。 */
-        user => timeRecords.for(user).getRecords().map(toTimeRecordResponse)),
+        user => timeRecords.for(user).getRecords().map(toTimeRecordListResponse)),
     )
   }
 

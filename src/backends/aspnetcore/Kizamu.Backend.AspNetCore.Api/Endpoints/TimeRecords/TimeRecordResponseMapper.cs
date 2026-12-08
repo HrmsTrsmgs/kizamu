@@ -8,8 +8,8 @@ namespace Kizamu.Backend.AspNetCore.Api.Endpoints.TimeRecords;
 [Mapper]
 static partial class TimeRecordResponseMapper
 {
-    /// <summary>保存済みの記録を一覧の一要素に変換します。記録中の終了時刻はnullです。</summary>
-    internal static partial TimeRecordResponse ToResponse(GetTimeRecordResult result);
+    /// <summary>保存済みの記録を一覧の一要素に変換します。記録中の終了時刻と未指定のプロジェクトIDはnullです。</summary>
+    internal static partial TimeRecordListResponse ToListResponse(GetTimeRecordResult result);
 
     /// <summary>開始した記録を変換します。開始応答の終了時刻はnullです。</summary>
     [MapValue(nameof(TimeRecordResponse.EndedAt), null)]

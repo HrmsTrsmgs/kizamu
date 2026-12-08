@@ -71,7 +71,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/TimeRecordResponse'
+                  $ref: '#/components/schemas/TimeRecordListResponse'
         '401':
           $ref: '#/components/responses/Unauthenticated'
   /api/time-records/start:
@@ -175,20 +175,33 @@ components:
           description: 登録済みのプロジェクト名。
     TimeRecordResponse:
       type: object
-      description: 時間記録の開始・終了・一覧に共通する応答です。
+      description: 時間記録の開始または終了応答です。
       additionalProperties: false
       required: [id, startedAt, endedAt]
       properties:
-        id:
+        id: &timeRecordId
           type: string
           format: uuid
           description: 開始から終了まで同じ記録を特定する識別子。
-        startedAt:
+        startedAt: &timeRecordStartedAt
           type: string
           format: date-time
           description: 記録を開始した時刻。
-        endedAt:
+        endedAt: &timeRecordEndedAt
           type: string
           format: date-time
           nullable: true
           description: 記録を終了した時刻。記録中はnullです。
+    TimeRecordListResponse:
+      type: object
+      description: 利用者の時間記録一覧の要素です。
+      additionalProperties: false
+      required: [id, startedAt, endedAt]
+      properties:
+        id: *timeRecordId
+        startedAt: *timeRecordStartedAt
+        endedAt: *timeRecordEndedAt
+        projectId:
+          type: string
+          nullable: true
+          description: 記録が属するプロジェクトの識別子。未指定の場合はnullまたは省略です。
