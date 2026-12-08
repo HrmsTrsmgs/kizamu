@@ -1,13 +1,7 @@
-import { Temporal } from 'temporal-polyfill'
 import { DataSource, EntitySchema } from 'typeorm'
-import { TimeRecord } from 'kizamu-domain-typescript'
+import type { TimeRecord } from 'kizamu-domain-typescript'
 import { TimeRecordNotFoundError, type TimeRecordRepository } from '../../application/timeRecords/timeRecordRepository.js'
-
-interface StoredTimeRecord {
-  id: string
-  startedAt: string
-  endedAt: string | null
-}
+import { toStoredTimeRecord, toTimeRecord, type StoredTimeRecord } from './storedTimeRecordMapping.js'
 
 const storedTimeRecordSchema = new EntitySchema<StoredTimeRecord>({
   name: 'StoredTimeRecord',
@@ -41,11 +35,7 @@ export class DatabaseTimeRecordRepository implements TimeRecordRepository {
     if (record.project !== undefined) throw new Error('Not implemented')
 
     const database = await this.initializeDatabase()
-    await database.getRepository(storedTimeRecordSchema).insert({
-      id: record.id,
-      startedAt: record.startedAt.toString(),
-      endedAt: record.endedAt?.toString() ?? null,
-    })
+    await database.getRepository(storedTimeRecordSchema).insert(toStoredTimeRecord(record))
   }
 
   /**
@@ -58,12 +48,9 @@ export class DatabaseTimeRecordRepository implements TimeRecordRepository {
     const record = await database.getRepository(storedTimeRecordSchema).findOneBy({ id })
     if (record === null) throw new TimeRecordNotFoundError()
 
-    const updated = update(new TimeRecord(record.id, Temporal.Instant.from(record.startedAt),
-      record.endedAt === null ? null : Temporal.Instant.from(record.endedAt)))
-    await database.getRepository(storedTimeRecordSchema).update({ id }, {
-      startedAt: updated.startedAt.toString(),
-      endedAt: updated.endedAt?.toString() ?? null,
-    })
+    const updated = update(toTimeRecord(record))
+    const { startedAt, endedAt } = toStoredTimeRecord(updated)
+    await database.getRepository(storedTimeRecordSchema).update({ id }, { startedAt, endedAt })
     return updated
   }
 
@@ -72,11 +59,7 @@ export class DatabaseTimeRecordRepository implements TimeRecordRepository {
     const database = await this.initializeDatabase()
     const records = await database.getRepository(storedTimeRecordSchema).find()
 
-    return records.map(record => new TimeRecord(
-      record.id,
-      Temporal.Instant.from(record.startedAt),
-      record.endedAt === null ? null : Temporal.Instant.from(record.endedAt),
-    ))
+    return records.map(toTimeRecord)
   }
 
   /** このインスタンスのSQLite接続を閉じます。 */
