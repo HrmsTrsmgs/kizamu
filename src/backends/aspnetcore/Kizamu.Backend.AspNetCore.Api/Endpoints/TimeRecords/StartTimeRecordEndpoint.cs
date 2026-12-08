@@ -41,6 +41,10 @@ static class StartTimeRecordEndpoint
                             {
                                 return Results.NotFound();
                             }
+                            catch (TimeRecordAlreadyRecordingException)
+                            {
+                                return Results.Conflict();
+                            }
                         }));
         }
     }

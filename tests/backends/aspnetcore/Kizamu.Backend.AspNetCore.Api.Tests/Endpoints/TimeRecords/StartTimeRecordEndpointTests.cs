@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using AwesomeAssertions;
 using Kizamu.Backend.AspNetCore.Application.Projects;
 using Kizamu.Backend.AspNetCore.TestSupport;
+using Kizamu.Domain;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -63,6 +64,22 @@ public sealed class StartTimeRecordEndpointTests(
         var json = await response.Content.ReadFromJsonAsync<JsonObject>(CancellationToken);
         (json?["projectId"]?.GetValue<string>()).Should().Be(projectId);
     }
+
+    /// <summary>進行中の記録がある本人のプロジェクトへの開始要求が 409 になることを確認します。</summary>
+    [Fact]
+    public async Task 進行中の記録がある本人のプロジェクトを指定して開始するとHTTPConflictを返します()
+    {
+        var projectId = プロジェクトを用意する("開発");
+        ArrangeFor進行中の記録がある本人のプロジェクトを指定して開始するとHTTPConflictを返します(projectId);
+
+        using var response = await プロジェクトを指定した開始要求を送る(projectId);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+    }
+
+    /// <summary>指定したプロジェクトに進行中の記録を用意します。</summary>
+    void ArrangeFor進行中の記録がある本人のプロジェクトを指定して開始するとHTTPConflictを返します(string projectId) =>
+        保存先().Add(TimeRecord.Start(早い時刻, new Project("開発", projectId)));
 
     /// <summary>他の利用者のプロジェクトを指定した記録開始が404になることを確認します。</summary>
     [Fact]
