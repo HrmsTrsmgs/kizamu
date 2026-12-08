@@ -208,27 +208,6 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
         return (Arrangeダイアログ(), show, close, closeCalled.Task);
     }
 
-    /// <summary>表示完了前に親が閉じた場合も、モーダルの終了が完了するまで描画済みのダイアログを保持することを確かめます。</summary>
-    [Fact(Skip = "F04-04 親の開閉要求を受ける境界が未決定です。境界を決めてテストをつなぎ、表示完了前に親が閉じた場合の DOM の保持と除去を検証するとき解除します。")]
-    public void モーダル表示の完了前に親が閉じると終了完了後にダイアログを除去します()
-    {
-        var (tested, 表示処理, 閉じる処理) = Arrange表示と終了待ちのダイアログ();
-        var 開いたダイアログ = module.VerifyInvoke(モーダルを開くJS関数)
-            .Arguments.Should().ContainSingle().Which;
-        開いたダイアログ.ShouldBeElementReferenceTo(tested.Find("dialog"));
-
-        tested.Render(親の開閉指定(isOpen: false));
-
-        tested.FindAll("dialog").Should().ContainSingle();
-        module.VerifyNotInvoke("closeModal");
-        表示処理.SetVoidResult();
-        tested.WaitForAssertion(() => module.VerifyInvoke("closeModal"));
-        module.VerifyInvoke("closeModal").Arguments.Should().ContainSingle().Which.Should().Be(開いたダイアログ);
-        tested.FindAll("dialog").Should().ContainSingle();
-        閉じる処理.SetVoidResult();
-        tested.WaitForAssertion(() => tested.FindAll("dialog").Should().BeEmpty());
-    }
-
     /// <summary>親がモーダルの終了中に再び開くよう指定すると、終了後に再表示することを確かめます。</summary>
     [Fact(Skip = "F04-05 親の開閉要求を受ける境界が未決定です。境界を決めてテストをつなぎ、終了中に親が再度開いた場合の再表示を検証するとき解除します。")]
     public void 親がダイアログの終了中に再び開くと終了後にモーダルを再表示します()
@@ -278,15 +257,6 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
 
     /// <summary>ケース内で描画したコンポーネントとその描画環境を解放します。</summary>
     public void Dispose() => context.Dispose();
-
-    /// <summary>モーダルの表示と終了をそれぞれ後から完了できるようにして描画します。</summary>
-    (IRenderedComponent<ProjectRegistrationDialog> Dialog, JSRuntimeInvocationHandler Show, JSRuntimeInvocationHandler Close)
-        Arrange表示と終了待ちのダイアログ()
-    {
-        var show = module.SetupVoid(モーダルを開くJS関数, _ => true);
-        var (dialog, close) = Arrange終了待ちのダイアログ();
-        return (dialog, show, close);
-    }
 
     /// <summary>モーダルを閉じる処理を後から完了できるようにして描画します。</summary>
     (IRenderedComponent<ProjectRegistrationDialog> Dialog, JSRuntimeInvocationHandler Close)

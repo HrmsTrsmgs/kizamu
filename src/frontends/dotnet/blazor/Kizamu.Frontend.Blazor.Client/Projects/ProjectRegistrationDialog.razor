@@ -104,6 +104,8 @@
         await OnRegister.InvokeAsync();
         if (!IsRegistrationOpen())
         {
+            if (modalOpening is not null) await modalOpening;
+
             isRegistrationClosing = true;
             StateHasChanged();
             await CloseAsync();
