@@ -3,5 +3,5 @@ import { DatabaseTimeRecordRepository } from '../../../../../src/backends/node/i
 import { timeRecordRepositoryContract } from './timeRecordRepositoryContract.js'
 
 describe('インメモリDBに保存する記録', () => {
-  timeRecordRepositoryContract(() => new DatabaseTimeRecordRepository(':memory:'), true)
+  timeRecordRepositoryContract(() => new DatabaseTimeRecordRepository(':memory:'))
 })

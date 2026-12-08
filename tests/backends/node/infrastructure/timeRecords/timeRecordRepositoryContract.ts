@@ -6,9 +6,8 @@ import { TimeRecordNotFoundError, type TimeRecordRepository } from '../../../../
 /**
  * 空の一覧、追加した記録の取得、更新の成功・失敗、取得済み一覧の独立性という保存先共通の契約を登録します。
  * @param createRepository 各テストに空の保存先を用意する関数。
- * @param sqlitePending SQLite保存の未対応契約を個別にSkipするか。
  */
-export function timeRecordRepositoryContract(createRepository: () => TimeRecordRepository, sqlitePending = false) {
+export function timeRecordRepositoryContract(createRepository: () => TimeRecordRepository) {
   /** 最初の記録を開始する時点。 */
   const 開始時刻 = Temporal.Instant.from('2026-08-01T09:00:00Z')
   /** 次の記録を開始する時点。 */
@@ -28,7 +27,6 @@ export function timeRecordRepositoryContract(createRepository: () => TimeRecordR
     次の記録 = TimeRecord.start('second', 次の開始時刻)
   })
 
-  // SQLite保存契約: 残る契約は未対応のため、各契約の実装に着手するときに個別に解除する。
   test('作業記録を追加していない場合は空の一覧を取得できます', async () => {
     ;(await tested.all()).should.toStrictEqual([])
   })
@@ -72,10 +70,13 @@ export function timeRecordRepositoryContract(createRepository: () => TimeRecordR
     ;(await tested.all()).should.have.deep.members([終了した記録, 次の記録])
   })
 
-  test.skipIf(sqlitePending)('更新処理が失敗しても保存済みの記録は変わりません', async () => {
+  test('更新処理が失敗しても保存済みの記録は変わりません', async () => {
     /** 更新関数内の再終了を失敗させるため、最初から終了時刻を持たせた記録。 */
     const 終了済みの記録 = new TimeRecord(最初の記録.id, 開始時刻, 終了時刻)
-    await arrangeSavedRecords(終了済みの記録, 次の記録)
+    await arrangeSavedRecords(最初の記録, 次の記録)
+    await tested.update(最初の記録.id,
+      /** @param record 終了済みにする記録。 */
+      record => record.end(終了時刻))
 
     /** 終了済みの記録を再度終了し、変換の例外が保存内容に影響しないことを確かめる操作。 */
     const 更新する = () => tested.update(終了済みの記録.id,
