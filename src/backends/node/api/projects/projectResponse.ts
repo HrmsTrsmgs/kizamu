@@ -1,3 +1,4 @@
+import { transformInto } from '@typesugar/mapper'
 import type { ProjectResponse } from 'kizamu-api-typescript'
 import type { Project } from 'kizamu-domain-typescript'
 
@@ -6,5 +7,5 @@ import type { Project } from 'kizamu-domain-typescript'
  * @param project 登録結果または一覧に表示するプロジェクト。
  */
 export function toProjectResponse(project: Project): ProjectResponse {
-  return { name: project.name, id: project.id }
+  return transformInto<Project, ProjectResponse>(project)
 }
