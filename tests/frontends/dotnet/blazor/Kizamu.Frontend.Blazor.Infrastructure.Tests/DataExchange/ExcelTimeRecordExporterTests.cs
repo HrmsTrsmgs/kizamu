@@ -38,7 +38,7 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     [Fact]
     public void 標準Excelひな型に終了済みの作業記録を出力すると開始日時と終了日時がExcel日時として入ります()
     {
-        using var 標準ひな型 = ArrangeFor標準Excelひな型に終了済みの作業記録を出力すると開始日時と終了日時がExcel日時として入ります();
+        using var 標準ひな型 = ArrangeStandardTemplate();
 
         ExcelTimeRecordExporter.Export([作業記録], template: 標準ひな型, destination: 出力);
 
@@ -49,10 +49,22 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     }
 
     /// <summary>
-    /// 製品が配布する標準 Excel ひな型を読み取り用に開きます。
+    /// 標準ひな型に出力した記録を取り込むと、開始と終了の時点が保たれることを確認します。
     /// </summary>
-    static FileStream ArrangeFor標準Excelひな型に終了済みの作業記録を出力すると開始日時と終了日時がExcel日時として入ります()
-        => File.OpenRead(Path.Combine(AppContext.BaseDirectory, "templates", "KizamuData.xlsx"));
+    [Fact]
+    public void 終了済みの作業記録を標準Excelひな型に出力して取り込むと開始と終了の時点が保たれます()
+    {
+        using var 標準ひな型 = ArrangeStandardTemplate();
+        var 開始時点 = new DateTimeOffset(2026, 11, 30, 16, 30, 0, TimeSpan.Zero);
+        var 終了時点 = 開始時点.AddHours(1);
+
+        ExcelTimeRecordExporter.Export([TimeRecord.Start(開始時点).End(終了時点)], template: 標準ひな型, destination: 出力);
+        出力.Position = 0;
+        var 取り込んだ記録 = ExcelTimeRecordImporter.Import(出力).Single();
+
+        取り込んだ記録.StartedAt.Should().Be(開始時点);
+        取り込んだ記録.EndedAt.Should().Be(終了時点);
+    }
 
     /// <summary>
     /// UTC の開始日時を、日本時間に換算した Excel の日時値として読み戻せることを確認します。
@@ -233,6 +245,12 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
         出力.Position = 0;
         return Workbook.Open(出力);
     }
+
+    /// <summary>
+    /// 製品が配布する標準 Excel ひな型を読み取り用に開きます。
+    /// </summary>
+    static FileStream ArrangeStandardTemplate()
+        => File.OpenRead(Path.Combine(AppContext.BaseDirectory, "templates", "KizamuData.xlsx"));
 
     /// <summary>
     /// テスト用ひな型を開きます。指定がなければ開始日時列と終了日時列を持つひな型を使用します。
