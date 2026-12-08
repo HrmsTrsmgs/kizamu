@@ -12,10 +12,11 @@ static class ExcelTemplateRows
     /// <summary>
     /// SpreadsheetAsData の表名の規則に従って作業記録に対応する表を探します。
     /// </summary>
-    /// <param name="workbook">作業記録の出力に使うひな型のブック。</param>
+    /// <param name="template">作業記録の出力に使うひな型の入力ストリーム。</param>
     /// <returns>表の実際の名前と書き込める明細行数。対応する表がなければ <see langword="null"/>。</returns>
-    public static (string TableName, int WritableRows)? GetTimeRecordsCapacity(KizamuDataBook workbook)
+    public static (string TableName, int WritableRows)? GetTimeRecordsCapacity(Stream template)
     {
+        using var workbook = KizamuDataBook.Open(template, allowMissingTargets: true);
         var table =
             workbook.Tables.SingleOrDefault(
                 it => it.Name.ToCSharpIdentifier() == nameof(KizamuDataBook.TimeRecords));
@@ -23,7 +24,7 @@ static class ExcelTemplateRows
     }
 
     /// <summary>
-    /// 表の末尾に明細行を追加し、結果を先頭から読み出せるようにします。
+    /// 表の末尾に明細行を追加し、加工済みひな型を保存します。
     /// </summary>
     /// <param name="input">入力ストリームとひな型の開始位置。</param>
     /// <param name="tableName">明細を追加する表の名前。</param>
@@ -36,13 +37,8 @@ static class ExcelTemplateRows
         MemoryStream destination)
     {
         input.Stream.Position = input.Position;
-        using (var workbook = new XLWorkbook(input.Stream))
-        {
-            var table = workbook.Table(tableName, StringComparison.Ordinal);
-            table.DataRange.LastRow().InsertRowsBelow(rowsToAdd);
-            workbook.SaveAs(destination);
-        }
-
-        destination.Position = 0;
+        using var workbook = new XLWorkbook(input.Stream);
+        workbook.Table(tableName, StringComparison.Ordinal).DataRange.LastRow().InsertRowsBelow(rowsToAdd);
+        workbook.SaveAs(destination);
     }
 }

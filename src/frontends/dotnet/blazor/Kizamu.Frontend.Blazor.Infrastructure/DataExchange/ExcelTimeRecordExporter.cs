@@ -20,30 +20,32 @@ public static partial class ExcelTimeRecordExporter
     public static void Export(IEnumerable<TimeRecord> records, Stream template, Stream destination)
     {
         using var workingTemplate = new MemoryStream();
+        TimeRecord[] rows = [.. records];
+        var preparedTemplate = PrepareTemplate(template, rows.Length, workingTemplate);
+
+        using var workbook = KizamuDataBook.Open(preparedTemplate, allowMissingTargets: true);
+        workbook.Replace(ToExportData(rows));
+        workbook.SaveAs(destination);
+    }
+
+    /// <summary>
+    /// 明細行が足りない場合は不足分を追加し、読み込み開始位置にそろえたひな型を返します。
+    /// </summary>
+    static Stream PrepareTemplate(
+        Stream template,
+        int recordCount,
+        MemoryStream workingTemplate)
+    {
         var input = PrepareInput(template, workingTemplate);
-        var workbook = KizamuDataBook.Open(input.Stream, allowMissingTargets: true);
-        try
+        if (ExcelTemplateRows.GetTimeRecordsCapacity(input.Stream) is { } table && recordCount > table.WritableRows)
         {
-            if (ExcelTemplateRows.GetTimeRecordsCapacity(workbook) is { } capacity)
-            {
-                TimeRecord[] rows = [.. records];
-                var missingRows = rows.Length - capacity.WritableRows;
-                if (missingRows > 0)
-                {
-                    workbook.Dispose();
-                    ExcelTemplateRows.AddRows(input, capacity.TableName, missingRows, workingTemplate);
-                    workbook = KizamuDataBook.Open(workingTemplate, allowMissingTargets: true);
-                }
-
-                workbook.Replace(new KizamuDataData { TimeRecords = rows.Select(ToRow) });
-            }
-
-            workbook.SaveAs(destination);
+            ExcelTemplateRows.AddRows(input, table.TableName, recordCount - table.WritableRows, workingTemplate);
+            workingTemplate.Position = 0;
+            return workingTemplate;
         }
-        finally
-        {
-            workbook.Dispose();
-        }
+
+        input.Stream.Position = input.Position;
+        return input.Stream;
     }
 
     /// <summary>
@@ -60,6 +62,14 @@ public static partial class ExcelTimeRecordExporter
         workingTemplate.Position = 0;
         return (workingTemplate, workingTemplate.Position);
     }
+
+    /// <summary>
+    /// 作業記録を、Excel ブックに書き込むデータへ変換します。
+    /// </summary>
+    [MapperRequiredMapping(RequiredMappingStrategy.Target)]
+    [MapPropertyFromSource(nameof(KizamuDataData.TimeRecords))]
+    [MapperIgnoreTarget(nameof(KizamuDataData.Projects))]
+    private static partial KizamuDataData ToExportData(IEnumerable<TimeRecord> records);
 
     /// <summary>
     /// 作業記録を、開始日時と終了日時を持つ明細行へ変換します。
