@@ -13,11 +13,13 @@ describe('TimeRecordTimesView', () => {
   /** 開始と区別して datetime 属性を検証する日本時間の終了日時。 */
   const 終了時刻 = '2026-08-01T19:30:00+09:00'
   /** 終了時刻の代わりに記録中と表示する例。 */
-  const 記録中の記録 = TimeRecord.start('記録', Temporal.Instant.from(開始時刻))
+  let 記録中の記録: TimeRecord
   /** 開始・終了両方の時刻要素を表示する例。 */
-  const 終了済み記録 = 記録中の記録.end(Temporal.Instant.from(終了時刻))
+  let 終了済み記録: TimeRecord
 
   beforeEach(() => {
+    記録中の記録 = TimeRecord.start('記録', Temporal.Instant.from(開始時刻))
+    終了済み記録 = 記録中の記録.end(Temporal.Instant.from(終了時刻))
     vi.clearAllMocks()
     vi.mocked(useTimeRecordTimes).mockReturnValue({
       startedAtText: '開始時刻の表示',
@@ -26,20 +28,22 @@ describe('TimeRecordTimesView', () => {
     })
   })
 
-  it('開始と終了の日時を対応するdatetime属性に設定します', () => {
-    render(<TimeRecordTimesView record={終了済み記録} labelled />)
+  describe('ラベル付きで終了済みの記録を表示したとき', () => {
+    beforeEach(() => {
+      render(<TimeRecordTimesView record={終了済み記録} labelled />)
+    })
 
-    screen.getByLabelText('開始時刻').should.toHaveAttribute('datetime', '2026-08-01T09:00:00.000Z')
-    screen.getByLabelText('終了時刻').should.toHaveAttribute('datetime', '2026-08-01T10:30:00.000Z')
-  })
+    it('開始と終了の日時を対応するdatetime属性に設定します', () => {
+      screen.getByLabelText('開始時刻').should.toHaveAttribute('datetime', '2026-08-01T09:00:00.000Z')
+      screen.getByLabelText('終了時刻').should.toHaveAttribute('datetime', '2026-08-01T10:30:00.000Z')
+    })
 
-  it('渡した記録の整形済み時刻を開始・終了・作業時間に表示します', () => {
-    render(<TimeRecordTimesView record={終了済み記録} labelled />)
-
-    vi.mocked(useTimeRecordTimes).should.have.been.calledOnceWith(終了済み記録)
-    screen.getByLabelText('開始時刻').should.toHaveTextContent('開始時刻の表示')
-    screen.getByLabelText('終了時刻').should.toHaveTextContent('終了時刻の表示')
-    screen.getByText('作業時間の表示').should.toBeInTheDocument()
+    it('渡した記録の整形済み時刻を開始・終了・作業時間に表示します', () => {
+      vi.mocked(useTimeRecordTimes).should.have.been.calledOnceWith(終了済み記録)
+      screen.getByLabelText('開始時刻').should.toHaveTextContent('開始時刻の表示')
+      screen.getByLabelText('終了時刻').should.toHaveTextContent('終了時刻の表示')
+      screen.getByText('作業時間の表示').should.toBeInTheDocument()
+    })
   })
 
   it('操作欄以外では開始・終了時刻にアクセシブルな名前を付けません', () => {

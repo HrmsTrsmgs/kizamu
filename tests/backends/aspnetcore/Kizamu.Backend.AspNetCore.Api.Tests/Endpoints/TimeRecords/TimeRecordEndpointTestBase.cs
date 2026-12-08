@@ -20,7 +20,7 @@ public abstract class TimeRecordEndpointTestBase : AuthenticatedEndpointTestBase
 
     /// <summary>各ケース専用の時計を用意し、認証済みのホストへ接続します。</summary>
     protected TimeRecordEndpointTestBase(WebApplicationFactory<Program> factory, SigningKeyFixture signingKey)
-        : this(factory, signingKey, new FakeTimeProvider()) { }
+        : this(factory, signingKey, new FakeTimeProvider(早い時刻)) { }
 
     /// <summary>HTTP ホストが使用する時計と、テストで操作する時計を同じインスタンスにそろえます。</summary>
     TimeRecordEndpointTestBase(WebApplicationFactory<Program> factory, SigningKeyFixture signingKey, FakeTimeProvider timeProvider)
@@ -53,14 +53,5 @@ public abstract class TimeRecordEndpointTestBase : AuthenticatedEndpointTestBase
         var record = new TimeRecord(Guid.NewGuid(), startedAt, endedAt);
         保存先(user).Add(record);
         return record;
-    }
-
-    /// <summary>終了前の記録を保存し、次の終了要求が指定時刻に処理されるよう時計を合わせます。</summary>
-    protected TimeRecord Arrange終了対象の記録(
-        DateTimeOffset startedAt, DateTimeOffset endRequestedAt, string user = 既定の利用者)
-    {
-        var startedRecord = Arrange保存済みの記録(startedAt, user: user);
-        TimeProvider.SetUtcNow(endRequestedAt);
-        return startedRecord;
     }
 }

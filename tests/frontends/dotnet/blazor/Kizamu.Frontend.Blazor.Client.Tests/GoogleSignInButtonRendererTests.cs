@@ -13,12 +13,23 @@ public sealed class GoogleSignInButtonRendererTests
     const string ログインボタンのモジュール = "./google-sign-in.js";
     /// <summary>描画時にJavaScriptへ渡る関数名と引数を確認するための呼び出し名です。</summary>
     const string ログインボタンを表示するJS関数 = "renderGoogleSignInButton";
+    /// <summary>通知内容を検証しない描画で使う通常の通知先です。</summary>
+    static readonly Func<string, Task> 既定の通知先 = _ => Task.CompletedTask;
+    /// <summary>再描画で通知先が変わっても参照やモジュールの寿命を保つことを確かめる別の通知先です。</summary>
+    static readonly Func<string, Task> 別の通知先 = _ => Task.CompletedTask;
+
     /// <summary>モジュールの読み込みを記録し、実ブラウザーを使わず描画呼び出しを検査します。</summary>
     readonly BunitJSInterop js = new();
     /// <summary>ボタン用モジュールに渡された引数と呼び出しの履歴を保持します。</summary>
     readonly BunitJSModuleInterop module;
     /// <summary>初回の描画で登録した通知先が受け取った認証結果です。</summary>
     readonly List<string> 最初の通知 = [];
+
+    /// <summary>再描画時に登録した通知先が受け取った認証結果です。</summary>
+    readonly List<string> 最新の通知 = [];
+
+    /// <summary>通常の構成とJavaScriptの代役を使い、このケースの操作で破棄するレンダラーです。</summary>
+    Client.GoogleSignInButtonRenderer Tested => field ??= new(js.JSRuntime, new ConfigurationBuilder().Build());
 
     /// <summary>描画モジュールをテスト用に置き換え、JavaScriptの描画呼び出しが完了する応答を設定します。</summary>
     public GoogleSignInButtonRendererTests()
@@ -31,21 +42,25 @@ public sealed class GoogleSignInButtonRendererTests
     [Fact]
     public async Task Googleログインボタンの描画時に設定されたクライアントIDをJSに渡します()
     {
-        await using var tested = ArrangeGoogleログイン("google-client");
+        await using var tested = ArrangeForGoogleログインボタンの描画時に設定されたクライアントIDをJSに渡します("google-client");
 
-        await tested.RenderButtonAsync(default, _ => Task.CompletedTask);
+        await tested.RenderButtonAsync(default, 既定の通知先);
 
         module.Invocations[ログインボタンを表示するJS関数][0].Arguments[1].Should().Be("google-client");
     }
+
+    /// <summary>指定されたクライアントIDで描画するレンダラーを用意します。</summary>
+    Client.GoogleSignInButtonRenderer ArrangeForGoogleログインボタンの描画時に設定されたクライアントIDをJSに渡します(string clientId) =>
+        new(js.JSRuntime, new ConfigurationBuilder().AddInMemoryCollection([new("Google:ClientId", clientId)]).Build());
 
     /// <summary>ログインボタンを二度表示しても同じコールバック参照をJSに渡します。</summary>
     [Fact]
     public async Task ログインボタンを二度表示しても同じコールバック参照をJSに渡します()
     {
-        await using var tested = ArrangeGoogleログイン();
+        await using var tested = Tested;
 
-        await tested.RenderButtonAsync(default, _ => Task.CompletedTask);
-        await tested.RenderButtonAsync(default, _ => Task.CompletedTask);
+        await tested.RenderButtonAsync(default, 既定の通知先);
+        await tested.RenderButtonAsync(default, 別の通知先);
 
         コールバック参照(1).Should().BeSameAs(コールバック参照(0));
     }
@@ -54,8 +69,7 @@ public sealed class GoogleSignInButtonRendererTests
     [Fact]
     public async Task ログインボタンの再表示後は最新の通知先に一回だけ結果を渡します()
     {
-        await using var tested = ArrangeGoogleログイン();
-        List<string> 最新の通知 = [];
+        await using var tested = Tested;
 
         await tested.RenderButtonAsync(default, 通知先(最初の通知));
         await tested.RenderButtonAsync(default, 通知先(最新の通知));
@@ -69,7 +83,7 @@ public sealed class GoogleSignInButtonRendererTests
     [Fact]
     public async Task Googleログインを描画する前に破棄できます()
     {
-        var tested = ArrangeGoogleログイン();
+        var tested = Tested;
 
         var 破棄 = async () => await tested.DisposeAsync();
 
@@ -80,10 +94,10 @@ public sealed class GoogleSignInButtonRendererTests
     [Fact]
     public async Task ログインボタンを再表示しても描画モジュールの読み込みは一度だけです()
     {
-        await using var tested = ArrangeGoogleログイン();
+        await using var tested = Tested;
 
-        await tested.RenderButtonAsync(default, _ => Task.CompletedTask);
-        await tested.RenderButtonAsync(default, _ => Task.CompletedTask);
+        await tested.RenderButtonAsync(default, 既定の通知先);
+        await tested.RenderButtonAsync(default, 別の通知先);
 
         js.Invocations["import"].Should().ContainSingle().Which.Arguments.Should().Equal(ログインボタンのモジュール);
     }
@@ -109,7 +123,7 @@ public sealed class GoogleSignInButtonRendererTests
             .ReturnsAsync(moduleReference.Object);
 #pragma warning restore BL0016
         var renderer = new Client.GoogleSignInButtonRenderer(runtime.Object, new ConfigurationBuilder().Build());
-        await renderer.RenderButtonAsync(default, _ => Task.CompletedTask);
+        await renderer.RenderButtonAsync(default, 既定の通知先);
         return (renderer, moduleReference);
     }
 
@@ -129,9 +143,9 @@ public sealed class GoogleSignInButtonRendererTests
     async Task<(Client.GoogleSignInButtonRenderer Renderer, DotNetObjectReference<Client.GoogleSignInButtonRenderer> Reference)>
         ArrangeForGoogleログインの破棄時にJSへ渡したコールバック参照を解放します()
     {
-        var renderer = ArrangeGoogleログイン();
-        await renderer.RenderButtonAsync(default, _ => Task.CompletedTask);
-        return (renderer, コールバック参照(0));
+        var tested = Tested;
+        await tested.RenderButtonAsync(default, 既定の通知先);
+        return (tested, コールバック参照(0));
     }
 
     /// <summary>Googleログインの破棄後に届いた結果は以前の通知先へ渡しません。</summary>
@@ -150,16 +164,16 @@ public sealed class GoogleSignInButtonRendererTests
     async Task<(Client.GoogleSignInButtonRenderer Renderer, Func<string, Task> Notify)>
         ArrangeForGoogleログインの破棄後に届いた結果は以前の通知先へ渡しません()
     {
-        var renderer = ArrangeGoogleログイン();
-        await renderer.RenderButtonAsync(default, 通知先(最初の通知));
-        return (renderer, コールバック参照(0).Value.ReceiveCredentialAsync);
+        var tested = Tested;
+        await tested.RenderButtonAsync(default, 通知先(最初の通知));
+        return (tested, コールバック参照(0).Value.ReceiveCredentialAsync);
     }
 
     /// <summary>Googleログインの認証結果は通知先の処理が完了するまで待ちます。</summary>
     [Fact]
     public async Task Googleログインの認証結果は通知先の処理が完了するまで待ちます()
     {
-        await using var tested = ArrangeGoogleログイン();
+        await using var tested = Tested;
         var 通知完了 = await ArrangeForGoogleログインの認証結果は通知先の処理が完了するまで待ちます(tested);
 
         var 通知 = コールバック参照(0).Value.ReceiveCredentialAsync("google-id-token");
@@ -190,15 +204,6 @@ public sealed class GoogleSignInButtonRendererTests
     DotNetObjectReference<Client.GoogleSignInButtonRenderer> コールバック参照(int 表示のインデックス) =>
         module.Invocations[ログインボタンを表示するJS関数][表示のインデックス].Arguments[2]
             .Should().BeOfType<DotNetObjectReference<Client.GoogleSignInButtonRenderer>>().Which;
-
-    /// <summary>テストのクライアントIDとJavaScriptの代役を使うレンダラーを作ります。</summary>
-    Client.GoogleSignInButtonRenderer ArrangeGoogleログイン(string? clientId = null)
-    {
-        var configuration = new ConfigurationBuilder();
-        if (clientId is not null)
-            configuration.AddInMemoryCollection([new("Google:ClientId", clientId)]);
-        return new(js.JSRuntime, configuration.Build());
-    }
 }
 
 /// <summary>描画用JavaScriptモジュールの破棄回数を確認するための検証を提供します。</summary>

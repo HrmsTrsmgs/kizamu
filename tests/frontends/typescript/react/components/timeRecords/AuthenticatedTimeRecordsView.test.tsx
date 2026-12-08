@@ -39,10 +39,11 @@ describe('AuthenticatedTimeRecordsView', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     tabs = {
-      projects: [プロジェクト],
+      tabs: [null, プロジェクト],
       isListUnconfirmed: false,
       selectedProject: null,
       selectProject: vi.fn(),
+      getAdjacentTabIndex: vi.fn(),
       registration: {
         isOpen: false, isRegistrationFailed: false, isAuthenticationRequired: false, projectName: '下書き', open: vi.fn(), changeName: vi.fn(), register: vi.fn(), cancel: vi.fn(),
       },
@@ -68,15 +69,13 @@ describe('AuthenticatedTimeRecordsView', () => {
     vi.mocked(TimeRecorderView).should.have.callCount(0)
   })
 
-  it('タブへ登録済みのプロジェクトと選択状態と操作を渡します', () => {
+  it('タブへ表示順と選択状態と移動先を求める操作を渡します', () => {
     arrangeView({ selectedProject: プロジェクト })
 
     vi.mocked(ProjectTabs).mock.calls.map(([props]) => props).should.toStrictEqual([{
-      /** 認証中の利用者のプロジェクト一覧。 */
-      projects: tabs.projects,
-      /** 選択中のプロジェクト。「未指定」のタブでは null。 */
+      tabs: tabs.tabs,
       selectedProject: プロジェクト,
-      /** 利用者がプロジェクト追加を選んだときの通知先。 */
+      getAdjacentTabIndex: tabs.getAdjacentTabIndex,
       onAddProject: tabs.registration.open,
       /** タブを選んだときにプロジェクトまたは「未指定」の null を受け取る。 */
       onSelectProject: tabs.selectProject,
