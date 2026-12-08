@@ -14,7 +14,7 @@ namespace Kizamu.Frontend.Blazor.Client.Tests.Projects;
 
 using static TimeRecords.TimeRecordGatewayMocks;
 
-/// <summary>プロジェクトの選択と記録一覧の表示の接続を検証します。</summary>
+/// <summary>プロジェクトの選択による記録一覧の表示と、タブの記録状態の表示を検証します。</summary>
 public sealed class ProjectRecordingFlowTests : IDisposable
 {
     /// <summary>描画環境をテストごとに分離します。</summary>
@@ -31,7 +31,7 @@ public sealed class ProjectRecordingFlowTests : IDisposable
         var 開発の開始時刻 = DateTimeOffset.Parse("2026-08-01T09:00:00Z");
         var 調査の開始時刻 = DateTimeOffset.Parse("2026-08-01T10:30:00Z");
         var tested =
-            await ArrangeForプロジェクトのタブを選ぶとそのプロジェクトの作業記録だけが一覧に表示されます(
+            await Arrange記録画面を開く(
                 [開発, 調査],
                 [new(Guid.NewGuid(), 開発の開始時刻, null, 開発), new(Guid.NewGuid(), 調査の開始時刻, null, 調査)]);
 
@@ -42,8 +42,25 @@ public sealed class ProjectRecordingFlowTests : IDisposable
             .Should().Equal(調査の開始時刻);
     }
 
+    /// <summary>記録中と待機中のプロジェクトをタブから区別できます。</summary>
+    [Fact]
+    public async Task 記録中と待機中のプロジェクトをタブから区別できます()
+    {
+        var 開発 = new Project("開発", "development");
+        var 調査 = new Project("調査", "research");
+        var tested =
+            await Arrange記録画面を開く(
+                [開発, 調査],
+                [new(Guid.NewGuid(), DateTimeOffset.Parse("2026-08-01T09:00:00Z"), null, 開発)]);
+
+        tested.FindAll("[role=tab]").Single(it => it.TextContent.Contains("開発", StringComparison.Ordinal))
+            .TextContent.Should().Contain("記録中");
+        tested.FindAll("[role=tab]").Single(it => it.TextContent.Contains("調査", StringComparison.Ordinal))
+            .TextContent.Should().NotContain("記録中");
+    }
+
     /// <summary>指定したプロジェクトと所属付き記録を返す画面をログイン後の状態で開きます。</summary>
-    async Task<IRenderedComponent<Client.App>> ArrangeForプロジェクトのタブを選ぶとそのプロジェクトの作業記録だけが一覧に表示されます(
+    async Task<IRenderedComponent<Client.App>> Arrange記録画面を開く(
         ImmutableArray<Project> projects, ImmutableArray<TimeRecord> records)
     {
         var projectsGateway = ProjectGatewayMocks.CreateWithListResponse(Task.FromResult(projects));
