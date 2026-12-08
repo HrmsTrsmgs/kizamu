@@ -67,6 +67,26 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     }
 
     /// <summary>
+    /// 終了済みと記録中の作業記録を往復しても、それぞれの開始・終了の時点が保たれることを確認します。
+    /// </summary>
+    [Fact]
+    public void 複数の作業記録を標準Excelひな型に出力して取り込むと各記録の開始と終了の時点が保たれます()
+    {
+        using var 標準ひな型 = ArrangeStandardTemplate();
+        var 記録中の開始日時 = 終了日時.AddHours(1);
+
+        ExcelTimeRecordExporter.Export(
+            [作業記録, TimeRecord.Start(記録中の開始日時)],
+            template: 標準ひな型,
+            destination: 出力);
+        出力.Position = 0;
+        var 取り込んだ記録 = ExcelTimeRecordImporter.Import(出力).ToArray();
+
+        取り込んだ記録.Select(it => (it.StartedAt, it.EndedAt)).Should().BeEquivalentTo(
+            [(開始日時, (DateTimeOffset?)終了日時), (記録中の開始日時, (DateTimeOffset?)null)]);
+    }
+
+    /// <summary>
     /// UTC の開始日時を、日本時間に換算した Excel の日時値として読み戻せることを確認します。
     /// </summary>
     [Fact]
