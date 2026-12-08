@@ -6,6 +6,7 @@ import ProjectRegistrationDialog from '../projects/ProjectRegistrationDialog'
 import ProjectTabs from '../projects/ProjectTabs'
 import { useTimeRecorder } from '../../presentation/timeRecords/useTimeRecorder'
 import { TimeRecorderView } from './TimeRecorderView'
+import TimeRecorderPanel from './TimeRecorderPanel'
 import TimeRecordListView from './TimeRecordListView'
 
 /** 認証済み画面のデータ取得先と、認証状態が変わったときの通知先。 */
@@ -20,12 +21,14 @@ type AuthenticatedTimeRecordsViewProps = {
   onAuthenticationRequired: (/** 再認証が必要になった記録サービス。現在のセッションとの照合に使う。 */ expiredSession: TimeRecordGateway) => void
 }
 
-/** ログイン後のタブと登録ダイアログを管理し、未指定タブに記録の操作欄を表示します。 */
+/** ログイン後のタブと登録ダイアログを管理し、選択状態に応じた記録操作欄と一覧を表示します。 */
 export default function AuthenticatedTimeRecordsView({ timeRecords, projectGateway, onSignOut, onAuthenticationRequired }: AuthenticatedTimeRecordsViewProps) {
   /** タブの一覧と選択操作、および登録ダイアログが使う状態と操作。 */
   const { projects, isListUnconfirmed, selectedProject, selectProject, registration } = useProjectTabs(projectGateway)
   /** 未指定タブの操作欄と一覧に渡す記録状態と切り替え操作。 */
   const { recordsFor, activeRecordFor, ...recorder } = useTimeRecorder(timeRecords)
+  /** 選択中のプロジェクトに属する進行中の記録。 */
+  const selectedActiveRecord = selectedProject ? activeRecordFor(selectedProject) : null
 
   /** 記録またはプロジェクトの通信から、再ログインが必要と判明した状態。 */
   const isAuthenticationRequired = recorder.isAuthenticationRequired || registration.isAuthenticationRequired
@@ -48,7 +51,17 @@ export default function AuthenticatedTimeRecordsView({ timeRecords, projectGatew
         hasActiveRecord={project => activeRecordFor(project) !== null}
       />
       {selectedProject
-        ? <><p>プロジェクトへの記録の関連付けは未実装です。</p><TimeRecordListView records={recordsFor(selectedProject)} /></>
+        ? <>
+          <p>プロジェクトへの記録の関連付けは未実装です。</p>
+          <TimeRecorderPanel
+            heading={selectedProject.name}
+            activeRecord={selectedActiveRecord}
+            canOperate={false}
+            isStateUnconfirmed={recorder.isStateUnconfirmed}
+            toggleRecording={recorder.toggleRecording}
+          />
+          <TimeRecordListView records={recordsFor(selectedProject)} />
+        </>
         : <TimeRecorderView {...recorder} />}
       {registration.isOpen && (
         <ProjectRegistrationDialog

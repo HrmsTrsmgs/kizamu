@@ -1,12 +1,14 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { Project, TimeRecord } from 'kizamu-domain-typescript'
 import { Temporal } from 'temporal-polyfill'
-import { describe, it, vi } from 'vitest'
+import { afterEach, describe, it, vi } from 'vitest'
 import AuthenticatedTimeRecordsView from '../../../../../../src/frontends/typescript/react/src/components/timeRecords/AuthenticatedTimeRecordsView'
 import { createProjectGatewayStubWith } from '../../test/createProjectGatewayStub'
 import { createTimeRecordGatewayStub } from '../../test/createTimeRecordGatewayStub'
 
 describe('プロジェクトごとの記録画面', () => {
+  afterEach(() => vi.useRealTimers())
+
   it('記録中と待機中のプロジェクトをタブから区別できます', async () => {
     ArrangeFor記録中と待機中のプロジェクトをタブから区別できます({ 記録中: '開発', 待機中: '調査' })
 
@@ -29,7 +31,7 @@ describe('プロジェクトごとの記録画面', () => {
   it(
     'プロジェクトのタブを選ぶとそのプロジェクトの作業記録だけが一覧に表示されます',
     async function プロジェクトのタブを選ぶとそのプロジェクトの作業記録だけが一覧に表示されます() {
-      ArrangeForプロジェクトのタブを選ぶとそのプロジェクトの作業記録だけが一覧に表示されます([
+      Arrangeプロジェクトごとの記録画面([
         { projectName: '開発', startedAt: '2026-08-01T09:00:00Z' },
         { projectName: '調査', startedAt: '2026-08-01T10:30:00Z' },
       ])
@@ -41,8 +43,29 @@ describe('プロジェクトごとの記録画面', () => {
     },
   )
 
+  it('タブを切り替えると選んだプロジェクトの記録中の経過時間が表示されます', async () => {
+    ArrangeForタブを切り替えると選んだプロジェクトの記録中の経過時間が表示されます('2026-08-01T11:00:00Z')
+    Arrangeプロジェクトごとの記録画面([
+      { projectName: '開発', startedAt: '2026-08-01T09:00:00Z' },
+      { projectName: '調査', startedAt: '2026-08-01T10:30:00Z' },
+    ])
+    fireEvent.click(await screen.findByRole('tab', { name: /開発/ }))
+
+    fireEvent.click(await screen.findByRole('tab', { name: /調査/ }))
+
+    const 操作欄 = screen.getByRole('button', { name: /記録を開始|記録を終了/ }).closest('section')
+    if (!操作欄) throw new Error('記録操作欄が見つかりません')
+    within(操作欄).getByRole('heading', { name: '調査' }).should.toBeInTheDocument()
+    within(操作欄).getByText('0時間30分').should.toBeInTheDocument()
+  })
+
+  function ArrangeForタブを切り替えると選んだプロジェクトの記録中の経過時間が表示されます(now: string) {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(Temporal.Instant.from(now).epochMilliseconds)
+  }
+
   /** @param entries プロジェクトごとの進行中の記録を用意するための所属名と開始時刻。 */
-  function ArrangeForプロジェクトのタブを選ぶとそのプロジェクトの作業記録だけが一覧に表示されます(
+  function Arrangeプロジェクトごとの記録画面(
     entries: readonly { projectName: string; startedAt: string }[],
   ) {
     const records = entries.map(({ projectName, startedAt }) => {
