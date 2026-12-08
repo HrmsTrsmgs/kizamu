@@ -9,6 +9,7 @@ using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 using Kizamu.Frontend.Blazor.TestSupport;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
+using Moq;
 
 namespace Kizamu.Frontend.Blazor.Client.Tests.Projects;
 
@@ -78,15 +79,38 @@ public sealed class ProjectRecordingFlowTests : IDisposable
         tested.Find(".recorder-panel .time-record-duration-value").TextContent.Should().Be("0時間30分");
     }
 
+    /// <summary>タブを切り替えるだけでは進行中の記録を終了しません。</summary>
+    [Fact]
+    public async Task タブを切り替えるだけでは進行中の記録を終了しません()
+    {
+        var 開発 = new Project("開発", "development");
+        var 調査 = new Project("調査", "research");
+        var 記録サービス =
+            一覧を返す記録サービスを用意する(
+                [new(Guid.NewGuid(), DateTimeOffset.Parse("2026-08-01T09:00:00Z"), null, 開発),
+                 new(Guid.NewGuid(), DateTimeOffset.Parse("2026-08-01T10:30:00Z"), null, 調査)]);
+        var tested = await Arrange記録画面を開く([開発, 調査], () => 記録サービス.Object);
+        tested.FindAll("[role=tab]").Single(it => it.TextContent.Contains("開発", StringComparison.Ordinal)).Click();
+
+        tested.FindAll("[role=tab]").Single(it => it.TextContent.Contains("調査", StringComparison.Ordinal)).Click();
+
+        記録サービス.Verify(it => it.EndTimeRecordAsync(It.IsAny<TimeRecord>()), Times.Never());
+    }
+
     /// <summary>指定したプロジェクトと所属付き記録を返す画面をログイン後の状態で開きます。</summary>
+    Task<IRenderedComponent<Client.App>> Arrange記録画面を開く(
+        ImmutableArray<Project> projects, ImmutableArray<TimeRecord> records) =>
+        Arrange記録画面を開く(projects, () => 一覧を返す記録サービスを用意する(records).Object);
+
+    /// <summary>指定したプロジェクトと記録サービスを使う画面をログイン後の状態で開きます。</summary>
     async Task<IRenderedComponent<Client.App>> Arrange記録画面を開く(
-        ImmutableArray<Project> projects, ImmutableArray<TimeRecord> records)
+        ImmutableArray<Project> projects, Func<ITimeRecordGateway> createService)
     {
         var projectsGateway = ProjectGatewayMocks.CreateWithListResponse(Task.FromResult(projects));
         context.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(DateTimeOffset.Parse("2026-08-01T11:00:00Z")));
         context.Services.AddSingleton(google.Object);
         context.Services.AddSingleton<Func<string, IProjectGateway>>(_ => projectsGateway);
-        context.Services.AddSingleton<Func<string, ITimeRecordGateway>>(_ => 一覧を返す記録サービスを用意する(records).Object);
+        context.Services.AddSingleton<Func<string, ITimeRecordGateway>>(_ => createService());
         context.ComponentFactories.AddStub<HealthStatusView>();
         var tested = context.Render<Client.App>();
         await tested.InvokeAsync(() => google.NotifyCredentialAsync("google-id-token"));
