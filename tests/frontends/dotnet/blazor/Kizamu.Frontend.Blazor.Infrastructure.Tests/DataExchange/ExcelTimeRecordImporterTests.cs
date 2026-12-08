@@ -23,6 +23,20 @@ public sealed class ExcelTimeRecordImporterTests
     }
 
     /// <summary>
+    /// Excel の終了日時を日本時間として読み取ることを確認します。
+    /// </summary>
+    [Fact]
+    public void Excelの終了日時を日本時間として読み取ります()
+    {
+        using var 記入例 = ArrangeSample();
+
+        var 記録 = ExcelTimeRecordImporter.Import(記入例).First();
+
+        記録.EndedAt.Should().Be(new DateTimeOffset(2026, 11, 30, 10, 45, 31, TimeSpan.FromHours(9)));
+        記録.EndedAt.Value.Offset.Should().Be(TimeSpan.FromHours(9));
+    }
+
+    /// <summary>
     /// 記入済みの標準 Excel ブックを開きます。
     /// </summary>
     static FileStream ArrangeSample()

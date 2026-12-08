@@ -4,11 +4,13 @@ using Kizamu.Domain;
 namespace Kizamu.Frontend.Blazor.Infrastructure.DataExchange;
 
 /// <summary>
-/// 指定された Excel ひな型から利用者の作業記録の開始日時を読み込みます。
-/// 終了日時とプロジェクトは現時点では復元しません。
+/// 指定された Excel ひな型から利用者の作業記録の日時を読み込みます。
+/// プロジェクトは現時点では復元しません。
 /// </summary>
 public static class ExcelTimeRecordImporter
 {
+    static readonly TimeSpan JapanOffset = TimeSpan.FromHours(9);
+
     /// <summary>
     /// Excel ブックから作業記録を読み込みます。
     /// </summary>
@@ -21,7 +23,17 @@ public static class ExcelTimeRecordImporter
         return
         [
             .. from row in workbook.Read().TimeRecords
-               select TimeRecord.Start(new DateTimeOffset(row.StartedAt, TimeSpan.FromHours(9)))
+               select new TimeRecord(
+                   Guid.NewGuid(),
+                   ToJapanTime(row.StartedAt),
+                   row.EndedAt is { } endedAt
+                       ? ToJapanTime(endedAt)
+                       : null)
         ];
     }
+
+    /// <summary>
+    /// Excel の日時値を日本時間として解釈します。
+    /// </summary>
+    static DateTimeOffset ToJapanTime(DateTime value) => new(value, JapanOffset);
 }
