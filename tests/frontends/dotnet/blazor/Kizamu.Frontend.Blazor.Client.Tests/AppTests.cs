@@ -341,19 +341,19 @@ public sealed class AppTests : IDisposable
             if (!closeCompleted) 終了を完了();
             foreach (var operation in operations) await 保留解除後の操作を待ちます(operation);
         }
+    }
 
-        /// <summary>時間内の完了を待ち、それ以降を含めて失敗を観測します。</summary>
-        static async Task 保留解除後の操作を待ちます(Task operation)
-        {
-            _ = operation.ContinueWith(
-                static task => _ = task.Exception,
-                CancellationToken.None,
-                TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
-                TaskScheduler.Default);
+    /// <summary>時間内の完了を待ち、それ以降を含めて失敗を観測します。</summary>
+    static async Task 保留解除後の操作を待ちます(Task operation)
+    {
+        _ = operation.ContinueWith(
+            static task => _ = task.Exception,
+            CancellationToken.None,
+            TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
 #pragma warning disable xUnit1051 // テストが取り消されても、解放後の処理を待ちます。
-            await Task.WhenAny(operation, Task.Delay(TimeSpan.FromSeconds(1), CancellationToken.None));
+        await Task.WhenAny(operation, Task.Delay(TimeSpan.FromSeconds(1), CancellationToken.None));
 #pragma warning restore xUnit1051
-        }
     }
 
     /// <summary>キャンセル後は標準モーダルを閉じ終えてからdialog要素を外します。</summary>
@@ -373,35 +373,76 @@ public sealed class AppTests : IDisposable
     }
 
     /// <summary>登録通信中にキャンセルした後、遅れて成功してもダイアログを再表示しません。</summary>
-    [Fact(Skip = "F04-07 既存のキャンセル契約を別サイクルで検証します。登録中のキャンセル完了後に成功応答が届くケースに着手するとき解除します。")]
+    [Fact]
     public async Task 登録通信中にキャンセルした後に成功応答が届いてもダイアログを再表示しません()
     {
         var 応答 = new TaskCompletionSource<Project>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var (gateway, 閉じる処理) = await ArrangeFor登録通信中にキャンセルした後に成功応答が届いてもダイアログを再表示しません(応答.Task);
+        var (gateway, pending) = await ArrangeFor登録通信中にキャンセルした後に成功応答が届いてもダイアログを再表示しません(応答);
+        await using var 保留 = pending;
 
-        var 登録 = Tested.Find(".project-register-button").ClickAsync(new());
+        var 登録 = 保留.操作を記録(Tested.Find(".project-register-button").ClickAsync(new()));
         gateway.ShouldHaveReceivedRegistrationRequest("プロジェクトA", Times.Once());
-        var キャンセル = Tested.Find(".project-cancel-button").ClickAsync(new());
-        閉じる処理.SetVoidResult();
-        await キャンセル;
+        var キャンセル = 保留.操作を記録(Tested.Find(".project-cancel-button").ClickAsync(new()));
+        保留.終了を完了();
+        await キャンセル.WaitAsync(TimeSpan.FromSeconds(1), Xunit.TestContext.Current.CancellationToken);
         Tested.FindAll("dialog").Should().BeEmpty();
 
         応答.SetResult(new Project("プロジェクトA"));
-        await 登録;
+        await 登録.WaitAsync(TimeSpan.FromSeconds(1), Xunit.TestContext.Current.CancellationToken);
 
         Tested.FindAll("dialog").Should().BeEmpty();
     }
 
     /// <summary>登録応答を保留し、実際のダイアログにプロジェクト名を入力します。</summary>
-    async Task<(IProjectGateway Gateway, JSRuntimeInvocationHandler Close)>
-        ArrangeFor登録通信中にキャンセルした後に成功応答が届いてもダイアログを再表示しません(Task<Project> response)
+    async Task<(IProjectGateway Gateway, 保留した登録操作 Pending)>
+        ArrangeFor登録通信中にキャンセルした後に成功応答が届いてもダイアログを再表示しません(TaskCompletionSource<Project> response)
     {
         var gateway = ProjectGatewayMocks.Create();
-        gateway.RespondWithRegistration(response);
+        gateway.RespondWithRegistration(response.Task);
         Arrangeプロジェクトサービスの生成(_ => gateway);
         var (_, close, _) = await Arrange実際のダイアログを開きます();
-        Tested.Find("dialog input").Change("プロジェクトA");
-        return (gateway, close);
+        var pending = new 保留した登録操作(response, close);
+        try
+        {
+            Tested.Find("dialog input").Change("プロジェクトA");
+            return (gateway, pending);
+        }
+        catch
+        {
+            await pending.DisposeAsync();
+            throw;
+        }
+    }
+
+    /// <summary>登録応答とダイアログ終了、開始済み操作の寿命を管理します。</summary>
+    sealed class 保留した登録操作(TaskCompletionSource<Project> response, JSRuntimeInvocationHandler close) : IAsyncDisposable
+    {
+        /// <summary>解放後に完了を待つ操作です。</summary>
+        readonly List<Task> operations = [];
+        /// <summary>終了応答の解放済み状態です。</summary>
+        bool closeCompleted;
+
+        /// <summary>開始した操作を後始末の対象として記録します。</summary>
+        public Task 操作を記録(Task operation)
+        {
+            operations.Add(operation);
+            return operation;
+        }
+
+        /// <summary>保留した終了を完了します。</summary>
+        public void 終了を完了()
+        {
+            close.SetVoidResult();
+            closeCompleted = true;
+        }
+
+        /// <summary>未完了の応答を解放し、開始した操作の終了を待ちます。</summary>
+        public async ValueTask DisposeAsync()
+        {
+            if (!closeCompleted) 終了を完了();
+            response.TrySetResult(new Project("プロジェクトA"));
+            foreach (var operation in operations) await 保留解除後の操作を待ちます(operation);
+        }
     }
 
     /// <summary>タブで選んだプロジェクトをタブと記録画面の両方へ渡します。</summary>
