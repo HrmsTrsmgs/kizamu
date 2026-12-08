@@ -52,7 +52,7 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     /// <summary>
     /// 所属先のプロジェクト名が標準ひな型のプロジェクト表に出力されることを確認します。
     /// </summary>
-    [Fact(Skip = "[プロジェクト付き作業記録の入出力 1] 標準Excelひな型のプロジェクト表への名前の出力に着手するときに解除します。")]
+    [Fact]
     public void 標準Excelひな型にプロジェクト付きの作業記録を出力するとプロジェクト表に所属先の名前が入ります()
     {
         using var 標準ひな型 = ArrangeStandardTemplate();
