@@ -55,7 +55,6 @@ describe('プロジェクトごとの記録画面', () => {
 
     const 操作欄 = screen.getByRole('button', { name: /記録を開始|記録を終了/ }).closest('section')
     if (!操作欄) throw new Error('記録操作欄が見つかりません')
-    within(操作欄).getByRole('heading', { name: '調査' }).should.toBeInTheDocument()
     within(操作欄).getByText('0時間30分').should.toBeInTheDocument()
   })
 
@@ -63,6 +62,19 @@ describe('プロジェクトごとの記録画面', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(Temporal.Instant.from(now).epochMilliseconds)
   }
+
+  it('選んだプロジェクト名が記録操作欄の見出しに表示されます', async () => {
+    Arrangeプロジェクトごとの記録画面([
+      { projectName: '開発', startedAt: '2026-08-01T09:00:00Z' },
+      { projectName: '調査', startedAt: '2026-08-01T10:30:00Z' },
+    ])
+
+    fireEvent.click(await screen.findByRole('tab', { name: /調査/ }))
+
+    const 操作欄 = screen.getByRole('button', { name: /記録を開始|記録を終了/ }).closest('section')
+    if (!操作欄) throw new Error('記録操作欄が見つかりません')
+    within(操作欄).getByRole('heading', { name: '調査' }).should.toBeInTheDocument()
+  })
 
   /** @param entries プロジェクトごとの進行中の記録を用意するための所属名と開始時刻。 */
   function Arrangeプロジェクトごとの記録画面(
