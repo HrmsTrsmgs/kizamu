@@ -99,9 +99,25 @@ public sealed class TimeRecorderViewTests : IDisposable
         操作パネル.Get(it => it.CanOperate).Should().BeFalse();
     }
 
-    /// <summary>プロジェクト選択中は対象の操作欄を待機状態で表示し未指定に戻ると同じ記録を渡します。</summary>
+    /// <summary>プロジェクト選択中は未指定の記録を一覧から隠し未指定に戻ると再取得せず同じ記録を渡します。</summary>
     [Fact]
     public void プロジェクト選択中は未指定の記録を一覧から隠し未指定に戻ると再取得せず同じ記録を渡します()
+    {
+        一覧の応答を設定する(service, [開始した記録]);
+
+        Tested.Render(parameters => parameters.Add(it => it.SelectedProject, new Project("プロジェクトA", "project-a")));
+
+        一覧の記録.Should().BeEmpty();
+
+        Tested.Render(parameters => parameters.Add(it => it.SelectedProject, (Project?)null));
+
+        一覧の記録.Should().ContainSingle().Which.Should().BeSameAs(開始した記録);
+        service.ShouldHaveReceivedListRequest(Times.Once());
+    }
+
+    /// <summary>プロジェクト選択中は対象と操作不可をパネルに渡し未指定に戻ると元の進行中の記録を渡します。</summary>
+    [Fact]
+    public void プロジェクト選択中は対象と操作不可をパネルに渡し未指定に戻ると元の進行中の記録を渡します()
     {
         一覧の応答を設定する(service, [開始した記録]);
 
@@ -110,13 +126,10 @@ public sealed class TimeRecorderViewTests : IDisposable
         操作パネル.Get(it => it.SelectedProject).Should().BeSameAs(Tested.Instance.SelectedProject);
         操作パネル.Get(it => it.ActiveRecord).Should().BeNull();
         操作パネル.Get(it => it.CanOperate).Should().BeFalse();
-        一覧の記録.Should().BeEmpty();
 
         Tested.Render(parameters => parameters.Add(it => it.SelectedProject, (Project?)null));
 
         操作パネル.Get(it => it.ActiveRecord).Should().BeSameAs(開始した記録);
-        一覧の記録.Should().ContainSingle().Which.Should().BeSameAs(開始した記録);
-        service.ShouldHaveReceivedListRequest(Times.Once());
     }
 
     /// <summary>操作欄へ渡された開始・終了コールバックを呼び、画面側の処理を実行します。</summary>
