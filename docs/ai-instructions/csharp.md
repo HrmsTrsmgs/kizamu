@@ -10,15 +10,15 @@
 * 複数列の `TheoryData` は、型と検証する組合せを維持できる場合、v3のタプルを使ったコレクション式で記述する。単一列など既に簡潔な記述を、記法統一のためだけに冗長にしない。
 * ASP.NET Core統合テストでは、必要に応じて `WebApplicationFactory` を使い、HTTPパイプラインを通す。
 * .NETテストでは、Apache-2.0のOSSフォークであるAwesomeAssertionsを使う。既存のFluentAssertionsからの移行は、機能追加やAI指示の取り込みとは別の変更単位にする。
-* テスト名はKizamuの[テスト名の方針](../testing-style.md#テスト名)に従う。
-* テスト準備・Moq等の固有方針は [テスト記述の補足](../testing-style.md) の該当節を使う。C#の共通記法を参照版と重ねて読まない。
+* テスト名はKizamuの[テスト名の方針](../technical/testing-style.md#テスト名)に従う。
+* テスト準備・Moq等の固有方針は [テスト記述の補足](../technical/testing-style.md) の該当節を使う。C#の共通記法を参照版と重ねて読まない。
 * 検証対象は変更した実装の実在するソリューション・プロジェクトとする。非増分ビルド・SARIF・formatの条件は共通Skillの `references/verification.md`（未導入時は後述の「コード変更の検証」）に従う。
 
 ## 未導入環境の参照版
 
 Kizamu、両AsData、Kotowariで育てた規約を統合したもの。既存の `.editorconfig`、言語バージョン、公開契約、一貫した命名を確認し、全体の書式変更は依頼された単位に限定する。
 
-テストを書く・整理する場合は [テストの記述](../testing-style.md#csharp共通記法)、規約の理由を説明する場合は [選択理由](#規約の選択理由)、コード変更の検証時は [ビルドと診断](#コード変更の検証) を読む。工程別TDDでは担当工程の範囲を越えて設計しない。
+テストを書く・整理する場合は [テストの記述](../technical/testing-style.md#csharp共通記法)、規約の理由を説明する場合は [選択理由](#規約の選択理由)、コード変更の検証時は [ビルドと診断](#コード変更の検証) を読む。工程別TDDでは担当工程の範囲を越えて設計しない。
 
 ## 記述と命名
 
@@ -70,7 +70,7 @@ Kizamu、両AsData、Kotowariで育てた規約を統合したもの。既存の
 
 ## テストの記述
 
-[テストの記述の参照版](../testing-style.md#csharp共通記法) を使う。
+[テストの記述の参照版](../technical/testing-style.md#csharp共通記法) を使う。
 
 ## コード変更の検証
 

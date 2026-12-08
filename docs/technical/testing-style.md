@@ -1,6 +1,6 @@
 # テストコードの記述方針
 
-共通の設計・可読性・準備の判断基準は、個人共通AGENTS（未導入時は [参照版](ai-instructions/common.md#テストの設計と準備)）に従う。
+共通の設計・可読性・準備の判断基準は、個人共通AGENTS（未導入時は [参照版](../ai-instructions/common.md#テストの設計と準備)）に従う。
 
 ## 可読性の優先順位
 
@@ -38,7 +38,7 @@ expect(record.startedAt.equals(開始時刻)).toBe(true)
 record.startedAt.should.deep.equal(開始時刻)
 ```
 
-`should` はテスト環境内だけで有効化する。基本の初期化と型宣言は [共通のテスト初期化](../tests/should.mts) に集約し、各テストプロジェクトから読み込む。JSDOMのDOMノードは別系統のオブジェクトであるため、[Reactのテスト初期化](../tests/frontends/react/test/setup.ts) でも標準の `should` getterを登録する。
+`should` はテスト環境内だけで有効化する。基本の初期化と型宣言は [共通のテスト初期化](../../tests/should.mts) に集約し、各テストプロジェクトから読み込む。JSDOMのDOMノードは別系統のオブジェクトであるため、[Reactのテスト初期化](../../tests/frontends/react/test/setup.ts) でも標準の `should` getterを登録する。
 
 `null`／`undefined` には直接 `.should` をつなげられないため、nullableなプロパティは親オブジェクトから `should.have.property(...)` などで検証する。画面検索の不在確認には標準の `should.not.exist(...)` を使う。optional chainingで検証を飛ばしたり、非nullアサーションで回避したりしない。
 
@@ -46,7 +46,7 @@ record.startedAt.should.deep.equal(開始時刻)
 
 ## CSharp共通記法
 
-共通Skill `csharp-conventions` のテスト記述を使う場合は、ここから先を重ねて読まない。採用ライブラリは [C#の補足](ai-instructions/csharp.md#プロジェクトの補足) を確認する。
+共通Skill `csharp-conventions` のテスト記述を使う場合は、ここから先を重ねて読まない。採用ライブラリは [C#の補足](../ai-instructions/csharp.md#プロジェクトの補足) を確認する。
 
 ### 変数を作る理由
 
