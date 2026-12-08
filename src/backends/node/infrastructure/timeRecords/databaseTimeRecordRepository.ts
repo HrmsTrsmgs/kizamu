@@ -22,12 +22,10 @@ export class DatabaseTimeRecordRepository implements TimeRecordRepository {
   private initialization: Promise<DataSource> | undefined
 
   /**
-   * メモリ上のSQLiteデータベースを操作時に初期化します。
-   * @param connectionString 今回サポートする ':memory:' の保存先。
+   * SQLiteデータベースを操作時に初期化します。
+   * @param connectionString SQLiteデータベースの保存先。
    */
   constructor(connectionString: string) {
-    if (connectionString !== ':memory:') throw new Error('Not implemented')
-
     this.database = new DataSource({
       type: 'better-sqlite3',
       database: connectionString,
@@ -71,6 +69,11 @@ export class DatabaseTimeRecordRepository implements TimeRecordRepository {
       Temporal.Instant.from(record.startedAt),
       null,
     ))
+  }
+
+  /** このインスタンスのSQLite接続を閉じます。 */
+  async [Symbol.asyncDispose](): Promise<void> {
+    if (this.database.isInitialized) await this.database.destroy()
   }
 
   /** 保存操作で初めて接続を初期化し、拒否は呼び出し元へ返します。 */

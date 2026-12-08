@@ -142,7 +142,7 @@ npm run coverage
 dotnet test --project tests/domains/dotnet/Kizamu.Domain.Tests --coverlet --coverlet-output-format cobertura --results-directory TestResults
 ```
 
-SQLiteファイルを使うテストは通常実行から分けています。.NETのInfrastructure結合テストでは、初期マイグレーションを適用したファイルに記録を保存できることと、ファイルを開き直して終了した記録を終了時刻付きで復元できることを確認します。ASP.NET CoreのAPI結合テストでは、同じSQLiteファイルを指定した別のホストで起動し直した後に、本人の未終了の記録を復元できることを確認します。NodeのAPI再起動後の復元テストはスキップされます。
+SQLiteファイルを使うテストは通常実行から分けています。.NETのInfrastructure結合テストでは、初期マイグレーションを適用したファイルに記録を保存できることと、ファイルを開き直して終了した記録を終了時刻付きで復元できることを確認します。ASP.NET CoreのAPI結合テストでは、同じSQLiteファイルを指定した別のホストで起動し直した後に、本人の未終了の記録を復元できることを確認します。Nodeの保存先の結合テストでは、未終了の記録をSQLiteファイルに保存し、接続を閉じて同じファイルから復元できることを確認します。NodeのAPI再起動後の復元テストはスキップされます。
 
 ```powershell
 dotnet test --project tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api.Tests --no-build --no-restore --filter-trait "Category=Integration"
