@@ -23,6 +23,7 @@ export class TimeRecordOperations {
   /**
    * 新しい ID と現在時刻で未終了の記録を作り、保存した記録を返します。
    * @param project 記録先として指定されたプロジェクト。
+   * @throws {TimeRecordAlreadyRecordingError} 指定したプロジェクトで既に記録中の場合。
    */
   start(project?: Project): TimeRecord {
     /** 開始結果として返す、同じ ID と開始時刻を持つ保存対象。 */
