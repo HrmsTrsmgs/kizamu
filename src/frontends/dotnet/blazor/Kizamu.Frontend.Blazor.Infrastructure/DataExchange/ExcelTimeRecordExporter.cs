@@ -78,8 +78,8 @@ public static partial class ExcelTimeRecordExporter
     private static partial ExcelTimeRecord ToRow(TimeRecord record);
 
     /// <summary>
-    /// 記録時の日時を保ち、UTC オフセットを取り除いて Excel の日時値に変換します。
+    /// 日時を日本時間に換算し、オフセットを取り除いて Excel の日時値に変換します。
     /// </summary>
     [UserMapping(Default = true)]
-    static DateTime ToExcelDateTime(DateTimeOffset timestamp) => timestamp.DateTime;
+    static DateTime ToExcelDateTime(DateTimeOffset timestamp) => timestamp.ToOffset(TimeSpan.FromHours(9)).DateTime;
 }

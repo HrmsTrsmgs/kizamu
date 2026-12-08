@@ -11,7 +11,7 @@ namespace Kizamu.Frontend.Blazor.Infrastructure.Tests.DataExchange;
 public sealed class ExcelTimeRecordExporterTests : IDisposable
 {
     /// <summary>ひな型に書き込む作業記録の開始日時です。</summary>
-    readonly DateTimeOffset 開始日時 = new(2026, 11, 30, 12, 0, 0, TimeSpan.Zero);
+    readonly DateTimeOffset 開始日時 = new(2026, 11, 30, 12, 0, 0, TimeSpan.FromHours(9));
 
     /// <summary>ひな型に書き込む作業記録の終了日時です。</summary>
     readonly DateTimeOffset 終了日時;
@@ -55,6 +55,22 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
         => File.OpenRead(Path.Combine(AppContext.BaseDirectory, "templates", "KizamuData.xlsx"));
 
     /// <summary>
+    /// UTC の開始日時を、日本時間に換算した Excel の日時値として読み戻せることを確認します。
+    /// </summary>
+    [Fact]
+    public void UTCで開始した作業記録をExcelに出力すると開始日時が日本時間のExcel日時として入ります()
+    {
+        using var ひな型 = ArrangeTemplate();
+        var UTCの開始日時 = new DateTimeOffset(2026, 11, 30, 16, 30, 0, TimeSpan.Zero);
+
+        ExcelTimeRecordExporter.Export([TimeRecord.Start(UTCの開始日時)], template: ひな型, destination: 出力);
+
+        using var ブック = OpenExportedWorkbook();
+        var 作業記録行 = ブック.Tables["TimeRecords"].Rows.First();
+        (作業記録行["開始日時"].Value as object).Should().Be(new DateTime(2026, 12, 1, 1, 30, 0));
+    }
+
+    /// <summary>
     /// 指定したひな型のタイトルが残り、同じブックに本人の記録が書き込まれることを確認します。
     /// </summary>
     [Fact]
@@ -67,7 +83,8 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
         using var ブック = OpenExportedWorkbook();
         var 作業記録シート = ブック.Sheets["作業記録"];
         (作業記録シート.Cells["B2"].Value as object).Should().Be("開発チームの作業日報");
-        (作業記録シート.Cells["B5"].Value as object).Should().Be(開始日時.DateTime);
+        var 作業記録行 = ブック.Tables["TimeRecords"].Rows.First();
+        (作業記録行["開始日時"].Value as object).Should().Be(開始日時.DateTime);
     }
 
     /// <summary>
@@ -81,8 +98,8 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
         ExcelTimeRecordExporter.Export([作業記録], template: 指定したひな型, destination: 出力);
 
         using var ブック = OpenExportedWorkbook();
-        var 作業記録シート = ブック.Sheets["作業記録"];
-        (作業記録シート.Cells["C5"].Value as object).Should().Be(終了日時.DateTime);
+        var 作業記録行 = ブック.Tables["TimeRecords"].Rows.First();
+        (作業記録行["終了日時"].Value as object).Should().Be(終了日時.DateTime);
     }
 
     /// <summary>
@@ -114,7 +131,7 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
         using var ブック = OpenExportedWorkbook();
         var 作業記録テーブル = ブック.Tables["TimeRecords"];
         作業記録テーブル.Columns.Select(it => it.Name).Should().Equal("開始日時");
-        (作業記録テーブル.Worksheet.Cells["B5"].Value as object).Should().Be(開始日時.DateTime);
+        (作業記録テーブル.Rows.First()["開始日時"].Value as object).Should().Be(開始日時.DateTime);
     }
 
     /// <summary>
@@ -138,6 +155,28 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
                 (it["開始日時"].Value as object, it["終了日時"].Value as object));
         明細の開始日時と終了日時.Should().BeEquivalentTo<(object?, object?)>(
             [(開始日時.DateTime, 終了日時.DateTime), (二件目の開始日時.DateTime, 二件目の終了日時.DateTime)]);
+    }
+
+    /// <summary>
+    /// 記録より多い明細があるひな型では、先頭の明細に記録が入り、残りの明細は空欄のまま残ることを確認します。
+    /// </summary>
+    [Fact]
+    public void 空の明細が3行あるExcelひな型に終了済みの記録を1件出力すると先頭に記録が入り残り2行は空欄で残ります()
+    {
+        using var 空の明細が3行あるひな型 = ArrangeTemplate("CustomTimeRecordTemplateWithThreeBlankRows.xlsx");
+
+        ExcelTimeRecordExporter.Export([作業記録], template: 空の明細が3行あるひな型, destination: 出力);
+
+        using var ブック = OpenExportedWorkbook();
+        var 明細 = ブック.Tables["TimeRecords"].Rows.ToArray();
+        明細.Should().HaveCount(3);
+        (明細[0]["開始日時"].Value as object).Should().Be(開始日時.DateTime);
+        (明細[0]["終了日時"].Value as object).Should().Be(終了日時.DateTime);
+        明細.Skip(1).Should().AllSatisfy(it =>
+        {
+            (it["開始日時"].Value as object).Should().BeOfType<BlankValue>();
+            (it["終了日時"].Value as object).Should().BeOfType<BlankValue>();
+        });
     }
 
     /// <summary>
