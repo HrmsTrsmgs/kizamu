@@ -89,6 +89,18 @@ export function timeRecordRepositoryContract(createRepository: () => TimeRecordR
     ;(await tested.all()).should.have.deep.members([終了済みの記録, 次の記録])
   })
 
+  test('開始時刻を更新すると再取得した記録にも変更が反映されます', async () => {
+    await arrangeSavedRecords(最初の記録)
+
+    await tested.update(最初の記録.id,
+      /** @param record 変更する記録。 */
+      record => new TimeRecord(record.id, 次の開始時刻, record.endedAt, record.project))
+
+    ;(await tested.all()).should.toStrictEqual([
+      new TimeRecord(最初の記録.id, 次の開始時刻, null),
+    ])
+  })
+
   describe('二件の記録が保存済みのとき', () => {
     beforeEach(async () => {
       await arrangeSavedRecords(最初の記録, 次の記録)

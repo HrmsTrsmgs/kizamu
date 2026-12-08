@@ -61,6 +61,7 @@ export class DatabaseTimeRecordRepository implements TimeRecordRepository {
     const updated = update(new TimeRecord(record.id, Temporal.Instant.from(record.startedAt),
       record.endedAt === null ? null : Temporal.Instant.from(record.endedAt)))
     await database.getRepository(storedTimeRecordSchema).update({ id }, {
+      startedAt: updated.startedAt.toString(),
       endedAt: updated.endedAt?.toString() ?? null,
     })
     return updated
