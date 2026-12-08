@@ -67,13 +67,18 @@ public static partial class ExcelTimeRecordExporter
     /// 作業記録を、Excel ブックに書き込むデータへ変換します。
     /// </summary>
     [MapperRequiredMapping(RequiredMappingStrategy.Target)]
-    private static KizamuDataData ToExportData(IEnumerable<TimeRecord> records) => new()
-    {
-        TimeRecords = records.Select(ToRow),
-        Projects = records
-            .SelectMany(it => it.Project is { } project ? new[] { project } : Array.Empty<Project>())
-            .Select(ToProjectRow)
-    };
+    [MapPropertyFromSource(nameof(KizamuDataData.TimeRecords))]
+    [MapPropertyFromSource(nameof(KizamuDataData.Projects), Use = nameof(ToProjectRows))]
+    private static partial KizamuDataData ToExportData(IEnumerable<TimeRecord> records);
+
+    /// <summary>
+    /// プロジェクトが指定された作業記録から、対応するプロジェクト表の行を取得します。
+    /// </summary>
+    static IEnumerable<Kizamu.DataExchange.Templates.Spreadsheets.Projects> ToProjectRows(IEnumerable<TimeRecord> records) =>
+        from record in records
+        let project = record.Project
+        where project is not null
+        select ToProjectRow(project);
 
     /// <summary>
     /// プロジェクトを、Excel のプロジェクト表の行へ変換します。
