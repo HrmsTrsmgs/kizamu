@@ -38,13 +38,13 @@ export class DatabaseTimeRecordRepository implements TimeRecordRepository {
 
   /** 今回保存対象外の情報を捨てず、作業記録を新規保存します。 */
   async add(record: TimeRecord): Promise<void> {
-    if (record.endedAt !== null || record.project !== undefined) throw new Error('Not implemented')
+    if (record.project !== undefined) throw new Error('Not implemented')
 
     const database = await this.initializeDatabase()
     await database.getRepository(storedTimeRecordSchema).insert({
       id: record.id,
       startedAt: record.startedAt.toString(),
-      endedAt: null,
+      endedAt: record.endedAt?.toString() ?? null,
     })
   }
 

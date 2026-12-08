@@ -47,6 +47,14 @@ export function timeRecordRepositoryContract(createRepository: () => TimeRecordR
     ;(await tested.all()).should.toStrictEqual([最初の記録])
   })
 
+  test('終了済みの作業記録を追加すると終了時刻を含む記録を取得できます', async () => {
+    const 終了した記録 = 最初の記録.end(終了時刻)
+
+    await tested.add(終了した記録)
+
+    ;(await tested.all()).should.toStrictEqual([終了した記録])
+  })
+
   test('作業記録を二件追加すると一覧にはその二件だけが含まれます', async () => {
     await tested.add(次の記録)
     await tested.add(最初の記録)
