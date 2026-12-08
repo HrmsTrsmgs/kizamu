@@ -4,7 +4,7 @@ using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 
 namespace Kizamu.Frontend.Blazor.Presentation.Tests.TimeRecords;
 
-/// <summary>作業記録ViewModelのテストで応答を切り替え、操作の回数と終了要求の順序を記録します。</summary>
+/// <summary>作業記録ViewModelのテストで応答を切り替え、一覧取得の回数と開始・終了の要求対象を記録します。</summary>
 /// <param name="startedRecord">開始操作で返す記録。</param>
 /// <param name="endedRecord">終了操作で返す記録。</param>
 sealed class StubTimeRecordGateway(
@@ -22,8 +22,12 @@ sealed class StubTimeRecordGateway(
     public Task<TimeRecord>? StartResponse { get; set; }
     /// <summary>終了操作で返す応答です。未設定の場合は <see cref="EndedRecord"/> を返します。</summary>
     public Task<TimeRecord>? EndResponse { get; set; }
+    /// <summary>開始要求を、プロジェクト未指定の要求も含めて受け取った順に記録します。</summary>
+    readonly List<Project?> startProjectRequests = [];
     /// <summary>開始操作を要求された回数です。</summary>
-    public int StartCount { get; private set; }
+    public int StartCount => startProjectRequests.Count;
+    /// <summary>開始を要求されたプロジェクトの履歴を要求順に取得します。</summary>
+    public IReadOnlyList<Project?> StartProjectRequests => field ??= startProjectRequests.AsReadOnly();
     /// <summary>一覧取得を要求された回数です。</summary>
     public int ListCount { get; private set; }
     /// <summary>終了の応答を個別に指定していない場合に返す記録です。</summary>
@@ -62,10 +66,14 @@ sealed class StubTimeRecordGateway(
         return ListResponse ?? Task.FromResult(Records);
     }
 
-    /// <summary>開始操作の回数を記録し、設定された応答を返します。</summary>
-    public Task<TimeRecord> StartTimeRecordAsync()
+    /// <summary>プロジェクト未指定の開始要求を記録し、設定された応答を返します。</summary>
+    public Task<TimeRecord> StartTimeRecordAsync() => StartTimeRecordAsync(null);
+
+    /// <summary>開始を要求されたプロジェクトを保持し、設定された応答を返します。</summary>
+    /// <param name="project">記録を開始するプロジェクト。未指定のときは <see langword="null"/>。</param>
+    public Task<TimeRecord> StartTimeRecordAsync(Project? project)
     {
-        StartCount++;
+        startProjectRequests.Add(project);
         return StartResponse ?? Task.FromResult(StartedRecord);
     }
 

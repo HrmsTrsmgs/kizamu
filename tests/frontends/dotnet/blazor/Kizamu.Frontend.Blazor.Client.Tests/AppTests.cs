@@ -24,6 +24,12 @@ public sealed class AppTests : IDisposable
     /// <summary>ケースごとにコンポーネントと依存サービスを分離する描画環境です。</summary>
     readonly BunitContext context = new();
 
+    /// <summary>ログイン時に取得する通常のプロジェクトです。</summary>
+    readonly Project 開発 = new("開発");
+
+    /// <summary>タブから選択する通常のプロジェクトです。</summary>
+    readonly Project 選ぶプロジェクト = new("プロジェクトA");
+
     /// <summary>ケース中の操作と検証に使い回す、初回アクセス時に描画した画面です。</summary>
     IRenderedComponent<Client.App> Tested => field ??= context.Render<Client.App>();
 
@@ -52,7 +58,7 @@ public sealed class AppTests : IDisposable
         context.ComponentFactories.AddStub<TimeRecorderView>();
         context.ComponentFactories.AddStub<HealthStatusView>("<p data-testid='health-status'></p>");
         Arrange記録サービスの生成(_ => 一覧を返す記録サービスを用意する([]).Object);
-        context.Services.AddSingleton<Func<string, IProjectGateway>>(_ => ProjectGatewayMocks.Create());
+        Arrangeプロジェクトサービスの生成(_ => ProjectGatewayMocks.Create());
     }
 
     /// <summary>未ログイン時は認証欄へ未認証を渡し記録画面を配置しません。</summary>
@@ -104,11 +110,11 @@ public sealed class AppTests : IDisposable
     public async Task ログインした利用者のプロジェクト一覧を受け取った認証結果で取得してタブへ渡します()
     {
         const string 認証結果 = "account-token";
-        ArrangeForログインした利用者のプロジェクト一覧を受け取った認証結果で取得してタブへ渡します(認証結果, [new("開発")]);
+        ArrangeForログインした利用者のプロジェクト一覧を受け取った認証結果で取得してタブへ渡します(認証結果, [開発]);
 
         await ログインする(認証結果);
 
-        Tested.WaitForAssertion(() => プロジェクトタブ.Get(it => it.Projects).Should().ContainSingle().Which.Name.Should().Be("開発"));
+        Tested.WaitForAssertion(() => プロジェクトタブ.Get(it => it.ViewModel).Tabs.Select(it => it?.Name).Should().Equal(null, "開発"));
     }
 
     /// <summary>指定した認証結果でログインしたときに返すプロジェクト一覧を設定します。</summary>
@@ -196,7 +202,7 @@ public sealed class AppTests : IDisposable
 
         await Tested.InvokeAsync(() => 登録ダイアログ.Get(it => it.OnRegister).InvokeAsync());
 
-        プロジェクトタブ.Get(it => it.Projects).Should().ContainSingle().Which.Name.Should().Be("プロジェクトA");
+        プロジェクトタブ.Get(it => it.ViewModel).Tabs.Select(it => it?.Name).Should().Equal(null, "プロジェクトA");
     }
 
     /// <summary>開いた登録ダイアログに指定したプロジェクト名を入力しておきます。</summary>
@@ -211,11 +217,10 @@ public sealed class AppTests : IDisposable
     public async Task タブで選んだプロジェクトをタブと記録画面の両方へ渡します()
     {
         await ログインする();
-        var 選ぶプロジェクト = new Project("プロジェクトA");
 
         await プロジェクトを選ぶ(選ぶプロジェクト);
 
-        プロジェクトタブ.Get(it => it.SelectedProject).Should().BeSameAs(選ぶプロジェクト);
+        プロジェクトタブ.Get(it => it.ViewModel).SelectedProject.Should().BeSameAs(選ぶプロジェクト);
         記録画面.Get(it => it.SelectedProject).Should().BeSameAs(選ぶプロジェクト);
     }
 

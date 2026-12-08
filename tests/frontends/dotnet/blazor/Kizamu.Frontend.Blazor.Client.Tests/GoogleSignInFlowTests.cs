@@ -19,6 +19,9 @@ public sealed class GoogleSignInFlowTests : IDisposable
     /// <summary>テストケースが所有し、終了時に解放するHTTPクライアントです。</summary>
     readonly HttpClient client;
 
+    /// <summary>初回アクセス時に描画するアプリの画面です。</summary>
+    IRenderedComponent<Client.App> Tested => field ??= context.Render<Client.App>();
+
     /// <summary>模擬HTTPハンドラーとボタンを登録し、認証通知から実際の記録クライアントへの接続を用意します。</summary>
     public GoogleSignInFlowTests()
     {
@@ -35,17 +38,16 @@ public sealed class GoogleSignInFlowTests : IDisposable
     [Fact]
     public async Task 初回とログアウト後の再ログインでそれぞれのIDトークンをBearer認証で送ります()
     {
-        var tested = context.Render<Client.App>();
-        await tested.InvokeAsync(() => google.NotifyCredentialAsync("google-id-token"));
-        tested.WaitForAssertion(
+        await Tested.InvokeAsync(() => google.NotifyCredentialAsync("google-id-token"));
+        Tested.WaitForAssertion(
             () => handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Get, "/api/time-records", "Bearer google-id-token", Times.Once()));
 
         handler.Invocations.Clear();
-        tested.FindAll("button").Single(it => it.TextContent == "ログアウト").Click();
-        tested.WaitForAssertion(() => google.ShouldHaveReceivedRenderRequest(Times.Exactly(2)));
-        await tested.InvokeAsync(() => google.NotifyCredentialAsync("next-id-token"));
+        Tested.FindAll("button").Single(it => it.TextContent == "ログアウト").Click();
+        Tested.WaitForAssertion(() => google.ShouldHaveReceivedRenderRequest(Times.Exactly(2)));
+        await Tested.InvokeAsync(() => google.NotifyCredentialAsync("next-id-token"));
 
-        tested.WaitForAssertion(
+        Tested.WaitForAssertion(
             () => handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Get, "/api/time-records", "Bearer next-id-token", Times.Once()));
     }
 

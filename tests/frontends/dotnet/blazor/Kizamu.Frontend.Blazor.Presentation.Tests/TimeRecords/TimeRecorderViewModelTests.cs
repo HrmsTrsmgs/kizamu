@@ -19,6 +19,17 @@ public sealed class TimeRecorderViewModelTests
     readonly TimeRecord 過去の記録 = TimeRecord.Start(開始時刻.AddHours(-2)).End(開始時刻.AddHours(-1));
     /// <summary>識別子がdevelopmentのプロジェクトに属する記録です。</summary>
     readonly TimeRecord 開発の記録 = new(Guid.NewGuid(), 開始時刻, 終了時刻, new Project("開発", "development"));
+    /// <summary>開発とは別の調査プロジェクトに属する記録です。</summary>
+    readonly TimeRecord 調査の記録 = new(Guid.NewGuid(), 開始時刻, 終了時刻, new Project("調査", "research"));
+    /// <summary>開始した記録より後にある終了済みの履歴です。</summary>
+    readonly TimeRecord 後の履歴 = TimeRecord.Start(開始時刻.AddMinutes(10)).End(開始時刻.AddMinutes(20));
+    /// <summary>一件目を終了した後に次に開始する通常の記録です。</summary>
+    readonly TimeRecord 次の記録 = TimeRecord.Start(終了時刻);
+    /// <summary>通常の待機状態で取得する終了済みの履歴だけの一覧です。</summary>
+    readonly ImmutableArray<TimeRecord> 履歴だけの一覧;
+    /// <summary>通常の記録中の状態で取得する履歴と進行中の作業の一覧です。</summary>
+    readonly ImmutableArray<TimeRecord> 進行中の記録を含む一覧;
+
     /// <summary>一覧や記録操作への応答をテストから指定できる記録サービスです。</summary>
     readonly StubTimeRecordGateway service = new(new(記録ID, 開始時刻, null), new(記録ID, 開始時刻, 終了時刻));
     /// <summary>応答待ちと操作後の一覧・操作可否をサービスの応答に合わせて確認する画面状態です。</summary>
@@ -27,6 +38,8 @@ public sealed class TimeRecorderViewModelTests
     /// <summary>応答を制御できるサービスを渡し、初回の一覧取得前の状態を用意します。</summary>
     public TimeRecorderViewModelTests()
     {
+        履歴だけの一覧 = [過去の記録];
+        進行中の記録を含む一覧 = [過去の記録, service.StartedRecord];
         tested = new(service);
     }
 
@@ -34,14 +47,10 @@ public sealed class TimeRecorderViewModelTests
     [Fact]
     public async Task 選んだプロジェクトと同じ識別子を持つ所属の記録だけを取得できます()
     {
-        await ArrangeFor選んだプロジェクトと同じ識別子を持つ所属の記録だけを取得できます(new Project("調査", "research"));
+        await Arrange初回一覧([過去の記録, 開発の記録, 調査の記録]);
 
         tested.RecordsFor(new Project("別の名前", "development")).Should().Equal(開発の記録);
     }
-
-    /// <summary>所属なしと開発の記録に加え、指定した別のプロジェクトの記録を含む一覧を読み込みます。</summary>
-    Task ArrangeFor選んだプロジェクトと同じ識別子を持つ所属の記録だけを取得できます(Project otherProject) =>
-        Arrange初回一覧([過去の記録, 開発の記録, new TimeRecord(Guid.NewGuid(), 開始時刻, 終了時刻, otherProject)]);
 
     /// <summary>所属のある記録とない記録を読み込み、未指定の一覧では所属のない記録だけを取得できることを確かめます。</summary>
     [Fact]
@@ -50,6 +59,20 @@ public sealed class TimeRecorderViewModelTests
         await Arrange初回一覧([開発の記録, 過去の記録]);
 
         tested.RecordsFor(null).Should().Equal(過去の記録);
+    }
+
+    /// <summary>同時に記録中のプロジェクトごとに、所属する進行中記録を操作対象として取得できます。</summary>
+    [Fact]
+    public async Task 複数のプロジェクトで記録中ならそれぞれの操作対象を取得できます()
+    {
+        var 開発 = new Project("開発", "development");
+        var 調査 = new Project("調査", "research");
+        var 開発の進行中記録 = Arrange進行中の記録(開発);
+        var 調査の進行中記録 = Arrange進行中の記録(調査);
+        await Arrange初回一覧([開発の進行中記録, 調査の進行中記録]);
+
+        tested.ActiveRecordFor(調査).Should().Be(調査の進行中記録);
+        tested.ActiveRecordFor(開発).Should().Be(開発の進行中記録);
     }
 
     /// <summary>初回一覧を取得する前は記録の開始を要求できません。</summary>
@@ -109,7 +132,7 @@ public sealed class TimeRecorderViewModelTests
     [Fact]
     public async Task 初回一覧に記録中の作業があると操作欄にその記録を表示します()
     {
-        service.Records = [過去の記録, service.StartedRecord];
+        service.Records = 進行中の記録を含む一覧;
 
         await tested.LoadAsync();
 
@@ -121,7 +144,7 @@ public sealed class TimeRecorderViewModelTests
     [Fact]
     public async Task 記録を開始すると確定した記録を一覧の末尾と操作欄に反映します()
     {
-        await Arrange初回一覧([過去の記録]);
+        await Arrange初回一覧(履歴だけの一覧);
 
         await tested.ToggleRecordingAsync();
 
@@ -130,11 +153,33 @@ public sealed class TimeRecorderViewModelTests
         tested.ActiveRecord.Should().Be(service.StartedRecord);
     }
 
+    /// <summary>別のプロジェクトで記録中でも、選んだプロジェクトを対象に開始を要求します。</summary>
+    [Fact]
+    public async Task 別のプロジェクトで記録中でも選んだプロジェクトへ開始を求めます()
+    {
+        var 調査 = new Project("調査", "research");
+        await ArrangeFor別のプロジェクトで記録中でも選んだプロジェクトへ開始を求めます(
+            new Project("開発", "development"),
+            調査);
+
+        await tested.ToggleRecordingAsync(調査);
+
+        service.StartProjectRequests.Should().Equal(調査);
+    }
+
+    /// <summary>別のプロジェクトの進行中記録を読み込み、選んだプロジェクトの開始応答を用意します。</summary>
+    async Task ArrangeFor別のプロジェクトで記録中でも選んだプロジェクトへ開始を求めます(
+        Project activeProject,
+        Project selectedProject)
+    {
+        await Arrange初回一覧([Arrange進行中の記録(activeProject)]);
+        service.StartedRecord = Arrange進行中の記録(selectedProject);
+    }
+
     /// <summary>初回一覧で記録中だった記録を終了すると元の位置で更新し他の履歴は残ります。</summary>
     [Fact]
     public async Task 初回一覧で記録中だった記録を終了すると元の位置で更新し他の履歴は残ります()
     {
-        var 後の履歴 = TimeRecord.Start(開始時刻.AddMinutes(10)).End(開始時刻.AddMinutes(20));
         await Arrange初回一覧([過去の記録, service.StartedRecord, 後の履歴]);
 
         await tested.ToggleRecordingAsync();
@@ -143,11 +188,35 @@ public sealed class TimeRecorderViewModelTests
         tested.Records.Should().Equal(過去の記録, service.EndedRecord, 後の履歴);
     }
 
+    /// <summary>複数のプロジェクトで記録中に、選んだプロジェクトの進行中記録だけを対象として終了を要求します。</summary>
+    [Fact]
+    public async Task 複数のプロジェクトで記録中に操作すると選んだプロジェクトの記録だけに終了を要求します()
+    {
+        var 調査 = new Project("調査", "research");
+        var 調査の進行中記録 = Arrange進行中の記録(調査);
+        await ArrangeFor複数のプロジェクトで記録中に操作すると選んだプロジェクトの記録だけに終了を要求します(
+            new Project("開発", "development"),
+            調査の進行中記録);
+
+        await tested.ToggleRecordingAsync(調査);
+
+        service.EndRequests.Should().Equal(調査の進行中記録);
+    }
+
+    /// <summary>両方の進行中記録を読み込み、選んだ記録の終了応答を用意します。</summary>
+    async Task ArrangeFor複数のプロジェクトで記録中に操作すると選んだプロジェクトの記録だけに終了を要求します(
+        Project otherProject,
+        TimeRecord selectedRecord)
+    {
+        await Arrange初回一覧([Arrange進行中の記録(otherProject), selectedRecord]);
+        service.EndResponse = Task.FromResult(selectedRecord.End(終了時刻));
+    }
+
     /// <summary>この画面で開始した記録を終了すると操作欄は待機中になり次の記録を開始できます。</summary>
     [Fact]
     public async Task この画面で開始した記録を終了すると操作欄は待機中になり次の記録を開始できます()
     {
-        await Arrange初回一覧([過去の記録]);
+        await Arrange初回一覧(履歴だけの一覧);
         await tested.ToggleRecordingAsync();
 
         await tested.ToggleRecordingAsync();
@@ -155,7 +224,7 @@ public sealed class TimeRecorderViewModelTests
         service.EndRequests.Should().Equal(service.StartedRecord);
         tested.ActiveRecord.Should().BeNull();
 
-        service.StartedRecord = TimeRecord.Start(終了時刻);
+        service.StartedRecord = 次の記録;
         await tested.ToggleRecordingAsync();
 
         tested.Records.Should().Equal(過去の記録, service.EndedRecord, service.StartedRecord);
@@ -182,7 +251,7 @@ public sealed class TimeRecorderViewModelTests
     /// <summary>記録開始が可能な一覧を読み込み、開始要求の応答を保留します。</summary>
     async Task<TaskCompletionSource<TimeRecord>> ArrangeFor記録開始の通信中は追加要求を送らず応答後に操作を許可します()
     {
-        await Arrange初回一覧([過去の記録]);
+        await Arrange初回一覧(履歴だけの一覧);
         return service.DelayStartResponse();
     }
 
@@ -206,7 +275,7 @@ public sealed class TimeRecorderViewModelTests
     /// <summary>記録中の一覧を読み込み、終了要求の応答を保留します。</summary>
     async Task<TaskCompletionSource<TimeRecord>> ArrangeFor記録終了の通信中は追加要求を送らず応答後に操作を許可します()
     {
-        await Arrange初回一覧([過去の記録, service.StartedRecord]);
+        await Arrange初回一覧(進行中の記録を含む一覧);
         return service.DelayEndResponse();
     }
 
@@ -214,7 +283,7 @@ public sealed class TimeRecorderViewModelTests
     [Fact]
     public async Task 記録開始に失敗すると再取得せず確定した一覧を保持して記録操作を止めます()
     {
-        await Arrange開始要求に失敗する初回一覧([過去の記録], new HttpRequestException());
+        await Arrange開始要求に失敗する初回一覧(new HttpRequestException());
 
         await tested.ToggleRecordingAsync();
 
@@ -232,7 +301,7 @@ public sealed class TimeRecorderViewModelTests
     [Fact]
     public async Task 記録終了に失敗すると再取得せず確定した一覧を保持して記録操作を止めます()
     {
-        await Arrange終了要求に失敗する初回一覧([過去の記録, service.StartedRecord], new HttpRequestException());
+        await Arrange終了要求に失敗する初回一覧(new HttpRequestException());
 
         await tested.ToggleRecordingAsync();
 
@@ -246,13 +315,33 @@ public sealed class TimeRecorderViewModelTests
         service.EndRequests.Should().HaveCount(1);
     }
 
+    /// <summary>選んだプロジェクトの記録の終了に失敗しても、その記録は進行中のまま残ります。</summary>
+    [Fact]
+    public async Task 選んだプロジェクトの終了に失敗してもその記録は記録中のまま残ります()
+    {
+        var 調査 = new Project("調査", "research");
+        var 調査の進行中記録 = Arrange進行中の記録(調査);
+        await ArrangeFor選んだプロジェクトの終了に失敗してもその記録は記録中のまま残ります(調査の進行中記録);
+
+        await tested.ToggleRecordingAsync(調査);
+
+        tested.ActiveRecordFor(調査).Should().Be(調査の進行中記録);
+    }
+
+    /// <summary>指定した記録を読み込み、その終了要求を失敗させます。</summary>
+    async Task ArrangeFor選んだプロジェクトの終了に失敗してもその記録は記録中のまま残ります(TimeRecord record)
+    {
+        await Arrange初回一覧([record]);
+        service.EndResponse = Task.FromException<TimeRecord>(new HttpRequestException());
+    }
+
     /// <summary>認証エラーを受け取る前は再ログインが必要な状態ではありません。</summary>
     [Fact]
     public async Task 認証エラーを受け取る前は再ログインが必要な状態ではありません()
     {
         tested.IsAuthenticationRequired.Should().BeFalse();
 
-        await Arrange初回一覧([過去の記録]);
+        await Arrange初回一覧(履歴だけの一覧);
         await tested.ToggleRecordingAsync();
 
         tested.IsAuthenticationRequired.Should().BeFalse();
@@ -280,7 +369,7 @@ public sealed class TimeRecorderViewModelTests
     [Fact]
     public async Task 記録開始で認証エラーを受け取ると一覧を保持して再ログインが必要になり記録操作を止めます()
     {
-        await Arrange開始要求に失敗する初回一覧([過去の記録], new AuthenticationRequiredException());
+        await Arrange開始要求に失敗する初回一覧(new AuthenticationRequiredException());
 
         await tested.ToggleRecordingAsync();
         await tested.ToggleRecordingAsync();
@@ -299,7 +388,7 @@ public sealed class TimeRecorderViewModelTests
     [Fact]
     public async Task 記録終了で認証エラーを受け取ると一覧を保持して再ログインが必要になり記録操作を止めます()
     {
-        await Arrange終了要求に失敗する初回一覧([過去の記録, service.StartedRecord], new AuthenticationRequiredException());
+        await Arrange終了要求に失敗する初回一覧(new AuthenticationRequiredException());
 
         await tested.ToggleRecordingAsync();
         await tested.ToggleRecordingAsync();
@@ -314,21 +403,24 @@ public sealed class TimeRecorderViewModelTests
         tested.IsStateUnconfirmed.Should().BeFalse();
     }
 
+    /// <summary>指定のプロジェクトに属する進行中記録を用意します。</summary>
+    static TimeRecord Arrange進行中の記録(Project project) => new(Guid.NewGuid(), 開始時刻, null, project);
+
     /// <summary>初回一覧の取得要求に指定の失敗を返します。</summary>
     void Arrange初回一覧の失敗(Exception error) =>
         service.ListResponse = Task.FromException<ImmutableArray<TimeRecord>>(error);
 
-    /// <summary>指定の一覧を取得済みにし、記録開始要求に指定された失敗を返します。</summary>
-    async Task Arrange開始要求に失敗する初回一覧(ImmutableArray<TimeRecord> records, Exception error)
+    /// <summary>通常の履歴だけを取得済みにし、記録開始要求に指定された失敗を返します。</summary>
+    async Task Arrange開始要求に失敗する初回一覧(Exception error)
     {
-        await Arrange初回一覧(records);
+        await Arrange初回一覧(履歴だけの一覧);
         service.StartResponse = Task.FromException<TimeRecord>(error);
     }
 
-    /// <summary>指定の一覧を取得済みにし、記録終了要求に指定された失敗を返します。</summary>
-    async Task Arrange終了要求に失敗する初回一覧(ImmutableArray<TimeRecord> records, Exception error)
+    /// <summary>通常の履歴と進行中の記録を取得済みにし、記録終了要求に指定された失敗を返します。</summary>
+    async Task Arrange終了要求に失敗する初回一覧(Exception error)
     {
-        await Arrange初回一覧(records);
+        await Arrange初回一覧(進行中の記録を含む一覧);
         service.EndResponse = Task.FromException<TimeRecord>(error);
     }
 

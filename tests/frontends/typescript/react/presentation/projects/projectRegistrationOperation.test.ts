@@ -16,10 +16,19 @@ describe('createProjectRegistrationOperation', () => {
   let gateway: ProjectGateway
   /** 登録操作が通知した結果を観測する通知先。 */
   let notify: Mock<(/** 登録要求によって通知された結果。 */ result: ProjectRegistrationResult) => void>
+  /** 通常の登録要求に対して返すプロジェクト。 */
+  let 通常の登録結果: Project
+  /** 二回の登録要求の最初の成功で返すプロジェクト。 */
+  let 最初の登録結果: Project
+  /** 最初の成功と区別する次の登録結果。 */
+  let 次の登録結果: Project
 
   beforeEach(() => {
+    通常の登録結果 = new Project('登録済み')
+    最初の登録結果 = new Project('登録済みA')
+    次の登録結果 = new Project('登録済みB')
     tested = createProjectRegistrationOperation()
-    registerProject = vi.fn<ProjectGateway['registerProject']>().mockResolvedValue(new Project('登録済み'))
+    registerProject = vi.fn<ProjectGateway['registerProject']>().mockResolvedValue(通常の登録結果)
     gateway = { ...createProjectGatewayStub(), registerProject }
     notify = vi.fn()
   })
@@ -47,7 +56,7 @@ describe('createProjectRegistrationOperation', () => {
     const 最初の登録 = tested('プロジェクトA', gateway, notify)
     /** 最初の登録が返る前に試す重複登録。 */
     const 二度目の登録 = tested('プロジェクトB', gateway, notify)
-    応答.resolve(new Project('登録済み'))
+    応答.resolve(通常の登録結果)
     await Promise.all([最初の登録, 二度目の登録])
 
     registerProject.should.have.been.calledOnceWith('プロジェクトA')
@@ -83,27 +92,23 @@ describe('createProjectRegistrationOperation', () => {
     })
 
     it('失敗の後に再び登録できます', async () => {
-      /** 再試行の応答として返す登録結果。 */
-      const 登録結果 = arrangeRegistrationResult(new Project('登録済み'))
       await tested('プロジェクトA', gateway, notify)
 
       await tested('プロジェクトB', gateway, notify)
 
       registerProject.mock.calls.should.toStrictEqual([['プロジェクトA'], ['プロジェクトB']])
-      notify.should.have.been.lastCalledWith({ type: 'projectRegistered', project: 登録結果 })
+      notify.should.have.been.lastCalledWith({ type: 'projectRegistered', project: 通常の登録結果 })
     })
   })
 
   it('登録に成功した後も次のプロジェクトを登録できます', async () => {
-    /** 続く二つの登録で確定する別のプロジェクト。 */
-    const 二件目 = new Project('登録済みB')
-    arrangeSuccessfulRegistrations(new Project('登録済みA'), 二件目)
+    arrangeSuccessfulRegistrations(最初の登録結果, 次の登録結果)
     await tested('プロジェクトA', gateway, notify)
 
     await tested('プロジェクトB', gateway, notify)
 
     registerProject.mock.calls.should.toStrictEqual([['プロジェクトA'], ['プロジェクトB']])
-    notify.should.have.been.lastCalledWith({ type: 'projectRegistered', project: 二件目 })
+    notify.should.have.been.lastCalledWith({ type: 'projectRegistered', project: 次の登録結果 })
   })
 
   /** 次の登録要求が指定したプロジェクトで成功するようにします。 */

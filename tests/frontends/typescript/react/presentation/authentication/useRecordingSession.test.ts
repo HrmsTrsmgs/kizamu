@@ -1,13 +1,19 @@
 import { act, renderHook } from '@testing-library/react'
-import { describe, it, vi } from 'vitest'
+import { beforeEach, describe, it, vi } from 'vitest'
 import { useRecordingSession } from '../../../../../../src/frontends/typescript/react/src/presentation/authentication/useRecordingSession'
 import { createProjectGatewayStub } from '../../test/createProjectGatewayStub'
 import { createTimeRecordGatewayStub } from '../../test/createTimeRecordGatewayStub'
 
 describe('useRecordingSession', () => {
+  /** フックの操作と、接続先の生成順・生成したサービスの観測先。 */
+  let fixture: ReturnType<typeof arrangeRecordingSession>
+
+  beforeEach(() => {
+    fixture = arrangeRecordingSession()
+  })
+
   it('認証結果を受け取るたびに記録、プロジェクトの順で同じトークンに対応する接続先を作ります', () => {
-    /** フックの操作と、接続先の生成順・生成したサービスの観測先。 */
-    const { tested, 生成順序, createTimeRecords, createProjects } = arrangeRecordingSession()
+    const { tested, 生成順序, createTimeRecords, createProjects } = fixture
 
     act(() => tested.current.signIn('first-id-token'))
     act(() => tested.current.signIn('next-id-token'))
