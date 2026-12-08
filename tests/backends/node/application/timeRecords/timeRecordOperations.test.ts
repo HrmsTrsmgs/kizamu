@@ -1,6 +1,6 @@
 import { beforeEach, describe, test, vi } from 'vitest'
 import { Temporal } from 'temporal-polyfill'
-import { TimeRecord } from 'kizamu-domain-typescript'
+import { Project, TimeRecord } from 'kizamu-domain-typescript'
 import { TimeRecordAlreadyEndedError, TimeRecordOperations } from '../../../../../src/backends/node/application/timeRecords/timeRecordOperations.js'
 import { TimeRecordNotFoundError } from '../../../../../src/backends/node/application/timeRecords/timeRecordRepository.js'
 import { createTimeRecordRepositoryMock } from '../../test/createTimeRecordRepositoryMock.js'
@@ -54,6 +54,59 @@ test('記録を開始するたびに返した記録を要求順に保存先へ�
   const second = tested.start()
 
   state.add.mock.calls.should.toStrictEqual([[first], [second]])
+})
+
+test('同じ識別子のプロジェクトが記録中なら二件目を開始できません', () => {
+  /** 開始要求で指定する現在のプロジェクト。 */
+  const 開発 = new Project('開発', 'development')
+  arrangeStartWithSavedRecord(new TimeRecord('existing', 開始時刻, null, new Project('開発（旧名）', 開発.id)))
+
+  /** 同じプロジェクトで二件目を開始する要求。 */
+  const 開始する = () => tested.start(開発)
+
+  開始する.should.throw(Error)
+  state.add.should.have.callCount(0)
+})
+
+test('未指定の記録が進行中でも未指定の別の記録を開始して保存できます', () => {
+  /** プロジェクトを指定せず開始し、保存済みの記録。 */
+  const 既存の記録 = TimeRecord.start('existing', 開始時刻)
+  arrangeStartWithSavedRecord(既存の記録)
+
+  tested.start()
+
+  addedRecordStates().should.toStrictEqual([{ project: undefined, isRecording: true }])
+  state.add.mock.calls.map(([record]) => record.id).should.not.include(既存の記録.id)
+})
+
+test('別のプロジェクトが記録中でも指定先の記録を開始できます', () => {
+  /** 進行中の記録の所属先。 */
+  const 開発 = new Project('開発', 'development')
+  /** 進行中の記録とは異なる、今回の開始先。 */
+  const 資料作成 = new Project('資料作成', 'documentation')
+  arrangeStartWithSavedRecord(new TimeRecord('existing', 開始時刻, null, 開発))
+
+  tested.start(資料作成)
+
+  addedRecordStates().should.toStrictEqual([{ project: 資料作成, isRecording: true }])
+})
+
+test('終了済みの記録があるプロジェクトで再び記録を開始できます', () => {
+  /** 終了済みの記録の所属先であり、今回も指定するプロジェクト。 */
+  const 開発 = new Project('開発', 'development')
+  arrangeStartWithSavedRecord(new TimeRecord('existing', 開始時刻, 終了時刻, 開発))
+
+  tested.start(開発)
+
+  addedRecordStates().should.toStrictEqual([{ project: 開発, isRecording: true }])
+})
+
+test('未指定の終了済み記録があっても未指定で再び記録を開始できます', () => {
+  arrangeStartWithSavedRecord(new TimeRecord('existing', 開始時刻, 終了時刻))
+
+  tested.start()
+
+  addedRecordStates().should.toStrictEqual([{ project: undefined, isRecording: true }])
 })
 
 describe('記録中の記録の終了', () => {
@@ -157,4 +210,18 @@ function arrangeListedRecords(records: TimeRecord[]) {
 /** 一覧取得のたびに引数の順で異なる応答を返します。 */
 function arrangeSuccessiveRecordLists(...lists: TimeRecord[][]) {
   for (const records of lists) state.all.mockReturnValueOnce(records)
+}
+
+/** 既存記録を保存済みとし、終了済み記録にも使う基準の終了時刻より後に開始要求を受けます。 */
+function arrangeStartWithSavedRecord(record: TimeRecord) {
+  arrangeListedRecords([record])
+  now = 終了時刻.add({ minutes: 30 })
+}
+
+/** 保存先へ追加された記録の所属先と記録中かどうかを、追加された順で取得します。 */
+function addedRecordStates() {
+  return state.add.mock.calls.map(([record]) => ({
+    project: record.project,
+    isRecording: record.isRecording,
+  }))
 }

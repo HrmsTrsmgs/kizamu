@@ -8,10 +8,8 @@ namespace Kizamu.Backend.AspNetCore.Application.TimeRecords;
 static partial class TimeRecordResultMapper
 {
     /// <summary>開始結果には識別子と開始時刻を含めます。</summary>
-    [MapperIgnoreSource(nameof(TimeRecord.EndedAt))]
-    [MapperIgnoreSource(nameof(TimeRecord.IsRecording))]
-    [MapperIgnoreSource(nameof(TimeRecord.Project))]
-    internal static partial StartTimeRecordResult ToStartResult(TimeRecord record);
+    internal static StartTimeRecordResult ToStartResult(TimeRecord record) =>
+        new(record.Id, record.StartedAt, record.Project?.Id);
 
     /// <summary>終了操作で確定した終了時刻を結果に含めます。</summary>
     [MapperIgnoreSource(nameof(TimeRecord.EndedAt))]

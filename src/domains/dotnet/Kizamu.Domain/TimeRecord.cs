@@ -65,6 +65,13 @@ public sealed record TimeRecord
     public static TimeRecord Start(DateTimeOffset startedAt) =>
         new(Guid.NewGuid(), startedAt, null);
 
+    /// <summary>指定したプロジェクトに属し、指定した時刻に開始した作業記録を生成します。</summary>
+    /// <param name="startedAt">作業記録を開始した時刻。</param>
+    /// <param name="project">作業記録の所属先。</param>
+    /// <returns>指定したプロジェクトに属する開始状態の作業記録。</returns>
+    public static TimeRecord Start(DateTimeOffset startedAt, Project project) =>
+        new(Guid.NewGuid(), startedAt, null, project);
+
     /// <summary>開始から終了までの経過時間を返します。記録中は指定した時刻までを計ります。</summary>
     /// <param name="asOf">記録中の経過時間を求める基準時刻。</param>
     /// <returns>作業記録の経過時間。</returns>
