@@ -15,7 +15,7 @@ public static class ExcelTimeRecordImporter
     /// Excel ブックから作業記録を読み込みます。
     /// </summary>
     /// <param name="source">Kizamu の標準項目を持つ Excel ブック。</param>
-    /// <returns>読み込んだ作業記録。</returns>
+    /// <returns>読み込んだ作業記録。開始日時が空欄の行は除外します。</returns>
     public static IEnumerable<TimeRecord> Import(Stream source)
     {
         using var workbook = KizamuDataBook.Open(source);
@@ -23,9 +23,10 @@ public static class ExcelTimeRecordImporter
         return
         [
             .. from row in workbook.Read().TimeRecords
+               where row.StartedAt is not null
                select new TimeRecord(
                    Guid.NewGuid(),
-                   ToJapanTime(row.StartedAt),
+                   ToJapanTime(row.StartedAt.GetValueOrDefault()),
                    row.EndedAt is { } endedAt
                        ? ToJapanTime(endedAt)
                        : null)
