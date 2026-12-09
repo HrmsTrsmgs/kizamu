@@ -69,7 +69,7 @@ public sealed class ProjectRegistrationViewModelTests
         }
 
         /// <summary>ダイアログを閉じた登録の結果を返します。</summary>
-        [Fact(Skip = "登録結果01 公開戻り値の直接検証時に解除します。")]
+        [Fact]
         public async Task 登録成功でダイアログを閉じるとtrueを返します()
         {
             var 結果 = await tested.RegisterAsync();
