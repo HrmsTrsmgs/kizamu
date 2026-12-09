@@ -41,7 +41,7 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     {
         using var 標準ひな型 = ArrangeStandardTemplate();
 
-        ExcelTimeRecordExporter.Export([作業記録], template: 標準ひな型, destination: 出力);
+        ExcelTimeRecordExporter.Export([作業記録], registeredProjects: [], template: 標準ひな型, destination: 出力);
 
         using var ブック = OpenExportedWorkbook();
         var 作業記録行 = ブック.Tables["TimeRecords"].Rows.Single();
@@ -50,19 +50,43 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     }
 
     /// <summary>
-    /// 所属先のプロジェクト名が標準ひな型のプロジェクト表に出力されることを確認します。
+    /// 作業記録の所属先でもある登録プロジェクトの名前が、標準ひな型のプロジェクト表に一度だけ入ることを確認します。
     /// </summary>
     [Fact]
-    public void 標準Excelひな型にプロジェクト付きの作業記録を出力するとプロジェクト表に所属先の名前が入ります()
+    public void 標準Excelひな型に作業記録と所属先の登録プロジェクトを出力するとプロジェクト表に所属先の名前が一度だけ入ります()
     {
         using var 標準ひな型 = ArrangeStandardTemplate();
-        const string プロジェクト名 = "調査";
+        var 登録プロジェクト = new Project("調査", "research");
 
-        ExcelTimeRecordExporter.Export([ArrangeProjectRecord(プロジェクト名)], template: 標準ひな型, destination: 出力);
+        ExcelTimeRecordExporter.Export(
+            [ArrangeProjectRecord(登録プロジェクト)],
+            registeredProjects: [登録プロジェクト],
+            template: 標準ひな型,
+            destination: 出力);
 
         出力.Position = 0;
         using var ブック = KizamuDataBook.Open(出力);
-        ブック.Projects.Select(it => it.Name).Should().Contain(プロジェクト名);
+        ブック.Projects.Should().ContainSingle(it => it.Name == 登録プロジェクト.Name);
+    }
+
+    /// <summary>
+    /// 作業記録に使われていない登録プロジェクトの名前も、標準ひな型のプロジェクト表に出力されることを確認します。
+    /// </summary>
+    [Fact]
+    public void 標準Excelに作業記録と登録プロジェクトを出力すると作業記録のないプロジェクト名も入ります()
+    {
+        using var 標準ひな型 = ArrangeStandardTemplate();
+        const string 登録プロジェクト名 = "資料作成";
+
+        ExcelTimeRecordExporter.Export(
+            [作業記録],
+            registeredProjects: [new(登録プロジェクト名, "document-preparation")],
+            template: 標準ひな型,
+            destination: 出力);
+
+        出力.Position = 0;
+        using var ブック = KizamuDataBook.Open(出力);
+        ブック.Projects.Select(it => it.Name).Should().Contain(登録プロジェクト名);
     }
 
     /// <summary>
@@ -75,7 +99,11 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
         var 開始時点 = new DateTimeOffset(2026, 11, 30, 16, 30, 0, TimeSpan.Zero);
         var 終了時点 = 開始時点.AddHours(1);
 
-        ExcelTimeRecordExporter.Export([TimeRecord.Start(開始時点).End(終了時点)], template: 標準ひな型, destination: 出力);
+        ExcelTimeRecordExporter.Export(
+            [TimeRecord.Start(開始時点).End(終了時点)],
+            registeredProjects: [],
+            template: 標準ひな型,
+            destination: 出力);
         出力.Position = 0;
         var 取り込んだ記録 = ExcelTimeRecordImporter.Import(出力).Single();
 
@@ -94,6 +122,7 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
 
         ExcelTimeRecordExporter.Export(
             [作業記録, TimeRecord.Start(記録中の開始日時)],
+            registeredProjects: [],
             template: 標準ひな型,
             destination: 出力);
         出力.Position = 0;
@@ -110,12 +139,13 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     public void プロジェクト付きの作業記録を標準Excelひな型に出力して取り込むと各記録と所属先の名前の対応が復元されます()
     {
         using var 標準ひな型 = ArrangeStandardTemplate();
-        const string 最初のプロジェクト名 = "調査";
-        const string 次のプロジェクト名 = "資料作成";
+        var 最初のプロジェクト = new Project("調査", "research");
+        var 次のプロジェクト = new Project("資料作成", "document-preparation");
         var 次の開始日時 = 終了日時.AddHours(1);
 
         ExcelTimeRecordExporter.Export(
-            [ArrangeProjectRecord(最初のプロジェクト名), ArrangeProjectRecord(次のプロジェクト名, 次の開始日時)],
+            [ArrangeProjectRecord(最初のプロジェクト), ArrangeProjectRecord(次のプロジェクト, 次の開始日時)],
+            registeredProjects: [最初のプロジェクト, 次のプロジェクト],
             template: 標準ひな型,
             destination: 出力);
         出力.Position = 0;
@@ -123,7 +153,7 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
             ExcelTimeRecordImporter.Import(出力).Select(it => (it.StartedAt, it.Project?.Name));
 
         取り込んだ記録とプロジェクト名.Should().BeEquivalentTo(
-            [(開始日時, 最初のプロジェクト名), (次の開始日時, 次のプロジェクト名)]);
+            [(開始日時, 最初のプロジェクト.Name), (次の開始日時, 次のプロジェクト.Name)]);
     }
 
     /// <summary>
@@ -133,10 +163,12 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     public void 所属がある記録とプロジェクト未指定の記録を標準Excelで往復しても未指定の記録は未指定のままです()
     {
         using var 標準ひな型 = ArrangeStandardTemplate();
+        var 登録プロジェクト = new Project("調査", "research");
         var 未指定の記録の開始日時 = 終了日時.AddHours(1);
 
         ExcelTimeRecordExporter.Export(
-            [ArrangeProjectRecord("調査"), TimeRecord.Start(未指定の記録の開始日時)],
+            [ArrangeProjectRecord(登録プロジェクト), TimeRecord.Start(未指定の記録の開始日時)],
+            registeredProjects: [登録プロジェクト],
             template: 標準ひな型,
             destination: 出力);
         出力.Position = 0;
@@ -153,7 +185,11 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
         using var ひな型 = ArrangeTemplate();
         var UTCの開始日時 = new DateTimeOffset(2026, 11, 30, 16, 30, 0, TimeSpan.Zero);
 
-        ExcelTimeRecordExporter.Export([TimeRecord.Start(UTCの開始日時)], template: ひな型, destination: 出力);
+        ExcelTimeRecordExporter.Export(
+            [TimeRecord.Start(UTCの開始日時)],
+            registeredProjects: [],
+            template: ひな型,
+            destination: 出力);
 
         using var ブック = OpenExportedWorkbook();
         var 作業記録行 = ブック.Tables["TimeRecords"].Rows.First();
@@ -168,7 +204,7 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     {
         using var 指定したひな型 = ArrangeTemplate();
 
-        ExcelTimeRecordExporter.Export([作業記録], template: 指定したひな型, destination: 出力);
+        ExcelTimeRecordExporter.Export([作業記録], registeredProjects: [], template: 指定したひな型, destination: 出力);
 
         using var ブック = OpenExportedWorkbook();
         var 作業記録シート = ブック.Sheets["作業記録"];
@@ -185,7 +221,7 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     {
         using var 指定したひな型 = ArrangeTemplate();
 
-        ExcelTimeRecordExporter.Export([作業記録], template: 指定したひな型, destination: 出力);
+        ExcelTimeRecordExporter.Export([作業記録], registeredProjects: [], template: 指定したひな型, destination: 出力);
 
         using var ブック = OpenExportedWorkbook();
         var 作業記録行 = ブック.Tables["TimeRecords"].Rows.First();
@@ -200,7 +236,11 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     {
         using var 指定したひな型 = ArrangeTemplate();
 
-        ExcelTimeRecordExporter.Export([TimeRecord.Start(開始日時)], template: 指定したひな型, destination: 出力);
+        ExcelTimeRecordExporter.Export(
+            [TimeRecord.Start(開始日時)],
+            registeredProjects: [],
+            template: 指定したひな型,
+            destination: 出力);
 
         using var ブック = OpenExportedWorkbook();
         var 作業記録行 = ブック.Tables["TimeRecords"].Rows.First();
@@ -216,7 +256,11 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     {
         using var 終了日時列を削除したひな型 = ArrangeTemplate("CustomTimeRecordTemplateWithoutEndedAt.xlsx");
 
-        ExcelTimeRecordExporter.Export([作業記録], template: 終了日時列を削除したひな型, destination: 出力);
+        ExcelTimeRecordExporter.Export(
+            [作業記録],
+            registeredProjects: [],
+            template: 終了日時列を削除したひな型,
+            destination: 出力);
 
         using var ブック = OpenExportedWorkbook();
         var 作業記録テーブル = ブック.Tables["TimeRecords"];
@@ -236,6 +280,7 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
 
         ExcelTimeRecordExporter.Export(
             [作業記録, TimeRecord.Start(二件目の開始日時).End(二件目の終了日時)],
+            registeredProjects: [],
             template: 指定したひな型,
             destination: 出力);
 
@@ -255,7 +300,11 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     {
         using var 空の明細が3行あるひな型 = ArrangeTemplate("CustomTimeRecordTemplateWithThreeBlankRows.xlsx");
 
-        ExcelTimeRecordExporter.Export([作業記録], template: 空の明細が3行あるひな型, destination: 出力);
+        ExcelTimeRecordExporter.Export(
+            [作業記録],
+            registeredProjects: [],
+            template: 空の明細が3行あるひな型,
+            destination: 出力);
 
         using var ブック = OpenExportedWorkbook();
         var 明細 = ブック.Tables["TimeRecords"].Rows.ToArray();
@@ -270,14 +319,14 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     }
 
     /// <summary>
-    /// 既存のプロジェクト名を含むひな型に作業記録を出力しても、プロジェクト名が残ることを確認します。
+    /// 登録プロジェクトがない状態で作業記録を出力すると、ひな型に入っていたプロジェクト名が残ることを確認します。
     /// </summary>
     [Fact]
     public void プロジェクト名が入ったExcelひな型に作業記録を出力してもプロジェクト名は変わりません()
     {
         using var ひな型 = ArrangeForプロジェクト名が入ったExcelひな型に作業記録を出力してもプロジェクト名は変わりません();
 
-        ExcelTimeRecordExporter.Export([作業記録], template: ひな型, destination: 出力);
+        ExcelTimeRecordExporter.Export([作業記録], registeredProjects: [], template: ひな型, destination: 出力);
 
         using var ブック = OpenExportedWorkbook();
         (ブック.Tables["Projects"].Rows.Single()["プロジェクト名"].Value as object).Should().Be("既存プロジェクト");
@@ -297,14 +346,18 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
         return ひな型;
     }
     /// <summary>
-    /// プロジェクト表を省いたひな型にも作業記録を出力できることを確認します。
+    /// 登録プロジェクトがあっても、プロジェクト表を省いたひな型に作業記録が出力され、プロジェクト表は追加されないことを確認します。
     /// </summary>
     [Fact]
-    public void プロジェクト表がないExcelひな型にも作業記録を出力できます()
+    public void プロジェクト表がないExcelひな型に登録プロジェクトと作業記録を出力すると作業記録が入りプロジェクト表は追加されません()
     {
         using var ひな型 = ArrangeTemplate("CustomTimeRecordTemplateWithoutProjects.xlsx");
 
-        ExcelTimeRecordExporter.Export([作業記録], template: ひな型, destination: 出力);
+        ExcelTimeRecordExporter.Export(
+            [作業記録],
+            registeredProjects: [new("調査", "research")],
+            template: ひな型,
+            destination: 出力);
 
         using var ブック = OpenExportedWorkbook();
         ブック.Tables.Select(it => it.Name).Should().NotContain("Projects");
@@ -325,12 +378,12 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     }
 
     /// <summary>
-    /// 既定と同じ長さで、指定した名前のプロジェクトに属する終了済みの作業記録を用意します。
+    /// 既定と同じ長さで、指定したプロジェクトに属する終了済みの作業記録を用意します。
     /// </summary>
-    TimeRecord ArrangeProjectRecord(string projectName, DateTimeOffset? startedAt = null)
+    TimeRecord ArrangeProjectRecord(Project project, DateTimeOffset? startedAt = null)
     {
         var 記録の開始日時 = startedAt ?? 開始日時;
-        return new(Guid.NewGuid(), 記録の開始日時, 記録の開始日時 + (終了日時 - 開始日時), new(projectName));
+        return new(Guid.NewGuid(), 記録の開始日時, 記録の開始日時 + (終了日時 - 開始日時), project);
     }
 
     /// <summary>

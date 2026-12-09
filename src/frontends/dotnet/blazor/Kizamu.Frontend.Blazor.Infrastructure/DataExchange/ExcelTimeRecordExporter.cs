@@ -12,19 +12,24 @@ namespace Kizamu.Frontend.Blazor.Infrastructure.DataExchange;
 public static partial class ExcelTimeRecordExporter
 {
     /// <summary>
-    /// 指定された Excel ひな型に作業記録を書き込み、出力先に保存します。
+    /// 本人の作業記録と登録プロジェクトを、指定された Excel ひな型に書き込みます。
     /// </summary>
     /// <param name="records">出力する本人の作業記録。</param>
+    /// <param name="registeredProjects">作業記録に使われていないものも含む、本人の登録プロジェクト。</param>
     /// <param name="template">利用者が指定した、Kizamu の項目を持つ Excel ひな型。</param>
     /// <param name="destination">完成したブックの保存先ストリーム。</param>
-    public static void Export(IEnumerable<TimeRecord> records, Stream template, Stream destination)
+    public static void Export(
+        IEnumerable<TimeRecord> records,
+        IEnumerable<Project> registeredProjects,
+        Stream template,
+        Stream destination)
     {
         using var workingTemplate = new MemoryStream();
         TimeRecord[] rows = [.. records];
         var preparedTemplate = PrepareTemplate(template, rows.Length, workingTemplate);
 
         using var workbook = KizamuDataBook.Open(preparedTemplate, allowMissingTargets: true);
-        workbook.Replace(ToExportData(rows));
+        workbook.Replace(ToExportData(rows, registeredProjects));
         workbook.SaveAs(destination);
     }
 
@@ -64,21 +69,16 @@ public static partial class ExcelTimeRecordExporter
     }
 
     /// <summary>
-    /// 作業記録を、Excel ブックに書き込むデータへ変換します。
+    /// 作業記録と登録プロジェクトを、Excel ブックに書き込むデータへ変換します。
     /// </summary>
     [MapperRequiredMapping(RequiredMappingStrategy.Target)]
-    [MapPropertyFromSource(nameof(KizamuDataData.TimeRecords))]
-    [MapPropertyFromSource(nameof(KizamuDataData.Projects), Use = nameof(ToProjectRows))]
-    private static partial KizamuDataData ToExportData(IEnumerable<TimeRecord> records);
-
-    /// <summary>
-    /// プロジェクトが指定された作業記録から、対応するプロジェクト表の行を取得します。
-    /// </summary>
-    static IEnumerable<Kizamu.DataExchange.Templates.Spreadsheets.Projects> ToProjectRows(IEnumerable<TimeRecord> records) =>
-        from record in records
-        let project = record.Project
-        where project is not null
-        select ToProjectRow(project);
+    private static KizamuDataData ToExportData(
+        IEnumerable<TimeRecord> records,
+        IEnumerable<Project> projects) => new()
+    {
+        TimeRecords = records.Select(ToRow),
+        Projects = projects.Select(ToProjectRow)
+    };
 
     /// <summary>
     /// プロジェクトを、Excel のプロジェクト表の行へ変換します。
