@@ -377,7 +377,7 @@ public sealed class AppTests : IDisposable
     public async Task 登録通信中にキャンセルした後に成功応答が届いてもダイアログを再表示しません()
     {
         var 応答 = new TaskCompletionSource<Project>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var (gateway, pending) = await ArrangeFor登録通信中にキャンセルした後に成功応答が届いてもダイアログを再表示しません(応答);
+        var (gateway, pending) = await Arrange登録応答を保留したダイアログ(応答);
         await using var 保留 = pending;
 
         var 登録 = 保留.操作を記録(Tested.Find(".project-register-button").ClickAsync(new()));
@@ -393,25 +393,27 @@ public sealed class AppTests : IDisposable
         Tested.FindAll("dialog").Should().BeEmpty();
     }
 
-    /// <summary>登録応答を保留し、実際のダイアログにプロジェクト名を入力します。</summary>
-    async Task<(IProjectGateway Gateway, 保留した登録操作 Pending)>
-        ArrangeFor登録通信中にキャンセルした後に成功応答が届いてもダイアログを再表示しません(TaskCompletionSource<Project> response)
+    /// <summary>登録応答を待つ間にキャンセルして開き直すと、先の登録成功後も新しいダイアログと入力を保ちます。</summary>
+    [Fact]
+    public async Task 登録応答を待つ間にキャンセルして開き直すと先の登録成功後も新しいダイアログと入力を保ちます()
     {
-        var gateway = ProjectGatewayMocks.Create();
-        gateway.RespondWithRegistration(response.Task);
-        Arrangeプロジェクトサービスの生成(_ => gateway);
-        var (_, close, _) = await Arrange実際のダイアログを開きます();
-        var pending = new 保留した登録操作(response, close);
-        try
-        {
-            Tested.Find("dialog input").Change("プロジェクトA");
-            return (gateway, pending);
-        }
-        catch
-        {
-            await pending.DisposeAsync();
-            throw;
-        }
+        var 応答 = new TaskCompletionSource<Project>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var (_, pending) = await Arrange登録応答を保留したダイアログ(応答);
+        await using var 保留 = pending;
+
+        var 登録 = 保留.操作を記録(Tested.Find(".project-register-button").ClickAsync(new()));
+        var キャンセル = 保留.操作を記録(Tested.Find(".project-cancel-button").ClickAsync(new()));
+        保留.終了を完了();
+        await キャンセル.WaitAsync(TimeSpan.FromSeconds(1), Xunit.TestContext.Current.CancellationToken);
+        await 追加ダイアログを開く();
+        Tested.Find("dialog input").Change("プロジェクトB");
+
+        応答.SetResult(new Project("プロジェクトA"));
+        await 登録.WaitAsync(TimeSpan.FromSeconds(1), Xunit.TestContext.Current.CancellationToken);
+
+        プロジェクトタブ.Get(it => it.ViewModel).Tabs.Select(it => it?.Name).Should().Equal(null, "プロジェクトA");
+        Tested.FindAll("dialog").Should().ContainSingle();
+        Tested.Find("dialog input").GetAttribute("value").Should().Be("プロジェクトB");
     }
 
     /// <summary>登録応答とダイアログ終了、開始済み操作の寿命を管理します。</summary>
@@ -494,6 +496,27 @@ public sealed class AppTests : IDisposable
     {
         await ログインする();
         await 追加ダイアログを開く();
+    }
+
+    /// <summary>登録応答を保留し、実際のダイアログにプロジェクト名を入力します。</summary>
+    async Task<(IProjectGateway Gateway, 保留した登録操作 Pending)>
+        Arrange登録応答を保留したダイアログ(TaskCompletionSource<Project> response)
+    {
+        var gateway = ProjectGatewayMocks.Create();
+        gateway.RespondWithRegistration(response.Task);
+        Arrangeプロジェクトサービスの生成(_ => gateway);
+        var (_, close, _) = await Arrange実際のダイアログを開きます();
+        var pending = new 保留した登録操作(response, close);
+        try
+        {
+            Tested.Find("dialog input").Change("プロジェクトA");
+            return (gateway, pending);
+        }
+        catch
+        {
+            await pending.DisposeAsync();
+            throw;
+        }
     }
 
     /// <summary>実際の登録ダイアログを開き、閉じる処理を後から完了できるようにします。</summary>
