@@ -56,6 +56,7 @@ Finish without findings if none has supporting evidence.
 * Design APIs around user goals, the domain model and the operation's meaning. Define the model before requiring callers to supply ID formats or transport DTOs. Accept a model callers already hold rather than making them unpack it or rebuild related preconditions for every call. Use individual IDs at boundaries that need them, such as transport, persistence or object resolution.
 * For public APIs, align inputs, preconditions and observable outcomes with the operation's intent. State caller preconditions in the contract. Handle guaranteed conditions, including an absent target requested by ID, at the operation's boundary. Test that callers can distinguish success from failure.
 * Before changing public APIs, packages, build settings or persistent formats, check the reason and impact on callers, tests and samples.
+* Do not retain an old API or add a compatibility entry point to production code solely to keep existing tests passing unchanged. If a contract guarantees compatibility for existing callers, retain the APIs and tests required by that contract. When retiring an old API, update tests to verify behavior that must be preserved through a supported API.
 
 ### Deciding what to share
 
