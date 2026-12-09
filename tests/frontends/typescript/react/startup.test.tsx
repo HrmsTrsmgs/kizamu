@@ -13,7 +13,10 @@ vi.mock('react-dom/client', async (
   const actual = await importOriginal<typeof import('react-dom/client')>()
   return {
     ...actual,
-    /** 実際の起動処理で生成したルートを後始末のために記録します。 */
+    /**
+     * 実際の起動処理で生成したルートを後始末のために記録します。
+     * @returns 実際の起動で作られ、テスト終了時に破棄できるReactルート。
+     */
     createRoot: (
       /** 通常起動からReact DOMへ渡されたルート生成の引数。 */
       ...args: Parameters<typeof actual.createRoot>
@@ -48,8 +51,10 @@ describe('通常起動', () => {
 })
 
 /**
- * 正常なAPI応答とGoogleログインの代役を用意して、実際の画面初期化を実行します。
+ * 正常なAPI応答と指定のログイン結果を持つ、通常起動済みの画面を用意します。
+ * 起動モジュールがまだ評価されていないテストで利用します。
  * @param credentials ログインごとに通知する資格情報。
+ * @returns 通常起動がAPIに送った要求を観測するfetchの代役。
  */
 async function startAppWithGoogleSignIn(credentials: string[]) {
   stubGoogleSignIn(credentials)
@@ -64,6 +69,8 @@ async function startAppWithGoogleSignIn(credentials: string[]) {
 /**
  * 通常起動とログイン後の一覧取得で使う各APIの正常応答を返します。
  * @param input fetchに渡されるAPIの要求先。
+ * @returns 対応するAPIが返す正常なJSONのHTTP応答。
+ * @throws Error 通常起動のテストで準備されていないAPIが要求された場合。
  */
 async function respondToStartupRequest(input: Parameters<typeof fetch>[0]): Promise<Response> {
   switch (input) {
@@ -80,6 +87,7 @@ async function respondToStartupRequest(input: Parameters<typeof fetch>[0]): Prom
 /**
  * 記録一覧への要求履歴から認証ヘッダーを取得します。
  * @param fetchMock 通常起動から送られたHTTP要求を記録する代役。
+ * @returns 記録一覧への要求で使った認証ヘッダーの値を要求順に並べた配列。
  */
 function getTimeRecordAuthorizations(fetchMock: Mock<typeof fetch>) {
   return fetchMock.mock.calls
@@ -88,7 +96,7 @@ function getTimeRecordAuthorizations(fetchMock: Mock<typeof fetch>) {
 }
 
 /**
- * Googleの標準ボタンをクリックで資格情報を通知するボタンに置き換え、通常起動からログインを試せるようにします。
+ * 実際のGoogle SDKを使用せず、ログインボタンを押すたびに指定順の資格情報が通知される状態を用意します。
  * @param credentials ログインごとに順番に通知する Google ID トークン。
  */
 function stubGoogleSignIn(credentials: string[]) {
@@ -109,7 +117,10 @@ function stubGoogleSignIn(credentials: string[]) {
     accounts: {
       /** 初期化と標準ボタン描画を受け付けるID API。 */
       id: {
-        /** SDKの初期化で渡された通知先を後のボタンクリックのために保持します。 */
+        /**
+         * ログイン成功時に資格情報を受け取る通知先を指定します。
+         * @param options SDKの初期化時に指定された認証結果の通知先を含む設定。
+         */
         initialize: ({ callback }: {
           /** SDKに登録する認証結果の通知先。 */
           callback: (

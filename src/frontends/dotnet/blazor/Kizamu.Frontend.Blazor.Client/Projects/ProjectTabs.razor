@@ -33,11 +33,12 @@
 
     /// <summary>表示領域の名前として参照される選択タブのIDを生成します。</summary>
     /// <param name="panelId">名前を付ける表示領域のID。</param>
+    /// <returns>表示領域の名前を参照するための選択タブのID。</returns>
     internal static string GetSelectedTabId(string panelId) => $"{panelId}-tab";
     /// <summary>表示順のタブの位置をフォーカス可能なボタンへ対応付けます。</summary>
     ElementReference[] tabReferences = [];
 
-    /// <summary>指定プロジェクトの記録中の作業を取得します。</summary>
+    /// <summary>指定プロジェクトで進行中の記録を取得する操作を設定または取得します。進行中の記録がなければnullを返す操作です。</summary>
     [Parameter]
     public Func<Project?, TimeRecord?> ActiveRecordFor { get; set; } = _ => null;
 
@@ -57,11 +58,14 @@
     [Parameter, EditorRequired]
     public EventCallback<Project?> OnSelectProject { get; set; }
 
-    /// <summary>現在のタブ一覧に合わせてフォーカス対象の参照を用意します。</summary>
+    /// <summary>タブ一覧が変更されても、その一覧上のタブへキーボードでフォーカスを移せる状態にします。</summary>
     protected override void OnParametersSet() =>
         Array.Resize(ref tabReferences, ViewModel.Tabs.Count);
 
     /// <summary>左右の矢印キーで移動先のタブを選び、その要素へフォーカスを移します。</summary>
+    /// <param name="index">キー入力を受け取ったタブの表示位置。</param>
+    /// <param name="args">入力されたキーを判定するためのイベント情報。</param>
+    /// <returns>左右移動の場合は選択の通知とフォーカス移動の完了、それ以外のキーでは処理を行わず完了するタスク。</returns>
     async Task OnKeyDownAsync(int index, KeyboardEventArgs args)
     {
         int? destination =

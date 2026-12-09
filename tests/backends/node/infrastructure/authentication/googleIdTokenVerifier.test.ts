@@ -12,7 +12,10 @@ const attackerKey = generateKeyPairSync('rsa', {
   /** テスト署名に用いる RSA 鍵の長さ（ビット）。 */
   modulusLength: 2048
 })
-/** テスト鍵の公開情報を返す取得処理。外部通信だけを差し替え、トークンの署名は実際の検証器で検証します。 */
+/**
+ * 外部通信なしでテスト用の公開鍵のHTTP応答を取得できる代役。
+ * @returns テスト用公開鍵を含むHTTP応答を待機できるPromise。
+ */
 const publicKeyFetch: typeof fetch = async () => googleTokens.publicKeyResponse()
 
 /** 各テストで新しく作り、検証済みの利用者と認証できない場合の結果を観測する検証器。 */
@@ -48,20 +51,21 @@ describe('検証時刻を指定するとき', () => {
     /** その時刻でトークンを検証したときに期待する利用者。 */
     利用者
   ) => {
-    /** 検証時刻を期限から指定された差に合わせた、有効期限固定のトークン。 */
+    /** 検証時刻と有効期限の差が指定値であるテスト用資格情報。 */
     const token = arrangeTokenAtExpirationBoundary(期限との差)
 
     await tested.verify(token).should.resolves.toStrictEqual(利用者)
   })
 
   /**
-   * 固定の有効期限を持つトークンを発行してから、検証時刻を境界の前後へ移します。
+   * テスト時計の検証時刻が固定の有効期限から指定された差にある前提を用意します。
    * @param offset 期限から検証時刻までの差（ミリ秒）。
+   * @returns 指定された検証時刻に対して有効期限の位置を固定したテスト用資格情報。
    */
   function arrangeTokenAtExpirationBoundary(offset: number) {
-    /** 時刻をずらす基準となる有効期限。 */
+    /** 検証時刻との指定差の基準となる有効期限。 */
     const expiresAt = new Date('2026-01-01T01:00:00Z')
-    /** 時計を変更する前の時点で発行したトークン。 */
+    /** 固定の有効期限を持つテスト用資格情報。 */
     const token = createToken({ expiresAt })
     vi.setSystemTime(expiresAt.getTime() + offset)
     return token
@@ -83,6 +87,7 @@ describe('検証時刻を指定するとき', () => {
   /**
    * 公開鍵のキャッシュ期間を指定し、その再取得を観測できる検証器を用意します。
    * @param maxAge 公開鍵応答をキャッシュできる秒数。
+   * @returns 検証器、取得回数を観測するモック、繰り返し検証に用いるテスト用資格情報。
    */
   function arrangeVerifierWithCachedKey(maxAge: number) {
     /** 指定のキャッシュ期間を返し、取得回数を記録する代役。 */
@@ -131,14 +136,22 @@ test('Googleの公開鍵取得先がHTTP Unauthorizedを返すと検証処理は
   fetchPublicKeys.should.toHaveBeenCalled()
 })
 
-/** 指定したHTTP状態で公開鍵の取得に失敗する検証器を用意します。 */
+/**
+ * 指定したHTTP状態で公開鍵の取得に失敗する検証器を用意します。
+ * @param status 公開鍵取得の失敗を表すHTTPステータス。
+ * @returns 検証器と、その取得要求を観測するモック。
+ */
 function arrangeVerifierWithKeyFetchFailure(status: number) {
   /** 公開鍵の取得に失敗したことを返す取得処理。 */
   const fetchPublicKeys = vi.fn<typeof fetch>(async () => new Response(null, { status }))
   return { tested: new GoogleIdTokenVerifier(googleIdTokenDefaults.clientId, fetchPublicKeys), fetchPublicKeys }
 }
 
-/** 指定したクレームと鍵で署名するテスト用トークンを作ります。指定を省くと既定の有効な条件を使います。 */
+/**
+ * 指定したクレームと鍵で署名するテスト用トークンを作ります。指定を省くと既定の有効な条件を使います。
+ * @param options テストで指定するクレームと署名条件。省略できる値は既定条件を使用します。
+ * @returns 検証器へ渡すためのテスト用資格情報。
+ */
 function createToken({
   subject = googleIdTokenDefaults.subject,
   issuer = googleIdTokenDefaults.issuer,

@@ -8,6 +8,7 @@ namespace Kizamu.Backend.AspNetCore.Api.Endpoints.Health;
 static class HealthEndpoint
 {
     /// <summary>起動確認の経路をアプリケーション直下に追加するための拡張です。</summary>
+    /// <param name="self">稼働確認APIを追加するWebアプリケーション。</param>
     extension(WebApplication self)
     {
         /// <summary>

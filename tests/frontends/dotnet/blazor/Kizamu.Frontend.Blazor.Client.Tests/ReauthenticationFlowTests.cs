@@ -20,7 +20,7 @@ public sealed class ReauthenticationFlowTests : IDisposable
 {
     /// <summary>認証を再確認できなかったときに画面へ表示される再ログインの案内文です。</summary>
     const string 案内 = "認証を確認できませんでした。もう一度Googleでログインしてください。";
-    /// <summary>認証切れを開始操作と終了操作の両方で再現するうち、終了対象に使う進行中の記録です。</summary>
+    /// <summary>再ログイン前に終了を試みる通常の進行中の記録です。</summary>
     static readonly TimeRecord 記録 = TimeRecord.Start(DateTimeOffset.Parse("2026-08-01T09:00:00Z"));
     /// <summary>ケースごとにコンポーネントと依存サービスを分離する描画環境です。</summary>
     readonly BunitContext context = new();
@@ -50,6 +50,7 @@ public sealed class ReauthenticationFlowTests : IDisposable
     }
 
     /// <summary>初回一覧で認証を確認できないと案内とGoogleログイン入口を表示して記録画面を閉じます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 初回一覧で認証を確認できないと案内とGoogleログイン入口を表示して記録画面を閉じます()
     {
@@ -65,6 +66,7 @@ public sealed class ReauthenticationFlowTests : IDisposable
     }
 
     /// <summary>記録の開始で認証を確認できないと案内とGoogleログイン入口を表示して記録画面を閉じます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 記録の開始で認証を確認できないと案内とGoogleログイン入口を表示して記録画面を閉じます()
     {
@@ -80,6 +82,7 @@ public sealed class ReauthenticationFlowTests : IDisposable
     }
 
     /// <summary>記録開始時にサービスが認証切れを通知するログイン済みの画面を用意します。</summary>
+    /// <returns>開始要求が認証切れになるログイン済み画面を操作できる時点で完了するタスク。</returns>
     async Task ArrangeFor記録の開始で認証を確認できないと案内とGoogleログイン入口を表示して記録画面を閉じます()
     {
         service.Setup(it => it.StartTimeRecordAsync()).ThrowsAsync(new AuthenticationRequiredException());
@@ -87,6 +90,7 @@ public sealed class ReauthenticationFlowTests : IDisposable
     }
 
     /// <summary>再ログインすると案内を消して新しい認証結果で空の記録画面を開きます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 再ログインすると案内を消して新しい認証結果で空の記録画面を開きます()
     {
@@ -103,6 +107,7 @@ public sealed class ReauthenticationFlowTests : IDisposable
     }
 
     /// <summary>進行中の記録を終了しようとして認証切れの案内が表示された画面を用意します。</summary>
+    /// <returns>以前の記録終了要求に対する再ログイン案内が表示され、再認証できる時点で完了するタスク。</returns>
     async Task ArrangeFor再ログインすると案内を消して新しい認証結果で空の記録画面を開きます()
     {
         一覧の応答を設定する(service, [記録]);
@@ -114,6 +119,7 @@ public sealed class ReauthenticationFlowTests : IDisposable
     }
 
     /// <summary>通常の通信失敗では未確認を案内し記録画面とログアウト操作を維持します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 通常の通信失敗では未確認を案内し記録画面とログアウト操作を維持します()
     {
@@ -128,6 +134,8 @@ public sealed class ReauthenticationFlowTests : IDisposable
     }
 
     /// <summary>指定のトークンを認証結果として画面に通知し、ログイン処理の完了を待ちます。</summary>
+    /// <param name="token">ボタンの通知先へ届けるテスト用の認証結果。省略時は初回ログイン用。</param>
+    /// <returns>認証結果の通知と画面側のログイン処理が完了するタスク。</returns>
     Task ログインする(string token = "google-id-token") =>
         Tested.InvokeAsync(() => google.NotifyCredentialAsync(token));
 

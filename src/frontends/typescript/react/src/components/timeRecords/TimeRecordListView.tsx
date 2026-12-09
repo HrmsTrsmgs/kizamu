@@ -2,7 +2,11 @@ import { useId } from 'react'
 import type { TimeRecord } from 'kizamu-domain-typescript'
 import TimeRecordTimesView from './TimeRecordTimesView'
 
-/** 記録件数と、各記録の状態・時刻を渡された順に一覧表示します。 */
+/**
+ * 記録件数と、各記録の状態・時刻を渡された順に一覧表示します。
+ * @param props 表示順に並べた作業記録を含む表示設定。
+ * @returns 記録件数と開始・終了・作業時間を表示する一覧。
+ */
 export default function TimeRecordListView({ records }: {
   /** 表示順に並んだ作業記録。 */
   records: readonly TimeRecord[]

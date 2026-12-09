@@ -4,7 +4,7 @@ using Kizamu.Frontend.Blazor.Presentation.Authentication;
 namespace Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 
 /// <summary>記録画面の一覧、操作対象、通信状況を管理します。HTMLやHTTPには依存しません。</summary>
-/// <param name="service">確定した作業記録を取得する操作境界。</param>
+/// <param name="service">利用者の記録の取得、開始、終了を行う操作境界。</param>
 public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
 {
     /// <summary>記録操作を受け付けるかと、通信失敗後の案内を決める画面状態です。</summary>
@@ -20,28 +20,28 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
         AuthenticationRequired,
     }
 
-    /// <summary>初回の一覧取得が完了してから、次の記録操作を許可します。</summary>
+    /// <summary>初回一覧を取得する前や操作中、操作可能、通信失敗と認証切れを区別する現在の状態です。</summary>
     State state = State.Busy;
-    /// <summary>確定した記録を表示順で保持し、終了時は元の位置で応答の記録に差し替えます。</summary>
+    /// <summary>確定した作業記録を表示順で保持する一覧です。</summary>
     List<TimeRecord> records = [];
 
     /// <summary>取得した順序に、新たに開始した記録を追加した一覧を取得します。</summary>
     public IReadOnlyList<TimeRecord> Records => records;
 
-    /// <summary>指定したプロジェクトに属する記録を取得します。</summary>
-    /// <param name="project">対象のプロジェクト。未指定の記録を取得する場合はnull。</param>
-    /// <returns>対象の記録。</returns>
+    /// <summary>指定したプロジェクトと同じ所属識別子を持つ記録を取得します。</summary>
+    /// <param name="project">対象のプロジェクト。nullまたは識別子が未設定のプロジェクトの場合は、所属識別子がない記録を対象にします。</param>
+    /// <returns>一覧の順序を保った対象の記録。</returns>
     public IReadOnlyList<TimeRecord> RecordsFor(Project? project) =>
         [.. from record in records
             where record.Project?.Id == project?.Id
             select record];
 
-    /// <summary>一覧に含まれる記録中の作業を取得します。</summary>
+    /// <summary>一覧で最初に見つかった記録中の作業を取得します。記録中の作業がなければnullです。</summary>
     public TimeRecord? ActiveRecord => records.FirstOrDefault(it => it.IsRecording);
 
-    /// <summary>指定したプロジェクトに属する記録中の作業を取得します。</summary>
-    /// <param name="project">対象のプロジェクト。未指定の記録を取得する場合はnull。</param>
-    /// <returns>対象の記録中の作業。該当する記録がなければnull。</returns>
+    /// <summary>指定したプロジェクトと同じ所属識別子の記録中の作業を取得します。</summary>
+    /// <param name="project">対象のプロジェクト。nullまたは識別子が未設定のプロジェクトの場合は、所属識別子がない記録を対象にします。</param>
+    /// <returns>一覧で最初の該当する記録中の作業。該当する記録がなければnull。</returns>
     public TimeRecord? ActiveRecordFor(Project? project) =>
         RecordsFor(project).FirstOrDefault(it => it.IsRecording);
 
@@ -54,16 +54,16 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
     /// <summary>記録操作を続けるために再ログインが必要かどうかを取得します。</summary>
     public bool IsAuthenticationRequired => state == State.AuthenticationRequired;
 
-    /// <summary>画面の初期化時に作業記録一覧を取得します。</summary>
+    /// <summary>作業記録一覧を取得して画面の状態に反映します。</summary>
     /// <returns>読み込みと画面状態の更新の完了。</returns>
     public Task LoadAsync() => RunOperationAsync(async () => records = [.. await service.GetTimeRecordsAsync()]);
 
-    /// <summary>記録中なら終了し、待機中なら開始します。通信中や最新状態が未確認の場合は操作しません。</summary>
+    /// <summary>記録中なら終了し、待機中なら開始します。操作できない状態では何もせず完了します。</summary>
     /// <returns>記録操作と画面状態の更新の完了。</returns>
     public Task ToggleRecordingAsync() =>
         CanOperate ? RunOperationAsync(ChangeRecordingAsync) : Task.CompletedTask;
 
-    /// <summary>対象プロジェクトの記録中の作業を終了するか、なければそのプロジェクトで開始します。</summary>
+    /// <summary>対象プロジェクトの記録中の作業を終了するか、なければそのプロジェクトで開始します。操作できない状態では何もせず完了します。</summary>
     /// <param name="project">記録操作の対象となるプロジェクト。</param>
     /// <returns>記録操作と画面状態の更新の完了。</returns>
     public Task ToggleRecordingAsync(Project project)
@@ -79,6 +79,9 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
     }
 
     /// <summary>進行中なら終了結果を一覧の元の位置に反映し、待機中なら新たな開始結果を末尾に加えます。</summary>
+    /// <returns>開始または終了の応答が一覧に反映された時点で完了するタスク。</returns>
+    /// <remarks>開始・終了の失敗はここでは状態へ変換せず、呼び出し元へ伝えます。</remarks>
+    /// <exception cref="AuthenticationRequiredException">現在の認証情報が受理されず、再ログインが必要な場合。</exception>
     async Task ChangeRecordingAsync()
     {
         if (ActiveRecord is { } active)
@@ -92,6 +95,10 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
     }
 
     /// <summary>指定した記録を終了し、応答を一覧の元の位置へ反映します。</summary>
+    /// <param name="active">一覧で保持している終了対象の作業記録。</param>
+    /// <returns>確定した終了結果が一覧に反映された時点で完了するタスク。</returns>
+    /// <remarks>終了応答と同じ識別子を持つ記録が一覧に存在する必要があります。操作の失敗は呼び出し元へ伝えます。</remarks>
+    /// <exception cref="AuthenticationRequiredException">現在の認証情報が受理されず、再ログインが必要な場合。</exception>
     async Task EndRecordingAsync(TimeRecord active)
     {
         var ended = await service.EndTimeRecordAsync(active);
@@ -99,12 +106,18 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
     }
 
     /// <summary>開始応答を受け取り、確定した記録を一覧の末尾へ加えます。</summary>
+    /// <param name="startRecordingAsync">記録先（未指定を含む）で開始を要求し、確定した作業記録を取得する処理。</param>
+    /// <returns>開始結果が一覧に追加された時点で完了するタスク。</returns>
+    /// <remarks>開始要求の失敗はそのまま呼び出し元へ伝えます。</remarks>
+    /// <exception cref="AuthenticationRequiredException">現在の認証情報が受理されず、再ログインが必要な場合。</exception>
     async Task StartRecordingAsync(Func<Task<TimeRecord>> startRecordingAsync)
     {
         records.Add(await startRecordingAsync());
     }
 
     /// <summary>操作中は次の要求を止め、結果に応じて操作可能、再認証、未確認の各状態に移ります。</summary>
+    /// <param name="operation">一覧取得または記録操作を行い、応答を一覧に反映する処理。</param>
+    /// <returns>操作の結果または例外に応じて画面状態を更新した時点で完了するタスク。</returns>
     async Task RunOperationAsync(Func<Task> operation)
     {
         state = State.Busy;

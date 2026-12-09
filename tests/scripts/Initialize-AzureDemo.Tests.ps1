@@ -11,10 +11,35 @@ $oidcRoute = 'repos/example/test/actions/oidc/customization/sub'
 $scriptPath = Join-Path $PSScriptRoot '../../scripts/Initialize-AzureDemo.ps1'
 $foundation = Join-Path (Split-Path $scriptPath) '../infra/azure/foundation.bicep'
 
+<#
+.SYNOPSIS
+期待する順番でCLIの呼び出しと終了状態を登録します。
+.PARAMETER Command
+照合するコマンド名と引数を並べた文字列。
+.PARAMETER Result
+CLIの代役が返す標準出力。
+.PARAMETER ExitCode
+CLIの終了コード。省略時は0。
+.PARAMETER Body
+一時JSONを渡すケースで照合するAPI要求本文。
+#>
 function Expect-Cli([string]$Command, $Result, [int]$ExitCode = 0, $Body) {
     $expected.Enqueue(@{ Command = $Command; Result = $Result; ExitCode = $ExitCode; Body = $Body })
 }
 
+<#
+.SYNOPSIS
+Azure・GitHubの実CLIを呼ばず、要求の引数・JSON本文・順序を照合します。
+.PARAMETER Cli
+呼び出したCLIを区別する名前。
+.PARAMETER Arguments
+検証対象から受け取ったCLIの引数列。
+.OUTPUTS
+System.Object
+Expect-Cliで登録した標準出力。
+.NOTES
+JSON本文の検証対象項目を照合し、後で削除を確認できるよう使用された一時JSONのパスを記録します。終了コードには登録済みの値を反映し、期待と異なる要求は例外とします。
+#>
 function Invoke-FakeCli([string]$Cli, [object[]]$Arguments) {
     if ($expected.Count -eq 0) { throw "予期しない $Cli の呼び出しです: $Arguments" }
     $call = $expected.Dequeue()
@@ -51,21 +76,63 @@ function Invoke-FakeCli([string]$Cli, [object[]]$Arguments) {
     if ($null -ne $call.Result) { $call.Result }
 }
 
+<#
+.SYNOPSIS
+GitHub CLIの代役として、呼び出しが期待と一致することを確認し、登録済みの応答を返します。
+.OUTPUTS
+System.Object
+該当する期待呼び出しに登録した応答。
+#>
 function Invoke-FakeGh { Invoke-FakeCli 'gh' $args }
+<#
+.SYNOPSIS
+Azure CLIの代役として、呼び出しが期待と一致することを確認し、登録済みの応答を返します。
+.OUTPUTS
+System.Object
+該当する期待呼び出しに登録した応答。
+#>
 function Invoke-FakeAz { Invoke-FakeCli 'az' $args }
 # 既存のエイリアスがある環境でも必ず代役へ向け、実CLIを呼び出さない。
 Set-Alias -Name gh -Value Invoke-FakeGh -Scope Local -Force
 Set-Alias -Name az -Value Invoke-FakeAz -Scope Local -Force
 
+<#
+.SYNOPSIS
+対象リポジトリのOIDC設定を照会する期待呼び出しを登録します。
+.PARAMETER Response
+照会結果として返すOIDC設定のテスト用JSON。
+#>
 function Expect-Oidc($Response) {
     Expect-Cli "gh api $oidcRoute" $Response
 }
 
+<#
+.SYNOPSIS
+対象GitHub Environmentの既存設定と、必要に応じて許可ブランチ規則を照会する期待値を登録します。
+.PARAMETER Status
+Environment照会のCLI終了コード。
+.PARAMETER Response
+Environmentの既存状態または未作成・失敗を返すテスト用応答。
+.PARAMETER Policies
+許可ブランチ規則の照会結果。空の場合は規則の照会を期待しません。
+#>
 function Expect-Environment([int]$Status, [string]$Response, [string]$Policies) {
     Expect-Cli "gh api $environmentRoute" $Response $Status
     if ($Policies) { Expect-Cli "gh api $environmentRoute/deployment-branch-policies" $Policies }
 }
 
+<#
+.SYNOPSIS
+ロール割り当ての既存状態に応じて不足しているときだけ作成する期待値を登録します。
+.PARAMETER Principal
+ロール割り当ての対象となるテスト用識別子。
+.PARAMETER Role
+期待するAzureロール名。
+.PARAMETER Scope
+割り当て先のテスト用リソース識別子。
+.PARAMETER Existing
+対象のロール割り当てが既に存在するケースならtrue。
+#>
 function Expect-Role([string]$Principal, [string]$Role, [string]$Scope, [bool]$Existing) {
     Expect-Cli "az role definition list --name $Role --query [0].name -o tsv" "role-$Role"
     $assignments = if ($Existing) {
@@ -77,6 +144,14 @@ function Expect-Role([string]$Principal, [string]$Role, [string]$Scope, [bool]$E
     }
 }
 
+<#
+.SYNOPSIS
+基盤・ID・権限・配備設定の初回セットアップを順に照合する期待呼び出しを登録します。
+.PARAMETER ExistingRoles
+必要なロール割り当てを既に持つケースならtrue。
+.PARAMETER Registered
+必要なプロバイダー登録が全て済んでいるケースならtrue。
+#>
 function Expect-AzureSetup([bool]$ExistingRoles, [bool]$Registered) {
     foreach ($provider in @('Microsoft.App', 'Microsoft.ContainerRegistry', 'Microsoft.ManagedIdentity', 'Microsoft.OperationalInsights')) {
         Expect-Cli "az provider show --namespace $provider --query registrationState -o tsv" ($Registered ? 'Registered' : 'NotRegistered')
@@ -98,6 +173,19 @@ function Expect-AzureSetup([bool]$ExistingRoles, [bool]$Registered) {
     Expect-Cli "gh variable set AZURE_SUBSCRIPTION_ID --repo $repository --env $environment --body subscription-id"
 }
 
+<#
+.SYNOPSIS
+初回セットアップのケースを実行して終了理由・CLI操作・一時JSONの削除を確認します。
+.PARAMETER Preview
+指定時はセットアップのプレビューを実行します。
+.PARAMETER ExpectedError
+期待する例外メッセージ。成功を期待する場合は空にします。
+.OUTPUTS
+System.Object
+セットアップから受け取った通常出力と情報メッセージ。
+.NOTES
+期待と異なる終了理由、未実行の期待呼び出し、一時JSONの残存を例外として報告します。
+#>
 function Invoke-Setup([switch]$Preview, [string]$ExpectedError) {
     $failure = $null
     $output = @()

@@ -43,7 +43,9 @@ describe('useProjectTabs', () => {
   })
 
   describe('入力中の名前と異なる登録結果を返す登録ダイアログ', () => {
+    /** 登録する名前と確定したプロジェクトが異なる条件で、タブの公開状態を観測するフックの結果。 */
     let tested: ReturnType<typeof arrangeNamedRegistration>['result']
+    /** 登録操作で通信先に渡した名前を記録し、既定の登録結果を返す代役。 */
     let registerProject: ReturnType<typeof arrangeNamedRegistration>['registerProject']
 
     beforeEach(() => {
@@ -80,8 +82,18 @@ describe('useProjectTabs', () => {
       project => project?.id === 登録済みID).should.have.length(1)
   })
 
+  /**
+   * 初回一覧の到着を制御でき、登録結果に指定の保存済み識別子が設定される前提を用意します。
+   * @param id 登録結果と後から返す一覧項目の対応を照合する識別子。
+   * @returns タブの公開状態と一覧要求を観測し、保留応答を完了できる操作。
+   */
   function arrangePendingListWithRegistrationId(id: string) {
     return arrangePendingProjectList(createProjectGatewayStubWith({
+      /**
+       * 登録した名前に共通の保存済み識別子を付けたプロジェクトを返します。
+       * @param name 登録操作の入力として渡された名前。
+       * @returns 確定した登録結果を返すPromise。
+       */
       registerProject: async (name: string) => new Project(name, id),
     }))
   }
@@ -194,15 +206,16 @@ describe('useProjectTabs', () => {
   })
 
   /**
-   * 初回一覧を保留したフックを表示し、再描画・応答の完了・タブ状態と取得回数の観測を個別に行えるようにします。
-   * @param gateway 一覧取得を差し替える前のプロジェクト通信。
+   * 初回一覧の到着時点を制御し、再描画前後のタブ状態と取得回数を観測できるフックを用意します。
+   * @param gateway 一覧取得以外の操作に使用するプロジェクト通信。
+   * @returns タブの公開状態、再描画、初回一覧の完了操作と取得を観測するモック。
    */
   function arrangePendingProjectList(gateway = createProjectGatewayStub()) {
     /** 初回一覧を返すタイミングを呼び出し側から決めるための保留中の応答。 */
     const 応答 = Promise.withResolvers<readonly Project[]>()
     /** 一覧応答を保留し、その間に要求された回数を記録する取得処理。 */
     const 一覧を取得する = vi.fn(() => 応答.promise)
-    /** 一覧だけを保留できるよう差し替えたプロジェクト通信。 */
+    /** 一覧応答の到着時点を制御できるプロジェクト通信。 */
     const 一覧だけを保留する通信 = {
       ...gateway,
       /** 現在の利用者のプロジェクト一覧を返すテスト用の取得処理。 */
@@ -213,6 +226,7 @@ describe('useProjectTabs', () => {
     /**
      * 一覧を返し、Reactへの状態反映まで待ちます。
      * @param 一覧 保留中の要求に返すプロジェクト一覧。
+     * @returns 保留応答に伴うReactの更新が完了するまでの待機処理。
      */
     const 応答を返す = (一覧: readonly Project[] = []) => act(async () => 応答.resolve(一覧))
     return {
@@ -227,12 +241,20 @@ describe('useProjectTabs', () => {
     }
   }
 
-  /** 指定された一覧を返す接続先でタブのフックを描画します。 */
+  /**
+   * 指定の一覧が初回取得結果となるタブのフックを用意します。
+   * @param projects 初回一覧取得で返すプロジェクトの順序付き一覧。
+   * @returns 指定した一覧を取得するプロジェクトタブのフックの描画結果。
+   */
   function arrangeTabsWithProjects(projects: readonly Project[]) {
     return arrangeProjectTabs(createProjectGatewayStubWith({ getProjects: async () => projects }))
   }
 
-  /** ダイアログを開き、名前を入力済みにしたフックを準備します。 */
+  /**
+   * 登録ダイアログが開いており、指定された名前を入力済みのフックを用意します。
+   * @param name ダイアログに入力済みの名前。
+   * @returns 指定の名前を保持して登録を待つフックの描画結果。
+   */
   function arrangeNamedProjectTabs(name: string) {
     /** 登録ダイアログを開いたフック。 */
     const hook = arrangeProjectTabs()
@@ -243,11 +265,16 @@ describe('useProjectTabs', () => {
     return hook
   }
 
-  /** 指定名を入力済みで、登録時にサーバーが確定するプロジェクトを指定できます。 */
+  /**
+   * 指定名を入力済みで、登録時にサーバーが確定するプロジェクトを指定できます。
+   * @param name 登録要求に使う入力名。
+   * @param project サーバーが登録時に確定した結果として返すプロジェクト。
+   * @returns 登録を待つフックの描画結果と、登録要求を観測する代役。
+   */
   function arrangeNamedRegistration(name: string, project: Project) {
     /** 指定済みの登録結果を返し、要求された入力名を観測する通信の代役。 */
     const registerProject = vi.fn(async () => project)
-    /** 登録要求だけを差し替えた接続先。 */
+    /** 指定のプロジェクトを登録結果として返す接続先。 */
     const gateway = createProjectGatewayStubWith({ registerProject })
     /** 名前を入力済みにして登録操作を待つフック。 */
     const hook = arrangeOpenRegistration(gateway)
@@ -258,6 +285,7 @@ describe('useProjectTabs', () => {
   /**
    * 最初の登録の応答を保留したフックと応答を用意します。
    * @param nextProject 次の登録を成功させる場合、その登録結果。省略時はすべての要求を同じ応答で保留します。
+   * @returns 保留応答、登録の接続先と、登録前のフックの描画結果。
    */
   function arrangePendingRegistration(nextProject?: Project) {
     /** 最初の登録で返す保留中の応答。 */
@@ -266,17 +294,25 @@ describe('useProjectTabs', () => {
     const registerProject = vi.fn<ProjectGateway['registerProject']>()
     if (nextProject) registerProject.mockReturnValueOnce(応答.promise).mockResolvedValueOnce(nextProject)
     else registerProject.mockReturnValue(応答.promise)
-    /** 登録要求の応答を差し替えた接続先。 */
+    /** 登録の応答時点と、必要に応じて後続の登録結果を制御できる接続先。 */
     const gateway = createProjectGatewayStubWith({ registerProject })
     return { 応答, gateway, ...arrangeProjectTabs(gateway) }
   }
 
-  /** 登録要求で指定した障害が起きるフックを表示します。 */
+  /**
+   * 登録要求が指定の例外で失敗する条件のフックを用意します。
+   * @param error 登録要求のたびに通知する例外。
+   * @returns 登録の失敗を公開状態から観測するフックの描画結果。
+   */
   function arrangeTabsWithFailedRegistration(error: Error) {
     return arrangeProjectTabs(createProjectGatewayStubWith({ registerProject: vi.fn().mockRejectedValue(error) }))
   }
 
-  /** 空の登録ダイアログを開いたフックを準備します。 */
+  /**
+   * 名前が未入力で登録ダイアログが開いている状態のフックを用意します。
+   * @param gateway 登録操作に使用するプロジェクト通信。省略時は既定の正常な代役。
+   * @returns 登録ダイアログを開いたフックの描画結果。
+   */
   function arrangeOpenRegistration(gateway?: ProjectGateway) {
     /** 登録ダイアログを開くフック。 */
     const hook = arrangeProjectTabs(gateway)
@@ -284,7 +320,11 @@ describe('useProjectTabs', () => {
     return hook
   }
 
-  /** 指定の接続先か既定の正常な接続先でプロジェクトタブのフックを描画します。 */
+  /**
+   * 指定の接続先、または既定の正常応答を持つ接続先を利用するプロジェクトタブのフックを用意します。
+   * @param gateway タブ一覧の取得と登録に使用する接続先。
+   * @returns プロジェクトタブの公開状態と操作を観測するフックの描画結果。
+   */
   function arrangeProjectTabs(gateway: ProjectGateway = createProjectGatewayStub()) {
     return renderHook(() => useProjectTabs(gateway))
   }

@@ -9,7 +9,7 @@ internal sealed class StoredTimeRecord(
     DateTimeOffset startedAt,
     DateTimeOffset? endedAt)
 {
-    /// <summary>EF Coreが保存済みの列から作業記録を復元するときに使用します。</summary>
+    /// <summary>識別子と開始時刻が既定値で終了時刻が未設定の記録を作成します。保存済みデータの復元用です。</summary>
     StoredTimeRecord() : this(Guid.Empty, default, null) { }
 
     /// <summary>作業記録を一意に識別する主キーを取得します。</summary>

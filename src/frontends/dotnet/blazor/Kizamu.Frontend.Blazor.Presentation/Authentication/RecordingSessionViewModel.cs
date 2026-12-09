@@ -10,7 +10,7 @@ public sealed class RecordingSessionViewModel(
     Func<string, ITimeRecordGateway> createTimeRecords,
     Func<string, IProjectGateway> createProjects)
 {
-    /// <summary>ログイン中の利用者のセッションを取得します。</summary>
+    /// <summary>ログイン中の利用者のセッションを取得します。未ログインの場合はnullです。</summary>
     public RecordingViewSession? Session { get; private set; }
 
     /// <summary>通信で認証切れが判明し、再ログインの案内を表示するかどうかを取得します。</summary>
@@ -35,7 +35,7 @@ public sealed class RecordingSessionViewModel(
         }
     }
 
-    /// <summary>指定したセッションの記録を取得し、認証切れの場合は再ログインを求めます。</summary>
+    /// <summary>指定したセッションの記録を取得し、それが現在のセッションで認証切れの場合は再ログインを求めます。</summary>
     /// <param name="currentSession">一覧を取得するセッション。</param>
     /// <returns>一覧取得とセッション状態の更新の完了。</returns>
     public async Task LoadRecordsAsync(RecordingViewSession currentSession)
@@ -44,7 +44,7 @@ public sealed class RecordingSessionViewModel(
         RequireAuthenticationIfNeeded(currentSession);
     }
 
-    /// <summary>指定したセッションで記録を開始または終了し、認証切れの場合は再ログインを求めます。</summary>
+    /// <summary>指定したセッションで記録を開始または終了し、それが現在のセッションで認証切れの場合は再ログインを求めます。</summary>
     /// <param name="currentSession">記録を操作するセッション。</param>
     /// <returns>記録操作とセッション状態の更新の完了。</returns>
     public async Task ToggleRecordingAsync(RecordingViewSession currentSession)
@@ -53,7 +53,7 @@ public sealed class RecordingSessionViewModel(
         RequireAuthenticationIfNeeded(currentSession);
     }
 
-    /// <summary>記録操作の結果から、そのセッションに再認証が必要か確認します。</summary>
+    /// <summary>指定したセッションの記録操作が再認証を要求し、それが現在のセッションの場合だけセッションを閉じ、再ログインを案内します。</summary>
     /// <param name="currentSession">記録操作が完了したセッション。</param>
     void RequireAuthenticationIfNeeded(RecordingViewSession currentSession)
     {
@@ -64,7 +64,7 @@ public sealed class RecordingSessionViewModel(
     /// <summary>現在のセッションを手放し、利用者の記録とプロジェクトの状態を画面から取り除きます。</summary>
     public void SignOut() => Session = null;
 
-    /// <summary>指定したセッションで登録し、認証切れの場合はそのセッションの再ログインを求めます。</summary>
+    /// <summary>指定したセッションでプロジェクトを登録し、それが現在のセッションで認証切れの場合は再ログインを求めます。</summary>
     /// <param name="currentSession">登録要求を開始するセッション。</param>
     /// <returns>登録とセッション状態の更新の完了。</returns>
     public async Task RegisterProjectAsync(RecordingViewSession currentSession)

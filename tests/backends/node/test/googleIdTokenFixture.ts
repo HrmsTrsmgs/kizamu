@@ -12,7 +12,11 @@ export const googleIdTokenDefaults = {
   validitySeconds: 3600,
 } as const
 
-/** 同じ基準時刻から発行時刻と有効期限を設定します。subがnullの場合は含めません。 */
+/**
+ * 同じ基準時刻から発行時刻と有効期限を設定します。subがnullの場合は含めません。
+ * @param options 対象の利用者と、クレームの時刻を決めるテスト条件。
+ * @returns 指定した条件で検証できるテスト専用のクレーム。
+ */
 export function createDefaultClaims({
   subject,
   nowSeconds,
@@ -44,6 +48,7 @@ export function createDefaultClaims({
 /**
  * テストごとの署名と公開鍵応答に同じRSA鍵の組を使えるようにします。
  * @param keyId トークンのヘッダーと公開鍵応答で対応付けるテスト用鍵識別子。
+ * @returns 同一のテスト鍵に対応する公開情報の応答生成とテスト用資格情報の生成を行うフィクスチャー。
  */
 export function createGoogleIdTokenFixture(keyId: string) {
   /** このフィクスチャーが発行するトークンと、検証器へ渡す公開鍵を相互に対応させる鍵の組。 */
@@ -56,6 +61,7 @@ export function createGoogleIdTokenFixture(keyId: string) {
     /**
      * 鍵IDに対応する公開鍵をテスト用HTTP応答にします。キャッシュなどの応答ヘッダーを指定できます。
      * @param init 公開鍵を返す HTTP 応答のステータスなどの設定。
+     * @returns 指定した応答条件とテスト用公開鍵を持つHTTP応答。
      */
     publicKeyResponse(init?: ResponseInit) {
       return Response.json({ [keyId]: key.publicKey.export({
@@ -69,6 +75,8 @@ export function createGoogleIdTokenFixture(keyId: string) {
     /**
      * 与えられたクレームとテスト鍵から、検証器へ入力する署名済みトークンを組み立てます。
      * @param claims 署名されるテスト用トークンのペイロード。
+     * @param options テストで指定する署名条件。省略時はこのフィクスチャーの既定条件を使います。
+     * @returns 検証器の入力となるテスト専用の資格情報。
      */
     createToken(claims: object, {
       type,

@@ -1,3 +1,14 @@
+<#
+.SYNOPSIS
+WindowsのWSL UbuntuでDockerの開発環境を準備します。
+.PARAMETER Distribution
+準備するWSLディストリビューション名。省略時はUbuntu。
+.OUTPUTS
+System.Object
+WSLとセットアップ処理の実行出力。
+.NOTES
+WindowsのPowerShell 7とWSLが前提です。WSL自体がない場合は停止します。指定したディストリビューションが未導入なら、その名前で導入し、初期設定後の再実行を案内します。既存のUbuntu環境ではDockerの利用に必要なパッケージとサービスを管理者権限で準備し、失敗した場合は例外を通知します。
+#>
 param(
     [string]$Distribution = 'Ubuntu'
 )

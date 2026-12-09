@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, it, vi } from 'vitest'
-/** ケースごとにモジュールを読み直し、初期化状態を独立させた描画処理。 */
+/** 各ケースで未初期化の状態からボタン描画を検証する対象。 */
 let tested: typeof import('kizamu-web-ui').renderGoogleButton
 
 describe('Googleログインボタンの描画', () => {
@@ -150,7 +150,10 @@ describe('Googleログインボタンの描画', () => {
     onCredential.should.have.been.calledOnceWith('id-token')
   })
 
-  /** 描画したボタンから認証結果が渡るたびにIDトークンを記録する通知先を用意します。 */
+  /**
+   * 描画したボタンから認証結果が渡るたびにIDトークンを記録する通知先を用意します。
+   * @returns Googleボタンから受け取った認証結果の回数と値を記録する代役。
+   */
   function arrangeCredentialReceiver() {
     return vi.fn<(token: string) => void>()
   }

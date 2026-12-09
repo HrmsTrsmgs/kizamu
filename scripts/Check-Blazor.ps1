@@ -1,3 +1,12 @@
+<#
+.SYNOPSIS
+ASP.NET Core APIとBlazorの実装をビルドし、ブラウザーで手動確認を行います。
+.OUTPUTS
+System.Object
+ビルドコマンドの標準出力。ヘルス確認失敗時の診断や手動確認の案内はホストへ表示します。
+.NOTES
+APIとフロントエンドが使用するポートは空いている必要があります。終了時には今回起動したプロセスの停止とログの削除を試みます。
+#>
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'FrontendCheck.ps1')
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path

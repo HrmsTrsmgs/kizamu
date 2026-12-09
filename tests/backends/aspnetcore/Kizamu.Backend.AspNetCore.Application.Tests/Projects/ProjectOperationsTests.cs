@@ -11,7 +11,7 @@ public sealed class ProjectOperationsTests
     /// <summary>登録されたプロジェクトを観測し、一覧の元となるプロジェクトを指定できる保存先です。</summary>
     readonly Mock<IProjectRepository> repository = new();
 
-    /// <summary>ケースごとに同じ保存先モックに操作を接続する検証対象です。</summary>
+    /// <summary>ケースごとのテスト用保存先に対するプロジェクト操作です。</summary>
     readonly ProjectOperations tested;
 
     /// <summary>保存済みの一覧に使う開発プロジェクトです。</summary>
@@ -51,7 +51,8 @@ public sealed class ProjectOperationsTests
         tested.GetProjects().Select(it => it.Name).Should().BeEquivalentTo("開発", "調査");
     }
 
-    /// <summary>保存先から指定したプロジェクトが返るように設定し、一覧の取得を検証できるようにします。</summary>
+    /// <summary>指定したプロジェクトが保存されている一覧取得の前提を用意します。</summary>
+    /// <param name="projects">一覧取得で保存済みとして返すプロジェクト群。</param>
     void ArrangeFor保存済みのプロジェクトの一覧では各プロジェクトの名前を取得できます(params Project[] projects) =>
         repository.SetupGet(it => it.All).Returns(projects);
 
@@ -79,7 +80,7 @@ public sealed class ProjectOperationsTests
         調査の登録結果.Id.Should().NotBeNullOrWhiteSpace().And.NotBe(開発の登録結果.Id);
     }
 
-    /// <summary>登録したプロジェクトをメモリに保持し、後の一覧取得で返す保存先を用意します。</summary>
+    /// <summary>登録したプロジェクトが後の一覧取得にも含まれる保存先を用意します。</summary>
     void Arrange登録を保持する保存先()
     {
         List<Project> projects = [];

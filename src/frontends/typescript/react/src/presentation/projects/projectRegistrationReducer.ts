@@ -53,9 +53,10 @@ export const initialProjectRegistrationState: ProjectRegistrationState = {
 }
 
 /**
- * プロジェクト追加ダイアログの下書き・開閉・エラー状態を管理します。
+ * 操作後のプロジェクト登録ダイアログの状態を返します。
  * @param state 操作を反映する前の画面状態。
  * @param action 画面で起きた操作または通信結果を表すイベント。
+ * @returns イベントを適用した登録状態。登録成功や取消では下書きとエラーを解除して閉じます。
  */
 export function projectRegistrationReducer(
   state: ProjectRegistrationState,
@@ -77,8 +78,9 @@ export function projectRegistrationReducer(
 }
 
 /**
- * 単一のエラー状態から、登録ダイアログと再ログイン案内が読む表示用の状態を導きます。
+ * 登録ダイアログと再ログイン案内の表示に必要な状態を返します。
  * @param state 登録ダイアログの現在の状態。
+ * @returns 下書きと開閉状態、通常失敗・認証切れそれぞれの表示条件。
  */
 export function getProjectRegistrationView(state: ProjectRegistrationState) {
   return {

@@ -94,19 +94,31 @@ describe('useTimeRecorder', () => {
     tested.current.should.have.property('activeRecord', null)
   })
 
-  /** 指定した初回一覧で記録フックを描画します。 */
+  /**
+   * 指定の初回一覧を取得する条件の記録フックを用意します。
+   * @param records 初回取得に返す保存済みの作業記録。
+   * @param reactStrictMode React StrictModeによる再取り付けを含む場合はtrue。
+   * @returns 指定された一覧を取得するフックの描画結果。
+   */
   function arrangeRecorderWithList(records: readonly TimeRecord[], reactStrictMode = false) {
     service.getTimeRecords.mockResolvedValueOnce(records)
     return arrangeRecorder(reactStrictMode)
   }
 
-  /** 初回一覧の取得が指定の例外で失敗する記録フックを描画します。 */
+  /**
+   * 初回一覧の取得が指定の例外で失敗する条件の記録フックを用意します。
+   * @param error 初回一覧取得で通知させる例外。
+   * @returns 取得失敗を公開状態に反映するフックの描画結果。
+   */
   function arrangeRecorderWithListFailure(error: Error) {
     service.getTimeRecords.mockRejectedValueOnce(error)
     return arrangeRecorder()
   }
 
-  /** 初回一覧の応答を保留する記録フックを描画します。 */
+  /**
+   * 初回一覧の応答時点をテスト側から決められる記録フックを用意します。
+   * @returns 初回一覧の保留応答と、その結果を受け取るフックの描画結果。
+   */
   function arrangeRecorderWithPendingList() {
     /** テスト側から完了を制御する初回一覧。 */
     const 応答 = Promise.withResolvers<readonly TimeRecord[]>()
@@ -114,7 +126,10 @@ describe('useTimeRecorder', () => {
     return { 応答, ...arrangeRecorder() }
   }
 
-  /** 開始要求を保留できるフックを用意し、初回取得の完了まで待ちます。 */
+  /**
+   * 開始要求を保留できるフックを用意し、初回取得の完了まで待ちます。
+   * @returns 開始要求の保留応答と、初回一覧の取得が完了したフックの描画結果。
+   */
   async function arrangeRecorderWithPendingStart() {
     /** テスト側から完了を制御する開始応答。 */
     const 応答 = Promise.withResolvers<TimeRecord>()
@@ -125,13 +140,20 @@ describe('useTimeRecorder', () => {
     return { 応答, ...hook }
   }
 
-  /** 各テスト専用の記録サービスを使って記録フックを描画します。 */
+  /**
+   * ケース専用の記録サービスを利用する記録フックを用意します。
+   * @param reactStrictMode React StrictModeによる再取り付けを含む場合はtrue。
+   * @returns ケース専用の記録サービスを参照するフックの描画結果。
+   */
   function arrangeRecorder(reactStrictMode = false) {
     return renderHook(() => useTimeRecorder(service), { reactStrictMode })
   }
 })
 
-/** 新しいゲートウェイでフックを表示し、空の初回一覧が確定して操作可能になるまで待ちます。 */
+/**
+ * 新しいゲートウェイでフックを表示し、空の初回一覧が確定して操作可能になるまで待ちます。
+ * @returns 空の初回一覧を取得済みで、記録操作が可能になったフックの公開状態。
+ */
 async function arrangeNewRecorderWithEmptyList() {
   /** 前のフックとは状態を共有しない、空の一覧を返すゲートウェイ。 */
   const gateway = createTimeRecordGatewayStub()

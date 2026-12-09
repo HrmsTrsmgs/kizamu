@@ -24,7 +24,7 @@ const server = createServer(async (
 })
 
 /**
- * 設定された業務APIへ要求と応答を中継し、上流との通信に失敗したときは502を返します。
+ * 業務APIへの要求を中継し、その応答をクライアントに返します。上流との通信に失敗した場合は HTTP 502 を返します。中継の完了を待たずに呼び出し元へ戻ります。
  * @param {import('node:http').IncomingMessage} request /api/ への要求。
  * @param {import('node:http').ServerResponse} response 中継結果を返す応答。
  */

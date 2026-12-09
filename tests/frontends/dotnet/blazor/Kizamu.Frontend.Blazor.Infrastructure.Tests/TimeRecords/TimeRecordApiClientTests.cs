@@ -35,7 +35,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     /// <summary>記録の一覧・開始・終了のHTTP契約を検査するクライアントです。</summary>
     readonly TimeRecordApiClient tested;
 
-    /// <summary>固定のトークンとテスト用のHTTPハンドラーで作業記録APIクライアントを作り、空の一覧応答を用意します。</summary>
+    /// <summary>既定の認証情報付き要求を観測でき、通常は空の一覧を受信する作業記録APIクライアントを用意します。</summary>
     public TimeRecordApiClientTests()
     {
         client = new(handler.Object) { BaseAddress = new("http://localhost/") };
@@ -43,7 +43,8 @@ public sealed class TimeRecordApiClientTests : IDisposable
         handler.RespondWithJson<TimeRecordJson[]>([]);
     }
 
-    /// <summary>作業記録一覧の取得には一覧APIへGET要求を送ります。</summary>
+    /// <summary>作業記録一覧の取得では一覧APIへの認証付きGET要求だけを一度送ります。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 作業記録一覧の取得には一覧APIへGET要求を送ります()
     {
@@ -53,6 +54,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     }
 
     /// <summary>記録一覧APIのJSONに並んだ順に作業記録が返ります。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 記録一覧APIのJSONに並んだ順に作業記録が返ります()
     {
@@ -65,6 +67,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     }
 
     /// <summary>記録一覧APIの成功応答JSONにnullの要素があるとJsonExceptionが発生します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 記録一覧APIの成功応答JSONにnullの要素があるとJsonExceptionが発生します()
     {
@@ -76,6 +79,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     }
 
     /// <summary>記録一覧APIの成功応答JSONに終了時刻がない記録があるとJsonExceptionが発生します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 記録一覧APIの成功応答JSONに終了時刻がない記録があるとJsonExceptionが発生します()
     {
@@ -86,7 +90,8 @@ public sealed class TimeRecordApiClientTests : IDisposable
         await 操作.Should().ThrowAsync<JsonException>();
     }
 
-    /// <summary>作業記録の開始には記録開始APIへPOST要求を送ります。</summary>
+    /// <summary>作業記録の開始では記録開始APIへの認証付きPOST要求だけを一度送ります。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 作業記録の開始には記録開始APIへPOST要求を送ります()
     {
@@ -98,6 +103,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     }
 
     /// <summary>記録開始APIのJSON応答を作業記録へ変換します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 記録開始APIのJSON応答を作業記録へ変換します()
     {
@@ -109,6 +115,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     }
 
     /// <summary>記録開始APIの成功応答JSONがnullだとJsonExceptionが発生します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 記録開始APIの成功応答JSONがnullだとJsonExceptionが発生します()
     {
@@ -120,6 +127,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     }
 
     /// <summary>記録開始APIの成功応答JSONに開始時刻がないとJsonExceptionが発生します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 記録開始APIの成功応答JSONに開始時刻がないとJsonExceptionが発生します()
     {
@@ -131,6 +139,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     }
 
     /// <summary>記録開始APIの成功応答JSONに記録IDがないとJsonExceptionが発生します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 記録開始APIの成功応答JSONに記録IDがないとJsonExceptionが発生します()
     {
@@ -142,6 +151,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     }
 
     /// <summary>記録開始APIの成功応答JSONに終了時刻がないとJsonExceptionが発生します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 記録開始APIの成功応答JSONに終了時刻がないとJsonExceptionが発生します()
     {
@@ -152,7 +162,8 @@ public sealed class TimeRecordApiClientTests : IDisposable
         await 操作.Should().ThrowAsync<JsonException>();
     }
 
-    /// <summary>作業記録の終了には指定した記録IDの終了APIへPOST要求を送ります。</summary>
+    /// <summary>作業記録の終了では指定した記録IDの終了APIへの認証付きPOST要求だけを一度送ります。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 作業記録の終了には指定した記録IDの終了APIへPOST要求を送ります()
     {
@@ -164,6 +175,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     }
 
     /// <summary>記録終了APIのJSON応答を作業記録へ変換します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 記録終了APIのJSON応答を作業記録へ変換します()
     {
@@ -175,6 +187,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     }
 
     /// <summary>記録終了APIのJSON応答が指定と異なる記録IDを返すとInvalidDataExceptionが発生します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 記録終了APIのJSON応答が指定と異なる記録IDを返すとInvalidDataExceptionが発生します()
     {
@@ -186,6 +199,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     }
 
     /// <summary>記録終了APIのJSON応答で終了時刻がnullだとInvalidDataExceptionが発生します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 記録終了APIのJSON応答で終了時刻がnullだとInvalidDataExceptionが発生します()
     {
@@ -197,6 +211,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     }
 
     /// <summary>記録終了APIのJSON応答に終了時刻がないとJsonExceptionが発生します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 記録終了APIのJSON応答に終了時刻がないとJsonExceptionが発生します()
     {
@@ -208,6 +223,8 @@ public sealed class TimeRecordApiClientTests : IDisposable
     }
 
     /// <summary>作業記録一覧APIの応答がHTTPエラーなら本文が正常でもステータスコード付きの例外が発生します。</summary>
+    /// <param name="statusCode">正常な記録一覧の本文と組み合わせるエラーステータス。例外に保持されることを確かめます。</param>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Theory]
     [InlineData(HttpStatusCode.Forbidden)]
     [InlineData(HttpStatusCode.InternalServerError)]
@@ -221,6 +238,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     }
 
     /// <summary>記録開始APIの応答がHTTPエラーなら本文が正常でもステータスコード付きの例外が発生します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 記録開始APIの応答がHTTPエラーなら本文が正常でもステータスコード付きの例外が発生します()
     {
@@ -232,6 +250,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     }
 
     /// <summary>記録終了APIの応答がHTTPエラーなら本文が正常でもステータスコード付きの例外が発生します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 記録終了APIの応答がHTTPエラーなら本文が正常でもステータスコード付きの例外が発生します()
     {
@@ -243,6 +262,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     }
 
     /// <summary>作業記録一覧APIが認証を拒否すると再ログインが必要なことを呼び出し元へ通知します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 作業記録一覧APIが認証を拒否すると再ログインが必要なことを呼び出し元へ通知します()
     {
@@ -254,6 +274,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     }
 
     /// <summary>記録開始APIが認証を拒否すると再ログインが必要なことを呼び出し元へ通知します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 記録開始APIが認証を拒否すると再ログインが必要なことを呼び出し元へ通知します()
     {
@@ -265,6 +286,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     }
 
     /// <summary>記録終了APIが認証を拒否すると再ログインが必要なことを呼び出し元へ通知します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 記録終了APIが認証を拒否すると再ログインが必要なことを呼び出し元へ通知します()
     {
@@ -279,18 +301,24 @@ public sealed class TimeRecordApiClientTests : IDisposable
     public void Dispose() => client.Dispose();
 
     /// <summary>通常の開始結果を含む応答に指定したHTTP状態を設定します。</summary>
+    /// <param name="statusCode">通常の開始結果と組み合わせる HTTP ステータス。省略時は正常な応答。</param>
     void Arrange開始応答(HttpStatusCode statusCode = HttpStatusCode.OK) =>
         handler.RespondWithJson(開始した記録, statusCode);
 
     /// <summary>通常の終了結果を含む応答に指定したHTTP状態を設定します。</summary>
+    /// <param name="statusCode">通常の終了結果と組み合わせる HTTP ステータス。省略時は正常な応答。</param>
     void Arrange終了応答(HttpStatusCode statusCode = HttpStatusCode.OK) =>
         handler.RespondWithJson(終了した記録, statusCode);
 
     /// <summary>通常の記録一件を含む一覧応答に指定したHTTP状態を設定します。</summary>
+    /// <param name="statusCode">記録一件を含む一覧応答の HTTP ステータス。</param>
     void Arrange記録が一件の一覧応答(HttpStatusCode statusCode) =>
         handler.RespondWithJson<TimeRecordJson[]>([開始した記録], statusCode);
 
     /// <summary>実際の応答型から独立して、模擬サーバーが返す記録JSONの項目を定義します。</summary>
+    /// <param name="Id">模擬応答で返す作業記録の識別子。</param>
+    /// <param name="StartedAt">模擬応答に含める記録の開始時刻。</param>
+    /// <param name="EndedAt">模擬応答に含める終了時刻。null で記録中を表します。</param>
     sealed record TimeRecordJson(
         [property: JsonPropertyName("id")] Guid Id,
         [property: JsonPropertyName("startedAt")] DateTimeOffset StartedAt,

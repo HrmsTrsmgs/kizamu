@@ -79,6 +79,10 @@ done
 printf '#!/bin/bash\nexec %q "$@"\n' "$grep_bin" > "$mockbin/grep"
 chmod +x "$mockbin/grep"
 
+# 指定された条件で、パッケージ管理・サービス起動などの実操作を行わない隔離されたセットアップを実行し、結果を照合する。
+# 引数1はケース名、2は期待終了コード、3・4は期待する標準出力・標準エラー、
+# 5はDockerのリポジトリ設定を生成するか（yes/no）。残りは期待する呼び出し順序。
+# 終了コード・呼び出し・出力・生成ファイルのいずれかが期待と異なれば終了コード1で失敗する。
 run_case() {
     local scenario="$1" expected_status="$2" expected_output="$3" expected_error="$4" repo_expected="$5"
     shift 5

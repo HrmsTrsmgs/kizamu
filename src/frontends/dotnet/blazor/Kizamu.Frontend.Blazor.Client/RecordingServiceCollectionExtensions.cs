@@ -9,6 +9,7 @@ namespace Kizamu.Frontend.Blazor.Client;
 public static class RecordingServiceCollectionExtensions
 {
     /// <summary>認証した利用者のトークンで通信するゲートウェイの生成方法を、画面のサービス登録に追加します。</summary>
+    /// <param name="self">利用者ごとのゲートウェイのファクトリーを登録するサービスコレクション。</param>
     extension(IServiceCollection self)
     {
         /// <summary>認証情報を使ってHTTPで作業記録を操作するサービスを生成するファクトリを登録します。</summary>

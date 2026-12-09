@@ -24,7 +24,7 @@ public sealed class TimeRecordOperationsTests
     readonly Mock<IProjectRepository> projects = new(MockBehavior.Strict);
     /// <summary>制御可能な時計と保存先に対する作業記録操作です。</summary>
     readonly TimeRecordOperations tested;
-    /// <summary>更新関数を保存済み記録に適用した結果を、呼び出し側への戻り値と照合するために保持します。</summary>
+    /// <summary>保存先への更新後の記録です。呼び出し側への戻り値と照合します。</summary>
     readonly List<TimeRecord> 更新後の記録 = [];
     /// <summary>作業の開始時に保存先へ追加された記録を呼び出し順に保持します。</summary>
     readonly List<TimeRecord> 追加された記録 = [];
@@ -86,6 +86,7 @@ public sealed class TimeRecordOperationsTests
     }
 
     /// <summary>進行中の既存記録と今回追加された記録を同じ一覧から取得できるようにします。</summary>
+    /// <param name="record">今回の開始要求より前に保存された未指定の進行中記録。</param>
     void ArrangeFor未指定の記録中にもう一件未指定で開始すると両方の記録を進行中として取得できます(TimeRecord record)
     {
         Arrange保存済みの一覧(追加された記録.Prepend(record));
@@ -149,6 +150,8 @@ public sealed class TimeRecordOperationsTests
     }
 
     /// <summary>登録済みプロジェクトと保存済み記録を用意し、開始要求による記録の追加を観測できるようにします。</summary>
+    /// <param name="project">本人の登録済みプロジェクトであり、新たな開始を要求する所属先。</param>
+    /// <param name="record">同じプロジェクトに属する既存の終了済み記録。</param>
     void ArrangeFor終了済みの記録があるプロジェクトで再び記録を開始できます(Project project, TimeRecord record)
     {
         projects.SetupGet(it => it.All).Returns([project]);
@@ -209,7 +212,8 @@ public sealed class TimeRecordOperationsTests
         終了する.Should().ThrowExactly<TimeRecordNotFoundException>();
     }
 
-    /// <summary>不在の記録の識別子を発行し、その識別子への更新が不在の例外を返すようにします。</summary>
+    /// <summary>対象の記録が存在せず、終了要求が記録の不在として扱われる保存先を用意します。</summary>
+    /// <returns>保存先の更新要求で不在と判定する作業記録識別子。</returns>
     Guid ArrangeFor保存先にない記録の終了を要求するとTimeRecordNotFoundExceptionが投げられます()
     {
         var id = Guid.NewGuid();
@@ -248,6 +252,10 @@ public sealed class TimeRecordOperationsTests
     }
 
     /// <summary>指定した所属と時刻を持つ一件を一覧に用意します。</summary>
+    /// <param name="startedAt">一覧に用意する作業記録の開始時刻。</param>
+    /// <param name="endedAt">一覧に用意する終了済み記録の終了時刻。</param>
+    /// <param name="project">記録の一覧結果に含まれる所属先。</param>
+    /// <returns>一覧に設定した作業記録。</returns>
     TimeRecord ArrangeForプロジェクトに属する記録の一覧結果には識別子と時刻と所属プロジェクトIDが返ります(
         DateTimeOffset startedAt, DateTimeOffset endedAt, Project project)
     {
@@ -273,6 +281,8 @@ public sealed class TimeRecordOperationsTests
     }
 
     /// <summary>後から変更できる保存先の一覧に指定した記録を用意します。</summary>
+    /// <param name="record">最初の一覧取得時に含める保存済み記録。</param>
+    /// <returns>保存先と共有する可変の一覧。後から記録を追加し、取得済み結果の独立性を検証できます。</returns>
     List<TimeRecord> ArrangeFor保存先の一覧が変わっても取得済みの読取結果は取得時点の記録を含みます(TimeRecord record)
     {
         List<TimeRecord> records = [record];
@@ -281,6 +291,8 @@ public sealed class TimeRecordOperationsTests
     }
 
     /// <summary>本人のプロジェクト一覧と進行中の記録を用意し、開始要求による記録の追加を観測できるようにします。</summary>
+    /// <param name="記録中">保存済みの進行中記録が属するプロジェクト。</param>
+    /// <param name="登録済み">本人のプロジェクト保存先に用意する登録済みのプロジェクト群。</param>
     void Arrange進行中のプロジェクト記録(Project 記録中, Project[] 登録済み)
     {
         projects.SetupGet(it => it.All).Returns(登録済み);
@@ -289,10 +301,12 @@ public sealed class TimeRecordOperationsTests
     }
 
     /// <summary>一覧の読み取りに対し、指定順の保存済み記録を返すようにします。</summary>
+    /// <param name="records">保存先が指定された順で列挙する記録群。</param>
     void Arrange保存済みの一覧(IEnumerable<TimeRecord> records) =>
         repository.SetupGet(it => it.All).Returns(records);
 
     /// <summary>記録を追加できる保存先を用意し、最初の開始要求の時刻を合わせます。</summary>
+    /// <param name="requestedAt">記録開始時にテスト時計から返す時刻。</param>
     void Arrange開始要求(DateTimeOffset requestedAt)
     {
         Arrange記録を追加できる保存先();
@@ -305,6 +319,11 @@ public sealed class TimeRecordOperationsTests
             .Callback<TimeRecord>(追加された記録.Add);
 
     /// <summary>指定した状態の記録を保存済みにし、終了要求の時刻と更新後の記録を捕捉する保存先を用意します。</summary>
+    /// <param name="startedAt">終了対象として用意する記録の開始時刻。</param>
+    /// <param name="requestedAt">終了要求が実行される時点のテスト時計の時刻。</param>
+    /// <param name="endedAt">対象記録の既存の終了時刻。null なら記録中として用意します。</param>
+    /// <param name="project">記録の所属先。null なら所属未指定にします。</param>
+    /// <returns>終了要求の対象として保存先に用意した記録。</returns>
     TimeRecord Arrange終了対象の記録(
         DateTimeOffset startedAt, DateTimeOffset requestedAt, DateTimeOffset? endedAt = null, Project? project = null)
     {
@@ -324,10 +343,13 @@ public sealed class TimeRecordOperationsTests
 /// <summary>作業記録操作が保存先へ依頼した更新を確認するためのテスト専用の検証です。</summary>
 file static class TimeRecordRepositoryAssertions
 {
-    /// <summary>保存先のモック上で、識別子ごとの更新回数を確認します。</summary>
+    /// <summary>指定した保存先への識別子ごとの記録更新要求の回数を確認します。</summary>
+    /// <param name="self">作業記録の更新要求を検証する保存先のモック。</param>
     extension(Mock<ITimeRecordRepository> self)
     {
         /// <summary>指定した記録への更新要求の回数を検証します。</summary>
+        /// <param name="recordId">更新要求の対象として期待する作業記録の識別子。</param>
+        /// <param name="times">指定した記録への更新要求に期待する回数。</param>
         public void ShouldHaveReceivedUpdateRequest(Guid recordId, Times times) =>
             self.Verify(it => it.Update(recordId, It.IsAny<Func<TimeRecord, TimeRecord>>()), times);
     }

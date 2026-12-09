@@ -34,6 +34,7 @@ test('待受アドレスに0.0.0.0を指定すると別のアドレスから業�
  * ビルド済みAPIを空きポートで起動し、検証後は子プロセスの終了まで待ちます。
  * @param verify 標準出力で通知された待受URLに対して行う検証。
  * @param host 子プロセスに渡す待受アドレス。省略するとAPIの既定値を使います。
+ * @returns 待ち受けURLでの検証と子プロセスの終了が完了するまでの待機処理。
  */
 async function withListeningServer(verify: (/** テスト用サーバーが実際に待ち受けを開始した URL。 */ listeningUrl: string) => Promise<void>, host?: string) {
   /** テストが実際に起動する、ビルド済み業務APIのエントリーポイント。 */

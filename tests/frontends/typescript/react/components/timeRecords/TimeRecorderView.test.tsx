@@ -8,11 +8,11 @@ import TimeRecorderPanel from '../../../../../../src/frontends/typescript/react/
 import { TimeRecorderView } from '../../../../../../src/frontends/typescript/react/src/components/timeRecords/TimeRecorderView'
 
 vi.mock('../../../../../../src/frontends/typescript/react/src/components/timeRecords/TimeRecorderPanel', () => ({
-  /** 画面からの利用を観測するため、既定エクスポートを差し替えるコンポーネント。 */
+  /** 記録パネルへ伝える状態と操作を観測する代役。 */
   default: vi.fn(() => null)
 }))
 vi.mock('../../../../../../src/frontends/typescript/react/src/components/timeRecords/TimeRecordListView', () => ({
-  /** 画面からの利用を観測するため、既定エクスポートを差し替えるコンポーネント。 */
+  /** 一覧表示へ伝える記録を観測する代役。 */
   default: vi.fn(() => null)
 }))
 

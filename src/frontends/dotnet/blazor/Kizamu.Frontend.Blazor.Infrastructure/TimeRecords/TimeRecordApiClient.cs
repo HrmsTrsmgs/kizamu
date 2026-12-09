@@ -13,8 +13,8 @@ namespace Kizamu.Frontend.Blazor.Infrastructure.TimeRecords;
 public sealed class TimeRecordApiClient(HttpClient client, string token) : ITimeRecordGateway
 {
     /// <summary>サーバーが保持している作業記録を取得します。</summary>
-    /// <returns>記録中と終了済みの記録を含む一覧。</returns>
-    /// <exception cref="JsonException">成功応答の記録に必須プロパティがない場合。</exception>
+    /// <returns>サーバーから取得した順序の記録一覧。記録中と終了済みの記録を含みます。</returns>
+    /// <exception cref="JsonException">成功応答が不正なJSON、記録に必須プロパティがない場合、または一覧の要素がnullの場合。</exception>
     /// <exception cref="Kizamu.Frontend.Blazor.Presentation.Authentication.AuthenticationRequiredException">現在の利用者の認証情報が受け入れられず、再ログインが必要な場合。</exception>
     /// <exception cref="HttpRequestException">通信に失敗した場合、または 401 以外の失敗ステータスが返った場合。</exception>
     public async Task<ImmutableArray<TimeRecord>> GetTimeRecordsAsync()
@@ -59,7 +59,15 @@ public sealed class TimeRecordApiClient(HttpClient client, string token) : ITime
         return TimeRecordResponseMapper.ToDomain(response);
     }
 
-    /// <summary>記録APIへの要求を作成・破棄し、現在の利用者の認証情報で応答を読み取ります。</summary>
+    /// <summary>指定した記録APIへ現在の利用者の認証付きHTTP要求を送り、成功時はJSON応答を指定の型で返します。</summary>
+    /// <typeparam name="T">記録APIの成功応答を読み取る型。</typeparam>
+    /// <param name="method">要求に使用するHTTPメソッド。</param>
+    /// <param name="endpoint">記録APIの要求先を示す相対URI。</param>
+    /// <param name="jsonTypeInfo">成功応答のデシリアライズに使用する型情報。</param>
+    /// <returns>指定の型に復元したJSON応答。</returns>
+    /// <exception cref="JsonException">成功応答のJSONが不正、またはnullの場合。</exception>
+    /// <exception cref="Kizamu.Frontend.Blazor.Presentation.Authentication.AuthenticationRequiredException">現在の利用者の認証情報が受け入れられず、再ログインが必要な場合。</exception>
+    /// <exception cref="HttpRequestException">通信に失敗した場合、または401以外の失敗ステータスが返った場合。</exception>
     async Task<T> RequestJsonAsync<T>(HttpMethod method, string endpoint, JsonTypeInfo<T> jsonTypeInfo)
     {
         using var request = new HttpRequestMessage(method, endpoint);

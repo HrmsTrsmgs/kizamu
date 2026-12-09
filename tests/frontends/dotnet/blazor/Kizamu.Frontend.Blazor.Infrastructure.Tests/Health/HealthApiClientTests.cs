@@ -25,7 +25,8 @@ public sealed class HealthApiClientTests : IDisposable
         handler.RespondWithJson(new { status = "ok" });
     }
 
-    /// <summary>サーバーの接続確認では正常性確認APIへGET要求を送ります。</summary>
+    /// <summary>サーバーの接続確認では認証情報を付けず、正常性確認APIへのGET要求だけを一度送ります。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task サーバーの接続確認では正常性確認APIへGET要求を送ります()
     {
@@ -35,6 +36,7 @@ public sealed class HealthApiClientTests : IDisposable
     }
 
     /// <summary>正常性確認APIが成功しJSONのstatusがokなら接続確認はtrueを返します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 正常性確認APIが成功しJSONのstatusがokなら接続確認はtrueを返します()
     {
@@ -42,6 +44,7 @@ public sealed class HealthApiClientTests : IDisposable
     }
 
     /// <summary>正常性確認APIの成功応答のJSONでstatusが文字列でないとJsonExceptionが発生します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 正常性確認APIの成功応答のJSONでstatusが文字列でないとJsonExceptionが発生します()
     {
@@ -53,6 +56,7 @@ public sealed class HealthApiClientTests : IDisposable
     }
 
     /// <summary>正常性確認APIがHTTPエラーを返すと接続確認はfalseを返します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 正常性確認APIがHTTPエラーを返すと接続確認はfalseを返します()
     {
@@ -62,6 +66,8 @@ public sealed class HealthApiClientTests : IDisposable
     }
 
     /// <summary>正常性確認APIが成功してもJSONのstatusがokでなければ接続確認はfalseを返します。</summary>
+    /// <param name="json">HTTP 成功応答の本文に設定する JSON。status が正常を表さない各ケースを指定します。</param>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Theory]
     [InlineData("{}")]
     [InlineData("{\"status\":\"error\"}")]

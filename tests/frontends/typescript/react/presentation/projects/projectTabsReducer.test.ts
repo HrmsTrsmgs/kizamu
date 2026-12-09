@@ -204,9 +204,10 @@ describe('getAdjacentProjectTabIndex', () => {
 })
 
 /**
- * 初期のタブ状態で登録ダイアログを開き、指定した名前を入力済みにします。
+ * 指定の名前が入力済みで登録ダイアログが開いているタブ状態を用意します。
  * @param name 追加ダイアログの下書き。
  * @param overrides 既定のタブ状態から追加で変更する条件。
+ * @returns 指定された登録の下書きとタブ状態を含むReducerの入力。
  */
 function arrangeOpenRegistration(name: string, overrides: Partial<typeof initialProjectTabsViewState> = {}) {
   return arrangeTabState({
@@ -215,17 +216,30 @@ function arrangeOpenRegistration(name: string, overrides: Partial<typeof initial
   })
 }
 
-/** 初期状態からケースで確認する条件だけを変更したタブ状態を用意します。 */
+/**
+ * 初期状態からケースで確認する条件だけを変更したタブ状態を用意します。
+ * @param overrides 初期状態からこのケースで変更する値。
+ * @returns 変更点だけを反映した新しいタブ状態。
+ */
 function arrangeTabState(overrides: Partial<typeof initialProjectTabsViewState>) {
   return { ...initialProjectTabsViewState, ...overrides }
 }
 
-/** 表示名をそろえ、指定した保存済みIDを持つプロジェクトを用意します。 */
+/**
+ * 表示名をそろえ、指定した保存済みIDを持つプロジェクトを用意します。
+ * @param id 保存後のプロジェクトとして復元する識別子。省略時は保存前の状態。
+ * @returns 共通の表示名と指定された識別子を持つプロジェクト。
+ */
 function arrangeDevelopmentProject(id?: string) {
   return new Project('開発', id)
 }
 
-/** 初回一覧を取得する前の登録済みタブと、必要に応じて選択を用意します。 */
+/**
+ * 初回一覧を取得する前の登録済みタブと、必要に応じて選択を用意します。
+ * @param projects 未指定タブの後に登録済みとして並べるプロジェクト。
+ * @param selectedProject 現在選択しているプロジェクト。既定では初期状態の選択。
+ * @returns 未指定タブ、登録済みのタブと選択状態を持つ初回取得前のタブ状態。
+ */
 function arrangeRegisteredTabs(projects: readonly Project[], selectedProject = initialProjectTabsViewState.selectedProject) {
   return arrangeTabState({ tabs: [null, ...projects], selectedProject })
 }

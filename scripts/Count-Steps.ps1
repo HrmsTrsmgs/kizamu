@@ -1,4 +1,5 @@
 #Requires -Version 7.0
+
 <#
 .SYNOPSIS
 Summarizes physical lines and implementation steps in the current working tree.
@@ -23,6 +24,19 @@ param([switch]$AsObject)
 $ErrorActionPreference = 'Stop'
 $repositoryRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 
+<#
+.SYNOPSIS
+ソースの物理行をコード・コメント・空行に分類します。
+.PARAMETER Lines
+同じファイルの物理行を先頭から並べた文字列配列。
+.PARAMETER Language
+分類対象のソース言語。
+.OUTPUTS
+System.String
+各入力行に対するCode、CommentまたはBlankを同じ順序で返します。
+.NOTES
+複数行のコメントや文字列も考慮しますが、言語による字句構造の違いがあるため分類結果は近似です。
+#>
 function Get-LineKinds([string[]]$Lines, [string]$Language) {
     $blockEnd = $null
     $stringEnd = $null

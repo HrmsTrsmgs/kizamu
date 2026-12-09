@@ -14,7 +14,7 @@ public sealed class TimeRecordDurationRefreshTimerTests : IDisposable
     /// <summary>時計を進めたときに発生した更新通知の回数です。</summary>
     int 更新回数;
 
-    /// <summary>手動で進む時計に更新回数を記録するコールバックを登録し、記録中の通知を開始します。</summary>
+    /// <summary>記録中の更新通知が有効で、テストから経過時間と通知回数を観測できる状態を用意します。</summary>
     public TimeRecordDurationRefreshTimerTests()
     {
         tested = new(clock, () => 更新回数++);

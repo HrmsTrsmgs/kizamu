@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Ubuntu上でDockerを準備する。systemdが有効で、パッケージやサービスを変更できる権限が必要。
 set -eu
 
 . /etc/os-release
@@ -11,6 +12,8 @@ if [ "$(ps -p 1 -o comm=)" != systemd ]; then
     exit 1
 fi
 
+# 指定したパッケージがインストール済みかを判定する。
+# 引数1はパッケージ名。照会が異常終了しても、報告された状態がインストール済みなら終了コード0、それ以外は非0を返す。
 is_package_installed() {
     dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q 'install ok installed'
 }
