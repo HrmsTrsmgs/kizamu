@@ -1,5 +1,8 @@
+using System.Net.Http.Json;
 using Kizamu.Backend.AspNetCore.Api.Endpoints.Authentication;
+using Kizamu.Backend.AspNetCore.Application.TimeRecords;
 using Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords;
+using Microsoft.AspNetCore.Http.Features;
 
 namespace Kizamu.Backend.AspNetCore.Api.Endpoints.TimeRecords;
 
@@ -21,8 +24,32 @@ static class StartTimeRecordEndpoint
                 (HttpRequest request, AuthenticatedTimeRecordOperationsProvider authentication) =>
                     EndpointAuthentication.WithAuthenticatedOperationsAsync(
                         request, authentication.ForTokenAsync,
-                        operations => Results.Json(
-                            TimeRecordResponseMapper.ToResponse(operations.Start()), statusCode: StatusCodes.Status201Created)));
+                        async operations =>
+                        {
+                            var hasBody = request.HttpContext.Features
+                                .GetRequiredFeature<IHttpRequestBodyDetectionFeature>().CanHaveBody;
+                            var startRequest = hasBody
+                                ? await request.ReadFromJsonAsync<StartTimeRecordRequest>(request.HttpContext.RequestAborted)
+                                : null;
+                            try
+                            {
+                                return Results.Json(
+                                    StartTimeRecordResponseMapper.ToResponse(operations.Start(startRequest?.ProjectId)),
+                                    statusCode: StatusCodes.Status201Created);
+                            }
+                            catch (ProjectNotFoundException)
+                            {
+                                return Results.NotFound();
+                            }
+                            catch (TimeRecordAlreadyRecordingException)
+                            {
+                                return Results.Conflict();
+                            }
+                        }));
         }
     }
 }
+
+/// <summary>作業記録を開始する要求を表します。</summary>
+/// <param name="ProjectId">記録先のプロジェクト識別子。指定しない場合は未指定です。</param>
+sealed record StartTimeRecordRequest(string? ProjectId);

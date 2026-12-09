@@ -81,7 +81,7 @@ public sealed class RecordingSessionViewModelTests
 
         await tested.SignInAsync("account-project");
 
-        CurrentSession.ProjectTabs.Projects.Should().ContainSingle().Which.Name.Should().Be("account-project");
+        CurrentSession.ProjectTabs.Tabs.Select(it => it?.Name).Should().Equal(null, "account-project");
     }
 
     /// <summary>ログインのトークンによって異なるプロジェクトが返るサービスを用意します。</summary>
@@ -178,7 +178,7 @@ public sealed class RecordingSessionViewModelTests
 
         await tested.SignInAsync(次のトークン);
 
-        CurrentSession.ProjectTabs.Projects.Should().BeEmpty();
+        CurrentSession.ProjectTabs.Tabs.Should().ContainSingle().Which.Should().BeNull();
         CurrentSession.ProjectTabs.SelectedProject.Should().BeNull();
     }
 
@@ -187,7 +187,7 @@ public sealed class RecordingSessionViewModelTests
     {
         var tabs = await Arrangeログイン後の登録フォーム(projectName);
         await tabs.Registration.RegisterAsync();
-        tabs.SelectProject(tabs.Projects.Single());
+        tabs.SelectProject(tabs.Tabs.Single(it => it is not null));
     }
 
     /// <summary>現在のセッションの認証切れを受けるとセッションを閉じ案内を有効にします。</summary>
@@ -291,8 +291,8 @@ public sealed class RecordingSessionViewModelTests
         応答.SetResult([new("前の一覧")]);
         await 前のログイン;
 
-        前のセッション.ProjectTabs.Projects.Should().ContainSingle().Which.Name.Should().Be("前の一覧");
-        CurrentSession.ProjectTabs.Projects.Should().ContainSingle().Which.Name.Should().Be("今の一覧");
+        前のセッション.ProjectTabs.Tabs.Select(it => it?.Name).Should().Equal(null, "前の一覧");
+        CurrentSession.ProjectTabs.Tabs.Select(it => it?.Name).Should().Equal(null, "今の一覧");
     }
 
     /// <summary>一覧取得の通信失敗でプロジェクト一覧だけが未確認となります。</summary>

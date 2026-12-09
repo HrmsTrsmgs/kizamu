@@ -80,7 +80,22 @@ namespace Kizamu.Api.Contracts
     }
 
     /// <summary>
-    /// 時間記録の開始・終了・一覧に共通する応答です。
+    /// 時間記録の開始先を指定する入力です。
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.7.1.0 (NJsonSchema v11.6.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class StartTimeRecordRequest
+    {
+
+        /// <summary>
+        /// 記録先のプロジェクトの識別子。省略時はプロジェクトを指定しません。
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("projectId")]
+        public string? ProjectId { get; init; }
+
+    }
+
+    /// <summary>
+    /// 時間記録の終了応答です。
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.7.1.0 (NJsonSchema v11.6.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class TimeRecordResponse
@@ -103,6 +118,72 @@ namespace Kizamu.Api.Contracts
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("endedAt")]
         public required System.DateTimeOffset? EndedAt { get; init; }
+
+    }
+
+    /// <summary>
+    /// 開始した時間記録です。
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.7.1.0 (NJsonSchema v11.6.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class StartTimeRecordResponse
+    {
+
+        /// <summary>
+        /// 開始から終了まで同じ記録を特定する識別子。
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("id")]
+        public required System.Guid Id { get; init; }
+
+        /// <summary>
+        /// 記録を開始した時刻。
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("startedAt")]
+        public required System.DateTimeOffset StartedAt { get; init; }
+
+        /// <summary>
+        /// 記録を終了した時刻。記録中はnullです。
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("endedAt")]
+        public required System.DateTimeOffset? EndedAt { get; init; }
+
+        /// <summary>
+        /// 記録が属するプロジェクトの識別子。未指定の場合はnullまたは省略です。
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("projectId")]
+        public string? ProjectId { get; init; }
+
+    }
+
+    /// <summary>
+    /// 利用者の時間記録一覧の要素です。
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.7.1.0 (NJsonSchema v11.6.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class TimeRecordListResponse
+    {
+
+        /// <summary>
+        /// 開始から終了まで同じ記録を特定する識別子。
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("id")]
+        public required System.Guid Id { get; init; }
+
+        /// <summary>
+        /// 記録を開始した時刻。
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("startedAt")]
+        public required System.DateTimeOffset StartedAt { get; init; }
+
+        /// <summary>
+        /// 記録を終了した時刻。記録中はnullです。
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("endedAt")]
+        public required System.DateTimeOffset? EndedAt { get; init; }
+
+        /// <summary>
+        /// 記録が属するプロジェクトの識別子。未指定の場合はnullまたは省略です。
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("projectId")]
+        public string? ProjectId { get; init; }
 
     }
 

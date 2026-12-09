@@ -3,6 +3,11 @@ import type { Project } from './project.js'
 
 /** 開始時刻から終了時刻までの作業を表します。終了操作は新しい記録を返します。 */
 export class TimeRecord {
+  /** 識別子と時刻を保ち、指定された所属（nullなら未指定）を持つ新しい記録を返します。 */
+  assignProject(project: Project | null): TimeRecord {
+    return new TimeRecord(this.id, this.startedAt, this.endedAt, project ?? undefined)
+  }
+
   /**
    * 指定された識別子・時刻・所属を持つ記録を復元します。
    * @param id 開始時から終了後まで同じ記録を指す識別子。

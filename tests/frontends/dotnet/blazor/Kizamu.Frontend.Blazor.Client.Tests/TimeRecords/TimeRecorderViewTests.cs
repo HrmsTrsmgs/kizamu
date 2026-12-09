@@ -24,7 +24,7 @@ public sealed class TimeRecorderViewTests : IDisposable
     /// <summary>同じ記録が終了した状態を、固定の終了時刻で表す応答データです。</summary>
     readonly TimeRecord 終了した記録 = new(記録ID, 開始時刻, 終了時刻);
     /// <summary>記録画面で選択する通常のプロジェクトです。</summary>
-    readonly Project プロジェクトA = new("プロジェクトA");
+    readonly Project プロジェクトA = new("プロジェクトA", "project-a");
 
     /// <summary>ケースごとにコンポーネントと依存サービスを分離する描画環境です。</summary>
     readonly BunitContext context = new();
@@ -96,23 +96,37 @@ public sealed class TimeRecorderViewTests : IDisposable
         操作パネル.Get(it => it.CanOperate).Should().BeFalse();
     }
 
-    /// <summary>プロジェクト選択中は未指定の記録を隠し未指定に戻ると再取得せず同じ記録を渡します。</summary>
+    /// <summary>プロジェクト選択中は未指定の記録を一覧から隠し未指定に戻ると再取得せず同じ記録を渡します。</summary>
     [Fact]
-    public void プロジェクト選択中は未指定の記録を隠し未指定に戻ると再取得せず同じ記録を渡します()
+    public void プロジェクト選択中は未指定の記録を一覧から隠し未指定に戻ると再取得せず同じ記録を渡します()
     {
         Arrange進行中の記録を含む一覧();
 
         Tested.Render(parameters => parameters.Add(it => it.SelectedProject, プロジェクトA));
 
-        Tested.FindComponents<Stub<TimeRecorderPanel>>().Should().BeEmpty();
-        Tested.FindComponents<Stub<TimeRecordListView>>().Should().BeEmpty();
-        Tested.Find("p").TextContent.Should().Be("プロジェクトへの記録の関連付けは未実装です。");
+        一覧の記録.Should().BeEmpty();
+
+        Tested.Render(parameters => parameters.Add(it => it.SelectedProject, (Project?)null));
+
+        一覧の記録.Should().ContainSingle().Which.Should().BeSameAs(開始した記録);
+        service.ShouldHaveReceivedListRequest(Times.Once());
+    }
+
+    /// <summary>プロジェクト選択中は対象と操作不可をパネルに渡し未指定に戻ると元の進行中の記録を渡します。</summary>
+    [Fact]
+    public void プロジェクト選択中は対象と操作不可をパネルに渡し未指定に戻ると元の進行中の記録を渡します()
+    {
+        一覧の応答を設定する(service, [開始した記録]);
+
+        Tested.Render(parameters => parameters.Add(it => it.SelectedProject, new Project("プロジェクトA", "project-a")));
+
+        操作パネル.Get(it => it.SelectedProject).Should().BeSameAs(Tested.Instance.SelectedProject);
+        操作パネル.Get(it => it.ActiveRecord).Should().BeNull();
+        操作パネル.Get(it => it.CanOperate).Should().BeFalse();
 
         Tested.Render(parameters => parameters.Add(it => it.SelectedProject, (Project?)null));
 
         操作パネル.Get(it => it.ActiveRecord).Should().BeSameAs(開始した記録);
-        一覧の記録.Should().ContainSingle().Which.Should().BeSameAs(開始した記録);
-        service.ShouldHaveReceivedListRequest(Times.Once());
     }
 
     /// <summary>操作欄へ渡された開始・終了コールバックを呼び、画面側の処理を実行します。</summary>

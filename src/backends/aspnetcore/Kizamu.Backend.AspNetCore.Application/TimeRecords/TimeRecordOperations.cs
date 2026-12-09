@@ -1,3 +1,4 @@
+using Kizamu.Backend.AspNetCore.Application.Projects;
 using Kizamu.Domain;
 
 namespace Kizamu.Backend.AspNetCore.Application.TimeRecords;
@@ -5,15 +6,44 @@ namespace Kizamu.Backend.AspNetCore.Application.TimeRecords;
 /// <summary>検証済みの利用者が所有する作業記録を開始・終了・一覧取得します。</summary>
 /// <param name="timeProvider">記録の開始・終了時刻の取得元。</param>
 /// <param name="repository">利用者本人の作業記録の保存先。</param>
-public sealed class TimeRecordOperations(TimeProvider timeProvider, ITimeRecordRepository repository)
+/// <param name="projects">利用者本人が登録したプロジェクトの保存先。</param>
+public sealed class TimeRecordOperations(
+    TimeProvider timeProvider,
+    ITimeRecordRepository repository,
+    IProjectRepository projects)
 {
     /// <summary>利用者の保存先に新しい記録を追加します。</summary>
+    /// <param name="projectId">記録先のプロジェクト識別子。省略時は未指定の記録を開始します。</param>
     /// <returns>開始した作業記録。</returns>
-    public StartTimeRecordResult Start()
+    /// <exception cref="ProjectNotFoundException">この利用者のプロジェクト保存先に指定したプロジェクトがない場合。</exception>
+    /// <exception cref="TimeRecordAlreadyRecordingException">指定したプロジェクトに記録中の作業記録がある場合。</exception>
+    public StartTimeRecordResult Start(string? projectId = null)
     {
-        var timeRecord = TimeRecord.Start(timeProvider.GetUtcNow());
+        var startedAt = timeProvider.GetUtcNow();
+        var timeRecord =
+            projectId is null
+                ? TimeRecord.Start(startedAt)
+                : Start(startedAt, projectId);
         repository.Add(timeRecord);
         return TimeRecordResultMapper.ToStartResult(timeRecord);
+    }
+
+    /// <summary>指定した利用者プロジェクトに記録中の作業がなければ、新しい記録を生成します。</summary>
+    /// <param name="startedAt">開始要求時の時刻。</param>
+    /// <param name="projectId">記録先の利用者プロジェクト識別子。</param>
+    /// <returns>記録先プロジェクトに属する新しい作業記録。</returns>
+    /// <exception cref="ProjectNotFoundException">この利用者のプロジェクト保存先に指定したプロジェクトがない場合。</exception>
+    /// <exception cref="TimeRecordAlreadyRecordingException">指定したプロジェクトに記録中の作業記録がある場合。</exception>
+    TimeRecord Start(DateTimeOffset startedAt, string projectId)
+    {
+        var project =
+            projects.All.SingleOrDefault(project => project.Id == projectId)
+                ?? throw new ProjectNotFoundException();
+
+        if (repository.All.Any(record => record.IsRecording && record.Project?.Id == projectId))
+            throw new TimeRecordAlreadyRecordingException();
+
+        return TimeRecord.Start(startedAt, project);
     }
 
     /// <summary>利用者が所有する記録を終了します。</summary>

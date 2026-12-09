@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Kizamu.Backend.AspNetCore.Application.Projects;
 using Kizamu.Backend.AspNetCore.Application.TimeRecords;
 using Kizamu.Domain;
 using Microsoft.Extensions.Time.Testing;
@@ -15,6 +16,8 @@ public sealed class TimeRecordOperationsFactoryTests
     readonly FakeTimeProvider clock = new(操作時刻);
     /// <summary>利用者ごとに異なる記録の保存先を返すための代役です。</summary>
     readonly Mock<IUserTimeRecordRepositoryProvider> repositories = new(MockBehavior.Strict);
+    /// <summary>利用者ごとのプロジェクト保存先を用意する代役です。</summary>
+    readonly Mock<IUserProjectRepositoryProvider> projectRepositories = new(MockBehavior.Strict);
     /// <summary>上記の時計と保存先を使って利用者の記録操作を作成する検証対象です。</summary>
     readonly TimeRecordOperationsFactory tested;
     /// <summary>操作の作成と本人の保存先の識別に使う利用者です。</summary>
@@ -27,7 +30,8 @@ public sealed class TimeRecordOperationsFactoryTests
     public TimeRecordOperationsFactoryTests()
     {
         repositories.Setup(it => it.For(本人)).Returns(repository.Object);
-        tested = new(clock, repositories.Object);
+        projectRepositories.Setup(it => it.For(本人)).Returns(Mock.Of<IProjectRepository>());
+        tested = new(clock, repositories.Object, projectRepositories.Object);
     }
 
     /// <summary>二人の利用者から取得した操作で、それぞれの保存先にだけある記録が返ることを確かめます。</summary>
@@ -50,6 +54,7 @@ public sealed class TimeRecordOperationsFactoryTests
     {
         var otherRepository = new Mock<ITimeRecordRepository>(MockBehavior.Strict);
         repositories.Setup(it => it.For(otherUser)).Returns(otherRepository.Object);
+        projectRepositories.Setup(it => it.For(otherUser)).Returns(Mock.Of<IProjectRepository>());
         return (Arrange一覧を返す保存先(repository, startedAt), Arrange一覧を返す保存先(otherRepository, otherStartedAt));
     }
 
@@ -74,6 +79,7 @@ public sealed class TimeRecordOperationsFactoryTests
     {
         var record = TimeRecord.Start(startedAt);
         repository.SetupGet(it => it.All).Returns([record]);
+
         return record;
     }
 }

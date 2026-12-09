@@ -71,7 +71,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/TimeRecordResponse'
+                  $ref: '#/components/schemas/TimeRecordListResponse'
         '401':
           $ref: '#/components/responses/Unauthenticated'
   /api/time-records/start:
@@ -80,17 +80,27 @@ paths:
       summary: 時間記録を開始する
       parameters:
         - $ref: '#/components/parameters/SameOrigin'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartTimeRecordRequest'
       responses:
         '201':
           description: 開始した記録です。終了時刻はnullです。
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TimeRecordResponse'
+                $ref: '#/components/schemas/StartTimeRecordResponse'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/UnsupportedOrigin'
+        '404':
+          description: 指定されたプロジェクトが利用者のプロジェクトにありません。
+        '409':
+          description: 指定されたプロジェクトの記録は既に進行中です。
   /api/time-records/{id}/end:
     post:
       operationId: endTimeRecord
@@ -173,22 +183,56 @@ components:
         name:
           type: string
           description: 登録済みのプロジェクト名。
+    StartTimeRecordRequest:
+      type: object
+      description: 時間記録の開始先を指定する入力です。
+      additionalProperties: false
+      properties:
+        projectId:
+          type: string
+          description: 記録先のプロジェクトの識別子。省略時はプロジェクトを指定しません。
     TimeRecordResponse:
       type: object
-      description: 時間記録の開始・終了・一覧に共通する応答です。
+      description: 時間記録の終了応答です。
       additionalProperties: false
       required: [id, startedAt, endedAt]
       properties:
-        id:
+        id: &timeRecordId
           type: string
           format: uuid
           description: 開始から終了まで同じ記録を特定する識別子。
-        startedAt:
+        startedAt: &timeRecordStartedAt
           type: string
           format: date-time
           description: 記録を開始した時刻。
-        endedAt:
+        endedAt: &timeRecordEndedAt
           type: string
           format: date-time
           nullable: true
           description: 記録を終了した時刻。記録中はnullです。
+    StartTimeRecordResponse:
+      type: object
+      description: 開始した時間記録です。
+      additionalProperties: false
+      required: [id, startedAt, endedAt]
+      properties:
+        id: *timeRecordId
+        startedAt: *timeRecordStartedAt
+        endedAt: *timeRecordEndedAt
+        projectId:
+          type: string
+          nullable: true
+          description: 記録が属するプロジェクトの識別子。未指定の場合はnullまたは省略です。
+    TimeRecordListResponse:
+      type: object
+      description: 利用者の時間記録一覧の要素です。
+      additionalProperties: false
+      required: [id, startedAt, endedAt]
+      properties:
+        id: *timeRecordId
+        startedAt: *timeRecordStartedAt
+        endedAt: *timeRecordEndedAt
+        projectId:
+          type: string
+          nullable: true
+          description: 記録が属するプロジェクトの識別子。未指定の場合はnullまたは省略です。

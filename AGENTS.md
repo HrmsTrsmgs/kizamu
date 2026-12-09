@@ -2,7 +2,7 @@
 
 ## 今回の共通版
 
-個人共通AGENTS 2026-12-06.1 と tdd-workflow 2026-12-06.2 を、それぞれ版が一致する場合に使う。未導入・版違い・版不明の場合は [共通指示](docs/ai-instructions/common-2026-12-06.1.md) または [TDD進行手順](docs/ai-instructions/tdd-2026-12-06.2/run.md) を使う。この節の版と参照先を、以下の旧い共通版・共通カバレッジ・工程指示より優先する。固有の制約は引き続き適用する。出典は codex-workflows のコミット cdb264819471f598b99677ee82bc6d3879ec6d61。
+共通AGENTSとTDDの対応版、および同梱参照版は [共通版の選び方](#共通版の選び方) に従う。
 
 ## 読むべき指示
 
@@ -11,13 +11,12 @@
 * 方針の検討が必要な場合や、未確認の前提が大きな手戻りにつながる場合は [方針の検討と前提の確認](docs/ai-instructions/common.md#方針の検討と前提の確認) に従う。
 * クラス・型・モジュールと公開APIの設計・検証では [設計と依存関係](docs/ai-instructions/common.md#設計と依存関係)、全体の精査では [調査と検証](docs/ai-instructions/common.md#調査と検証) に従う。Greenで既存コードを再利用する場合は [適用先での確認](docs/ai-instructions/tdd-context/green.md#既存コードを再利用するときの確認) に従う。
 * Refactor担当は、型・モジュールの設計と対応テストも [Refactorの手順](docs/ai-instructions/tdd-context/refactor.md) に従って確認し、作業単位ごとに [変更箇所のルール確認と規約化の検討](docs/ai-instructions/tdd-context/refactor.md#変更箇所のルール確認) を完了前に行う。対応版を確認できない場合は、同梱のRefactor手順を使う。
-* コード変更の作業単位ごとに、その変更コードすべてについて [全カバレッジの検討](docs/ai-instructions/common.md#変更コードのカバレッジ) を行う。工程担当は [工程共通規則](docs/ai-instructions/tdd-context/common.md) と照合する。
 * TypeScriptの型・分岐・テストの書き方は技術別指示に従う。 [コードとテスト](docs/ai-instructions/typescript-react.md#コードとテスト) · [Reactのテスト境界](docs/ai-instructions/typescript-react.md#reactのテスト境界)
 * テストの追加・整理・レビューでは、Kizamuの責務分担と記述方針を確認する。共通規則は選んだ版の「テストの設計と準備」に従う。 [テストの責務](docs/ai-instructions/kizamu.md#domain画面テストの責務) · [テストの記述方針](docs/testing-style.md) · [テストの設計と準備](docs/ai-instructions/common.md#テストの設計と準備)
 * 処理・画面部品・状態を共用するときは、既存の責務と契約を照合する。 [共通化の判断](docs/ai-instructions/common.md#共通化の判断) · [画面部品と状態の共用](docs/ai-instructions/kizamu.md#画面部品と状態の共用)
 * 進行役は、委任の可否・統括による代行を選んだ共通版のモデル方針で確認する。Codexの担当モデル・推論レベルと受け渡しでは、[Kizamuのモデル割り当てと引き継ぎ](docs/ai-instructions/tdd.md#モデル割り当てと引き継ぎ) の該当箇所を優先する。
 * Codexで委任した担当の結果を待つときは、[サブエージェントの待機](docs/ai-instructions/tdd.md#サブエージェントの待機) に従う。
-* 共通方針は [共通版の選び方](#今回の共通版) に従う。
+* 共通方針は [共通版の選び方](#共通版の選び方) に従う。
 * 新しいCodexチャットで作業ツリーを使う場合は、[作業ツリー付きチャットの共通指示](docs/ai-instructions/common.md#gitと作業ツリー) を確認する。
 * 振る舞い追加・仕様変更・不具合修正、および挙動を維持するリファクタリングは [TDDの入口](docs/ai-instructions/tdd.md) から始める。運用文書の編集や性能調査・計測だけでは製品TDDを起動しない。
 * C#/.NETは共通Skill `csharp-conventions` と [プロジェクトの補足](docs/ai-instructions/csharp.md#プロジェクトの補足) を使う。未導入時だけ同文書の参照版を読む。
@@ -28,13 +27,13 @@
 
 サブエージェントの原則委任・継続利用は、導入済み共通AGENTSを使う場合も [開発環境とセキュリティ](docs/ai-instructions/common.md#開発環境とセキュリティ) の該当規則を適用する。
 
-共通AGENTSの対応版は `2026-12-05.2`、TDDの対応版は `2026-12-05.1`。正本 `codex-workflows` の出典コミットは `f60ef0ea435942915c6d530ed907ac5f41ce8dbf`。
+共通AGENTSの対応版は `2026-12-06.2`、出典は `codex-workflows` のコミット `e00ce391bd5f34198f8b41971d037bb7252d10a0`。TDDの対応版は `2026-12-09.1`、出典はコミット `e5a5af04efaaaf2c21ff373c7f3fe30b1a397065`。
 
 共通AGENTSのファイル名固定の規則は `2026-12-03.4` の差分を適用する。出典は `codex-workflows` の `ebfa4f1ce4a90e863210f459b7fd599325672eb4`。導入済み共通AGENTSを使う場合も [指示の解釈](docs/ai-instructions/common.md#指示の解釈) の該当規則を適用する。
 
 共通AGENTSの参照版の「テストの設計と準備」は、共通正本 `43b33d6d32ef1a2f02487a0cbd8176b891809608`（版 `2026-12-03.3`）に同期している。この節の規則は導入済みの共通AGENTSを使う場合にも優先して適用する。
 
-個人共通AGENTSと `tdd-workflow` は、それぞれ入口に記載された版が一致する場合に使う。未導入・版違い・版不明の場合は、その用途を [同梱の共通指示](docs/ai-instructions/common.md) または [同梱のTDD手順](docs/ai-instructions/tdd-2026-12-06.2/run.md) で完結させる。私用の共通リポジトリへのアクセスは不要。
+個人共通AGENTSと `tdd-workflow` は、それぞれ入口に記載された版が一致する場合に使う。未導入・版違い・版不明の場合は、その用途を [同梱の共通指示](docs/ai-instructions/common.md) または [同梱のTDD手順](docs/ai-instructions/tdd-context/run.md) で完結させる。私用の共通リポジトリへのアクセスは不要。
 
 進行役は選んだ側の進行手順とモデル方針を使い、担当には同じ側の工程共通と担当工程だけを渡す。再開時に担当の入口を再実行しない。モデルの指定、技術・製品の補足、IDE、作業管理先はこのプロジェクトの指示に従う。
 
@@ -45,10 +44,11 @@
 | 内容 | 記録先 |
 | --- | --- |
 | 確定仕様・利用例 | 既存の機能文書・テストの該当箇所 |
+| 今後の実装予定・合意した製品要件 | [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) の対応するIssueまたは下書き。先の項目は目的と範囲を示し、着手が近づいたら具体的な振る舞いと完了条件を追記する |
 | 判断理由・不採用案 | [docs/decisions.md](docs/decisions.md) |
 | 未確定仕様・候補 | [ai-notes/development-candidates.md](ai-notes/development-candidates.md)、具体化済みの保留仕様はSkipテスト |
 | 通常の進捗・検証結果・次の着手点 | 対象のチャット。作業項目の状態はGitHub Project |
-| チャット・Project・Git履歴から追えない再開情報 | 既存の実装計画・調査記録の該当箇所 |
+| 再開に必要な情報 | GitHub Projectの対応項目。そこから追えない調査や引継ぎは既存の記録に残す |
 
 工程担当へは必要な確定契約だけを渡す。
 

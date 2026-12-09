@@ -1,6 +1,6 @@
 <section class="recorder-panel" aria-labelledby="@titleId">
     <header class="panel-header">
-        <h2 id="@titleId">プロジェクト未指定</h2>
+        <h2 id="@titleId">@(SelectedProject?.Name ?? "プロジェクト未指定")</h2>
         <span class="status-badge @(IsRecording ? "is-active" : "")">
             @(IsRecording ? "記録中" : "待機中")
         </span>
@@ -31,6 +31,10 @@
     /// <summary>開始・終了ボタンを押せるかどうかを取得または設定します。</summary>
     [Parameter]
     public bool CanOperate { get; set; }
+
+    /// <summary>表示するプロジェクトを取得または設定します。<see langword="null"/> は未指定です。</summary>
+    [Parameter]
+    public Project? SelectedProject { get; set; }
 
     /// <summary>通信の失敗により最新状態が未確認かどうかを取得または設定します。</summary>
     [Parameter]

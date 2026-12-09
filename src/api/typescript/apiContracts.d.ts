@@ -29,7 +29,13 @@ export interface ProjectResponse {
     name: string;
 }
 
-/** 時間記録の開始・終了・一覧に共通する応答です。 */
+/** 時間記録の開始先を指定する入力です。 */
+export interface StartTimeRecordRequest {
+    /** 記録先のプロジェクトの識別子。省略時はプロジェクトを指定しません。 */
+    projectId?: string;
+}
+
+/** 時間記録の終了応答です。 */
 export interface TimeRecordResponse {
     /** 開始から終了まで同じ記録を特定する識別子。 */
     id: string;
@@ -37,4 +43,28 @@ export interface TimeRecordResponse {
     startedAt: string;
     /** 記録を終了した時刻。記録中はnullです。 */
     endedAt: string | null;
+}
+
+/** 開始した時間記録です。 */
+export interface StartTimeRecordResponse {
+    /** 開始から終了まで同じ記録を特定する識別子。 */
+    id: string;
+    /** 記録を開始した時刻。 */
+    startedAt: string;
+    /** 記録を終了した時刻。記録中はnullです。 */
+    endedAt: string | null;
+    /** 記録が属するプロジェクトの識別子。未指定の場合はnullまたは省略です。 */
+    projectId?: string | null;
+}
+
+/** 利用者の時間記録一覧の要素です。 */
+export interface TimeRecordListResponse {
+    /** 開始から終了まで同じ記録を特定する識別子。 */
+    id: string;
+    /** 記録を開始した時刻。 */
+    startedAt: string;
+    /** 記録を終了した時刻。記録中はnullです。 */
+    endedAt: string | null;
+    /** 記録が属するプロジェクトの識別子。未指定の場合はnullまたは省略です。 */
+    projectId?: string | null;
 }

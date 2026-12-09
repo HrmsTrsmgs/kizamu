@@ -4,6 +4,8 @@ import TimeRecordTimesView from './TimeRecordTimesView'
 
 /** 記録操作欄に表示する進行状態と操作。 */
 type TimeRecorderPanelProps = {
+  /** 操作欄が対象とするプロジェクト名。 */
+  heading?: string
   /** 進行中の記録。null のときは開始を待つ状態です。 */
   activeRecord: TimeRecord | null
   /** 確定した状態に基づいて開始・終了ボタンを押せるかどうか。 */
@@ -14,8 +16,9 @@ type TimeRecorderPanelProps = {
   toggleRecording: () => void
 }
 
-/** 進行中の記録の有無に応じて、未指定タブに開始または終了の操作を表示します。 */
+/** 進行中の記録の有無に応じて、対象の開始または終了の操作を表示します。 */
 export default function TimeRecorderPanel({
+  heading = 'プロジェクト未指定',
   activeRecord,
   canOperate,
   isStateUnconfirmed,
@@ -29,7 +32,7 @@ export default function TimeRecorderPanel({
   return (
     <section className="recorder-panel" aria-labelledby={titleId}>
       <header className="panel-header">
-        <h2 id={titleId}>プロジェクト未指定</h2>
+        <h2 id={titleId}>{heading}</h2>
         <span className={`status-badge ${isRecording ? 'is-active' : ''}`}>
           {isRecording ? '記録中' : '待機中'}
         </span>
