@@ -24,6 +24,19 @@ static class ExcelTemplateRows
     }
 
     /// <summary>
+    /// プロジェクト表の実際の名前と書き込める明細行数を取得します。
+    /// </summary>
+    /// <param name="template">Excel ひな型の入力ストリーム。</param>
+    /// <returns>表の名前と書き込める行数。表がなければ <see langword="null"/>。</returns>
+    public static (string TableName, int WritableRows)? GetProjectsCapacity(Stream template)
+    {
+        using var workbook = KizamuDataBook.Open(template, allowMissingTargets: true);
+        var table = workbook.Tables.SingleOrDefault(
+            it => it.Name.ToCSharpIdentifier() == nameof(KizamuDataBook.Projects));
+        return table is null ? null : (table.Name, table.Rows.Count());
+    }
+
+    /// <summary>
     /// 表の末尾に明細行を追加し、加工済みひな型を保存します。
     /// </summary>
     /// <param name="input">入力ストリームとひな型の開始位置。</param>

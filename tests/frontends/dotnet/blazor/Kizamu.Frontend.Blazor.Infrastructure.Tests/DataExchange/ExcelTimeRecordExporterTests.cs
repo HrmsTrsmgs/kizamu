@@ -90,6 +90,25 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     }
 
     /// <summary>
+    /// 配布する標準ひな型に登録プロジェクトを2件出力すると、プロジェクト表に両方の名前が入ることを確認します。
+    /// </summary>
+    [Fact]
+    public void 標準Excelひな型に登録プロジェクトを2件出力するとプロジェクト表に両方の名前が入ります()
+    {
+        using var 標準ひな型 = ArrangeStandardTemplate();
+
+        ExcelTimeRecordExporter.Export(
+            [作業記録],
+            registeredProjects: [new("調査", "research"), new("資料作成", "document-preparation")],
+            template: 標準ひな型,
+            destination: 出力);
+
+        出力.Position = 0;
+        using var ブック = KizamuDataBook.Open(出力);
+        ブック.Projects.Select(it => it.Name).Should().BeEquivalentTo(["調査", "資料作成"]);
+    }
+
+    /// <summary>
     /// 標準ひな型に出力した記録を取り込むと、開始と終了の時点が保たれることを確認します。
     /// </summary>
     [Fact]

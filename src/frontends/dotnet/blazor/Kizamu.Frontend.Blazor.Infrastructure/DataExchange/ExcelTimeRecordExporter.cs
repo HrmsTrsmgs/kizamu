@@ -25,11 +25,15 @@ public static partial class ExcelTimeRecordExporter
         Stream destination)
     {
         using var workingTemplate = new MemoryStream();
+        using var projectTemplate = new MemoryStream();
         TimeRecord[] rows = [.. records];
+        Project[] projects = [.. registeredProjects];
         var preparedTemplate = PrepareTemplate(template, rows.Length, workingTemplate);
 
-        using var workbook = KizamuDataBook.Open(preparedTemplate, allowMissingTargets: true);
-        workbook.Replace(ToExportData(rows, registeredProjects));
+        using var workbook = KizamuDataBook.Open(
+            PrepareProjectsTemplate(preparedTemplate, projects.Length, projectTemplate),
+            allowMissingTargets: true);
+        workbook.Replace(ToExportData(rows, projects));
         workbook.SaveAs(destination);
     }
 
@@ -51,6 +55,27 @@ public static partial class ExcelTimeRecordExporter
 
         input.Stream.Position = input.Position;
         return input.Stream;
+    }
+
+    /// <summary>
+    /// プロジェクト表に不足している明細行を追加し、書き込みに使うひな型を返します。
+    /// </summary>
+    /// <param name="template">加工前のひな型の入力ストリーム。</param>
+    /// <param name="projectCount">書き込む登録プロジェクトの件数。</param>
+    /// <param name="projectTemplate">不足行を追加したひな型の一時的な保存先。</param>
+    /// <returns>加工済み、または加工不要だったひな型のストリーム。</returns>
+    static Stream PrepareProjectsTemplate(Stream template, int projectCount, MemoryStream projectTemplate)
+    {
+        var start = template.Position;
+        if (ExcelTemplateRows.GetProjectsCapacity(template) is { } table && projectCount > table.WritableRows)
+        {
+            ExcelTemplateRows.AddRows((template, start), table.TableName, projectCount - table.WritableRows, projectTemplate);
+            projectTemplate.Position = 0;
+            return projectTemplate;
+        }
+
+        template.Position = start;
+        return template;
     }
 
     /// <summary>
