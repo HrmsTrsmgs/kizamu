@@ -1,0 +1,17 @@
+@inject HealthStatusViewModel ViewModel
+
+<p aria-live="polite">サーバー接続: @StatusText</p>
+
+@code {
+    /// <summary>接続結果に対応する表示文言。初回の応答を待つ間は「確認中」と表示します。</summary>
+    string StatusText => ViewModel.IsHealthy switch
+    {
+        true => "正常",
+        false => "失敗",
+        null => "確認中",
+    };
+
+    /// <summary>初回表示に合わせてサーバーの接続状態を確認します。</summary>
+    /// <returns>接続確認の結果が画面の状態へ反映された時点で完了するタスク。</returns>
+    protected override Task OnInitializedAsync() => ViewModel.CheckHealthAsync();
+}

@@ -1,0 +1,85 @@
+<section class="project-toolbar" aria-labelledby="@titleId">
+    <div class="project-toolbar-heading">
+        <h2 id="@titleId">プロジェクト</h2>
+        <button class="project-add-button" type="button" @onclick="OnAddProject">追加</button>
+    </div>
+    <div class="project-tabs" role="tablist" aria-label="プロジェクト">
+        @foreach (var (index, project) in ViewModel.Tabs.Index())
+        {
+            var isSelected = ViewModel.SelectedProject == project;
+            <button class="@(project is null ? "project-default project-tab" : "project-tab")"
+                    role="tab"
+                    id="@(isSelected ? GetSelectedTabId(PanelId) : null)"
+                    aria-selected="@(isSelected ? "true" : "false")"
+                    aria-controls="@(isSelected ? PanelId : null)"
+                    tabindex="@(isSelected ? "0" : "-1")"
+                    type="button"
+                    @ref="tabReferences[index]"
+                    @onclick="() => OnSelectProject.InvokeAsync(project)"
+                    @onkeydown="args => OnKeyDownAsync(index, args)">
+                @(project is null ? "未指定" : project.Name)
+                @if (project is not null && ActiveRecordFor(project) is not null)
+                {
+                    <span>記録中</span>
+                }
+            </button>
+        }
+    </div>
+</section>
+
+@code {
+    /// <summary>このコンポーネントの領域とその見出しを結び付ける固有のIDです。</summary>
+    readonly string titleId = $"projects-{Guid.NewGuid():N}";
+
+    /// <summary>表示領域の名前として参照される選択タブのIDを生成します。</summary>
+    /// <param name="panelId">名前を付ける表示領域のID。</param>
+    /// <returns>表示領域の名前を参照するための選択タブのID。</returns>
+    internal static string GetSelectedTabId(string panelId) => $"{panelId}-tab";
+    /// <summary>表示順のタブの位置をフォーカス可能なボタンへ対応付けます。</summary>
+    ElementReference[] tabReferences = [];
+
+    /// <summary>指定プロジェクトで進行中の記録を取得する操作を設定または取得します。進行中の記録がなければnullを返す操作です。</summary>
+    [Parameter]
+    public Func<Project?, TimeRecord?> ActiveRecordFor { get; set; } = _ => null;
+
+    /// <summary>タブの表示順と選択状態を提供するViewModelを取得または設定します。</summary>
+    [Parameter, EditorRequired]
+    public ProjectTabsViewModel ViewModel { get; set; } = default!;
+
+    /// <summary>タブが参照する表示領域の固有IDを取得または設定します。</summary>
+    [Parameter, EditorRequired]
+    public string PanelId { get; set; } = string.Empty;
+
+    /// <summary>プロジェクトの追加ボタンを押したときの操作を取得または設定します。</summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnAddProject { get; set; }
+
+    /// <summary>選んだプロジェクトを通知する操作を取得または設定します。未指定の場合はnullを渡します。</summary>
+    [Parameter, EditorRequired]
+    public EventCallback<Project?> OnSelectProject { get; set; }
+
+    /// <summary>タブ一覧が変更されても、その一覧上のタブへキーボードでフォーカスを移せる状態にします。</summary>
+    protected override void OnParametersSet() =>
+        Array.Resize(ref tabReferences, ViewModel.Tabs.Count);
+
+    /// <summary>左右の矢印キーで移動先のタブを選び、その要素へフォーカスを移します。</summary>
+    /// <param name="index">キー入力を受け取ったタブの表示位置。</param>
+    /// <param name="args">入力されたキーを判定するためのイベント情報。</param>
+    /// <returns>左右移動の場合は選択の通知とフォーカス移動の完了、それ以外のキーでは処理を行わず完了するタスク。</returns>
+    async Task OnKeyDownAsync(int index, KeyboardEventArgs args)
+    {
+        int? destination =
+            args.Key switch
+            {
+                "ArrowLeft" => ViewModel.GetPreviousTabIndex(index),
+                "ArrowRight" => ViewModel.GetNextTabIndex(index),
+                _ => null,
+            };
+
+        if (destination is not { } targetIndex)
+            return;
+
+        await OnSelectProject.InvokeAsync(ViewModel.Tabs[targetIndex]);
+        await tabReferences[targetIndex].FocusAsync();
+    }
+}

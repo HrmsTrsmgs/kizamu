@@ -6,6 +6,8 @@
   "scripts": {
     "pretest": "npm run build --workspace=kizamu-domain-typescript",
     "test": "vitest run",
+    "precoverage": "npm run build --workspace=kizamu-domain-typescript",
+    "coverage": "vitest run --coverage",
     "prebuild": "npm run build --workspace=kizamu-domain-typescript",
     "build": "tsc --noEmit",
     "lint": "eslint ."
@@ -13,6 +15,7 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@types/node": "26.1.1",
+    "@vitest/coverage-v8": "4.1.10",
     "eslint": "10.7.0",
     "globals": "17.7.0",
     "kizamu-domain-typescript": "0.0.0",

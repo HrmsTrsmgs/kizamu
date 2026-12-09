@@ -1,0 +1,50 @@
+<section class="recorder-panel" aria-labelledby="@titleId">
+    <header class="panel-header">
+        <h2 id="@titleId">@(SelectedProject?.Name ?? "プロジェクト未指定")</h2>
+        <span class="status-badge @(IsRecording ? "is-active" : "")">
+            @(IsRecording ? "記録中" : "待機中")
+        </span>
+    </header>
+    <div class="recorder-action">
+        <button class="@(IsRecording ? "record-button is-active" : "record-button")"
+                type="button"
+                disabled="@(!CanOperate)"
+                @onclick="OnToggleRecording">@(IsRecording ? "記録を終了" : "記録を開始")</button>
+        @if (IsStateUnconfirmed)
+        {
+            <p role="alert">通信に失敗し、最新状態を確認できません。ページを再読み込みしてください。</p>
+        }
+        @if (ActiveRecord is { } active)
+        {
+            <TimeRecordTimesView Record="active" Labelled="true" />
+        }
+    </div>
+</section>
+
+@code {
+    /// <summary>このコンポーネントの領域とその見出しを結び付ける固有のIDです。</summary>
+    readonly string titleId = $"recorder-title-{Guid.NewGuid():N}";
+
+    /// <summary>操作対象となる進行中の記録が設定されているかどうかを取得します。</summary>
+    bool IsRecording => ActiveRecord is not null;
+
+    /// <summary>開始・終了ボタンを押せるかどうかを取得または設定します。</summary>
+    [Parameter]
+    public bool CanOperate { get; set; }
+
+    /// <summary>表示するプロジェクトを取得または設定します。<see langword="null"/> は未指定です。</summary>
+    [Parameter]
+    public Project? SelectedProject { get; set; }
+
+    /// <summary>通信の失敗により最新状態が未確認かどうかを取得または設定します。</summary>
+    [Parameter]
+    public bool IsStateUnconfirmed { get; set; }
+
+    /// <summary>時刻を表示する記録中の作業を取得または設定します。</summary>
+    [Parameter]
+    public TimeRecord? ActiveRecord { get; set; }
+
+    /// <summary>開始・終了ボタンを押したときに呼ぶ操作を取得または設定します。</summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnToggleRecording { get; set; }
+}

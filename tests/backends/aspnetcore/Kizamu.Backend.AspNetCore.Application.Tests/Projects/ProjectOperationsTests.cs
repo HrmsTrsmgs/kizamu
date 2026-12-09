@@ -1,0 +1,90 @@
+using AwesomeAssertions;
+using Kizamu.Backend.AspNetCore.Application.Projects;
+using Kizamu.Domain;
+using Moq;
+
+namespace Kizamu.Backend.AspNetCore.Application.Tests.Projects;
+
+/// <summary>プロジェクト登録・一覧取得の結果と、保存先に渡される名前を検証します。</summary>
+public sealed class ProjectOperationsTests
+{
+    /// <summary>登録されたプロジェクトを観測し、一覧の元となるプロジェクトを指定できる保存先です。</summary>
+    readonly Mock<IProjectRepository> repository = new();
+
+    /// <summary>ケースごとのテスト用保存先に対するプロジェクト操作です。</summary>
+    readonly ProjectOperations tested;
+
+    /// <summary>保存済みの一覧に使う開発プロジェクトです。</summary>
+    readonly Project 開発 = new("開発");
+
+    /// <summary>保存済みの一覧に使う調査プロジェクトです。</summary>
+    readonly Project 調査 = new("調査");
+
+    /// <summary>登録と一覧取得に使う操作を用意します。</summary>
+    public ProjectOperationsTests()
+    {
+        Arrange登録を保持する保存先();
+        tested = new(repository.Object);
+    }
+
+    /// <summary>登録時に指定名のプロジェクトが一度だけ保存先へ渡ることを確かめます。</summary>
+    [Fact]
+    public void 登録すると指定された名前のプロジェクトが保存されます()
+    {
+        tested.Register("開発");
+
+        repository.ShouldHaveReceivedProject("開発", Times.Once());
+    }
+
+    /// <summary>登録した名前が呼び出し元への登録結果にも含まれることを確かめます。</summary>
+    [Fact]
+    public void 登録すると指定された名前が結果に返ります()
+    {
+        tested.Register("開発").Name.Should().Be("開発");
+    }
+
+    /// <summary>複数のプロジェクトを保存した状態から、それぞれの名前を一覧として取得できることを確かめます。</summary>
+    [Fact]
+    public void 保存済みのプロジェクトの一覧では各プロジェクトの名前を取得できます()
+    {
+        ArrangeFor保存済みのプロジェクトの一覧では各プロジェクトの名前を取得できます(開発, 調査);
+        tested.GetProjects().Select(it => it.Name).Should().BeEquivalentTo("開発", "調査");
+    }
+
+    /// <summary>指定したプロジェクトが保存されている一覧取得の前提を用意します。</summary>
+    /// <param name="projects">一覧取得で保存済みとして返すプロジェクト群。</param>
+    void ArrangeFor保存済みのプロジェクトの一覧では各プロジェクトの名前を取得できます(params Project[] projects) =>
+        repository.SetupGet(it => it.All).Returns(projects);
+
+    /// <summary>登録で発行された識別子を、同じ保存先の一覧から取得できることを確かめます。</summary>
+    [Fact]
+    public void 登録したプロジェクトは一覧でも同じ識別子を返します()
+    {
+        var 登録結果 = tested.Register("開発");
+
+        var 一覧 = tested.GetProjects();
+
+        登録結果.Id.Should().NotBeNullOrWhiteSpace();
+        一覧.Select(it => it.Id).Should().Equal(登録結果.Id);
+    }
+
+    /// <summary>二件の登録結果に、空でなく互いに異なる識別子が付くことを確かめます。</summary>
+    [Fact]
+    public void 異なる二つのプロジェクトを登録すると別々の識別子を返します()
+    {
+        var 開発の登録結果 = tested.Register("開発");
+
+        var 調査の登録結果 = tested.Register("調査");
+
+        開発の登録結果.Id.Should().NotBeNullOrWhiteSpace();
+        調査の登録結果.Id.Should().NotBeNullOrWhiteSpace().And.NotBe(開発の登録結果.Id);
+    }
+
+    /// <summary>登録したプロジェクトが後の一覧取得にも含まれる保存先を用意します。</summary>
+    void Arrange登録を保持する保存先()
+    {
+        List<Project> projects = [];
+        repository.Setup(it => it.Add(It.IsAny<Project>())).Callback<Project>(projects.Add);
+        repository.SetupGet(it => it.All).Returns(projects);
+    }
+}

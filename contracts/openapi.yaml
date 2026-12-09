@@ -1,0 +1,238 @@
+openapi: 3.0.3
+info:
+  title: Kizamu HTTP API
+  version: 1.0.0
+  description: 作業時間とプロジェクトを扱う、ASP.NET CoreとNodeに共通のHTTP APIです。
+security:
+  - googleIdToken: []
+paths:
+  /api/health:
+    get:
+      operationId: getHealth
+      summary: APIの起動を確認する
+      security: []
+      responses:
+        '200':
+          description: APIが稼働しています。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+  /api/projects:
+    parameters:
+      - $ref: '#/components/parameters/SameOrigin'
+    get:
+      operationId: getProjects
+      summary: 利用者のプロジェクトを一覧する
+      responses:
+        '200':
+          description: 利用者のプロジェクトの配列です。
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProjectResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/UnsupportedOrigin'
+    post:
+      operationId: registerProject
+      summary: 利用者のプロジェクトを登録する
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectRegistrationRequest'
+      responses:
+        '201':
+          description: 登録したプロジェクトです。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectResponse'
+        '400':
+          description: 要求本文をプロジェクト登録用のJSONとして読み取れません。
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/UnsupportedOrigin'
+  /api/time-records:
+    get:
+      operationId: getTimeRecords
+      summary: 利用者の時間記録を一覧する
+      responses:
+        '200':
+          description: 記録中のものも含む利用者の時間記録です。
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TimeRecordListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /api/time-records/start:
+    post:
+      operationId: startTimeRecord
+      summary: 時間記録を開始する
+      parameters:
+        - $ref: '#/components/parameters/SameOrigin'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartTimeRecordRequest'
+      responses:
+        '201':
+          description: 開始した記録です。終了時刻はnullです。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StartTimeRecordResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/UnsupportedOrigin'
+        '404':
+          description: 指定されたプロジェクトが利用者のプロジェクトにありません。
+        '409':
+          description: 指定されたプロジェクトの記録は既に進行中です。
+  /api/time-records/{id}/end:
+    post:
+      operationId: endTimeRecord
+      summary: 指定した時間記録を終了する
+      parameters:
+        - $ref: '#/components/parameters/SameOrigin'
+        - name: id
+          in: path
+          required: true
+          description: 終了する記録の識別子。
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: 終了時刻が設定された記録です。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimeRecordResponse'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/UnsupportedOrigin'
+        '404':
+          description: 指定された時間記録が利用者の記録にありません。
+        '409':
+          description: 指定された時間記録は終了済みです。
+components:
+  securitySchemes:
+    googleIdToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Googleログインで取得した利用者のIDトークン。
+  parameters:
+    SameOrigin:
+      name: Sec-Fetch-Site
+      in: header
+      required: true
+      description: 接続元とAPIが同一オリジンであることを示します。
+      schema:
+        type: string
+        pattern: '^same-origin$'
+  responses:
+    Unauthenticated:
+      description: 利用者を認証できません。
+    UnsupportedOrigin:
+      description: 同一オリジンの要求として確認できません。
+  schemas:
+    HealthResponse:
+      type: object
+      description: APIの稼働確認の応答です。
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          nullable: true
+          description: 稼働時はokです。この値が欠けている場合やnullの場合は、稼働を確認できません。
+          example: ok
+    ProjectRegistrationRequest:
+      type: object
+      description: 新規プロジェクトの登録に必要な入力です。
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          type: string
+          description: 利用者が指定するプロジェクト名。
+    ProjectResponse:
+      type: object
+      description: プロジェクトの登録結果または一覧の要素です。
+      additionalProperties: false
+      required: [name]
+      properties:
+        id:
+          type: string
+          nullable: true
+          description: 保存先で割り当てた識別子。識別子がない場合はnullまたは省略です。
+        name:
+          type: string
+          description: 登録済みのプロジェクト名。
+    StartTimeRecordRequest:
+      type: object
+      description: 時間記録の開始先を指定する入力です。
+      additionalProperties: false
+      properties:
+        projectId:
+          type: string
+          description: 記録先のプロジェクトの識別子。省略時はプロジェクトを指定しません。
+    TimeRecordResponse:
+      type: object
+      description: 時間記録の終了応答です。
+      additionalProperties: false
+      required: [id, startedAt, endedAt]
+      properties:
+        id: &timeRecordId
+          type: string
+          format: uuid
+          description: 開始から終了まで同じ記録を特定する識別子。
+        startedAt: &timeRecordStartedAt
+          type: string
+          format: date-time
+          description: 記録を開始した時刻。
+        endedAt: &timeRecordEndedAt
+          type: string
+          format: date-time
+          nullable: true
+          description: 記録を終了した時刻。記録中はnullです。
+    StartTimeRecordResponse:
+      type: object
+      description: 開始した時間記録です。
+      additionalProperties: false
+      required: [id, startedAt, endedAt]
+      properties:
+        id: *timeRecordId
+        startedAt: *timeRecordStartedAt
+        endedAt: *timeRecordEndedAt
+        projectId:
+          type: string
+          nullable: true
+          description: 記録が属するプロジェクトの識別子。未指定の場合はnullまたは省略です。
+    TimeRecordListResponse:
+      type: object
+      description: 利用者の時間記録一覧の要素です。
+      additionalProperties: false
+      required: [id, startedAt, endedAt]
+      properties:
+        id: *timeRecordId
+        startedAt: *timeRecordStartedAt
+        endedAt: *timeRecordEndedAt
+        projectId:
+          type: string
+          nullable: true
+          description: 記録が属するプロジェクトの識別子。未指定の場合はnullまたは省略です。

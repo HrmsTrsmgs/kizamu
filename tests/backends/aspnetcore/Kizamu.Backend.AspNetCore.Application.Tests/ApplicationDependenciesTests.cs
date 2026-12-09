@@ -1,19 +1,33 @@
 using AwesomeAssertions;
+using Kizamu.TestSupport;
 using Kizamu.Backend.AspNetCore.Application.TimeRecords;
 
 namespace Kizamu.Backend.AspNetCore.Application.Tests;
 
+/// <summary>作業記録のユースケースが Domain 以外の Kizamu 層や通信・JSON 処理に直接依存しないことを検証します。</summary>
 public sealed class ApplicationDependenciesTests
 {
-    [Fact]
-    public void ユースケースはAPIと保存実装を参照せずDomainだけに依存する()
-    {
-        var references = typeof(TimeRecordStartOperation).Assembly.GetReferencedAssemblies();
+    /// <summary>作業記録操作のアセンブリについて、実際にコンパイルされた直接参照を調べるための検査器です。</summary>
+    readonly AssemblyReferenceInspector tested = new(typeof(TimeRecordOperations));
 
-        references.Select(it => it.Name).Where(it => it is not null && it.StartsWith("Kizamu.", StringComparison.Ordinal))
-            .Should().Equal("Kizamu.Domain");
-        references.Select(it => it.Name).Should().NotContain(it =>
-            it == "System.Net.Http" || it == "System.Net.Http.Json" || it == "System.Text.Json"
-            || (it != null && it.StartsWith("Microsoft.AspNetCore.", StringComparison.Ordinal)));
+    /// <summary>Kizamu のアセンブリへの直接参照が Domain だけであることを確かめます。</summary>
+    [Fact]
+    public void Applicationが参照するKizamuの層はDomainだけです()
+    {
+        tested.Kizamu.Should().Equal("Kizamu.Domain");
+    }
+
+    /// <summary>Application のアセンブリに HTTP 関連の直接参照が含まれないことを確かめます。</summary>
+    [Fact]
+    public void ApplicationはHTTP関連のアセンブリを参照しません()
+    {
+        tested.Http.Should().BeEmpty();
+    }
+
+    /// <summary>Application のアセンブリに JSON 関連の直接参照が含まれないことを確かめます。</summary>
+    [Fact]
+    public void ApplicationはJSON関連のアセンブリを参照しません()
+    {
+        tested.Json.Should().BeEmpty();
     }
 }

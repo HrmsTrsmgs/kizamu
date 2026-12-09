@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <ItemGroup>
+        <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="../../../../../src/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Server/Kizamu.Frontend.Blazor.Server.csproj" />
+        <ProjectReference Include="../../../../TestSupport/Kizamu.TestSupport.csproj" />
+    </ItemGroup>
+</Project>

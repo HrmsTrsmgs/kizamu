@@ -1,0 +1,56 @@
+@using Kizamu.Frontend.Blazor.Client.Authentication
+@using Kizamu.Frontend.Blazor.Client.Projects
+@using Kizamu.Frontend.Blazor.Presentation.Authentication
+@using Kizamu.Frontend.Blazor.Presentation.Projects
+@inject Func<string, ITimeRecordGateway> CreateAuthenticatedTimeRecords
+@inject Func<string, IProjectGateway> CreateAuthenticatedProjects
+
+<main>
+    <header class="app-header">
+        <h1>Kizamu</h1>
+        <p class="app-description">作業時間を記録します。</p>
+    </header>
+    <AuthenticationControls IsSignedIn="@(Sessions.Session is not null)"
+                            OnCredential="Sessions.SignInAsync"
+                            OnSignOut="Sessions.SignOut" />
+    @if (Sessions.IsAuthenticationRequired)
+    {
+        <p role="alert">認証を確認できませんでした。もう一度Googleでログインしてください。</p>
+    }
+    @if (Sessions.Session is { } currentSession)
+    {
+        var tabs = currentSession.ProjectTabs;
+        @if (tabs.IsListUnconfirmed)
+        {
+            <p role="alert">プロジェクト一覧を確認できませんでした。</p>
+        }
+        <ProjectTabs ViewModel="tabs"
+                     PanelId="@timeRecorderPanelId"
+                     ActiveRecordFor="currentSession.Recorder.ActiveRecordFor"
+                     OnAddProject="tabs.Registration.Open"
+                     OnSelectProject="tabs.SelectProject" />
+        <div id="@timeRecorderPanelId" role="tabpanel" aria-labelledby="@ProjectTabs.GetSelectedTabId(timeRecorderPanelId)">
+            <TimeRecorderView ViewModel="currentSession.Recorder"
+                              SelectedProject="tabs.SelectedProject"
+                              OnLoad="() => Sessions.LoadRecordsAsync(currentSession)"
+                              OnToggleRecording="() => Sessions.ToggleRecordingAsync(currentSession)" />
+        </div>
+        @if (tabs.Registration.IsOpen)
+        {
+            <ProjectRegistrationDialog @bind-ProjectName="tabs.Registration.ProjectName"
+                                       IsRegistrationFailed="tabs.Registration.IsRegistrationFailed"
+                                       OnRegister="() => Sessions.RegisterProjectAsync(currentSession)"
+                                       OnCancel="tabs.Registration.Cancel" />
+        }
+    }
+    <footer class="app-footer">
+        <HealthStatusView />
+    </footer>
+</main>
+
+@code {
+    /// <summary>この画面のログイン状態とセッションを管理するモデルを取得します。画面の存続中は同じモデルです。</summary>
+    RecordingSessionViewModel Sessions => field ??= new(CreateAuthenticatedTimeRecords, CreateAuthenticatedProjects);
+    /// <summary>選択タブから記録画面の表示領域を参照する固有のIDです。</summary>
+    readonly string timeRecorderPanelId = $"time-recorder-panel-{Guid.NewGuid():N}";
+}

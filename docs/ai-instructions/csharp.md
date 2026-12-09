@@ -5,20 +5,23 @@
 共通Skill `csharp-conventions` を使う場合は、この節だけを追加で確認する。未導入時は後述の参照版も使う。
 
 * プロダクトコードの識別子は、ポートフォリオとして第三者が読みやすい標準的な英語にする。
-* .NETテストはxUnit.net v3を使う。採用パッケージは `xunit.v3.mtp-off` 4.0.2と `xunit.runner.visualstudio` 4.0.1。VSTestによる既存の `dotnet test` とVisual Studio Test Explorerの経路を維持し、Microsoft Testing Platformへの移行は含めない。
-* 取消可能な非同期APIには `Xunit.TestContext.Current.CancellationToken` を渡す。テスト本体では [TestCancellation](../../tests/TestSupport/TestCancellation.cs) の読み取り専用プロパティを `using static` で読み込み、`CancellationToken` と記述する。このstatic usingは、暗黙に読み込まれる型名との衝突を避けるため名前空間内（file-scoped namespace宣言の後）に置く。共通ソースは利用するテストプロジェクトへソースリンクし、クラスごとのgetterを重複させない。アクセス時のテストコンテキストを参照し、コンストラクターやstaticフィールドへキャッシュしない。テストのためだけに製品APIへ引数を追加せず、既存の対応APIに適用する。
+* 不変のrecordの更新、型宣言のパラメーター列、複数行の代入式・呼び出し等のインデント、LINQクエリ構文の改行、参照同一性の比較はそれぞれ [記述と命名](#記述と命名)、[LINQ・型の規約](#linq型null) に従う。導入済みSkillに規則が欠けている場合は参照版の該当箇所で補う。
+* コレクションから `null` を除くときは `where value is not null` または `Where(value => value is not null)` を使う。`OfType<T>()` は要素を型で絞り込む場合に限る。
+* .NETテストは xUnit.net v3 を Microsoft.Testing.Platform v2 で実行する。採用パッケージは `xunit.v3.mtp-v2` 4.0.2 と、カバレッジ用の `coverlet.MTP` 10.1.1。`dotnet test` とカバレッジの実行例は [ビルドと検証](../../README.md#ビルドと検証) を参照する。Visual Studio では MTP に対応したテスト エクスプローラーを使う。 バージョンは Directory.Packages.props で管理する。
+* 取消可能な非同期APIには `Xunit.TestContext.Current.CancellationToken` を渡す。テスト本体では [TestCancellation](../../tests/TestSupport/TestCancellation.cs) の読み取り専用プロパティを `using static` で読み込み、`CancellationToken` と記述する。このstatic usingは、暗黙に読み込まれる型名との衝突を避けるため名前空間内（file-scoped namespace宣言の後）に置く。共通のテスト補助プロジェクト `Kizamu.TestSupport` を利用するテストプロジェクトから参照し、クラスごとのgetterを重複させない。アクセス時のテストコンテキストを参照し、コンストラクターやstaticフィールドへキャッシュしない。テストのためだけに製品APIへ引数を追加せず、既存の対応APIに適用する。
 * 複数列の `TheoryData` は、型と検証する組合せを維持できる場合、v3のタプルを使ったコレクション式で記述する。単一列など既に簡潔な記述を、記法統一のためだけに冗長にしない。
 * ASP.NET Core統合テストでは、必要に応じて `WebApplicationFactory` を使い、HTTPパイプラインを通す。
 * .NETテストでは、Apache-2.0のOSSフォークであるAwesomeAssertionsを使う。既存のFluentAssertionsからの移行は、機能追加やAI指示の取り込みとは別の変更単位にする。
-* テスト名はKizamuの[テスト名の方針](../technical/testing-style.md#テスト名)に従う。
-* テスト準備・Moq等の固有方針は [テスト記述の補足](../technical/testing-style.md) の該当節を使う。C#の共通記法を参照版と重ねて読まない。
+* テスト名はKizamuの[テスト名の方針](../testing-style.md#テスト名)に従う。
+* 現在時刻やタイマーを制御するテストでは、[FakeTimeProviderの規約](#テストの構成)に従う。
+* テスト準備・Moq等の固有方針は [テスト記述の補足](../testing-style.md) の該当節を使う。C#の共通記法を参照版と重ねて読まない。
 * 検証対象は変更した実装の実在するソリューション・プロジェクトとする。非増分ビルド・SARIF・formatの条件は共通Skillの `references/verification.md`（未導入時は後述の「コード変更の検証」）に従う。
 
 ## 未導入環境の参照版
 
 Kizamu、両AsData、Kotowariで育てた規約を統合したもの。既存の `.editorconfig`、言語バージョン、公開契約、一貫した命名を確認し、全体の書式変更は依頼された単位に限定する。
 
-テストを書く・整理する場合は [テストの記述](../technical/testing-style.md#csharp共通記法)、規約の理由を説明する場合は [選択理由](#規約の選択理由)、コード変更の検証時は [ビルドと診断](#コード変更の検証) を読む。工程別TDDでは担当工程の範囲を越えて設計しない。
+テストを書く・整理する場合は [テストの記述](../testing-style.md#csharp共通記法)、規約の理由を説明する場合は [選択理由](#規約の選択理由)、コード変更の検証時は [ビルドと診断](#コード変更の検証) を読む。工程別TDDでは担当工程の範囲を越えて設計しない。
 
 ## 記述と命名
 
@@ -53,6 +56,7 @@ Kizamu、両AsData、Kotowariで育てた規約を統合したもの。既存の
 
 ## XMLコメント
 
+- プロダクトコードとテストコードの両方で、IntelliSenseがXMLドキュメントコメントを認識するすべての宣言にXMLコメントを付ける。アクセス修飾子や名前の明瞭さによる省略はしない。テストクラス・テストメソッド・テスト補助にも適用し、検証する振る舞いや補助の役割を説明する。
 - publicメンバーはAPI利用者へ、外から見た役割・引数・戻り値・例外・制約を説明する。
 - internal/privateメンバーはコードを読む人へ、実装意図・状態・不変条件・キャッシュ・遅延生成などの判断材料を書く。
 - 名前や型の言い換えだけにせず、実装以上に細かく陳腐化しやすい説明を避ける。振る舞いや制約を変更したらコメントも更新する。
@@ -70,7 +74,7 @@ Kizamu、両AsData、Kotowariで育てた規約を統合したもの。既存の
 
 ## テストの記述
 
-[テストの記述の参照版](../technical/testing-style.md#csharp共通記法) を使う。
+[テストの記述の参照版](../testing-style.md#csharp共通記法) を使う。
 
 ## コード変更の検証
 

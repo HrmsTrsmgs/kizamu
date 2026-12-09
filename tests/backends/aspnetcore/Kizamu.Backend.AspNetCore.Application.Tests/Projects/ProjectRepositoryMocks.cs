@@ -1,0 +1,20 @@
+using Kizamu.Backend.AspNetCore.Application.Projects;
+using Kizamu.Domain;
+using Moq;
+
+namespace Kizamu.Backend.AspNetCore.Application.Tests.Projects;
+
+/// <summary>プロジェクト保存先への追加要求を照合します。</summary>
+static class ProjectRepositoryMocks
+{
+    /// <summary>一つの保存先に要求された登録を確認します。</summary>
+    /// <param name="self">追加要求の履歴を検証するプロジェクト保存先のモック。</param>
+    extension(Mock<IProjectRepository> self)
+    {
+        /// <summary>指定した名前のプロジェクトの追加が期待回数要求されたことを確認します。</summary>
+        /// <param name="name">追加されたプロジェクトに期待する名前。</param>
+        /// <param name="times">その名前を持つプロジェクトの追加要求に期待する回数。</param>
+        public void ShouldHaveReceivedProject(string name, Times times) =>
+            self.Verify(it => it.Add(It.Is<Project>(project => project.Name == name)), times);
+    }
+}

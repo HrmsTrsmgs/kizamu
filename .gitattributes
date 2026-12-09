@@ -1,0 +1,2 @@
+scripts/setup-wsl-ubuntu.sh text eol=lf
+tests/scripts/setup-wsl-ubuntu.Tests.sh text eol=lf

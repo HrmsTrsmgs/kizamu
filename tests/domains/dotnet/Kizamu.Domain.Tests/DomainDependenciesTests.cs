@@ -1,18 +1,32 @@
 using AwesomeAssertions;
+using Kizamu.TestSupport;
 
 namespace Kizamu.Domain.Tests;
 
+/// <summary>ドメインが画面・通信・永続化のアセンブリから独立していることを、直接参照から検証します。</summary>
 public sealed class DomainDependenciesTests
 {
-    [Fact]
-    public void Domainは実装固有の層やHTTPとJSONを参照しない()
-    {
-        var references = typeof(TimeRecord).Assembly.GetReferencedAssemblies();
+    /// <summary>対象の層から直接参照しているアセンブリを、依存の種類ごとに照合するための検査対象です。</summary>
+    readonly AssemblyReferenceInspector tested = new(typeof(TimeRecord));
 
-        references.Select(it => it.Name).Should().NotContain(it =>
-            it != null && it.StartsWith("Kizamu.", StringComparison.Ordinal));
-        references.Select(it => it.Name).Should().NotContain(it =>
-            it == "System.Net.Http" || it == "System.Net.Http.Json" || it == "System.Text.Json"
-            || (it != null && it.StartsWith("Microsoft.AspNetCore.", StringComparison.Ordinal)));
+    /// <summary>DomainはKizamuの他のアセンブリを参照しません。</summary>
+    [Fact]
+    public void DomainはKizamuの他のアセンブリを参照しません()
+    {
+        tested.Kizamu.Should().BeEmpty();
+    }
+
+    /// <summary>DomainはHTTP関連のアセンブリを参照しません。</summary>
+    [Fact]
+    public void DomainはHTTP関連のアセンブリを参照しません()
+    {
+        tested.Http.Should().BeEmpty();
+    }
+
+    /// <summary>DomainはJSON関連のアセンブリを参照しません。</summary>
+    [Fact]
+    public void DomainはJSON関連のアセンブリを参照しません()
+    {
+        tested.Json.Should().BeEmpty();
     }
 }

@@ -1,0 +1,35 @@
+import type { Temporal } from 'temporal-polyfill'
+import type { TimeRecord } from 'kizamu-domain-typescript'
+
+/** 作業記録の日時を日本時間の年月日と24時間制の時分で表す書式。 */
+const dateTimeFormatter = new Intl.DateTimeFormat('ja-JP', {
+  timeZone: 'Asia/Tokyo',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
+
+/**
+ * 開始・終了の日本時間表記と、時間・分単位の作業時間を返します。進行中は asOf を計算の基準にします。
+ * @param record 処理の対象となる一件の時間記録。
+ * @param asOf 記録中の経過時間を計算する基準時刻。
+ * @returns 日本時間の開始・終了日時と時間・分単位の作業時間。記録中の終了日時は null。
+ */
+export function formatTimeRecordTimes(record: TimeRecord, asOf: Temporal.Instant) {
+  /** 表示する日時点。終了時刻がない場合は終了の表示文字列も null にします。 */
+  const { startedAt, endedAt } = record
+  /** 終了済みなら終了時点、進行中なら表示基準時点までの作業時間。 */
+  const duration = record.durationAt(asOf)
+
+  return {
+    /** 一覧や記録パネルに表示する開始日時。 */
+    startedAtText: dateTimeFormatter.format(startedAt.epochMilliseconds),
+    /** 表示用の終了日時。記録中は null。 */
+    endedAtText: endedAt ? dateTimeFormatter.format(endedAt.epochMilliseconds) : null,
+    /** 完了した分までを時間と分で表す経過時間。 */
+    durationText: `${duration.hours}時間${duration.minutes}分`,
+  }
+}

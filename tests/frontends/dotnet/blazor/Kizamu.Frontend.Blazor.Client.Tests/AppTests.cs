@@ -1,0 +1,312 @@
+using System.Collections.Immutable;
+using AwesomeAssertions;
+using Bunit;
+using Bunit.TestDoubles;
+using Kizamu.Domain;
+using Kizamu.Frontend.Blazor.Client.Authentication;
+using Kizamu.Frontend.Blazor.Client.Health;
+using Kizamu.Frontend.Blazor.Client.Projects;
+using Kizamu.Frontend.Blazor.Client.TimeRecords;
+using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
+using Kizamu.Frontend.Blazor.Presentation.Projects;
+using Kizamu.Frontend.Blazor.Presentation.Authentication;
+using Kizamu.Frontend.Blazor.TestSupport;
+using Microsoft.Extensions.DependencyInjection;
+using Moq;
+
+namespace Kizamu.Frontend.Blazor.Client.Tests;
+
+using static TimeRecords.TimeRecordGatewayMocks;
+
+/// <summary>ログイン中のセッションと、認証欄・タブ・登録ダイアログ・記録画面の間で受け渡す状態と操作を検証します。</summary>
+public sealed class AppTests : IDisposable
+{
+    /// <summary>ケースごとにコンポーネントと依存サービスを分離する描画環境です。</summary>
+    readonly BunitContext context = new();
+
+    /// <summary>ログイン時に取得する通常のプロジェクトです。</summary>
+    readonly Project 開発 = new("開発");
+
+    /// <summary>タブから選択する通常のプロジェクトです。</summary>
+    readonly Project 選ぶプロジェクト = new("プロジェクトA");
+
+    /// <summary>ケース中の操作と検証に使い回す、初回アクセス時に描画した画面です。</summary>
+    IRenderedComponent<Client.App> Tested => field ??= context.Render<Client.App>();
+
+    /// <summary>親画面が認証部品へ渡した状態とコールバックを読み取ります。</summary>
+    CapturedParameterView<AuthenticationControls> 認証欄 =>
+        Tested.FindComponent<Stub<AuthenticationControls>>().Instance.Parameters;
+
+    /// <summary>親画面からタブへ渡った一覧・選択状態・操作を取得します。</summary>
+    CapturedParameterView<ProjectTabs> プロジェクトタブ =>
+        Tested.FindComponent<Stub<ProjectTabs>>().Instance.Parameters;
+
+    /// <summary>ダイアログへ渡った下書き、失敗状態、登録・キャンセル操作を取得します。</summary>
+    CapturedParameterView<ProjectRegistrationDialog> 登録ダイアログ =>
+        Tested.FindComponent<Stub<ProjectRegistrationDialog>>().Instance.Parameters;
+
+    /// <summary>親が現在のセッションの記録画面へ渡したパラメーターを取得します。</summary>
+    CapturedParameterView<TimeRecorderView> 記録画面 =>
+        Tested.FindComponent<Stub<TimeRecorderView>>().Instance.Parameters;
+
+    /// <summary>子部品に渡される状態と操作を観測でき、ログイン時に空の一覧を取得できる画面の前提を用意します。</summary>
+    public AppTests()
+    {
+        context.ComponentFactories.AddStub<AuthenticationControls>();
+        context.ComponentFactories.AddStub<ProjectTabs>();
+        context.ComponentFactories.AddStub<ProjectRegistrationDialog>();
+        context.ComponentFactories.AddStub<TimeRecorderView>();
+        context.ComponentFactories.AddStub<HealthStatusView>("<p data-testid='health-status'></p>");
+        Arrange記録サービスの生成(_ => 一覧を返す記録サービスを用意する([]).Object);
+        Arrangeプロジェクトサービスの生成(_ => ProjectGatewayMocks.Create());
+    }
+
+    /// <summary>未ログイン時は認証欄へ未認証を渡し記録画面を配置しません。</summary>
+    [Fact]
+    public void 未ログイン時は認証欄へ未認証を渡し記録画面を配置しません()
+    {
+        認証欄.Get(it => it.IsSignedIn).Should().BeFalse();
+        Tested.FindComponents<Stub<TimeRecorderView>>().Should().BeEmpty();
+    }
+
+    /// <summary>ログインすると記録画面を配置し認証欄へ認証済みを渡します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact]
+    public async Task ログインすると記録画面を配置し認証欄へ認証済みを渡します()
+    {
+        await ログインする();
+
+        Tested.FindComponents<Stub<TimeRecorderView>>().Should().ContainSingle();
+        認証欄.Get(it => it.IsSignedIn).Should().BeTrue();
+    }
+
+    /// <summary>ログアウトすると記録画面を外して認証欄へ未認証を渡します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact]
+    public async Task ログアウトすると記録画面を外して認証欄へ未認証を渡します()
+    {
+        await Arrangeログイン済みの画面();
+
+        await ログアウトする();
+
+        Tested.FindComponents<Stub<TimeRecorderView>>().Should().BeEmpty();
+        認証欄.Get(it => it.IsSignedIn).Should().BeFalse();
+    }
+
+    /// <summary>画面を表示すると、主見出しにアプリ名「Kizamu」が表示されることを確かめます。</summary>
+    [Fact]
+    public void 画面の見出しにアプリ名を表示します()
+    {
+        Tested.Find("h1").TextContent.Should().Be("Kizamu");
+    }
+
+    /// <summary>画面のフッターにサーバー接続状態のコンポーネントを配置します。</summary>
+    [Fact]
+    public void 画面のフッターにサーバー接続状態のコンポーネントを配置します()
+    {
+        Tested.FindAll("footer [data-testid='health-status']").Should().ContainSingle();
+    }
+
+    /// <summary>ログインした利用者のプロジェクト一覧を受け取った認証結果で取得してタブへ渡します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact]
+    public async Task ログインした利用者のプロジェクト一覧を受け取った認証結果で取得してタブへ渡します()
+    {
+        const string 認証結果 = "account-token";
+        ArrangeForログインした利用者のプロジェクト一覧を受け取った認証結果で取得してタブへ渡します(認証結果, [開発]);
+
+        await ログインする(認証結果);
+
+        Tested.WaitForAssertion(() => プロジェクトタブ.Get(it => it.ViewModel).Tabs.Select(it => it?.Name).Should().Equal(null, "開発"));
+    }
+
+    /// <summary>指定した認証結果でログインしたときに返すプロジェクト一覧を設定します。</summary>
+    /// <param name="token">指定の一覧を返すサービスに対応付ける認証結果。</param>
+    /// <param name="projects">その認証結果でログインしたときに取得するプロジェクト一覧。</param>
+    void ArrangeForログインした利用者のプロジェクト一覧を受け取った認証結果で取得してタブへ渡します(string token, ImmutableArray<Project> projects) =>
+        Arrangeプロジェクトサービスの生成(
+            it => it == token
+                ? ProjectGatewayMocks.CreateWithListResponse(Task.FromResult(projects))
+                : ProjectGatewayMocks.Create());
+
+    /// <summary>プロジェクト一覧の取得に失敗すると一覧を確認できないことを案内します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact]
+    public async Task プロジェクト一覧の取得に失敗すると一覧を確認できないことを案内します()
+    {
+        Arrangeプロジェクト一覧の失敗(new ProjectListUnavailableException(new HttpRequestException()));
+
+        await ログインする();
+
+        Tested.WaitForAssertion(
+            () => Tested.Find("[role=alert]").TextContent.Should().Contain("プロジェクト一覧").And.Contain("確認できません"));
+    }
+
+    /// <summary>プロジェクト一覧の取得で認証を確認できないと再ログインを案内し認証欄へ未認証を渡します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact]
+    public async Task プロジェクト一覧の取得で認証を確認できないと再ログインを案内し認証欄へ未認証を渡します()
+    {
+        Arrangeプロジェクト一覧の失敗(new AuthenticationRequiredException());
+
+        await ログインする();
+
+        Tested.WaitForAssertion(
+            () =>
+            {
+                Tested.Find("[role=alert]").TextContent.Should().Contain("もう一度Googleでログインしてください");
+                認証欄.Get(it => it.IsSignedIn).Should().BeFalse();
+            });
+    }
+
+    /// <summary>プロジェクト追加の操作を受けるとダイアログを配置します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact]
+    public async Task プロジェクト追加の操作を受けるとダイアログを配置します()
+    {
+        await Arrangeログイン済みの画面();
+
+        await 追加ダイアログを開く();
+
+        Tested.FindComponents<Stub<ProjectRegistrationDialog>>().Should().ContainSingle();
+    }
+
+    /// <summary>キャンセルの操作を受けるとダイアログを外します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact]
+    public async Task キャンセルの操作を受けるとダイアログを外します()
+    {
+        await Arrange追加ダイアログ();
+
+        await Tested.InvokeAsync(() => 登録ダイアログ.Get(it => it.OnCancel).InvokeAsync());
+
+        Tested.FindComponents<Stub<ProjectRegistrationDialog>>().Should().BeEmpty();
+    }
+
+    /// <summary>登録時に認証を確認できないと再ログインを案内します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact]
+    public async Task 登録時に認証を確認できないと再ログインを案内します()
+    {
+        await Arrange登録に失敗する追加ダイアログ(new AuthenticationRequiredException());
+
+        await Tested.InvokeAsync(() => 登録ダイアログ.Get(it => it.OnRegister).InvokeAsync());
+
+        Tested.Find("[role=alert]").TextContent.Should().Be("認証を確認できませんでした。もう一度Googleでログインしてください。");
+    }
+
+    /// <summary>登録要求が失敗すると、表示中のダイアログに登録失敗を示す状態が渡ることを確かめます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact]
+    public async Task 登録失敗状態をダイアログへ渡します()
+    {
+        await Arrange登録に失敗する追加ダイアログ(new InvalidOperationException());
+
+        await Tested.InvokeAsync(() => 登録ダイアログ.Get(it => it.OnRegister).InvokeAsync());
+
+        登録ダイアログ.Get(it => it.IsRegistrationFailed).Should().BeTrue();
+    }
+
+    /// <summary>ダイアログから登録すると入力した名前のプロジェクトをタブへ渡します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact]
+    public async Task ダイアログから登録すると入力した名前のプロジェクトをタブへ渡します()
+    {
+        await ArrangeForダイアログから登録すると入力した名前のプロジェクトをタブへ渡します("プロジェクトA");
+
+        await Tested.InvokeAsync(() => 登録ダイアログ.Get(it => it.OnRegister).InvokeAsync());
+
+        プロジェクトタブ.Get(it => it.ViewModel).Tabs.Select(it => it?.Name).Should().Equal(null, "プロジェクトA");
+    }
+
+    /// <summary>開いた登録ダイアログに指定したプロジェクト名を入力しておきます。</summary>
+    /// <param name="projectName">登録操作の前に入力しておくプロジェクト名。</param>
+    /// <returns>ログイン済みで指定の名前が入力された登録ダイアログを操作できるようになった時点で完了するタスク。</returns>
+    async Task ArrangeForダイアログから登録すると入力した名前のプロジェクトをタブへ渡します(string projectName)
+    {
+        await Arrange追加ダイアログ();
+        await プロジェクト名を入力する(projectName);
+    }
+
+    /// <summary>タブで選んだプロジェクトをタブと記録画面の両方へ渡します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact]
+    public async Task タブで選んだプロジェクトをタブと記録画面の両方へ渡します()
+    {
+        await Arrangeログイン済みの画面();
+
+        await プロジェクトを選ぶ(選ぶプロジェクト);
+
+        プロジェクトタブ.Get(it => it.ViewModel).SelectedProject.Should().BeSameAs(選ぶプロジェクト);
+        記録画面.Get(it => it.SelectedProject).Should().BeSameAs(選ぶプロジェクト);
+    }
+
+    /// <summary>指定のトークンを認証結果として画面に通知し、ログイン処理の完了を待ちます。</summary>
+    /// <param name="token">親画面へ通知するテスト用の認証結果。省略時は既定のトークン。</param>
+    /// <returns>認証結果の通知による親画面の処理が完了するタスク。</returns>
+    Task ログインする(string token = "google-id-token") =>
+        Tested.InvokeAsync(() => 認証欄.Get(it => it.OnCredential).InvokeAsync(token));
+
+    /// <summary>ログアウト操作を通知し、セッション終了後の画面にします。</summary>
+    /// <returns>親画面へログアウトを通知し、セッション終了処理を完了するタスク。</returns>
+    Task ログアウトする() =>
+        Tested.InvokeAsync(() => 認証欄.Get(it => it.OnSignOut).InvokeAsync());
+
+    /// <summary>タブの追加操作を通して登録フォームを表示します。</summary>
+    /// <returns>追加の操作を通知して登録ダイアログを表示する処理が完了するタスク。</returns>
+    Task 追加ダイアログを開く() =>
+        Tested.InvokeAsync(() => プロジェクトタブ.Get(it => it.OnAddProject).InvokeAsync());
+
+    /// <summary>登録ダイアログへの名前の入力を通知し、親画面の下書きを更新します。</summary>
+    /// <param name="name">登録フォームの下書きへ設定するプロジェクト名。</param>
+    /// <returns>親画面への変更通知を処理し、下書きを更新する処理が完了するタスク。</returns>
+    Task プロジェクト名を入力する(string name) =>
+        Tested.InvokeAsync(() => 登録ダイアログ.Get(it => it.ProjectNameChanged).InvokeAsync(name));
+
+    /// <summary>タブから選択通知を送り、親画面の選択先を変更します。</summary>
+    /// <param name="project">タブ上で選択するプロジェクト。null は未指定タブを表します。</param>
+    /// <returns>親画面への選択通知を処理するタスク。</returns>
+    Task プロジェクトを選ぶ(Project? project) =>
+        Tested.InvokeAsync(() => プロジェクトタブ.Get(it => it.OnSelectProject).InvokeAsync(project));
+
+    /// <summary>ケース内で描画したコンポーネントとその描画環境を解放します。</summary>
+    public void Dispose() => context.Dispose();
+
+    /// <summary>指定した例外で登録が失敗するサービスを使うフォームを用意します。</summary>
+    /// <param name="error">プロジェクトの登録操作で返す例外。</param>
+    /// <returns>登録が指定の例外で失敗するログイン済みのダイアログを操作できる時点で完了するタスク。</returns>
+    async Task Arrange登録に失敗する追加ダイアログ(Exception error)
+    {
+        var gateway = ProjectGatewayMocks.CreateWithListResponse(Task.FromResult(ImmutableArray<Project>.Empty));
+        gateway.FailRegistration(error);
+        Arrangeプロジェクトサービスの生成(_ => gateway);
+        await Arrange追加ダイアログ();
+    }
+
+    /// <summary>既定の利用者がログインした画面を用意します。</summary>
+    /// <returns>既定の利用者でログイン済みの画面を操作できるようになった時点で完了するタスク。</returns>
+    Task Arrangeログイン済みの画面() => ログインする();
+
+    /// <summary>既定の利用者がログインして追加ダイアログを開いた状態を用意します。</summary>
+    /// <returns>ログイン済みで追加ダイアログが開いた時点で完了するタスク。</returns>
+    async Task Arrange追加ダイアログ()
+    {
+        await Arrangeログイン済みの画面();
+        await 追加ダイアログを開く();
+    }
+
+    /// <summary>認証結果ごとにどの記録サービスを使うかをテスト側で指定します。</summary>
+    /// <param name="create">ログイン時の認証結果からテスト用記録サービスを生成する関数。</param>
+    void Arrange記録サービスの生成(Func<string, ITimeRecordGateway> create) =>
+        context.Services.AddSingleton(create);
+
+    /// <summary>ログイン時に生成されるプロジェクトサービスをテスト用に差し替えます。</summary>
+    /// <param name="create">ログイン時の認証結果からテスト用プロジェクトサービスを生成する関数。</param>
+    void Arrangeプロジェクトサービスの生成(Func<string, IProjectGateway> create) =>
+        context.Services.AddSingleton(create);
+
+    /// <summary>ログイン後の一覧取得が指定の例外で失敗する応答を用意します。</summary>
+    /// <param name="error">ログイン後のプロジェクト一覧取得で返す例外。</param>
+    void Arrangeプロジェクト一覧の失敗(Exception error) =>
+        Arrangeプロジェクトサービスの生成(_ => ProjectGatewayMocks.CreateWithListResponse(Task.FromException<ImmutableArray<Project>>(error)));
+}

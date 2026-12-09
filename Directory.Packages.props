@@ -1,0 +1,23 @@
+<Project>
+    <PropertyGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
+        <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    </PropertyGroup>
+    <ItemGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
+        <PackageVersion Include="AwesomeAssertions" Version="9.6.0" />
+        <PackageVersion Include="bunit" Version="2.9.0" />
+        <PackageVersion Include="coverlet.MTP" Version="10.1.1" />
+        <PackageVersion Include="Google.Apis.Auth" Version="1.78.0" />
+        <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.0" />
+        <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="11.0.0" />
+        <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="11.0.0" />
+        <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.0" />
+        <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.0" />
+        <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.0" />
+        <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.0.0" />
+        <PackageVersion Include="Moq" Version="4.21.0" />
+        <PackageVersion Include="Riok.Mapperly" Version="4.3.1" />
+        <PackageVersion Include="xunit.v3.extensibility.core" Version="4.0.2" />
+        <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.2" />
+        <PackageVersion Include="Yarp.ReverseProxy" Version="2.3.0" />
+    </ItemGroup>
+</Project>

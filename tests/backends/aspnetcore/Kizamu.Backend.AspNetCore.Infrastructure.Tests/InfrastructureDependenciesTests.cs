@@ -1,15 +1,19 @@
 using AwesomeAssertions;
+using Kizamu.TestSupport;
 using Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords;
 
 namespace Kizamu.Backend.AspNetCore.Infrastructure.Tests;
 
+/// <summary>保存・認証を担う Infrastructure のアセンブリ参照が、層の境界を保つことを検証します。</summary>
 public sealed class InfrastructureDependenciesTests
 {
+    /// <summary>保存・認証実装のアセンブリの直接参照を調べる検査器です。</summary>
+    readonly AssemblyReferenceInspector tested = new(typeof(InMemoryTimeRecordRepository));
+
+    /// <summary>Kizamu の他層への直接参照が Application と Domain に限られることを確かめます。</summary>
     [Fact]
-    public void 保存実装はAPIを参照せずApplicationとDomainに依存する()
+    public void Infrastructureが参照するKizamuの層はApplicationとDomainだけです()
     {
-        typeof(InMemoryTimeRecordState).Assembly.GetReferencedAssemblies()
-            .Select(it => it.Name).Where(it => it is not null && it.StartsWith("Kizamu.", StringComparison.Ordinal))
-            .Should().BeEquivalentTo("Kizamu.Backend.AspNetCore.Application", "Kizamu.Domain");
+        tested.Kizamu.Should().BeEquivalentTo("Kizamu.Backend.AspNetCore.Application", "Kizamu.Domain");
     }
 }

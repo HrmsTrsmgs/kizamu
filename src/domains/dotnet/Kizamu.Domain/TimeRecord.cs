@@ -3,14 +3,8 @@ namespace Kizamu.Domain;
 /// <summary>
 /// 作業時間の記録を表します。
 /// </summary>
-public sealed class TimeRecord
+public sealed record TimeRecord
 {
-    TimeRecord(Guid id, DateTimeOffset startedAt)
-    {
-        Id = id;
-        StartedAt = startedAt;
-    }
-
     /// <summary>
     /// 既存の作業記録の識別子と時刻から状態を復元します。
     /// </summary>
@@ -18,9 +12,23 @@ public sealed class TimeRecord
     /// <param name="startedAt">記録された開始時刻。</param>
     /// <param name="endedAt">記録された終了時刻。記録中の場合はnull。</param>
     public TimeRecord(Guid id, DateTimeOffset startedAt, DateTimeOffset? endedAt)
-        : this(id, startedAt)
+        : this(id, startedAt, endedAt, null)
     {
+    }
+
+    /// <summary>
+    /// 指定したプロジェクトに属する既存の作業記録を復元します。
+    /// </summary>
+    /// <param name="id">既存の作業記録の識別子。</param>
+    /// <param name="startedAt">記録された開始時刻。</param>
+    /// <param name="endedAt">記録された終了時刻。記録中の場合はnull。</param>
+    /// <param name="project">作業記録が属するプロジェクト。未指定の場合は <see langword="null"/>。</param>
+    public TimeRecord(Guid id, DateTimeOffset startedAt, DateTimeOffset? endedAt, Project? project)
+    {
+        Id = id;
+        StartedAt = startedAt;
         EndedAt = endedAt;
+        Project = project;
     }
 
     /// <summary>
@@ -34,24 +42,52 @@ public sealed class TimeRecord
     public DateTimeOffset StartedAt { get; }
 
     /// <summary>
-    /// 作業記録を終了した時刻を取得します。
+    /// 終了時刻を取得します。記録中は <see langword="null"/> です。
     /// </summary>
-    public DateTimeOffset? EndedAt { get; private set; }
+    public DateTimeOffset? EndedAt { get; private init; }
+
+    /// <summary>作業記録が属するプロジェクトを取得します。未指定の場合は <see langword="null"/> です。</summary>
+    public Project? Project { get; private init; }
+
+    /// <summary>元の記録を変えずに、識別子と時刻を保って指定した所属に変更した作業記録を返します。</summary>
+    /// <param name="project">割り当てるプロジェクト。所属を解除する場合は <see langword="null"/>。</param>
+    /// <returns>指定した所属を持つ作業記録。</returns>
+    public TimeRecord AssignProject(Project? project) => this with { Project = project };
+
+    /// <summary>作業記録が記録中かどうかを取得します。</summary>
+    public bool IsRecording => EndedAt is null;
 
     /// <summary>
     /// 指定した時刻に開始した作業記録を生成します。
     /// </summary>
     /// <param name="startedAt">作業記録を開始した時刻。</param>
-    /// <returns>開始状態の作業記録。</returns>
+    /// <returns>新しい識別子を持つ、プロジェクト未指定の記録中の作業記録。</returns>
     public static TimeRecord Start(DateTimeOffset startedAt) =>
-        new(Guid.NewGuid(), startedAt);
+        new(Guid.NewGuid(), startedAt, null);
+
+    /// <summary>指定したプロジェクトに属し、指定した時刻に開始した作業記録を生成します。</summary>
+    /// <param name="startedAt">作業記録を開始した時刻。</param>
+    /// <param name="project">作業記録の所属先。</param>
+    /// <returns>新しい識別子を持つ、指定したプロジェクトの記録中の作業記録。</returns>
+    public static TimeRecord Start(DateTimeOffset startedAt, Project project) =>
+        new(Guid.NewGuid(), startedAt, null, project);
+
+    /// <summary>開始から終了までの経過時間を返します。記録中は指定した時刻までを計ります。</summary>
+    /// <param name="asOf">記録中の経過時間を求める基準時刻。</param>
+    /// <returns>作業記録の経過時間。</returns>
+    public TimeSpan DurationAt(DateTimeOffset asOf) => (EndedAt ?? asOf) - StartedAt;
 
     /// <summary>
-    /// 指定した時刻に作業記録を終了します。
+    /// 元の作業記録を保持し、指定した時刻で終了した記録を生成します。
     /// </summary>
     /// <param name="endedAt">作業記録を終了した時刻。</param>
-    public void End(DateTimeOffset endedAt)
-    {
-        EndedAt = endedAt;
-    }
+    /// <returns>同じ識別子、開始時刻および所属を持つ終了済みの作業記録。</returns>
+    /// <exception cref="TimeRecordAlreadyEndedException">すでに終了済みの場合。</exception>
+    public TimeRecord End(DateTimeOffset endedAt) =>
+        IsRecording
+            ? this with { EndedAt = endedAt }
+            : throw new TimeRecordAlreadyEndedException();
 }
+
+/// <summary>終了済みの作業記録を再度終了しようとしたことを示します。</summary>
+public sealed class TimeRecordAlreadyEndedException : Exception;

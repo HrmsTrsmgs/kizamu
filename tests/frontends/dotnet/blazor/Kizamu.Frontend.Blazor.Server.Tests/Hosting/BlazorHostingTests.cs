@@ -1,0 +1,51 @@
+using System.Net;
+using AwesomeAssertions;
+using Microsoft.AspNetCore.Mvc.Testing;
+
+namespace Kizamu.Frontend.Blazor.Server.Tests.Hosting;
+
+using static Kizamu.TestSupport.TestCancellation;
+
+/// <summary>画面URLが起動HTMLを返し、CSSと起動スクリプトを所定のメディアタイプで取得できることを検証します。</summary>
+/// <param name="factory">画面配信サーバーのテストホストを生成する共有ファクトリー。</param>
+public sealed class BlazorHostingTests(WebApplicationFactory<global::Program> factory)
+    : IClassFixture<WebApplicationFactory<global::Program>>, IDisposable
+{
+    /// <summary>テストケースが所有し、終了時に解放するHTTPクライアントです。</summary>
+    readonly HttpClient client = factory.CreateClient();
+
+    /// <summary>画面のURLからBlazor画面の起動HTMLを取得できます。</summary>
+    /// <param name="path">画面配信サーバーから起動 HTML を取得する相対要求パス。</param>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/projects/sample")]
+    public async Task 画面のURLからBlazor画面の起動HTMLを取得できます(string path)
+    {
+        using var response = await client.GetAsync(path, CancellationToken);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (response.Content.Headers.ContentType?.MediaType).Should().Be("text/html");
+        (await response.Content.ReadAsStringAsync(CancellationToken)).Should().Contain("_framework/blazor.webassembly.js");
+    }
+
+    /// <summary>Blazor画面のCSSと起動スクリプトをそれぞれのメディアタイプで配信します。</summary>
+    /// <param name="path">配信を確認する CSS または JavaScript の要求パス。</param>
+    /// <param name="mediaType">配信された静的ファイルに期待する HTTP メディアタイプ。</param>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Theory]
+    [InlineData("/app.css", "text/css")]
+    [InlineData("/render-google-button.js", "text/javascript")]
+    [InlineData("/google-sign-in.js", "text/javascript")]
+    [InlineData("/_framework/blazor.webassembly.js", "text/javascript")]
+    public async Task Blazor画面のCSSと起動スクリプトをそれぞれのメディアタイプで配信します(string path, string mediaType)
+    {
+        using var response = await client.GetAsync(path, CancellationToken);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (response.Content.Headers.ContentType?.MediaType).Should().Be(mediaType);
+    }
+
+    /// <summary>このテストケースが所有するHTTPクライアントを解放します。</summary>
+    public void Dispose() => client.Dispose();
+}

@@ -4,14 +4,15 @@ Kizamuの開発に使う調査資料や計画を探すためのページです�
 
 ## 現在の記録先
 
-開発を再開するときは、GitHub Projectの対応する項目を確認します。調査の背景、採用した設計、そのほかの候補は、目的に合う資料を下の一覧から選んでください。
+再開時はGitHub Projectの対象作業と現在のGit状態を確認します。このディレクトリには、後から参照する調査・計画と、他では追えない引継ぎだけを残します。確定仕様・判断は下記の正本を参照し、内容はここへ複製しません。
 
 | 記録 | 用途 |
 | --- | --- |
+| [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) | 公開ベータとMVPの条件、作業単位、着手前の確認事項、進捗 |
 | [可読性リファクタリング実行計画](readability-refactoring-plan.md) | 製品コードと全テストの全行精査、修正の判断基準と完了条件 |
-| [ViewとViewModelの部品化 作業一覧](view-viewmodel-componentization-plan.md) | Blazor・Reactの部品化、状態不整合の修正と検証 |
-| [フレームワーク推奨・責務・可読性の全行レビュー](framework-refactoring-review.md) | f75b434 を精査した修正候補、判断事項、項目別の検証方法 |
-| [製品の決定事項](../docs/product/decisions.md)・[技術の決定事項](../docs/technical/decisions.md) | 確定した判断と理由 |
+| [基準版 49bce6e のリファクタリングレビュー](refactoring-review-49bce6e.md) | 製品・テスト・スクリプト・設定の修正箇所、手順と維持する仕様 |
+| [ViewとViewModelの部品化の判断](view-viewmodel-componentization-plan.md) | タイマー共用を見送った理由と現行設計の参照先 |
+| [判断記録](../docs/decisions.md) | 確定した判断と理由 |
 | [開発候補](development-candidates.md) | 未確定事項・検討候補 |
 
 ## 整理の手順
