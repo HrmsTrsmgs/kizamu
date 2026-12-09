@@ -254,7 +254,7 @@ public sealed class ProjectRegistrationViewModelTests
     }
 
     /// <summary>キャンセル後の旧登録の結果を返します。</summary>
-    [Fact(Skip = "登録結果02 公開戻り値の直接検証時に解除します。")]
+    [Fact]
     public async Task キャンセル後に先の登録が成功するとfalseを返します()
     {
         var 応答 = Arrange登録の応答を保留();
