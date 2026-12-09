@@ -6,14 +6,16 @@ namespace Kizamu.Domain.Tests;
 /// <summary>作業記録の重複時間の按分を検証します。</summary>
 public sealed class TimeRecordApportionmentTests
 {
+    /// <summary>9時から11時までの開発の記録です。</summary>
+    readonly TimeRecord 開発の記録 = Arrange記録("開発", Arrange時刻(9), Arrange時刻(11));
+
+    /// <summary>10時から12時までの設計の記録です。</summary>
+    readonly TimeRecord 設計の記録 = Arrange記録("設計", Arrange時刻(10), Arrange時刻(12));
+
     /// <summary>異なるプロジェクトの記録が部分的に重なると、その区間を均等に分け、元の記録を保持します。</summary>
     [Fact]
     public void 異なるプロジェクトの記録が部分的に重なると重複区間を均等に按分します()
     {
-        var 開始時刻 = new DateTimeOffset(2026, 8, 1, 9, 0, 0, TimeSpan.Zero);
-        var 開発の記録 = new TimeRecord(Guid.NewGuid(), 開始時刻, 開始時刻.AddHours(2), new Project("開発"));
-        var 設計の記録 = new TimeRecord(Guid.NewGuid(), 開始時刻.AddHours(1), 開始時刻.AddHours(3), new Project("設計"));
-
         var 按分結果 = TimeRecordApportionment.Calculate([開発の記録, 設計の記録]);
 
         按分結果.Should().HaveCount(2);
@@ -22,13 +24,10 @@ public sealed class TimeRecordApportionmentTests
     }
 
     /// <summary>三件の記録をまとめて計算し、二件が重なる区間は二等分、三件が重なる区間は三等分した各記録の合計時間を検証します。</summary>
-    [Fact(Skip = "均等按分 1: 今回は二件の重なりが対象。三件の重なりに着手するときに解除する")]
+    [Fact]
     public void 部分的に重なる三件の記録をまとめて計算すると各区間を重なった記録で均等に按分します()
     {
-        var 開始時刻 = new DateTimeOffset(2026, 8, 1, 9, 0, 0, TimeSpan.Zero);
-        var 開発の記録 = new TimeRecord(Guid.NewGuid(), 開始時刻, 開始時刻.AddHours(2), new Project("開発"));
-        var 設計の記録 = new TimeRecord(Guid.NewGuid(), 開始時刻.AddHours(1), 開始時刻.AddHours(3), new Project("設計"));
-        var 確認の記録 = new TimeRecord(Guid.NewGuid(), 開始時刻.AddMinutes(75), 開始時刻.AddMinutes(105), new Project("確認"));
+        var 確認の記録 = Arrange記録("確認", Arrange時刻(10, 15), Arrange時刻(10, 45));
 
         var 按分結果 = TimeRecordApportionment.Calculate([開発の記録, 設計の記録, 確認の記録]);
 

@@ -8,22 +8,45 @@ public sealed record TimeRecordApportionmentResult(TimeRecord Record, TimeSpan D
 /// <summary>作業記録の重複時間を按分します。</summary>
 public static class TimeRecordApportionment
 {
-    /// <summary>二つの作業記録に重複時間がある場合、その時間を均等に按分します。</summary>
-    /// <param name="records">開始時刻と終了時刻が確定し、重複する二つの作業記録。</param>
+    /// <summary>作業記録の開始時刻と終了時刻で区間を分け、同時に進行する記録間で均等に按分します。</summary>
+    /// <param name="records">開始時刻と終了時刻が確定した作業記録。</param>
     /// <returns>元の記録と按分後の計上時間。</returns>
     public static IReadOnlyList<TimeRecordApportionmentResult> Calculate(IReadOnlyList<TimeRecord> records)
     {
-        var first = records[0];
-        var second = records[1];
-        var overlapStart = first.StartedAt > second.StartedAt ? first.StartedAt : second.StartedAt;
-        var overlapEnd = first.EndedAt!.Value < second.EndedAt!.Value ? first.EndedAt.Value : second.EndedAt.Value;
-        var overlap = overlapEnd - overlapStart;
-        var eachRecordShare = overlap / 2;
+        var boundaries = records
+            .SelectMany(record => new[] { record.StartedAt, record.EndedAt!.Value })
+            .Distinct()
+            .OrderBy(it => it)
+            .ToArray();
+        var durations = new TimeSpan[records.Count];
+
+        for (var boundaryIndex = 0; boundaryIndex < boundaries.Length - 1; boundaryIndex++)
+        {
+            var intervalStart = boundaries[boundaryIndex];
+            var intervalEnd = boundaries[boundaryIndex + 1];
+            var activeRecordIndexes = Enumerable
+                .Range(0, records.Count)
+                .Where(index =>
+                    records[index].StartedAt <= intervalStart
+                    && records[index].EndedAt!.Value >= intervalEnd)
+                .ToArray();
+
+            if (activeRecordIndexes.Length == 0)
+            {
+                continue;
+            }
+
+            var eachRecordShare = (intervalEnd - intervalStart) / activeRecordIndexes.Length;
+
+            foreach (var index in activeRecordIndexes)
+            {
+                durations[index] += eachRecordShare;
+            }
+        }
 
         return
         [
-            new(first, first.DurationAt(first.EndedAt.Value) - eachRecordShare),
-            new(second, second.DurationAt(second.EndedAt.Value) - eachRecordShare)
+            .. records.Select((record, index) => new TimeRecordApportionmentResult(record, durations[index]))
         ];
     }
 
