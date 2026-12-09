@@ -33,7 +33,7 @@ afterEach(async () => {
 })
 
 // 永続化を通常構成へ接続し、テストごとに保存領域を隔離・破棄できるようになったら解除する。
-test.skip('記録を開始した後にアプリを作り直しても未終了の記録を取得できます', async () => {
+test.skip('記録を開始した後にアプリを作り直しても未終了の記録を一覧JSONで取得できます', async () => {
   /** 最初のアプリで作成された作業記録の開始応答。 */
   const startResponse = await postFromSameOrigin(tested, '/api/time-records/start')
   startResponse.statusCode.should.equal(HttpStatus.HTTP_STATUS_CREATED)

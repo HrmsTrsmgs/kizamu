@@ -39,6 +39,12 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
     /// <summary>一覧に含まれる記録中の作業を取得します。</summary>
     public TimeRecord? ActiveRecord => records.FirstOrDefault(it => it.IsRecording);
 
+    /// <summary>指定したプロジェクトに属する記録中の作業を取得します。</summary>
+    /// <param name="project">対象のプロジェクト。未指定の記録を取得する場合はnull。</param>
+    /// <returns>対象の記録中の作業。該当する記録がなければnull。</returns>
+    public TimeRecord? ActiveRecordFor(Project? project) =>
+        RecordsFor(project).FirstOrDefault(it => it.IsRecording);
+
     /// <summary>初回一覧の取得が完了し、記録操作を受け付ける状態かどうかを取得します。</summary>
     public bool CanOperate => state == State.Ready;
 
@@ -57,18 +63,45 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
     public Task ToggleRecordingAsync() =>
         CanOperate ? RunOperationAsync(ChangeRecordingAsync) : Task.CompletedTask;
 
+    /// <summary>対象プロジェクトの記録中の作業を終了するか、なければそのプロジェクトで開始します。</summary>
+    /// <param name="project">記録操作の対象となるプロジェクト。</param>
+    /// <returns>記録操作と画面状態の更新の完了。</returns>
+    public Task ToggleRecordingAsync(Project project)
+    {
+        if (!CanOperate)
+        {
+            return Task.CompletedTask;
+        }
+
+        return ActiveRecordFor(project) is { } active
+            ? RunOperationAsync(() => EndRecordingAsync(active))
+            : RunOperationAsync(() => StartRecordingAsync(() => service.StartTimeRecordAsync(project)));
+    }
+
     /// <summary>進行中なら終了結果を一覧の元の位置に反映し、待機中なら新たな開始結果を末尾に加えます。</summary>
     async Task ChangeRecordingAsync()
     {
         if (ActiveRecord is { } active)
         {
-            var ended = await service.EndTimeRecordAsync(active);
-            records[records.FindIndex(it => it.Id == ended.Id)] = ended;
+            await EndRecordingAsync(active);
         }
         else
         {
-            records.Add(await service.StartTimeRecordAsync());
+            await StartRecordingAsync(service.StartTimeRecordAsync);
         }
+    }
+
+    /// <summary>指定した記録を終了し、応答を一覧の元の位置へ反映します。</summary>
+    async Task EndRecordingAsync(TimeRecord active)
+    {
+        var ended = await service.EndTimeRecordAsync(active);
+        records[records.FindIndex(it => it.Id == ended.Id)] = ended;
+    }
+
+    /// <summary>開始応答を受け取り、確定した記録を一覧の末尾へ加えます。</summary>
+    async Task StartRecordingAsync(Func<Task<TimeRecord>> startRecordingAsync)
+    {
+        records.Add(await startRecordingAsync());
     }
 
     /// <summary>操作中は次の要求を止め、結果に応じて操作可能、再認証、未確認の各状態に移ります。</summary>

@@ -38,8 +38,11 @@ describe('TimeRecordTimesView', () => {
       screen.getByLabelText('終了時刻').should.toHaveAttribute('datetime', '2026-08-01T10:30:00.000Z')
     })
 
-    it('渡した記録の整形済み時刻を開始・終了・作業時間に表示します', () => {
+    it('時刻を整形するフックへ渡した記録を引き渡します', () => {
       vi.mocked(useTimeRecordTimes).should.have.been.calledOnceWith(終了済み記録)
+    })
+
+    it('整形済み時刻を開始・終了・作業時間に表示します', () => {
       screen.getByLabelText('開始時刻').should.toHaveTextContent('開始時刻の表示')
       screen.getByLabelText('終了時刻').should.toHaveTextContent('終了時刻の表示')
       screen.getByText('作業時間の表示').should.toBeInTheDocument()

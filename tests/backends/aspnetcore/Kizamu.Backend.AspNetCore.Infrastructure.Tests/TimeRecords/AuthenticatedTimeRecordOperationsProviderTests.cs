@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Kizamu.Backend.AspNetCore.Application.TimeRecords;
 using Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords;
+using Kizamu.Backend.AspNetCore.Infrastructure.Projects;
 using Kizamu.Domain;
 
 namespace Kizamu.Backend.AspNetCore.Infrastructure.Tests.TimeRecords;
@@ -21,7 +22,7 @@ public sealed class AuthenticatedTimeRecordOperationsProviderTests
         tested =
             new(
                 CreateVerifier("valid-token", "first-user"),
-                new TimeRecordOperationsFactory(TimeProvider.System, repositories));
+                new TimeRecordOperationsFactory(TimeProvider.System, repositories, new InMemoryUserProjectRepositoryProvider()));
     }
 
     /// <summary>有効なトークンで得た操作は、他人の記録を含まず本人の記録だけを返すことを確かめます。</summary>

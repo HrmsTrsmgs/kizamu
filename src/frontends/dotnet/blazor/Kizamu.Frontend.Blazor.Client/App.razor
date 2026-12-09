@@ -26,6 +26,7 @@
         }
         <ProjectTabs ViewModel="tabs"
                      PanelId="@timeRecorderPanelId"
+                     ActiveRecordFor="currentSession.Recorder.ActiveRecordFor"
                      OnAddProject="tabs.Registration.Open"
                      OnSelectProject="tabs.SelectProject" />
         <div id="@timeRecorderPanelId" role="tabpanel" aria-labelledby="@ProjectTabs.GetSelectedTabId(timeRecorderPanelId)">

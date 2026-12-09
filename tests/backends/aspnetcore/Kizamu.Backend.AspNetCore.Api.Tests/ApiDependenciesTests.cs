@@ -13,7 +13,7 @@ public sealed class ApiDependenciesTests
     [Fact]
     public void 業務APIの直接参照はApplicationとInfrastructureと通信契約に限られます()
     {
-        tested.Kizamu.Should()
-            .BeEquivalentTo("Kizamu.Backend.AspNetCore.Application", "Kizamu.Backend.AspNetCore.Infrastructure", "Kizamu.Api.Contracts");
+        tested.Kizamu.Should().BeEquivalentTo(
+            "Kizamu.Backend.AspNetCore.Application", "Kizamu.Backend.AspNetCore.Infrastructure", "Kizamu.Api.Contracts");
     }
 }
