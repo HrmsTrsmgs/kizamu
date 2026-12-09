@@ -42,13 +42,14 @@ describe('ProjectTabs', () => {
       .should.deep.equal(['未指定', 'プロジェクトA', 'プロジェクトB', 'プロジェクトA'])
   })
 
-  it('未指定タブだけに未指定用のCSSクラスを付けます', () => {
-    /** 未指定と登録済みの両方を含む、画面上のタブ一覧。 */
-    const tabs = screen.getAllByRole('tab')
-    tabs.filter(
+  it('未指定と登録済みの全タブに共通のCSSクラスを付けます', () => {
+    screen.getAllByRole('tab').filter(
       /** @param tab 表示名や選択状態を確認するタブ要素。 */
       tab => tab.classList.contains('project-tab')).should.have.length(4)
-    tabs.filter(
+  })
+
+  it('未指定タブだけに未指定用のCSSクラスを付けます', () => {
+    screen.getAllByRole('tab').filter(
       /** @param tab 表示名や選択状態を確認するタブ要素。 */
       tab => tab.classList.contains('project-default')).map(
       /** @param tab 表示名や選択状態を確認するタブ要素。 */

@@ -42,27 +42,31 @@ describe('useProjectTabs', () => {
     一覧を取得する.should.have.callCount(1)
   })
 
-  it('サーバーが登録したプロジェクトを一覧に追加します', async () => {
-    /** 入力した名前とサーバーの登録結果を異なる値として用意します。 */
-    const { result: tested, registerProject } = arrangeNamedRegistration('プロジェクトA', 登録結果)
+  describe('入力中の名前と異なる登録結果を返す登録ダイアログ', () => {
+    let tested: ReturnType<typeof arrangeNamedRegistration>['result']
+    let registerProject: ReturnType<typeof arrangeNamedRegistration>['registerProject']
 
-    await act(() => tested.current.registration.register())
+    beforeEach(() => {
+      ;({ result: tested, registerProject } = arrangeNamedRegistration('プロジェクトA', 登録結果))
+    })
 
-    registerProject.should.have.been.calledOnceWith('プロジェクトA')
-    tested.current.tabs.should.toStrictEqual([null, 登録結果])
+    it('入力したプロジェクト名をサーバーへ送ります', async () => {
+      await act(() => tested.current.registration.register())
+
+      registerProject.should.have.been.calledOnceWith('プロジェクトA')
+    })
+
+    it('サーバーが登録したプロジェクトを一覧に追加します', async () => {
+      await act(() => tested.current.registration.register())
+
+      tested.current.tabs.should.toStrictEqual([null, 登録結果])
+    })
   })
 
   it('初回一覧の応答を待つ間に登録したプロジェクトは同じIDの一覧応答が届いてもタブに一件だけ表示されます', async () => {
     /** 登録応答と初回一覧応答で同じプロジェクトに割り当てられた保存済みID。 */
     const 登録済みID = 'development'
-    /** 登録したプロジェクトに保存済みIDを付けて返す通信の代役。 */
-    const gateway = {
-      ...createProjectGatewayStub(),
-      /** 指定されたプロジェクト名を保存して返します。 */
-      registerProject: async (name: string) => new Project(name, 登録済みID)
-    }
-    /** 初回一覧の到着とタブの状態を確認するための操作と観測先。 */
-    const { tested, 応答を返す } = arrangePendingProjectList(gateway)
+    const { tested, 応答を返す } = arrangePendingListWithRegistrationId(登録済みID)
 
     act(() => {
       tested.current.registration.open()
@@ -75,6 +79,12 @@ describe('useProjectTabs', () => {
       /** @param project タブに対応するプロジェクト。未指定タブの場合はnull。 */
       project => project?.id === 登録済みID).should.have.length(1)
   })
+
+  function arrangePendingListWithRegistrationId(id: string) {
+    return arrangePendingProjectList(createProjectGatewayStubWith({
+      registerProject: async (name: string) => new Project(name, id),
+    }))
+  }
 
   it('登録の応答を待っている間に名前変更で再描画されても重ねて登録しません', async () => {
     /** 最初の登録を保留し、名前変更後の二度目の要求を試せるフック。 */
@@ -167,11 +177,7 @@ describe('useProjectTabs', () => {
   })
 
   it('登録後のタブ一覧から未指定タブの次の位置を求めます', async () => {
-    const { result: tested } = renderHook(() => useProjectTabs(createProjectGatewayStub()))
-    act(() => {
-      tested.current.registration.open()
-      tested.current.registration.changeName('プロジェクトA')
-    })
+    const { result: tested } = arrangeNamedProjectTabs('プロジェクトA')
     await act(() => tested.current.registration.register())
 
     tested.current.getAdjacentTabIndex(0, 'next').should.equal(1)

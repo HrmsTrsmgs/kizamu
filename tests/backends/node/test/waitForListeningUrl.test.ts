@@ -1,6 +1,7 @@
 import { ChildProcess } from 'node:child_process'
+import type { EventEmitter } from 'node:events'
 import { PassThrough } from 'node:stream'
-import { beforeEach, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, test, vi } from 'vitest'
 import { waitForListeningUrl as tested } from './waitForListeningUrl.js'
 
 /** 分割した起動メッセージや異常終了を、テスト側から通知できる子プロセスの代役。 */
@@ -20,7 +21,7 @@ test.each([
   先行出力
 ) => {
   /** URLの確定を待ち、改行前に確定していないかも観測する処理。 */
-  const listening = arrangeTrackedListeningUrl()
+  const listening = trackListeningUrl(tested(server))
 
   server.stdout.write(`${先行出力}http://localhost:52`)
   await 次のイベントループを待つ()
@@ -33,6 +34,22 @@ test.each([
   completedBeforeNewline.should.equal(false)
   url.should.equal('http://localhost:5213')
 })
+
+/** 渡された待機処理が解決したかも別途参照できるようにします。 */
+function trackListeningUrl(listeningUrl: Promise<string>) {
+  /** URLの確定前後を区別する状態。 */
+  let completed = false
+  /** URLが確定した時点を記録する待機処理。 */
+  const url = listeningUrl.then(/** @param value 確定したURL。 */ value => {
+    completed = true
+    return value
+  })
+  return {
+    url,
+    /** 現在までにURLが確定したかを返します。 */
+    get completed() { return completed },
+  }
+}
 
 test('起動プロセスでエラーが発生すると呼び出し元にそのエラーを返します', async () => {
   /** 子プロセスから通知した例外と待機側が受け取った例外の同一性を照合する値。 */
@@ -55,24 +72,39 @@ test('URLを出力する前にプロセスが終了すると終了コードと�
   await listeningUrl.should.rejects.toThrow('code: 1, signal: null\nstderr: 起動失敗')
 })
 
-test('起動URLを受信できず待機時間を過ぎると、それまでの出力を含むエラーが返ります', async () => {
-  try {
+describe('起動待ちが時間切れになるとき', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  test('起動URLを受信できず待機時間を過ぎると、それまでの出力を含むエラーが返ります', async () => {
     /** タイマーを進める前に登録し、期限切れ時の標準出力・標準エラーを照合する検証。 */
-    const failure = arrangePendingStartupWithFakeTimers().should.rejects.toThrow('stdout: 起動中\nstderr: 診断情報')
+    const failure = tested(server).should.rejects.toThrow('stdout: 起動中\nstderr: 診断情報')
     server.stdout.write('起動中')
     server.stderr.write('診断情報')
 
     await vi.advanceTimersByTimeAsync(5000)
 
     await failure
-  } finally {
-    vi.useRealTimers()
-  }
+  })
+
+  test('起動待ちがタイムアウトするとプロセスのerrorには呼び出し元の購読だけが残ります', async () => {
+    const onError = arrangeExistingListener(server, 'error')
+    const failure = tested(server).should.rejects.toThrow('起動URLが出力されませんでした')
+
+    await vi.advanceTimersByTimeAsync(5000)
+    await failure
+
+    server.listeners('error').should.deep.equal([onError])
+  })
 })
 
 test('起動URLを受信すると標準出力には呼び出し元の購読だけが残ります', async () => {
-  const onOutput = vi.fn()
-  server.stdout.on('data', onOutput)
+  const onOutput = arrangeExistingListener(server.stdout, 'data')
   const listeningUrl = tested(server)
 
   server.stdout.write('http://localhost:5213\n')
@@ -82,8 +114,7 @@ test('起動URLを受信すると標準出力には呼び出し元の購読だ�
 })
 
 test('起動前にプロセスが終了すると標準エラーには呼び出し元の購読だけが残ります', async () => {
-  const onDiagnostic = vi.fn()
-  server.stderr.on('data', onDiagnostic)
+  const onDiagnostic = arrangeExistingListener(server.stderr, 'data')
   const listeningUrl = tested(server)
 
   server.emit('close', 1, null)
@@ -92,25 +123,8 @@ test('起動前にプロセスが終了すると標準エラーには呼び出�
   server.stderr.listeners('data').should.deep.equal([onDiagnostic])
 })
 
-test('起動待ちがタイムアウトするとプロセスのerrorには呼び出し元の購読だけが残ります', async () => {
-  vi.useFakeTimers()
-  try {
-    const onError = vi.fn()
-    server.on('error', onError)
-    const failure = tested(server).should.rejects.toThrow('起動URLが出力されませんでした')
-
-    await vi.advanceTimersByTimeAsync(5000)
-    await failure
-
-    server.listeners('error').should.deep.equal([onError])
-  } finally {
-    vi.useRealTimers()
-  }
-})
-
 test('起動エラーが発生するとプロセスのcloseには呼び出し元の購読だけが残ります', async () => {
-  const onClose = vi.fn()
-  server.once('close', onClose)
+  const onClose = arrangeExistingCloseListener()
   const listeningUrl = tested(server)
   const error = new Error('起動失敗')
 
@@ -120,10 +134,17 @@ test('起動エラーが発生するとプロセスのcloseには呼び出し元
   server.listeners('close').should.deep.equal([onClose])
 })
 
+/** 呼び出し元の一回限りのclose購読を登録します。 */
+function arrangeExistingCloseListener() {
+  const onClose = vi.fn()
+  server.once('close', onClose)
+  return onClose
+}
+
 test('標準出力の購読に失敗すると、それまでの購読を解除して同じエラーを返します', async () => {
   /** 最後の購読を追加できなかった理由。 */
   const error = new Error('標準出力の購読失敗')
-  server.stdout.once('newListener', () => { throw error })
+  arrangeOutputSubscriptionFailure(error)
 
   await tested(server).should.rejects.toBe(error)
 
@@ -132,26 +153,16 @@ test('標準出力の購読に失敗すると、それまでの購読を解除�
   server.listenerCount('close').should.equal(0)
 })
 
-/** テスト時計でタイムアウトを制御できる状態で起動URLの待機を始めます。 */
-function arrangePendingStartupWithFakeTimers() {
-  vi.useFakeTimers()
-  return tested(server)
+/** 標準出力への購読登録で指定したエラーを発生させます。 */
+function arrangeOutputSubscriptionFailure(error: Error) {
+  server.stdout.once('newListener', () => { throw error })
 }
 
-/** URLを待つ間に、待機が解決したかも別途参照できるようにします。 */
-function arrangeTrackedListeningUrl() {
-  /** URLの確定前後を区別する状態。 */
-  let completed = false
-  /** URLが確定した時点を記録する待機処理。 */
-  const url = tested(server).then(/** @param value 確定したURL。 */ value => {
-    completed = true
-    return value
-  })
-  return {
-    url,
-    /** 現在までにURLが確定したかを返します。 */
-    get completed() { return completed },
-  }
+/** 起動待ちとは別の呼び出し元の購読を登録します。 */
+function arrangeExistingListener(emitter: EventEmitter, event: 'data' | 'error') {
+  const listener = vi.fn()
+  emitter.on(event, listener)
+  return listener
 }
 
 /** Promiseの解決を含む現在のイベントループの処理を待ちます。 */

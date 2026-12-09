@@ -42,8 +42,7 @@ test('記録の開始要求には HTTP Created と発行済みの識別子・開
 
 test('本人のプロジェクトに記録中の記録があるとき同じプロジェクトで開始を要求すると HTTP Conflict が返ります', async () => {
   const project = new Project('開発', 'development')
-  api.arrangeSavedProject(project)
-  arrangeFor本人のプロジェクトに記録中の記録があるとき同じプロジェクトで開始を要求するとHTTPConflictが返ります(project)
+  arrangeProjectWithRunningRecord(project)
 
   const response = await api.app.inject({
     method: 'POST', url: '/api/time-records/start',
@@ -54,12 +53,14 @@ test('本人のプロジェクトに記録中の記録があるとき同じプ�
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_CONFLICT)
 })
 
-function arrangeFor本人のプロジェクトに記録中の記録があるとき同じプロジェクトで開始を要求するとHTTPConflictが返ります(project: Project) {
+/** 指定したプロジェクトと、そのプロジェクトに属する記録中の記録を保存しておきます。 */
+function arrangeProjectWithRunningRecord(project: Project) {
+  api.arrangeSavedProject(project)
   api.arrangeSavedRecords(new TimeRecord(記録ID, 開始時刻, null, project))
 }
 
 test.each(同一オリジンを示さないヘッダー値)(
-  'Sec-Fetch-Siteが同一オリジンを示さない開始要求（%s）には HTTP Forbidden が返り、保存先は空のままです',
+  'Sec-Fetch-Siteが同一オリジンを示さない開始要求（%s）には本人確認の前に HTTP Forbidden が返り、保存先は空のままです',
   /** @param secFetchSite 要求元のサイト関係を表す Sec-Fetch-Site ヘッダーの値。 */
   async (secFetchSite) => {
     /** 同一オリジンを示さない値またはヘッダー省略時の開始応答。 */

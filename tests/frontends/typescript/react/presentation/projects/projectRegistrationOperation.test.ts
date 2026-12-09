@@ -41,7 +41,8 @@ describe('createProjectRegistrationOperation', () => {
 
   it('登録に成功するとサーバーから受け取ったプロジェクトを通知します', async () => {
     /** 入力とは異なり、サーバーで確定した名前と識別子を持つ登録結果。 */
-    const 登録結果 = arrangeRegistrationResult(new Project('登録済み', 'project-id'))
+    const 登録結果 = new Project('登録済み', 'project-id')
+    arrangeRegistrationResult(登録結果)
 
     await tested('プロジェクトA', gateway, notify)
 
@@ -114,7 +115,6 @@ describe('createProjectRegistrationOperation', () => {
   /** 次の登録要求が指定したプロジェクトで成功するようにします。 */
   function arrangeRegistrationResult(project: Project) {
     registerProject.mockResolvedValueOnce(project)
-    return project
   }
 
   /** 登録要求に引数の順で異なる登録結果を返します。 */

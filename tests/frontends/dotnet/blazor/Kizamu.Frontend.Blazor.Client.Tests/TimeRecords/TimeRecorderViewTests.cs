@@ -32,18 +32,7 @@ public sealed class TimeRecorderViewTests : IDisposable
     readonly Mock<ITimeRecordGateway> service = 一覧を返す記録サービスを用意する([]);
 
     /// <summary>ケース中の操作と検証に使い回す、初回アクセス時に描画した画面です。</summary>
-    IRenderedComponent<TimeRecorderView> Tested => field ??= RenderRecorder();
-
-    /// <summary>同じモデルを表示と初回取得に使う記録画面を描画します。</summary>
-    IRenderedComponent<TimeRecorderView> RenderRecorder()
-    {
-        var recorder = new TimeRecorderViewModel(service.Object);
-        return context.Render<TimeRecorderView>(
-            parameters => parameters
-                .Add(it => it.ViewModel, recorder)
-                .Add(it => it.OnLoad, recorder.LoadAsync)
-                .Add(it => it.OnToggleRecording, recorder.ToggleRecordingAsync));
-    }
+    IRenderedComponent<TimeRecorderView> Tested => field ??= Arrange記録画面の描画();
 
     /// <summary>記録画面から操作欄に渡された現在の記録、操作可否、開始・終了操作を読み取ります。</summary>
     CapturedParameterView<TimeRecorderPanel> 操作パネル =>
@@ -116,9 +105,9 @@ public sealed class TimeRecorderViewTests : IDisposable
     [Fact]
     public void プロジェクト選択中は対象と操作不可をパネルに渡し未指定に戻ると元の進行中の記録を渡します()
     {
-        一覧の応答を設定する(service, [開始した記録]);
+        Arrange進行中の記録を含む一覧();
 
-        Tested.Render(parameters => parameters.Add(it => it.SelectedProject, new Project("プロジェクトA", "project-a")));
+        Tested.Render(parameters => parameters.Add(it => it.SelectedProject, プロジェクトA));
 
         操作パネル.Get(it => it.SelectedProject).Should().BeSameAs(Tested.Instance.SelectedProject);
         操作パネル.Get(it => it.ActiveRecord).Should().BeNull();
@@ -135,6 +124,17 @@ public sealed class TimeRecorderViewTests : IDisposable
 
     /// <summary>ケース内で描画したコンポーネントとその描画環境を解放します。</summary>
     public void Dispose() => context.Dispose();
+
+    /// <summary>同じモデルを表示と初回取得に使う記録画面を描画します。</summary>
+    IRenderedComponent<TimeRecorderView> Arrange記録画面の描画()
+    {
+        var recorder = new TimeRecorderViewModel(service.Object);
+        return context.Render<TimeRecorderView>(
+            parameters => parameters
+                .Add(it => it.ViewModel, recorder)
+                .Add(it => it.OnLoad, recorder.LoadAsync)
+                .Add(it => it.OnToggleRecording, recorder.ToggleRecordingAsync));
+    }
 
     /// <summary>初回取得で既定の進行中の記録を返すようにします。</summary>
     void Arrange進行中の記録を含む一覧() => 一覧の応答を設定する(service, [開始した記録]);

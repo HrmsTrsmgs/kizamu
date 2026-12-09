@@ -76,11 +76,18 @@ describe('TimeRecorderPanel', () => {
     screen.getByRole<HTMLButtonElement>('button').disabled.should.equal(disabled)
   })
 
-  it('最新状態が未確認の場合はページの再読み込みを案内します', () => {
-    arrangePanel({ isStateUnconfirmed: true })
+  describe('最新状態が未確認のパネル', () => {
+    beforeEach(() => {
+      arrangePanel({ isStateUnconfirmed: true })
+    })
 
-    screen.getByRole('alert').should.toHaveTextContent('通信に失敗し、最新状態を確認できません。ページを再読み込みしてください。')
-    should.not.exist(screen.queryByRole('button', { name: '再取得' }))
+    it('ページの再読み込みを案内します', () => {
+      screen.getByRole('alert').should.toHaveTextContent('通信に失敗し、最新状態を確認できません。ページを再読み込みしてください。')
+    })
+
+    it('再取得ボタンを表示しません', () => {
+      should.not.exist(screen.queryByRole('button', { name: '再取得' }))
+    })
   })
 
   it('記録中はラベル付きの時刻表示に進行中の記録を渡します', () => {

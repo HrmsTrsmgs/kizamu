@@ -35,7 +35,7 @@ public sealed class AuthenticatedProjectOperationsProviderTests
 
     /// <summary>有効なトークンで取得した操作から、本人のプロジェクトだけが返されることを確かめます。</summary>
     [Fact]
-    public async Task トークンを検証すると本人のプロジェクトだけを取得できる()
+    public async Task トークンを検証すると本人のプロジェクトだけを取得できます()
     {
         Arrange保存済みのプロジェクト(本人, 開発);
         Arrange保存済みのプロジェクト(別の利用者, 調査);
@@ -48,7 +48,7 @@ public sealed class AuthenticatedProjectOperationsProviderTests
 
     /// <summary>本人を確認できないトークンでは、プロジェクト操作が提供されないことを確かめます。</summary>
     [Fact]
-    public async Task 本人を確認できないトークンではプロジェクト操作を取得できない()
+    public async Task 本人を確認できないトークンではプロジェクト操作を取得できません()
     {
         (await tested.ForTokenAsync("invalid-token")).Should().BeNull();
     }

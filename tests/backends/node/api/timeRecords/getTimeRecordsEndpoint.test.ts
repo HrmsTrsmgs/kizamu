@@ -33,6 +33,11 @@ test('認証の検証処理に障害が起きると記録一覧の取得要求�
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_INTERNAL_SERVER_ERROR)
 })
 
+/** 次の要求の認証で検証器の例外を発生させます。 */
+function arrangeVerificationFailure() {
+  api.verifyToken.mockRejectedValueOnce(new Error('verification service failure'))
+}
+
 test('認証情報のない記録一覧の取得要求には HTTP Unauthorized が返されます', async () => {
   /** 認証ヘッダーを付けずに一覧を要求した結果。 */
   const response = await api.app.inject({ method: 'GET', url: '/api/time-records' })
@@ -86,7 +91,7 @@ test('異なる所属先と所属未指定の記録が保存済みなら一覧JS
   /** 所属を指定していない記録のID。 */
   const 未指定の記録ID = 'unassigned-record'
 
-  ArrangeFor異なる所属先と所属未指定の記録が保存済みなら一覧JSONに記録IDごとの所属先が返ります(
+  arrangeRecordsWithDifferentProjects(
     { id: 記録ID, projectId: 開発ID },
     { id: 別の記録ID, projectId: 調査ID },
     未指定の記録ID,
@@ -106,7 +111,7 @@ test('異なる所属先と所属未指定の記録が保存済みなら一覧JS
 })
 
 /** 異なるプロジェクトに所属する二件と、所属未指定の一件を保存します。 */
-function ArrangeFor異なる所属先と所属未指定の記録が保存済みなら一覧JSONに記録IDごとの所属先が返ります(
+function arrangeRecordsWithDifferentProjects(
   developmentRecord: { id: string; projectId: string },
   researchRecord: { id: string; projectId: string },
   unassignedRecordId: string,
@@ -158,8 +163,3 @@ test('まだ記録を保存していない利用者が一覧を取得すると�
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
   response.json<TimeRecordResponse[]>().should.deep.equal([])
 })
-
-/** 次の要求の認証で検証器の例外を発生させます。 */
-function arrangeVerificationFailure() {
-  api.verifyToken.mockRejectedValueOnce(new Error('verification service failure'))
-}

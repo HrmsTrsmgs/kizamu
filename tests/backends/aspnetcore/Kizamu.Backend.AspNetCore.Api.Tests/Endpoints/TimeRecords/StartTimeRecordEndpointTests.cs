@@ -3,7 +3,6 @@ using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using AwesomeAssertions;
 using Kizamu.Backend.AspNetCore.Application.Projects;
-using Kizamu.Backend.AspNetCore.TestSupport;
 using Kizamu.Domain;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,6 +18,9 @@ public sealed class StartTimeRecordEndpointTests(
     AuthenticatedEndpointTestBase.SigningKeyFixture signingKey)
     : TimeRecordEndpointTestBase(factory, signingKey)
 {
+    /// <summary>登録する通常のプロジェクトの名前です。</summary>
+    const string 通常のプロジェクト名 = "開発";
+
     /// <summary>認証情報のない開始要求が 401 になり、記録が追加されないことを確かめます。</summary>
     [Fact]
     public async Task 未認証の利用者が記録の開始を要求するとHTTPUnauthorizedが返り認証済み利用者の保存先は空のままです()
@@ -54,7 +56,7 @@ public sealed class StartTimeRecordEndpointTests(
     [Fact]
     public async Task 本人のプロジェクトを指定して開始すると記録の所属をJSONで返します()
     {
-        var projectId = プロジェクトを用意する("開発");
+        var projectId = Arrange登録済みのプロジェクト();
 
         using var response = await プロジェクトを指定した開始要求を送る(projectId);
 
@@ -67,7 +69,7 @@ public sealed class StartTimeRecordEndpointTests(
     [Fact]
     public async Task 進行中の記録がある本人のプロジェクトを指定して開始するとHTTPConflictを返します()
     {
-        var projectId = プロジェクトを用意する("開発");
+        var projectId = Arrange登録済みのプロジェクト();
         ArrangeFor進行中の記録がある本人のプロジェクトを指定して開始するとHTTPConflictを返します(projectId);
 
         using var response = await プロジェクトを指定した開始要求を送る(projectId);
@@ -77,13 +79,13 @@ public sealed class StartTimeRecordEndpointTests(
 
     /// <summary>指定したプロジェクトに進行中の記録を用意します。</summary>
     void ArrangeFor進行中の記録がある本人のプロジェクトを指定して開始するとHTTPConflictを返します(string projectId) =>
-        保存先().Add(TimeRecord.Start(早い時刻, new Project("開発", projectId)));
+        保存先().Add(TimeRecord.Start(早い時刻, new Project(通常のプロジェクト名, projectId)));
 
     /// <summary>他の利用者のプロジェクトを指定した記録開始が404になることを確認します。</summary>
     [Fact]
     public async Task 他の利用者のプロジェクトを指定して開始するとHTTPNotFoundを返します()
     {
-        var projectId = プロジェクトを用意する("開発", "another-user");
+        var projectId = Arrange登録済みのプロジェクト("another-user");
 
         using var response = await プロジェクトを指定した開始要求を送る(projectId);
 
@@ -104,11 +106,6 @@ public sealed class StartTimeRecordEndpointTests(
         保存先().All.Should().BeEmpty();
     }
 
-    /// <summary>指定した利用者の保存先にプロジェクトを登録します。</summary>
-    string プロジェクトを用意する(string name, string user = GoogleIdTokenFixture.DefaultSubject) =>
-        ConfiguredFactory.Services.GetRequiredService<ProjectOperationsFactory>()
-            .For(new(user)).Register(name).Id;
-
     /// <summary>指定されたプロジェクトを記録先とする認証済みの開始要求を送ります。</summary>
     async Task<HttpResponseMessage> プロジェクトを指定した開始要求を送る(string projectId)
     {
@@ -120,4 +117,9 @@ public sealed class StartTimeRecordEndpointTests(
         request.Headers.Add("Sec-Fetch-Site", 同一オリジン);
         return await Client.SendAsync(request, CancellationToken);
     }
+
+    /// <summary>指定した利用者の保存先に通常のプロジェクトを登録します。</summary>
+    string Arrange登録済みのプロジェクト(string user = 既定の利用者) =>
+        ConfiguredFactory.Services.GetRequiredService<ProjectOperationsFactory>()
+            .For(new(user)).Register(通常のプロジェクト名).Id;
 }

@@ -122,9 +122,9 @@ public sealed class GoogleSignInButtonRendererTests
         runtime.Setup(it => it.InvokeAsync<IJSObjectReference>("import", It.IsAny<object?[]>()))
             .ReturnsAsync(moduleReference.Object);
 #pragma warning restore BL0016
-        var renderer = new Client.GoogleSignInButtonRenderer(runtime.Object, new ConfigurationBuilder().Build());
-        await renderer.RenderButtonAsync(default, 既定の通知先);
-        return (renderer, moduleReference);
+        var tested = new Client.GoogleSignInButtonRenderer(runtime.Object, new ConfigurationBuilder().Build());
+        await tested.RenderButtonAsync(default, 既定の通知先);
+        return (tested, moduleReference);
     }
 
     /// <summary>Googleログインの破棄時にJSへ渡したコールバック参照を解放します。</summary>

@@ -1,5 +1,6 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, it, vi } from 'vitest'
+import { should } from '../../../../../should.mjs'
 import { createTimeRecordGatewayMock } from '../../test/createTimeRecordGatewayMock'
 import { AuthenticationRequiredError } from '../../../../../../src/frontends/typescript/react/src/presentation/authentication/authenticationRequiredError'
 import { TimeRecorderViewModel } from '../../../../../../src/frontends/typescript/react/src/presentation/timeRecords/timeRecorderViewModel'
@@ -22,109 +23,96 @@ describe('TimeRecorderViewModel', () => {
   let service: ReturnType<typeof createTimeRecordGatewayMock>
   /** 開始可否、進行中の記録、一覧と購読通知を公開操作から確認する画面状態。 */
   let tested: TimeRecorderViewModel
-  /** 開発プロジェクトに所属する終了済みの記録。 */
-  let 開発の記録: TimeRecord
-  /** 開発とは異なるプロジェクトに所属する終了済みの記録。 */
-  let 調査の記録: TimeRecord
-  /** 未指定の記録と区別する、所属のある記録。 */
-  let 所属付きの記録: TimeRecord
   /** 終了対象より後に並ぶ終了済みの履歴。 */
   let 後の履歴: TimeRecord
   /** 先の記録を終えた後に開始する別の記録。 */
   let 次の記録: TimeRecord
 
   beforeEach(() => {
-    const 開発 = new Project('開発', 'development')
-    const 調査 = new Project('調査', 'research')
-    開発の記録 = new TimeRecord('対象', 開始時刻, 終了時刻, 開発)
-    調査の記録 = new TimeRecord('別', 開始時刻, 終了時刻, 調査)
-    所属付きの記録 = new TimeRecord('所属付き', 開始時刻, 終了時刻, 開発)
     後の履歴 = new TimeRecord('後の履歴', Temporal.Instant.from('2026-08-01T09:10:00Z'), Temporal.Instant.from('2026-08-01T09:20:00Z'))
     次の記録 = TimeRecord.start('次の記録', 終了時刻)
     service = createTimeRecordGatewayMock(記録, 終了済み記録)
     tested = new TimeRecorderViewModel(service)
   })
 
-  it('選んだプロジェクトと同じ識別子を持つ所属の記録だけを取得できます', async () => {
-    await arrangeLoadedRecords([過去の記録, 開発の記録, 調査の記録])
+  describe('プロジェクト所属のある記録', () => {
+    let 開発: Project
+    let 調査: Project
 
-    tested.recordsFor(new Project('別の名前', 'development')).should.toStrictEqual([開発の記録])
-  })
+    beforeEach(() => {
+      開発 = new Project('開発', 'development')
+      調査 = new Project('調査', 'research')
+    })
 
-  it('未指定を選ぶと所属のない記録だけを取得できます', async () => {
-    await arrangeLoadedRecords([所属付きの記録, 過去の記録])
+    describe('終了済みの記録', () => {
+      /** 開発プロジェクトに所属する終了済みの記録。 */
+      let 開発の記録: TimeRecord
+      /** 開発とは異なるプロジェクトに所属する終了済みの記録。 */
+      let 調査の記録: TimeRecord
+      /** 未指定の記録と区別する、所属のある記録。 */
+      let 所属付きの記録: TimeRecord
 
-    tested.recordsFor(undefined).should.toStrictEqual([過去の記録])
-  })
+      beforeEach(() => {
+        開発の記録 = new TimeRecord('対象', 開始時刻, 終了時刻, 開発)
+        調査の記録 = new TimeRecord('別', 開始時刻, 終了時刻, 調査)
+        所属付きの記録 = new TimeRecord('所属付き', 開始時刻, 終了時刻, 開発)
+      })
 
-  it(
-    '複数のプロジェクトで記録中ならそれぞれの操作対象を取得できます',
-    async function 複数のプロジェクトで記録中ならそれぞれの操作対象を取得できます() {
-      const { 開発, 調査, 開発の記録, 調査の記録 } =
-        await ArrangeFor複数のプロジェクトで記録中ならそれぞれの操作対象を取得できます()
+      it('選んだプロジェクトと同じ識別子を持つ所属の記録だけを取得できます', async () => {
+        await arrangeLoadedRecords([過去の記録, 開発の記録, 調査の記録])
 
-      ;[tested.activeRecordFor(調査), tested.activeRecordFor(開発)].should.toStrictEqual([調査の記録, 開発の記録])
-    },
-  )
+        tested.recordsFor(new Project('別の名前', 'development')).should.toStrictEqual([開発の記録])
+      })
 
-  async function ArrangeFor複数のプロジェクトで記録中ならそれぞれの操作対象を取得できます() {
-    const 開発 = new Project('開発', 'development')
-    const 調査 = new Project('調査', 'research')
-    const 開発の記録 = new TimeRecord('development-record', 開始時刻, null, 開発)
-    const 調査の記録 = new TimeRecord('research-record', 開始時刻, null, 調査)
-    await arrangeLoadedRecords([開発の記録, 調査の記録])
-    return { 開発, 調査, 開発の記録, 調査の記録 }
-  }
+      it('未指定を選ぶと所属のない記録だけを取得できます', async () => {
+        await arrangeLoadedRecords([所属付きの記録, 過去の記録])
 
-  it(
-    '開発で記録中でも調査を選んで操作すると調査の記録開始を一度要求します',
-    async function 開発で記録中でも調査を選んで操作すると調査の記録開始を一度要求します() {
-      const 調査 = await ArrangeFor開発で記録中でも調査を選んで操作すると調査の記録開始を一度要求します()
+        tested.recordsFor(undefined).should.toStrictEqual([過去の記録])
+      })
+    })
 
-      await tested.startRecordingFor(調査)
+    describe('進行中の記録', () => {
+      let 開発の記録: TimeRecord
+      let 調査の記録: TimeRecord
 
-      service.startTimeRecord.should.have.been.calledOnceWith(調査)
-    },
-  )
+      beforeEach(() => {
+        開発の記録 = new TimeRecord('development-record', 開始時刻, null, 開発)
+        調査の記録 = new TimeRecord('research-record', 開始時刻, null, 調査)
+      })
 
-  async function ArrangeFor開発で記録中でも調査を選んで操作すると調査の記録開始を一度要求します() {
-    const 調査 = new Project('調査', 'research')
-    await arrangeLoadedRecords([
-      new TimeRecord('development-record', 開始時刻, null, new Project('開発', 'development')),
-    ])
-    arrangeOperationResponse('startTimeRecord', new TimeRecord('research-record', 開始時刻, null, 調査))
-    return 調査
-  }
+      it('複数のプロジェクトで記録中ならそれぞれの操作対象を取得できます', async () => {
+        await arrangeLoadedRecords([開発の記録, 調査の記録])
 
-  it(
-    '開発と調査で記録中に調査の記録を終了するとその記録だけの終了を一度要求します',
-    async function 開発と調査で記録中に調査の記録を終了するとその記録だけの終了を一度要求します() {
-      const { 開発の記録, 調査の記録 } =
-        ArrangeFor開発と調査で記録中に調査の記録を終了するとその記録だけの終了を一度要求します()
-      await arrangeLoadedRecords([開発の記録, 調査の記録])
+        ;[tested.activeRecordFor(調査), tested.activeRecordFor(開発)].should.toStrictEqual([調査の記録, 開発の記録])
+      })
 
-      await tested.endRecording(調査の記録)
+      it('開発で記録中でも調査を選んで操作すると調査の記録開始を一度要求します', async () => {
+        await arrangeLoadedRecords([開発の記録])
+        arrangeOperationResponse('startTimeRecord', 調査の記録)
 
-      service.endTimeRecord.should.have.been.calledOnceWith(調査の記録)
-    },
-  )
+        await tested.startRecordingFor(調査)
 
-  function ArrangeFor開発と調査で記録中に調査の記録を終了するとその記録だけの終了を一度要求します() {
-    const 調査の記録 = new TimeRecord('research-record', 開始時刻, null, new Project('調査', 'research'))
-    const 開発の記録 = new TimeRecord('development-record', 開始時刻, null, new Project('開発', 'development'))
-    arrangeOperationResponse('endTimeRecord', 調査の記録.end(終了時刻))
-    return { 開発の記録, 調査の記録 }
-  }
+        service.startTimeRecord.should.have.been.calledOnceWith(調査)
+      })
 
-  it('調査の記録の終了に失敗してもその記録を進行中として取得できます', async () => {
-    const 調査 = new Project('調査', 'research')
-    const 調査の記録 = new TimeRecord('research-record', 開始時刻, null, 調査)
-    await arrangeLoadedRecords([調査の記録])
-    arrangeOperationFailure('endTimeRecord', new Error('記録操作失敗'))
+      it('開発と調査で記録中に調査の記録を終了するとその記録だけの終了を一度要求します', async () => {
+        arrangeOperationResponse('endTimeRecord', 調査の記録.end(終了時刻))
+        await arrangeLoadedRecords([開発の記録, 調査の記録])
 
-    await tested.endRecording(調査の記録)
+        await tested.endRecording(調査の記録)
 
-    expect(tested.activeRecordFor(調査)).toBe(調査の記録)
+        service.endTimeRecord.should.have.been.calledOnceWith(調査の記録)
+      })
+
+      it('調査の記録の終了に失敗してもその記録を進行中として取得できます', async () => {
+        await arrangeLoadedRecords([調査の記録])
+        arrangeOperationFailure('endTimeRecord', new Error('記録操作失敗'))
+
+        await tested.endRecording(調査の記録)
+
+        should.equal(tested.activeRecordFor(調査), 調査の記録)
+      })
+    })
   })
 
   it('初回一覧を取得する前は記録の開始を要求できません', async () => {
@@ -203,7 +191,7 @@ describe('TimeRecorderViewModel', () => {
     tested.getSnapshot().isStateUnconfirmed.should.equal(false)
   })
 
-  it('初回取得に失敗した後は一覧を再取得しません', async () => {
+  it('初回取得に失敗した後は一覧を再取得せず失敗状態を保持します', async () => {
     arrangeListFailure(new Error('一覧取得失敗'))
     await tested.loadTimeRecords()
 

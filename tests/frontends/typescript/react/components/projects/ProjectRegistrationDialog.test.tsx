@@ -63,15 +63,21 @@ it('渡されたプロジェクト名を入力欄に表示します', () => {
 })
 
 describe('登録失敗していない初期状態のダイアログ', () => {
+  beforeEach(() => {
+    arrangeDialog()
+  })
+
+  it('登録失敗していないときは通知を表示しません', () => {
+    screen.queryAllByRole('alert').should.have.length(0)
+  })
+})
+
+describe('名前の変更を観測するダイアログ', () => {
   /** 入力後の文字列が親に通知されることを観測するモック。 */
   let onProjectNameChange: ComponentProps<typeof ProjectRegistrationDialog>['onProjectNameChange']
 
   beforeEach(() => {
     onProjectNameChange = arrangeDialog().onProjectNameChange
-  })
-
-  it('登録失敗していないときは通知を表示しません', () => {
-    screen.queryAllByRole('alert').should.have.length(0)
   })
 
   it('変更したプロジェクト名を親へ通知します', () => {
