@@ -29,6 +29,11 @@ describe('ProjectOperations', () => {
       it => it.name).should.have.members(['開発', '調査'])
   })
 
+  /** 一覧の取得で指定した保存済みのプロジェクトを返します。 */
+  function arrangeListedProjects(...projects: Project[]) {
+    repository.all.mockReturnValue(projects)
+  }
+
   test('登録すると指定された名前のプロジェクトが保存されます', () => {
     tested.register('開発')
 
@@ -62,11 +67,6 @@ describe('ProjectOperations', () => {
     開発.should.have.property('id').that.is.a('string').and.matches(/\S/)
     調査.should.have.property('id').that.is.a('string').and.matches(/\S/).and.not.equal(開発.id)
   })
-
-  /** 一覧の取得で指定した保存済みのプロジェクトを返します。 */
-  function arrangeListedProjects(...projects: Project[]) {
-    repository.all.mockReturnValue(projects)
-  }
 
   /** 登録したプロジェクトを記憶し、後の一覧取得で追加順に返します。 */
   function arrangeRepositoryKeepingRegisteredProjects() {

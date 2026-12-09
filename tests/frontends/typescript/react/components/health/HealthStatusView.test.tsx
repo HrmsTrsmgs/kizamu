@@ -14,6 +14,18 @@ describe('HealthStatusView', () => {
     health.checkHealth.mockClear()
   })
 
+  describe('接続確認の結果を受け取る画面', () => {
+    beforeEach(() => {
+      arrangeHealthStatus(true)
+    })
+
+    it('接続状態フックへ指定された接続先を渡します', () => {
+      render(<HealthStatusView health={health} />)
+
+      vi.mocked(useHealthStatus).should.have.been.calledOnceWith(health)
+    })
+  })
+
   it.each([
     {
       /** 接続確認の結果。応答を待っている間は null。 */
@@ -33,7 +45,6 @@ describe('HealthStatusView', () => {
 
     render(<HealthStatusView health={health} />)
 
-    vi.mocked(useHealthStatus).should.have.been.calledOnceWith(health)
     screen.getByText(`サーバー接続: ${status}`).should.toHaveAttribute('aria-live', 'polite')
   })
 

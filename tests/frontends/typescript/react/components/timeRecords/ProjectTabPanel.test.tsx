@@ -1,14 +1,14 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { Project } from 'kizamu-domain-typescript'
 import { beforeEach, describe, it, vi } from 'vitest'
 import AuthenticatedTimeRecordsView from '../../../../../../src/frontends/typescript/react/src/components/timeRecords/AuthenticatedTimeRecordsView'
-import { createProjectGatewayStub } from '../../test/createProjectGatewayStub'
+import { createProjectGatewayStub, createProjectGatewayStubWith } from '../../test/createProjectGatewayStub'
 import { createTimeRecordGatewayStub } from '../../test/createTimeRecordGatewayStub'
 import { observeDialogClose } from '../../test/observeDialogClose'
 
-describe('プロジェクトタブと記録表示領域', () => {
+describe('登録済みプロジェクトがない初期画面', () => {
   beforeEach(async () => {
-    render(<AuthenticatedTimeRecordsView projectGateway={createProjectGatewayStub()} timeRecords={createTimeRecordGatewayStub()} onSignOut={vi.fn()} onAuthenticationRequired={vi.fn()} />)
-    await waitFor(() => screen.getByRole('button', { name: '記録を開始' }).should.toBeEnabled())
+    await arrangePanel()
   })
 
   it('選択中の未指定タブは作業記録一覧を含む表示領域を参照します', () => {
@@ -34,10 +34,9 @@ describe('プロジェクトタブと記録表示領域', () => {
     }
   })
 
-  it('登録済みのタブを選ぶとそのタブはプロジェクトの案内を含む表示領域を参照します', async () => {
-    fireEvent.click(screen.getByRole('button', { name: '追加' }))
-    fireEvent.change(screen.getByRole('textbox', { name: 'プロジェクト名' }), { target: { value: 'プロジェクトA' } })
-    fireEvent.click(screen.getByRole('button', { name: '登録' }))
+  it('画面で登録したプロジェクトのタブを選ぶとそのタブはプロジェクトの案内を含む表示領域を参照します', async () => {
+    arrangeRegisteredProjectThroughUi('プロジェクトA')
+
     fireEvent.click(await screen.findByRole('tab', { name: 'プロジェクトA' }))
 
     const tab = screen.getByRole('tab', { name: 'プロジェクトA', selected: true })
@@ -47,6 +46,12 @@ describe('プロジェクトタブと記録表示領域', () => {
     within(panel).getByText('プロジェクトへの記録の関連付けは未実装です。').should.toBeInTheDocument()
   })
 
+  function arrangeRegisteredProjectThroughUi(projectName: string) {
+    fireEvent.click(screen.getByRole('button', { name: '追加' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'プロジェクト名' }), { target: { value: projectName } })
+    fireEvent.click(screen.getByRole('button', { name: '登録' }))
+  }
+
   it('初期表示の記録表示領域は選択中の未指定タブを名前として参照します', () => {
     const tab = screen.getByRole('tab', { name: '未指定', selected: true })
     const panel = screen.getByRole('tabpanel')
@@ -55,11 +60,14 @@ describe('プロジェクトタブと記録表示領域', () => {
     panel.should.toHaveAttribute('aria-labelledby', tab.id)
     panel.should.toHaveAccessibleName('未指定')
   })
+})
+
+describe('プロジェクトAを登録済みの画面', () => {
+  beforeEach(async () => {
+    await arrangePanel(createProjectGatewayStubWith({ getProjects: async () => [new Project('プロジェクトA')] }))
+  })
 
   it('登録済みのタブを選ぶと記録表示領域は選択したタブを名前として参照します', async () => {
-    fireEvent.click(screen.getByRole('button', { name: '追加' }))
-    fireEvent.change(screen.getByRole('textbox', { name: 'プロジェクト名' }), { target: { value: 'プロジェクトA' } })
-    fireEvent.click(screen.getByRole('button', { name: '登録' }))
     fireEvent.click(await screen.findByRole('tab', { name: 'プロジェクトA' }))
 
     const tab = screen.getByRole('tab', { name: 'プロジェクトA', selected: true })
@@ -70,3 +78,8 @@ describe('プロジェクトタブと記録表示領域', () => {
     panel.should.toHaveAccessibleName('プロジェクトA')
   })
 })
+
+async function arrangePanel(projectGateway = createProjectGatewayStub()) {
+  render(<AuthenticatedTimeRecordsView projectGateway={projectGateway} timeRecords={createTimeRecordGatewayStub()} onSignOut={vi.fn()} onAuthenticationRequired={vi.fn()} />)
+  await waitFor(() => screen.getByRole('button', { name: '記録を開始' }).should.toBeEnabled())
+}

@@ -1,7 +1,7 @@
 import { constants as HttpStatus } from 'node:http2'
 import Fastify, { type FastifyInstance } from 'fastify'
 import { Project, User } from 'kizamu-domain-typescript'
-import { afterEach, beforeEach, test } from 'vitest'
+import { afterEach, beforeEach, describe, test } from 'vitest'
 import { registerProjectEndpoints } from '../../../../../src/backends/node/api/projects/projectEndpoints.js'
 import { ProjectOperationsFactory } from '../../../../../src/backends/node/application/projects/projectOperationsFactory.js'
 import { InMemoryUserProjectRepositoryProvider } from '../../../../../src/backends/node/infrastructure/projects/inMemoryUserProjectRepositoryProvider.js'
@@ -27,7 +27,7 @@ afterEach(async () => {
 
 test('認証済み利用者がプロジェクトを登録すると HTTP Created と識別子付きのJSONが返されます', async () => {
   /** 有効な本人の資格情報で指定した名前を登録した応答。 */
-  const response = await 登録要求を送る({ authorization: authorization(), 'sec-fetch-site': 'same-origin' }, '開発')
+  const response = await 登録要求を送る({ authorization: authorization(), 'sec-fetch-site': 'same-origin' })
 
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_CREATED)
   /** 登録応答から検証する名前と識別子。 */
@@ -58,7 +58,7 @@ test('無効なBearer認証情報でプロジェクト登録を要求すると H
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
 })
 
-test.each(同一オリジンを示さないヘッダー値)('同一オリジンを示さずにプロジェクト登録を要求すると HTTP Forbidden が返ります (%s)', async (
+test.each(同一オリジンを示さないヘッダー値)('同一オリジンを示さずにプロジェクト登録を要求すると本人確認の前に HTTP Forbidden が返ります (%s)', async (
   /** 要求元の条件を指定するSec-Fetch-Siteヘッダーの値。 */
   origin
 ) => {
@@ -77,42 +77,47 @@ test('プロジェクトを登録した利用者が一覧を要求すると本�
   arrangeSavedProjects('second-user', new Project('調査', 'second-project'))
 
   /** 保存済みの二人のうち一人目の資格情報で取得した一覧応答。 */
-  const response = await tested.inject({
-    method: 'GET', url: '/api/projects',
-    headers: { authorization: authorization('first-user'), 'sec-fetch-site': 'same-origin' },
-  })
+  const response = await 一覧要求を送る({ authorization: authorization('first-user'), 'sec-fetch-site': 'same-origin' })
 
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
   response.json().should.toStrictEqual([{ name: '開発', id: 'first-project' }])
 })
 
-test('プロジェクト一覧を保存順で返し識別子がない項目ではidを省略します', async () => {
-  arrangeSavedProjects('first-user', new Project('review', 'second-project'), new Project('development'))
+describe('識別子ありと識別子なしのプロジェクトを保存済みのとき', () => {
+  /** 保存済みの一覧を登録した本人として取得する、同一オリジンの要求ヘッダー。 */
+  let 一覧要求ヘッダー: Record<string, string>
 
-  /** 識別子の有無が異なる保存済みプロジェクトの一覧応答。 */
-  const response = await tested.inject({
-    method: 'GET', url: '/api/projects',
-    headers: { authorization: authorization('first-user'), 'sec-fetch-site': 'same-origin' },
+  beforeEach(() => {
+    const user = 'first-user'
+    arrangeSavedProjects(user, new Project('review', 'second-project'), new Project('development'))
+    一覧要求ヘッダー = { authorization: authorization(user), 'sec-fetch-site': 'same-origin' }
   })
 
-  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
-  response.json().should.toStrictEqual([{ name: 'review', id: 'second-project' }, { name: 'development' }])
+  test('プロジェクト一覧JSONは保存順に並びます', async () => {
+    const response = await 一覧要求を送る(一覧要求ヘッダー)
+
+    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
+    response.json<{ name: string }[]>().map(({ name }) => name).should.toStrictEqual(['review', 'development'])
+  })
+
+  test('プロジェクト一覧JSONは識別子がある項目にidを含め、ない項目ではidを省略します', async () => {
+    const response = await 一覧要求を送る(一覧要求ヘッダー)
+
+    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
+    response.json().should.have.deep.members([{ name: 'review', id: 'second-project' }, { name: 'development' }])
+  })
 })
 
 test('認証情報なしでプロジェクト一覧を要求すると HTTP Unauthorized が返ります', async () => {
   /** 同一オリジンだが資格情報を欠く一覧要求への応答。 */
-  const response = await tested.inject({
-    method: 'GET', url: '/api/projects', headers: { 'sec-fetch-site': 'same-origin' },
-  })
+  const response = await 一覧要求を送る({ 'sec-fetch-site': 'same-origin' })
 
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
 })
 
 test('同一オリジンを示さないプロジェクト一覧要求は本人確認の前にHTTP Forbiddenを返します', async () => {
   /** 本人の資格情報は有効ですが同一オリジンを示していない一覧要求の応答。 */
-  const response = await tested.inject({
-    method: 'GET', url: '/api/projects', headers: { authorization: authorization() },
-  })
+  const response = await 一覧要求を送る({ authorization: authorization() })
 
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_FORBIDDEN)
   verifyToken.should.not.toHaveBeenCalled()
@@ -132,8 +137,15 @@ function arrangeSavedProjects(user: string, ...projects: Project[]) {
 /**
  * プロジェクト登録を要求し、本文と経路の共通準備を引き受けます。
  * @param headers 認証と要求元の条件をケースごとに指定するHTTPヘッダー。
- * @param name 登録または入力するプロジェクト名。
  */
-function 登録要求を送る(headers: Record<string, string>, name = '開発') {
-  return tested.inject({ method: 'POST', url: '/api/projects', headers, payload: { name } })
+function 登録要求を送る(headers: Record<string, string>) {
+  return tested.inject({ method: 'POST', url: '/api/projects', headers, payload: { name: '開発' } })
+}
+
+/**
+ * プロジェクト一覧を要求します。
+ * @param headers 認証と要求元の条件をケースごとに指定するHTTPヘッダー。
+ */
+function 一覧要求を送る(headers: Record<string, string>) {
+  return tested.inject({ method: 'GET', url: '/api/projects', headers })
 }

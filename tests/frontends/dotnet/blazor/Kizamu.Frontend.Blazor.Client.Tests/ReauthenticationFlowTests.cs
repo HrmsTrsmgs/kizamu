@@ -91,9 +91,6 @@ public sealed class ReauthenticationFlowTests : IDisposable
     public async Task 再ログインすると案内を消して新しい認証結果で空の記録画面を開きます()
     {
         await ArrangeFor再ログインすると案内を消して新しい認証結果で空の記録画面を開きます();
-        Tested.Find(".record-button").TextContent.Should().Be("記録を終了");
-        Tested.Find(".record-button").Click();
-        Tested.WaitForAssertion(() => Tested.Find("[role='alert']").TextContent.Should().Be(案内));
 
         await ログインする("next-id-token");
 
@@ -105,17 +102,20 @@ public sealed class ReauthenticationFlowTests : IDisposable
         次のサービス.ShouldHaveReceivedListRequest(Times.Once());
     }
 
-    /// <summary>終了操作が認証切れを通知する、進行中の記録を持つログイン済みの画面を用意します。</summary>
+    /// <summary>進行中の記録を終了しようとして認証切れの案内が表示された画面を用意します。</summary>
     async Task ArrangeFor再ログインすると案内を消して新しい認証結果で空の記録画面を開きます()
     {
         一覧の応答を設定する(service, [記録]);
         service.Setup(it => it.EndTimeRecordAsync(記録)).ThrowsAsync(new AuthenticationRequiredException());
         await ログインする();
+        Tested.Find(".record-button").TextContent.Should().Be("記録を終了");
+        Tested.Find(".record-button").Click();
+        Tested.WaitForAssertion(() => Tested.Find("[role='alert']").TextContent.Should().Be(案内));
     }
 
-    /// <summary>通常の通信失敗では未確認の案内とログアウト操作を維持します。</summary>
+    /// <summary>通常の通信失敗では未確認を案内し記録画面とログアウト操作を維持します。</summary>
     [Fact]
-    public async Task 通常の通信失敗では未確認の案内とログアウト操作を維持します()
+    public async Task 通常の通信失敗では未確認を案内し記録画面とログアウト操作を維持します()
     {
         一覧の応答を失敗させる(service, new HttpRequestException());
 

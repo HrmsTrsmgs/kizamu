@@ -54,10 +54,7 @@ describe('共有Domainに適用するESLintの依存制約', () => {
     /** 依存規則の検査に渡す TypeScript のソース。 */
     code
   ) => {
-    /** 型を介した禁止モジュールへの依存を、規則の識別子と診断文で確認します。 */
-    const diagnostics = await reportedDiagnostics(code)
-
-    diagnostics.should.deep.include({
+    (await reportedDiagnostics(code)).should.deep.include({
       /** 違反したときに ESLint が報告する規則の識別子。 */
       ruleId: 'no-restricted-syntax',
       /** 依存規則に違反したときに期待する診断メッセージ。 */
@@ -66,10 +63,7 @@ describe('共有Domainに適用するESLintの依存制約', () => {
   })
 
   it('fetchによる直接通信を検出します', async () => {
-    /** 直接通信が禁止されたグローバル名の参照として検出されたかを調べます。 */
-    const diagnostics = await reportedDiagnostics("void fetch('/api/time-records')")
-
-    diagnostics.map(
+    (await reportedDiagnostics("void fetch('/api/time-records')")).map(
       /** @param diagnostic 依存境界の検査で ESLint が報告した診断。 */
       diagnostic => diagnostic.ruleId).should.include('no-restricted-globals')
   })
@@ -84,10 +78,7 @@ describe('共有Domainに適用するESLintの依存制約', () => {
     /** 依存規則の検査に渡す TypeScript のソース。 */
     code
   ) => {
-    /** 動的importの依存先にかかわらず、静的に検査できないことが報告されるかを確認します。 */
-    const diagnostics = await reportedDiagnostics(code)
-
-    diagnostics.should.deep.include({
+    (await reportedDiagnostics(code)).should.deep.include({
       /** 違反したときに ESLint が報告する規則の識別子。 */
       ruleId: 'no-restricted-syntax',
       /** 依存規則に違反したときに期待する診断メッセージ。 */
@@ -106,10 +97,7 @@ describe('共有Domainに適用するESLintの依存制約', () => {
     /** 依存規則の検査に渡す TypeScript のソース。 */
     code
   ) => {
-    /** 許可された依存の例で、余計な診断が出ないことを確かめます。 */
-    const diagnostics = await reportedDiagnostics(code)
-
-    diagnostics.should.deep.equal([])
+    (await reportedDiagnostics(code)).should.deep.equal([])
   })
 })
 

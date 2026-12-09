@@ -68,31 +68,61 @@ function Test-WriteFailure([hashtable]$Fixture) {
     }
 }
 
-function Test-JsonAtDepth([hashtable]$Fixture, [int]$Depth) {
-    $expectedText = ($Fixture.NestedData | ConvertTo-Json -Depth $Depth -WarningAction SilentlyContinue) + [Environment]::NewLine
-    $observed = New-TemporaryJsonObservation
+# 深度の境界を確認するデータの場合も、JSONの深度警告で他の観測を妨げないようにする。
+function Invoke-WithJsonAtDepth([hashtable]$Fixture, [int]$Depth, [scriptblock]$Action) {
     $previousWarningPreference = $WarningPreference
     try {
         $WarningPreference = 'SilentlyContinue'
-        $output = @(Invoke-WithTemporaryJson -Data $Fixture.NestedData -Depth $Depth -Action {
-            param([string]$JsonPath)
-
-            $observed.Path = $JsonPath
-            if ([IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($JsonPath)) -ne $Fixture.Parent -or [IO.Path]::GetExtension($JsonPath) -cne '.json') {
-                throw 'JSON用の一時パスではありません。'
-            }
-            $bytes = [IO.File]::ReadAllBytes($JsonPath)
-            if ([Convert]::ToHexString($bytes) -cne [Convert]::ToHexString($Fixture.Encoding.GetBytes($expectedText))) {
-                throw '指定した深度のBOMなしUTF-8 JSONと一致しません。'
-            }
-            $Fixture.Encoding.GetString($bytes) | ConvertFrom-Json | Out-Null
-            'first output'
-            'second output'
-        })
+        Invoke-WithTemporaryJson -Data $Fixture.NestedData -Depth $Depth -Action $Action
     } finally {
         $WarningPreference = $previousWarningPreference
     }
+}
+
+function Test-TemporaryJsonPath([hashtable]$Fixture, [int]$Depth) {
+    $observed = New-TemporaryJsonObservation
+    Invoke-WithJsonAtDepth $Fixture $Depth {
+        param([string]$JsonPath)
+
+        $observed.Path = $JsonPath
+        if ([IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($JsonPath)) -ne $Fixture.Parent -or [IO.Path]::GetExtension($JsonPath) -cne '.json') {
+            throw 'JSON用の一時パスではありません。'
+        }
+    }
+    if (-not $observed.Path) { throw '一時JSONのパスが処理に渡されませんでした。' }
+}
+
+function Test-JsonContentsAtDepth([hashtable]$Fixture, [int]$Depth) {
+    $expectedText = ($Fixture.NestedData | ConvertTo-Json -Depth $Depth -WarningAction SilentlyContinue) + [Environment]::NewLine
+    $observed = New-TemporaryJsonObservation
+    Invoke-WithJsonAtDepth $Fixture $Depth {
+        param([string]$JsonPath)
+
+        $observed.Path = $JsonPath
+        $bytes = [IO.File]::ReadAllBytes($JsonPath)
+        if ([Convert]::ToHexString($bytes) -cne [Convert]::ToHexString($Fixture.Encoding.GetBytes($expectedText))) {
+            throw '指定した深度のBOMなしUTF-8 JSONと一致しません。'
+        }
+        $Fixture.Encoding.GetString($bytes) | ConvertFrom-Json | Out-Null
+    }
+    if (-not $observed.Path) { throw '一時JSONの内容を読み取る処理が呼ばれませんでした。' }
+}
+
+function Test-TemporaryJsonActionOutput([hashtable]$Fixture, [int]$Depth) {
+    $output = @(Invoke-WithJsonAtDepth $Fixture $Depth {
+        'first output'
+        'second output'
+    })
     if (($output -join ',') -cne 'first output,second output') { throw '処理の標準出力を保持していません。' }
+}
+
+function Test-TemporaryJsonRemovedAfterAction([hashtable]$Fixture, [int]$Depth) {
+    $observed = New-TemporaryJsonObservation
+    Invoke-WithJsonAtDepth $Fixture $Depth {
+        param([string]$JsonPath)
+        $observed.Path = $JsonPath
+        if (-not (Test-Path -LiteralPath $JsonPath -PathType Leaf)) { throw '処理中に一時ファイルがありません。' }
+    }
     Assert-TemporaryFileRemoved $observed.Path
 }
 
@@ -128,7 +158,10 @@ try {
     $fixture = New-TemporaryJsonFixture
 
     foreach ($depth in @(10, 20)) {
-        Test-JsonAtDepth $fixture $depth
+        Test-TemporaryJsonPath $fixture $depth
+        Test-JsonContentsAtDepth $fixture $depth
+        Test-TemporaryJsonActionOutput $fixture $depth
+        Test-TemporaryJsonRemovedAfterAction $fixture $depth
     }
     Write-Output '深度10・20のJSONをBOMなしUTF-8で利用でき、処理の出力を保持してファイルを削除します。'
 

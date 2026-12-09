@@ -1,5 +1,9 @@
 # Kizamu 作業指示
 
+## 今回の共通版
+
+共通AGENTSとTDDの対応版、および同梱参照版は [共通版の選び方](#共通版の選び方) に従う。
+
 ## 読むべき指示
 
 * 文書だけの変更は [共通の文書変更ルール](docs/ai-instructions/common.md#gitと作業ツリー) に従う。
@@ -23,7 +27,7 @@
 
 サブエージェントの原則委任・継続利用は、導入済み共通AGENTSを使う場合も [開発環境とセキュリティ](docs/ai-instructions/common.md#開発環境とセキュリティ) の該当規則を適用する。
 
-共通AGENTSの対応版は `2026-12-06.1`、TDDの対応版は `2026-12-06.2`。共通AGENTSとTDD参照版の出典は `codex-workflows` のコミット `cdb264819471f598b99677ee82bc6d3879ec6d61`。
+共通AGENTSの対応版は `2026-12-06.2`、出典は `codex-workflows` のコミット `e00ce391bd5f34198f8b41971d037bb7252d10a0`。TDDの対応版は `2026-12-09.1`、出典はコミット `e5a5af04efaaaf2c21ff373c7f3fe30b1a397065`。
 
 共通AGENTSのファイル名固定の規則は `2026-12-03.4` の差分を適用する。出典は `codex-workflows` の `ebfa4f1ce4a90e863210f459b7fd599325672eb4`。導入済み共通AGENTSを使う場合も [指示の解釈](docs/ai-instructions/common.md#指示の解釈) の該当規則を適用する。
 
@@ -40,10 +44,11 @@
 | 内容 | 記録先 |
 | --- | --- |
 | 確定仕様・利用例 | 既存の機能文書・テストの該当箇所 |
+| 今後の実装予定・合意した製品要件 | [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) の対応するIssueまたは下書き。先の項目は目的と範囲を示し、着手が近づいたら具体的な振る舞いと完了条件を追記する |
 | 判断理由・不採用案 | [docs/decisions.md](docs/decisions.md) |
 | 未確定仕様・候補 | [ai-notes/development-candidates.md](ai-notes/development-candidates.md)、具体化済みの保留仕様はSkipテスト |
 | 通常の進捗・検証結果・次の着手点 | 対象のチャット。作業項目の状態はGitHub Project |
-| チャット・Project・Git履歴から追えない再開情報 | 既存の実装計画・調査記録の該当箇所 |
+| 再開に必要な情報 | GitHub Projectの対応項目。そこから追えない調査や引継ぎは既存の記録に残す |
 
 工程担当へは必要な確定契約だけを渡す。
 
