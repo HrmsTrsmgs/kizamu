@@ -112,17 +112,26 @@ describe('createProjectRegistrationOperation', () => {
     notify.should.have.been.lastCalledWith({ type: 'projectRegistered', project: 次の登録結果 })
   })
 
-  /** 次の登録要求が指定したプロジェクトで成功するようにします。 */
+  /**
+   * 次の登録要求が指定したプロジェクトで成功するようにします。
+   * @param project 次の登録要求に対して確定した結果として返すプロジェクト。
+   */
   function arrangeRegistrationResult(project: Project) {
     registerProject.mockResolvedValueOnce(project)
   }
 
-  /** 登録要求に引数の順で異なる登録結果を返します。 */
+  /**
+   * 登録要求に引数の順で異なる登録結果を返します。
+   * @param projects 登録要求ごとに指定順で返す確定プロジェクト。
+   */
   function arrangeSuccessfulRegistrations(...projects: Project[]) {
     for (const project of projects) arrangeRegistrationResult(project)
   }
 
-  /** 登録要求の応答を保留し、テストから完了させられるようにします。 */
+  /**
+   * 登録要求の応答を保留し、テストから完了させられるようにします。
+   * @returns 保留した登録応答の成功・失敗をテストから決める操作。
+   */
   function arrangePendingRegistration() {
     /** 保留中の登録応答。 */
     const response = Promise.withResolvers<Project>()

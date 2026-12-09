@@ -8,7 +8,7 @@ public sealed class ProjectOperations(IProjectRepository repository)
 {
     /// <summary>指定された名前でプロジェクトを登録します。</summary>
     /// <param name="name">登録するプロジェクト名。</param>
-    /// <returns>登録したプロジェクトの名前を含む結果。</returns>
+    /// <returns>登録したプロジェクトの名前と発行した識別子。</returns>
     public RegisterProjectResult Register(string name)
     {
         var id = Guid.NewGuid().ToString();
@@ -18,7 +18,7 @@ public sealed class ProjectOperations(IProjectRepository repository)
     }
 
     /// <summary>利用者の保存先にあるプロジェクトを取得します。</summary>
-    /// <returns>取得時点の名前一覧。プロジェクトがなければ空の配列。</returns>
+    /// <returns>取得時点の名前と保存済み識別子の一覧。登録順で、プロジェクトがなければ空の配列。</returns>
     public GetProjectResult[] GetProjects() =>
         [.. from project in repository.All
             select new GetProjectResult(project.Id, project.Name)];

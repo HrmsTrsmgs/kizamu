@@ -6,6 +6,15 @@ $dockerRoot = if ($IsWindows) { '/fixture/root with spaces' } else { $root }
 . (Join-Path $PSScriptRoot 'test/ExpectedCalls.ps1')
 $state = @{ Distribution = 'Ubuntu'; Id = $null }
 
+<#
+.SYNOPSIS
+実際のDockerを起動せず、検証資源の名前とCLI引数が期待値と一致することを確認します。
+.OUTPUTS
+System.Object
+照合した期待呼び出しに登録した応答。
+.NOTES
+テスト固有のルートパスと識別子は期待値のプレースホルダーに対応し、一つのケースの検証用資源の識別子は全て一致する必要があります。
+#>
 function Invoke-FakeDocker {
     $normalized = foreach ($argument in $args) {
         $value = ([string]$argument).Replace($dockerRoot, '<root>')
@@ -19,6 +28,15 @@ function Invoke-FakeDocker {
     Complete-Call "docker $($normalized -join ' ')"
 }
 
+<#
+.SYNOPSIS
+WSLの代役として指定されたディストリビューション・パス変換・Dockerの引数を期待値と照合します。
+.OUTPUTS
+System.Object
+期待値として登録したパス変換またはDockerの応答。
+.NOTES
+想定外の操作を要求した場合は例外とします。
+#>
 function Invoke-FakeWsl {
     if (($args[0..1] -join ' ') -cne "-d $($state.Distribution)") { throw 'WSLディストリビューションが異なります。' }
     # コンパイラの呼び出し形式による -- の有無だけを正規化して前後を比較する。
@@ -37,10 +55,31 @@ function Invoke-FakeWsl {
     }
 }
 
+<#
+.SYNOPSIS
+HTTP確認時の要求先、待機条件を照合し、設定済みの応答を返します。
+.PARAMETER Uri
+画面・API・静的資源として要求したURL。
+.PARAMETER UseBasicParsing
+確認対象が指定する基本解析方式。
+.PARAMETER TimeoutSec
+要求のタイムアウト秒数。
+.OUTPUTS
+System.Object
+期待値として登録したHTTP応答。
+.NOTES
+UseBasicParsingの指定がない場合は例外とします。
+#>
 function Invoke-FakeWebRequest([string]$Uri, [switch]$UseBasicParsing, [int]$TimeoutSec) {
     if (-not $UseBasicParsing) { throw 'HTTP確認でUseBasicParsingが指定されていません。' }
     Complete-Call "web $Uri $TimeoutSec"
 }
+<#
+.SYNOPSIS
+実時間を待機せず再試行間隔を期待値と照合します。
+.PARAMETER Milliseconds
+要求された待機時間（ミリ秒）。
+#>
 function Invoke-FakeSleep([int]$Milliseconds) {
     Complete-Call "sleep $Milliseconds"
 }
@@ -50,10 +89,29 @@ Set-Alias -Name docker -Value Invoke-FakeDocker -Scope Local -Force
 Set-Alias -Name Invoke-WebRequest -Value Invoke-FakeWebRequest -Scope Local -Force
 Set-Alias -Name Start-Sleep -Value Invoke-FakeSleep -Scope Local -Force
 
+<#
+.SYNOPSIS
+Windowsの場合だけビルド元をWSLのパスへ変換する期待値を登録します。
+#>
 function Expect-Path {
     if ($IsWindows) { Expect-Call 'wslpath <root>' $dockerRoot }
 }
 
+<#
+.SYNOPSIS
+イメージ作成またはコンテナ確認の指定ケースを実行し、呼び出した操作と終了理由を照合します。
+.PARAMETER Script
+実行する対象スクリプトのscripts内のファイル名。
+.PARAMETER Options
+スクリプトに渡すケース固有の設定。
+.PARAMETER ExpectedError
+期待する例外メッセージ。成功を期待する場合は空にします。
+.OUTPUTS
+System.Object
+検証対象が返した通常出力と情報メッセージ。
+.NOTES
+検証資源の識別子はケースごとに独立して扱います。期待と異なる終了理由や未実行の期待呼び出しを例外とします。
+#>
 function Invoke-Case([string]$Script, [hashtable]$Options = @{}, [string]$ExpectedError) {
     $state.Id = $null
     $failure = $null
@@ -112,7 +170,12 @@ $logFrontend = 'docker logs kizamu-test-frontend-<id>'
 $logBackend = 'docker logs kizamu-test-backend-<id>'
 $removeAll = @($removeFrontend, $removeBackend, $removeNetwork, $removeFrontendImage, $removeBackendImage)
 
-# 検証用コンテナの起動成功まで（または指定された手順数まで）の正常なCLI応答を準備する。
+<#
+.SYNOPSIS
+検証用コンテナの起動まで、または指定の工程数までの正常応答を用意します。
+.PARAMETER Count
+先頭から成功を期待するCLI工程数。省略時は定義済みの全工程。
+#>
 function Arrange-ContainerStartup([int]$Count = $operations.Count) {
     Expect-Path
     for ($index = 0; $index -lt $Count; $index++) {
@@ -138,12 +201,24 @@ $httpChecks = @(
     }
 )
 
-# 稼働確認・HTML・JavaScriptの順に正常応答を返す。
+<#
+.SYNOPSIS
+API稼働確認・HTML・JavaScriptの順に正常応答を返す期待値を登録します。
+#>
 function Expect-HealthyHttpChecks {
     foreach ($check in $httpChecks) { Expect-Call $check.Command $check.Response }
 }
 
-# 指定の確認だけを異常応答にし、それ以降は要求しないことを照合する。
+<#
+.SYNOPSIS
+指定のHTTP確認までの正常な要求と失敗応答の期待値を登録します。
+.PARAMETER FailedCheck
+異常応答にする確認の定義。
+.PARAMETER StatusCode
+その確認で返すHTTP状態コード。
+.NOTES
+異常応答後にそれ以降のHTTP要求を行わないことを照合するため、後続の期待値は登録しません。
+#>
 function Expect-HttpChecksThroughFailure($FailedCheck, [int]$StatusCode) {
     foreach ($check in $httpChecks) {
         if ($check -eq $FailedCheck) {
@@ -156,7 +231,14 @@ function Expect-HttpChecksThroughFailure($FailedCheck, [int]$StatusCode) {
     }
 }
 
-# ケースで期待する破棄・診断コマンドを指定順に登録する。
+<#
+.SYNOPSIS
+ケースで期待する診断・破棄のCLI操作を指定順に登録します。
+.PARAMETER Commands
+実行を期待する診断・片付けコマンドの順序付き配列。
+.PARAMETER Result
+各操作に返す共通のCLI標準出力。
+#>
 function Expect-Cleanup([string[]]$Commands, [string]$Result) {
     foreach ($command in $Commands) { Expect-Call $command $Result }
 }

@@ -16,6 +16,7 @@ const dateTimeFormatter = new Intl.DateTimeFormat('ja-JP', {
  * 開始・終了の日本時間表記と、時間・分単位の作業時間を返します。進行中は asOf を計算の基準にします。
  * @param record 処理の対象となる一件の時間記録。
  * @param asOf 記録中の経過時間を計算する基準時刻。
+ * @returns 日本時間の開始・終了日時と時間・分単位の作業時間。記録中の終了日時は null。
  */
 export function formatTimeRecordTimes(record: TimeRecord, asOf: Temporal.Instant) {
   /** 表示する日時点。終了時刻がない場合は終了の表示文字列も null にします。 */

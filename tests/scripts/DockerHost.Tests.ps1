@@ -5,32 +5,82 @@ $ErrorActionPreference = 'Stop'
 $calls = [Collections.Generic.List[object]]::new()
 $exchange = @{ Output = @(); ExitCode = 0 }
 
-# 起動先・引数・標準入力を記録し、指定された出力と終了コードを返す。
+<#
+.SYNOPSIS
+起動先・引数・標準入力を記録し、設定済みのCLI出力を返します。
+.PARAMETER Command
+呼び出されたCLIの名前。
+.PARAMETER Arguments
+このCLI呼び出しが受け取った引数列。
+.PARAMETER InputLines
+標準入力から受け取ったテスト用入力の配列。
+.OUTPUTS
+System.Object
+Arrange-DockerReplyで指定した標準出力。
+.NOTES
+終了コードはパイプラインに返さず、グローバルなLASTEXITCODEに設定します。
+#>
 function Invoke-RecordedCall([string]$Command, [object[]]$Arguments, [object[]]$InputLines) {
     $calls.Add(@{ Command = $Command; Arguments = $Arguments; Input = $InputLines })
     $global:LASTEXITCODE = $exchange.ExitCode
     $exchange.Output
 }
+<#
+.SYNOPSIS
+実際のWSLを起動せず、WSLとして受け取った引数とパイプライン入力を記録します。
+.OUTPUTS
+System.Object
+観測した呼び出しに設定された応答。
+#>
 function Invoke-RecordingWsl {
     Invoke-RecordedCall -Command 'wsl.exe' -Arguments @($args) -InputLines @($input)
 }
+<#
+.SYNOPSIS
+実際のDockerを起動せず、ネイティブDockerとして受け取った引数とパイプライン入力を記録します。
+.OUTPUTS
+System.Object
+観測した呼び出しに設定された応答。
+#>
 function Invoke-RecordingDocker {
     Invoke-RecordedCall -Command 'docker' -Arguments @($args) -InputLines @($input)
 }
 Set-Alias -Name wsl.exe -Value Invoke-RecordingWsl -Scope Local -Force
 Set-Alias -Name docker -Value Invoke-RecordingDocker -Scope Local -Force
 
-# 次の検証に備え、直前のCLI呼び出し履歴を初期化する。
+<#
+.SYNOPSIS
+次の検証に備え、直前のCLI呼び出し履歴を初期状態に戻します。
+#>
 function Arrange-EmptyCallHistory {
     $calls.Clear()
 }
 
-# 次のCLI呼び出しで返す出力と終了コードを準備する。
+<#
+.SYNOPSIS
+次のCLI呼び出しに返す出力と終了状態を指定します。
+.PARAMETER Output
+代役のCLIから返す標準出力の行。
+.PARAMETER ExitCode
+代役が返す終了コード。省略時は0。
+#>
 function Arrange-DockerReply([object[]]$Output, [int]$ExitCode = 0) {
     $exchange.Output = $Output
     $exchange.ExitCode = $ExitCode
 }
 
+<#
+.SYNOPSIS
+CLIを一度だけ呼び出し、実行先・引数・標準入力を期待どおりに渡したことを検証します。
+.PARAMETER Command
+期待するCLIの名前。
+.PARAMETER Arguments
+順番と内容を比較する期待引数列。
+.PARAMETER InputLines
+期待する標準入力。省略時は入力なし。
+.NOTES
+呼び出し回数や伝達した値の不一致を例外として報告します。
+#>
 function Assert-SingleCall([string]$Command, [string[]]$Arguments, [string[]]$InputLines = @()) {
     if ($calls.Count -ne 1) { throw 'CLIの呼び出し回数が異なります。' }
     $call = $calls[0]

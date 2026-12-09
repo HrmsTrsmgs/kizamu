@@ -101,7 +101,7 @@ describe('recordingSessionReducer', () => {
       /** 失効通知と参照が一致する記録サービス。 */
       timeRecords: 初回のセッション.timeRecords
     }
-    /** 記録サービスが共通のセッションに差し替えた状態。 */
+    /** 記録サービスを共用する別セッションでログイン済みの状態。 */
     const signedInAgain = recordingSessionReducer(loggedIn, { type: 'signedIn', session: sameTimeRecords })
 
     /** 同じ記録サービスからの失効通知を反映した結果。 */
@@ -111,7 +111,10 @@ describe('recordingSessionReducer', () => {
     isAuthenticationRequired(tested).should.equal(true)
   })
 
-  /** 別のログインを表す、記録サービスとプロジェクトサービスの組を作ります。 */
+  /**
+   * 別のログインを表す、記録サービスとプロジェクトサービスの組を作ります。
+   * @returns 一つのログインに対応する、独立した二つのサービスを持つセッション。
+   */
   function arrangeNewSession(): RecordingSession {
     return { timeRecords: createTimeRecordGatewayStub(), projectGateway: createProjectGatewayStub() }
   }

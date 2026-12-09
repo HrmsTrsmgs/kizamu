@@ -9,23 +9,44 @@ type ProjectTabsProps = {
   tabs: readonly (Project | null)[]
   /** 現在選択しているプロジェクトです。未指定の場合はnullです。 */
   selectedProject: Project | null
-  /** 指定方向の移動先をタブの位置で返します。 */
+  /**
+   * 指定方向の移動先をタブの位置で返します。
+   * @param index 現在フォーカスしているタブの表示順の位置。
+   * @param direction タブを移動する方向。
+   * @returns 次にフォーカス・選択するタブの表示順の位置。
+   */
   getAdjacentTabIndex: (index: number, direction: ProjectTabDirection) => number
   /** 追加ボタンが押されたときに呼び出します。 */
   onAddProject: () => void
-  /** クリックや矢印キーで選んだプロジェクトを通知します。 */
+  /**
+   * クリックや矢印キーで選んだプロジェクトを通知します。
+   * @param project 選択したプロジェクト。未指定タブを選んだ場合は null。
+   */
   onSelectProject: (project: Project | null) => void
-  /** プロジェクトに進行中の記録があるかを返します。 */
+  /**
+   * プロジェクトに進行中の記録があるかを調べます。
+   * @param project 記録中の表示を判定するプロジェクト。
+   * @returns 対象プロジェクトに進行中の作業記録があれば true。
+   */
   hasActiveRecord: (project: Project) => boolean
 }
 
-/** プロジェクトのタブと追加ボタンを表示し、選択やフォーカス移動を扱います。 */
+/**
+ * プロジェクトのタブと追加ボタンを表示し、選択やフォーカス移動を扱います。
+ * @param props タブの表示順、選択状態、記録中の判定と、利用者の操作を受ける通知先。
+ * @returns プロジェクトの追加と、タブの選択・移動を行うツールバー。
+ */
 export default function ProjectTabs({ tabs, selectedProject, getAdjacentTabIndex, onAddProject, onSelectProject, hasActiveRecord }: ProjectTabsProps) {
+  /** ツールバーのセクションが名前として参照する見出しの ID。 */
   const titleId = useId()
-  /** 表示順のタブの位置をフォーカス可能なボタンへ対応付けます。 */
+  /** 表示中の各タブのフォーカス先。 */
   const tabReferences = useRef<(HTMLButtonElement | null)[]>([])
 
-  /** 左右の矢印キーを移動方向に対応付け、移動先をフォーカスして選択します。 */
+  /**
+   * 左右の矢印キーで隣接するタブをフォーカス・選択し、移動先がある場合はキーの既定動作を抑止します。
+   * @param index キー入力を受けたタブの表示順の位置。
+   * @param event キーボードイベント。左右の矢印以外や移動先の要素がない場合は処理しません。
+   */
   function selectTabWithArrow(index: number, event: KeyboardEvent<HTMLButtonElement>) {
     /** 押されたキーに対応する、表示順に対する移動方向です。 */
     let direction: ProjectTabDirection

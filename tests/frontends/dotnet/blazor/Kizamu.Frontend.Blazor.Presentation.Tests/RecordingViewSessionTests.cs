@@ -25,6 +25,7 @@ public sealed class RecordingViewSessionTests
     public RecordingViewSessionTests() => 前のセッション = new(前の記録サービス, ProjectGatewayMocks.Create());
 
     /// <summary>前のセッションの初回一覧が後から届いても新しいセッションの記録は変わりません。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 前のセッションの初回一覧が後から届いても新しいセッションの記録は変わりません()
     {
@@ -40,6 +41,7 @@ public sealed class RecordingViewSessionTests
     }
 
     /// <summary>前のセッションの開始結果が後から届いても新しいセッションの記録は変わりません。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 前のセッションの開始結果が後から届いても新しいセッションの記録は変わりません()
     {
@@ -55,7 +57,8 @@ public sealed class RecordingViewSessionTests
         新しいセッション.Recorder.Records.Should().BeEmpty();
     }
 
-    /// <summary>旧セッションの一覧取得を済ませ、開始要求の応答を後で返せるようにします。</summary>
+    /// <summary>旧セッションが記録開始可能で、開始要求の応答を後から完了できる状態を用意します。</summary>
+    /// <returns>前のセッションが記録開始可能な状態になった時点で、開始応答を手動で完了するための完了源を返すタスク。</returns>
     async Task<TaskCompletionSource<TimeRecord>> ArrangeFor前のセッションの開始結果が後から届いても新しいセッションの記録は変わりません()
     {
         var response = 前の記録サービス.DelayStartResponse();

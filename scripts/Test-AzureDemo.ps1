@@ -1,4 +1,13 @@
 #Requires -Version 7.0
+
+<#
+.SYNOPSIS
+Azureへ配備した四つの公開画面とAPIの中継経路を確認します。
+.PARAMETER ConfigPath
+確認するリソースグループとアプリの定義を持つJSON構成ファイル。
+.NOTES
+Azure CLIと対象環境へのアクセスが必要です。各アプリの公開経路で最大六回の確認を行い、成功した公開先はホストに表示します。稼働状態が確認できないと例外を通知します。
+#>
 param(
     [string]$ConfigPath = (Join-Path $PSScriptRoot '../infra/azure/demo.json')
 )

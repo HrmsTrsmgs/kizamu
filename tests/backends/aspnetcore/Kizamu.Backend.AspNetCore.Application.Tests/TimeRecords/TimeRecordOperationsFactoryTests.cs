@@ -49,6 +49,10 @@ public sealed class TimeRecordOperationsFactoryTests
     }
 
     /// <summary>本人と別の利用者の保存先からそれぞれ指定時刻に開始した記録を返すようにします。</summary>
+    /// <param name="otherUser">本人と異なる保存先を割り当てる利用者。</param>
+    /// <param name="startedAt">本人の保存先に用意する進行中記録の開始時刻。</param>
+    /// <param name="otherStartedAt">別の利用者の保存先に用意する進行中記録の開始時刻。</param>
+    /// <returns>本人の記録と別の利用者の記録の組。各操作の一覧結果の比較に使います。</returns>
     (TimeRecord OwnRecord, TimeRecord OtherRecord) ArrangeFor利用者を指定するとその利用者の保存先を使う記録操作が得られます(
         User otherUser, DateTimeOffset startedAt, DateTimeOffset otherStartedAt)
     {
@@ -75,6 +79,9 @@ public sealed class TimeRecordOperationsFactoryTests
         repository.Setup(it => it.Add(It.IsAny<TimeRecord>()));
 
     /// <summary>指定した保存先の一覧取得で、指定時刻から記録中の一件を返すようにします。</summary>
+    /// <param name="repository">進行中の記録を一覧応答に設定する保存先のモック。</param>
+    /// <param name="startedAt">一覧に用意する記録の開始時刻。</param>
+    /// <returns>一覧に設定した進行中の作業記録。</returns>
     static TimeRecord Arrange一覧を返す保存先(Mock<ITimeRecordRepository> repository, DateTimeOffset startedAt)
     {
         var record = TimeRecord.Start(startedAt);

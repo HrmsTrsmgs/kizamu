@@ -7,6 +7,7 @@ namespace Kizamu.Frontend.Blazor.Server.Tests.Hosting;
 using static Kizamu.TestSupport.TestCancellation;
 
 /// <summary>画面URLが起動HTMLを返し、CSSと起動スクリプトを所定のメディアタイプで取得できることを検証します。</summary>
+/// <param name="factory">画面配信サーバーのテストホストを生成する共有ファクトリー。</param>
 public sealed class BlazorHostingTests(WebApplicationFactory<global::Program> factory)
     : IClassFixture<WebApplicationFactory<global::Program>>, IDisposable
 {
@@ -14,6 +15,8 @@ public sealed class BlazorHostingTests(WebApplicationFactory<global::Program> fa
     readonly HttpClient client = factory.CreateClient();
 
     /// <summary>画面のURLからBlazor画面の起動HTMLを取得できます。</summary>
+    /// <param name="path">画面配信サーバーから起動 HTML を取得する相対要求パス。</param>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Theory]
     [InlineData("/")]
     [InlineData("/projects/sample")]
@@ -27,6 +30,9 @@ public sealed class BlazorHostingTests(WebApplicationFactory<global::Program> fa
     }
 
     /// <summary>Blazor画面のCSSと起動スクリプトをそれぞれのメディアタイプで配信します。</summary>
+    /// <param name="path">配信を確認する CSS または JavaScript の要求パス。</param>
+    /// <param name="mediaType">配信された静的ファイルに期待する HTTP メディアタイプ。</param>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Theory]
     [InlineData("/app.css", "text/css")]
     [InlineData("/render-google-button.js", "text/javascript")]

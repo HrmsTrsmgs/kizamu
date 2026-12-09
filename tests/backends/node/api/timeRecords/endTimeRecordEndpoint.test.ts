@@ -108,7 +108,10 @@ describe('記録中の作業が保存済みのとき', () => {
     }
   })
 
-  /** 今回の保存時だけ予期しない例外を発生させる差し替えを返します。 */
+  /**
+   * 次の保存要求だけが予期しない例外で失敗する状態を用意します。
+   * @returns 保存処理の差し替えを解除するためにも使うスパイ。
+   */
   function arrangeUnexpectedStorageFailure() {
     return vi.spyOn(api.repository(), 'update')
       .mockImplementationOnce(() => { throw new Error('storage failure') })
@@ -136,7 +139,10 @@ test('他の利用者が記録の終了を要求すると HTTP Not Found が返�
   api.repository('first-user').all().should.toStrictEqual([記録])
 })
 
-/** 次の要求の現在時刻を設定します。 */
+/**
+ * 次の要求の現在時刻を設定します。
+ * @param instant 次の記録操作で参照する現在時刻。
+ */
 function arrangeCurrentTime(instant: typeof 開始時刻) {
   vi.setSystemTime(instant.epochMilliseconds)
 }

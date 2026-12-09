@@ -11,6 +11,8 @@ namespace Kizamu.Backend.AspNetCore.Api.Tests.Endpoints.TimeRecords;
 using static Kizamu.TestSupport.TestCancellation;
 
 /// <summary>作業記録一覧の認証、利用者ごとの絞り込み、JSON に表れる保存内容を検証します。</summary>
+/// <param name="factory">業務 API のテストホストを生成する共有ファクトリー。</param>
+/// <param name="signingKey">認証付き要求のテストに用いる署名鍵と公開鍵取得先を提供する共有フィクスチャ。</param>
 [Collection<AuthenticatedEndpointTestCollection>]
 public sealed class GetTimeRecordsEndpointTests(
     WebApplicationFactory<Program> factory,
@@ -19,6 +21,7 @@ public sealed class GetTimeRecordsEndpointTests(
 {
     /// <summary>一覧要求のパス末尾にスラッシュがあってもなくても、未認証なら 401 になることを確かめます。</summary>
     /// <param name="path">未認証で GET を送る一覧パス。</param>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Theory]
     [InlineData("/api/time-records")]
     [InlineData("/api/time-records/")]
@@ -29,6 +32,7 @@ public sealed class GetTimeRecordsEndpointTests(
     }
 
     /// <summary>Google クライアント ID を設定していないホストでも、認証情報のない一覧要求が 401 になることを確かめます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task GoogleクライアントIDが設定されていなくても未認証の記録一覧要求にはHTTPUnauthorizedが返ります()
     {
@@ -40,7 +44,8 @@ public sealed class GetTimeRecordsEndpointTests(
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
-    /// <summary>共通のテストホストから Google クライアント ID の設定だけを外したホストを作ります。</summary>
+    /// <summary>GoogleクライアントIDが未設定のAPIテストホストを用意します。</summary>
+    /// <returns>Google クライアント ID の設定を欠くファクトリー。呼び出し側で破棄します。</returns>
     WebApplicationFactory<Program> ArrangeForGoogleクライアントIDが設定されていなくても未認証の記録一覧要求にはHTTPUnauthorizedが返ります() =>
         ConfiguredFactory.WithWebHostBuilder(
             builder => builder.ConfigureAppConfiguration(
@@ -51,6 +56,7 @@ public sealed class GetTimeRecordsEndpointTests(
                     })));
 
     /// <summary>各利用者の一覧に本人の記録だけが保存順で返り、記録中と終了済みの時刻が区別されることを確かめます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 記録が保存済みの二人が一覧を要求すると各自の記録だけがJSON配列で返ります()
     {
@@ -71,6 +77,7 @@ public sealed class GetTimeRecordsEndpointTests(
     }
 
     /// <summary>異なるプロジェクトの記録と未指定の記録を、一覧の JSON で識別できることを確かめます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 一覧のJSONから記録IDごとに所属先のプロジェクトまたは未指定を識別できます()
     {
@@ -93,6 +100,9 @@ public sealed class GetTimeRecordsEndpointTests(
     }
 
     /// <summary>異なる二つのプロジェクトの記録と未指定の記録を、既定の利用者の保存先へ追加します。</summary>
+    /// <param name="developmentProjectId">開発プロジェクトを識別する任意の ID。</param>
+    /// <param name="researchProjectId">開発と区別する調査プロジェクトの ID。</param>
+    /// <returns>開発所属、調査所属、未指定の順に用意した各記録の識別子。</returns>
     (Guid Development, Guid Research, Guid Unassigned) ArrangeFor一覧のJSONから記録IDごとに所属先のプロジェクトまたは未指定を識別できます(
         string developmentProjectId, string researchProjectId)
     {
@@ -106,6 +116,7 @@ public sealed class GetTimeRecordsEndpointTests(
     }
 
     /// <summary>記録のない利用者にも一覧の GET が成功し、空の JSON 配列が返ることを確かめます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 記録が保存されていない利用者の一覧要求にはHTTPOKと空のJSON配列が返ります()
     {
@@ -116,6 +127,7 @@ public sealed class GetTimeRecordsEndpointTests(
     }
 
     /// <summary>開始と終了を順に要求した記録が、一覧の JSON に同じ識別子と確定した終了時刻で残ることを確かめます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 開始と終了のAPIに送った記録が一覧APIのJSONに終了済みの記録として残ります()
     {

@@ -2,6 +2,17 @@
 $ErrorActionPreference = 'Stop'
 $counterCommand = 'scripts/Count-Steps.ps1'
 
+<#
+.SYNOPSIS
+現在の作業ファイルだけを領域と言語ごとに集計する公開契約を検証します。
+.PARAMETER RepositoryRoot
+テスト専用に作成した一時Gitリポジトリのルート。
+.OUTPUTS
+System.String
+検証成功時の仕様説明。
+.NOTES
+ステージ済み・変更済み・新規・削除済み・無視・生成ファイルを区別し、期待行数との差があれば例外とします。
+#>
 function Test-CountsCurrentSourceLinesByScopeAndLanguage([string]$RepositoryRoot) {
     $sourceScript = Join-Path $PSScriptRoot "../../$counterCommand"
     if (-not (Test-Path -LiteralPath $sourceScript -PathType Leaf)) {
@@ -81,6 +92,27 @@ Total,All,6,23,1,14,8
     Write-Output '作業ツリーのソースを対象領域と言語ごとに集計します。'
 }
 
+<#
+.SYNOPSIS
+行数集計の検証用Gitリポジトリにインデックスと作業ツリーの状態を作ります。
+.PARAMETER RepositoryRoot
+一時Gitリポジトリのルート。
+.PARAMETER CounterScript
+検証する実際の行数集計スクリプトのパス。
+.PARAMETER IndexedFiles
+最初に追跡対象として用意するファイルの相対パスと本文。
+.PARAMETER WorkingFiles
+現在の作業ツリーで上書き・追加するファイルの相対パスと本文。
+.PARAMETER DeletedFile
+ステージ済みから作業ツリーで消すファイルの相対パス。
+.PARAMETER IgnoredFile
+追跡・集計の対象から除外するファイルの相対パス。
+.OUTPUTS
+System.String
+テスト用リポジトリに複製した行数集計スクリプトのパス。
+.NOTES
+複製したスクリプト自身と指定した無視対象のファイルは集計対象になりません。
+#>
 function ArrangeForTest-CountsCurrentSourceLinesByScopeAndLanguage {
     param(
         [string]$RepositoryRoot,
@@ -107,6 +139,14 @@ function ArrangeForTest-CountsCurrentSourceLinesByScopeAndLanguage {
     $scriptPath
 }
 
+<#
+.SYNOPSIS
+指定された本文でテスト用リポジトリ内のソースファイルを作成・上書きします。
+.PARAMETER RepositoryRoot
+ファイルを作るテスト専用のルートディレクトリ。
+.PARAMETER Files
+相対パスとファイル本文を対応させる表。
+#>
 function ArrangeSourceFiles([string]$RepositoryRoot, [hashtable]$Files) {
     foreach ($file in $Files.GetEnumerator()) {
         $path = Join-Path $RepositoryRoot $file.Key

@@ -21,13 +21,15 @@ public sealed class TimeRecorderPanelTests : IDisposable
     /// <summary>記録のない操作可能な待機状態で描画する通常のパネルです。</summary>
     IRenderedComponent<TimeRecorderPanel> Tested => field ??= Arrangeパネル();
 
-    /// <summary>時刻表示をスタブにして、操作欄から渡った記録と表示指定を検査できるようにします。</summary>
+    /// <summary>操作欄から時刻表示へ渡された対象記録とラベル指定を観測できる前提を用意します。</summary>
     public TimeRecorderPanelTests()
     {
         context.ComponentFactories.AddStub<TimeRecordTimesView>();
     }
 
     /// <summary>進行中の記録を渡すと「記録中」、記録がなければ「待機中」と表示することを確かめます。</summary>
+    /// <param name="記録中">進行中の記録を操作欄に渡すかどうか。</param>
+    /// <param name="状態表示">その記録状態に対して表示することを期待する文言。</param>
     [Theory]
     [InlineData(false, "待機中")]
     [InlineData(true, "記録中")]
@@ -39,6 +41,8 @@ public sealed class TimeRecorderPanelTests : IDisposable
     }
 
     /// <summary>進行中の記録があれば「記録を終了」、なければ「記録を開始」のボタンが表示されることを確かめます。</summary>
+    /// <param name="記録中">進行中の記録を操作欄に渡すかどうか。</param>
+    /// <param name="ボタンの文言">記録状態に応じて表示することを期待する操作ボタンの文言。</param>
     [Theory]
     [InlineData(false, "記録を開始")]
     [InlineData(true, "記録を終了")]
@@ -50,6 +54,7 @@ public sealed class TimeRecorderPanelTests : IDisposable
     }
 
     /// <summary>記録操作が許可されている場合だけボタンを有効にします。</summary>
+    /// <param name="操作できる">記録の開始または終了を許可する状態かどうか。</param>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -109,6 +114,10 @@ public sealed class TimeRecorderPanelTests : IDisposable
     public void Dispose() => context.Dispose();
 
     /// <summary>記録・操作可否・未確認状態を指定し、親への操作通知回数を記録する操作欄を描画します。</summary>
+    /// <param name="activeRecord">操作欄で表示し、終了操作の対象にする進行中の作業記録。null なら待機中。</param>
+    /// <param name="canOperate">操作ボタンを有効にするかどうか。</param>
+    /// <param name="isStateUnconfirmed">最新の状態を確認できないことを案内するかどうか。</param>
+    /// <returns>指定された状態を反映し、操作の親への通知を観測できるパネルの描画結果。</returns>
     IRenderedComponent<TimeRecorderPanel> Arrangeパネル(
         TimeRecord? activeRecord = null,
         bool canOperate = true,

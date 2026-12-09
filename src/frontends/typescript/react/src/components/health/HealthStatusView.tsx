@@ -7,7 +7,11 @@ type HealthStatusViewProps = {
   health: HealthGateway
 }
 
-/** 接続の確認中・正常・失敗を、支援技術にも更新が伝わる通知欄に表示します。 */
+/**
+ * 接続の確認中・正常・失敗を、支援技術にも更新が伝わる通知欄に表示します。
+ * @param props 接続状態の確認を行うサービス。
+ * @returns 確認結果に応じた状態名を表示する通知欄。
+ */
 export default function HealthStatusView({ health }: HealthStatusViewProps) {
   /** 確認中を null で区別した接続結果。 */
   const isHealthy = useHealthStatus(health)

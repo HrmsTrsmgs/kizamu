@@ -1,3 +1,12 @@
+<#
+.SYNOPSIS
+検証用のReact・Node APIコンテナを起動し、画面の配信とAPI中継を確認します。
+.OUTPUTS
+System.Object
+ビルド出力、失敗時のコンテナログなどの診断。
+.NOTES
+Dockerが利用可能な環境（WindowsではWSL Ubuntu）が前提です。確認専用のネットワーク・コンテナ・イメージを使用し、成否にかかわらず、正常に作成またはビルドできた検証専用資源の削除を試みます。削除の成否は検証しません。
+#>
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $isWindowsHost = [System.Runtime.InteropServices.RuntimeInformation]::IsOSPlatform([System.Runtime.InteropServices.OSPlatform]::Windows)

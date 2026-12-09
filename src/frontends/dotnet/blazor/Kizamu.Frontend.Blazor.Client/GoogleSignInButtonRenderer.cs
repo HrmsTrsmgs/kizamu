@@ -15,7 +15,7 @@ public sealed class GoogleSignInButtonRenderer(
     IJSObjectReference? module;
     /// <summary>Googleの認証結果を受け取るためにJavaScriptへ渡す同一の.NET参照です。</summary>
     DotNetObjectReference<GoogleSignInButtonRenderer>? reference;
-    /// <summary>最新の描画時に登録された通知先。破棄後の認証結果を無視するため、解放時に解除します。</summary>
+    /// <summary>最新の描画時に登録された認証結果の通知先。未登録または破棄済みならnullです。</summary>
     Func<string, Task>? onCredential;
 
     /// <inheritdoc />
@@ -29,14 +29,14 @@ public sealed class GoogleSignInButtonRenderer(
         await module.InvokeVoidAsync("renderGoogleSignInButton", container, configuration["Google:ClientId"] ?? "", reference);
     }
 
-    /// <summary>Googleから受け取ったIDトークンを通知します。</summary>
+    /// <summary>Googleから受け取ったIDトークンを最新の描画で登録された通知先へ通知します。</summary>
     /// <param name="credential">GoogleのIDトークン。</param>
-    /// <returns>認証結果の通知の完了。</returns>
+    /// <returns>認証結果の通知の完了。通知先が未登録または解放済みなら、何も通知せず完了します。</returns>
     [JSInvokable]
     public Task ReceiveCredentialAsync(string credential) => onCredential?.Invoke(credential) ?? Task.CompletedTask;
 
-    /// <summary>認証結果の通知先を解除し、描画で取得した .NET 参照と JavaScript モジュールを解放します。</summary>
-    /// <returns>モジュールの解放が終わった時点で完了するタスク。</returns>
+    /// <summary>描画時に登録したコールバック参照と描画用のリソースを解放します。破棄後に届いた認証結果は通知しません。</summary>
+    /// <returns>描画用リソースの解放が終わった時点で完了する非同期処理。</returns>
     public async ValueTask DisposeAsync()
     {
         onCredential = null;

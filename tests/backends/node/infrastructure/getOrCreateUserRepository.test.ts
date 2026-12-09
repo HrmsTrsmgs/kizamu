@@ -35,7 +35,11 @@ test('別の利用者用の保存先を生成しても既に割り当てた利�
   createRepository.should.have.callCount(1)
 })
 
-/** 指定した利用者に新規生成先と異なる保存先を割り当てておきます。 */
+/**
+ * 指定した利用者に新規生成先と異なる保存先を割り当てておきます。
+ * @param userId 既存の保存先を持つ利用者の識別子。
+ * @returns 既定の生成結果とは異なる、割り当て済みの保存先。
+ */
 function arrangeAssignedRepository(userId: string) {
   /** 既に割り当てた保存先。 */
   const assigned = {}
@@ -53,7 +57,10 @@ test('初回の保存先生成が失敗した場合はその利用者を登録�
   repositories.size.should.equal(0)
 })
 
-/** 保存先の生成時に例外を発生させ、同一性の照合で使えるように返します。 */
+/**
+ * 新しい保存先の取得が例外で失敗する状態を用意します。
+ * @returns 生成時に送出するものと同一の例外。
+ */
 function arrangeRepositoryCreationFailure() {
   /** 保存先の生成時に送出する例外。 */
   const failure = new Error('repository creation failed')

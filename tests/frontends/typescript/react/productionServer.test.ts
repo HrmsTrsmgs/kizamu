@@ -26,6 +26,7 @@ test('公開用サーバーは設定した業務APIへ同一オリジンの要�
 /**
  * 指定されたステータスと、受け取ったパス・クエリを返す業務APIの代役を作ります。
  * @param statusCode 中継先が返すHTTPステータス。
+ * @returns 受信した要求先を応答に含める、起動前のHTTPサーバー。
  */
 function createPathEchoBackend(statusCode: number) {
   return createServer((
@@ -66,7 +67,10 @@ test('公開用サーバーは要求のメソッド・ホスト・ヘッダー�
   })
 }, 30000)
 
-/** 要求のメソッド、Host、任意のヘッダーと本文を返す業務APIの代役を作ります。 */
+/**
+ * 要求のメソッド、Host、任意のヘッダーと本文を返す業務APIの代役を作ります。
+ * @returns 中継された要求内容をJSON応答として返す、起動前のHTTPサーバー。
+ */
 function createRequestEchoBackend() {
   return createServer(async (
     /** 中継されてきた要求。 */
@@ -108,7 +112,10 @@ test.each(['http:', 'https:'] as const)('中継先への%s接続が失敗する�
   }, protocol)
 }, 30000)
 
-/** 接続直後に切断し、業務APIとの通信に失敗する前提を作ります。 */
+/**
+ * 接続直後に切断し、業務APIとの通信に失敗する前提を作ります。
+ * @returns 中継先への接続が成立した直後に切断する、起動前のHTTPサーバー。
+ */
 function createDisconnectingBackend() {
   /** 接続を直ちに切断することで通信エラーを起こすローカルの代役。 */
   const backend = createServer()
@@ -185,6 +192,7 @@ describe('公開用サーバーの静的成果物配信', () => {
    * 配布先にテスト用PNGを一時配置し、検証終了時に作成したディレクトリを片付けます。
    * @param png 静的配信でバイト列を照合するための PNG データ。
    * @param verify 準備したテスト環境を使って期待結果を確認する処理。
+   * @returns 画像の検証と一時ファイルの後始末が完了するまでの待機処理。
    */
   async function withPngFixture(png: Buffer, verify: (/** テスト用 PNG を要求する公開パス。 */ imagePath: string) => Promise<void>) {
     /** 静的サーバーが配信する、Reactのビルド成果物のルート。 */
@@ -222,6 +230,8 @@ const assetReferences = {
  * 画面のHTMLを取得し、指定された資産の実際の配信URLを返します。
  * @param listeningUrl 公開用サーバーの待ち受けURL。
  * @param asset 画面から参照先を取得する資産の種類。
+ * @returns HTMLに指定された資産の実際の配信URL。
+ * @throws Error 画面のHTMLに該当する資産の参照がなかった場合。
  */
 async function getPageAssetUrl(listeningUrl: string, asset: keyof typeof assetReferences) {
   /** 配信されたHTMLを取得した応答。 */
@@ -237,6 +247,8 @@ async function getPageAssetUrl(listeningUrl: string, asset: keyof typeof assetRe
 /**
  * 空きポートで公開用サーバーを起動し、待受URLと子プロセスを終了する操作を返します。
  * @param apiBaseUrl 公開用サーバーが API 要求を転送するバックエンドのベース URL。
+ * @returns 待ち受けを確認済みのサーバーのURLと、その子プロセスの停止操作。
+ * @throws Error 待ち受けの確認に失敗した場合。生成したプロセスは停止してから通知します。
  */
 async function startListeningServer(apiBaseUrl: string) {
   /** npm start と Docker CMD が使う公開用サーバーのエントリーポイント。 */
@@ -257,7 +269,10 @@ async function startListeningServer(apiBaseUrl: string) {
   const closed = new Promise<void>(
     /** @param resolve プロセスまたはサーバーの停止完了を知らせる関数。 */
     (resolve) => server.once('close', () => resolve()))
-  /** 起動した子プロセスを終了し、closeイベントの完了まで待つ処理。 */
+  /**
+   * 起動した子プロセスを終了し、closeイベントの完了まで待つ処理。
+   * @returns 停止要求後に子プロセスのcloseが通知されるまでの待機処理。
+   */
   const close = async () => {
     if (server.pid && server.exitCode === null && server.signalCode === null) {
       server.kill()
@@ -282,6 +297,8 @@ async function startListeningServer(apiBaseUrl: string) {
 /**
  * 子プロセスの出力から待受URLを取得します。起動失敗、早期終了、15秒のタイムアウトは失敗として返します。
  * @param server 待ち受け URL を標準出力に書き出す子プロセス。
+ * @returns 起動したプロセスが通知したループバックの待ち受けURL。
+ * @throws Error 待ち受けURLを確認できず起動が失敗した場合。
  */
 async function waitForListeningUrl(server: ChildProcessByStdio<null, Readable, Readable>): Promise<string> {
   /** 待受URLの検出と、起動失敗時の診断に使う標準出力と標準エラーの内容。 */
@@ -301,7 +318,7 @@ async function waitForListeningUrl(server: ChildProcessByStdio<null, Readable, R
         /** @param code 子プロセスの終了コード。シグナルによる終了時は null。 */
         (code) => reject(new Error(`公開用サーバーが終了しました (${code}): ${output}`)))
       /**
-       * 標準出力・標準エラーを同じバッファに取り込み、待受URLの通知を検出します。
+       * 標準出力または標準エラーから待受URLを確認できた時点で待機を完了します。
        * @param chunk 子プロセスから今回受け取った出力の断片。
        */
       const onData = (chunk: Buffer) => {
@@ -323,6 +340,8 @@ async function waitForListeningUrl(server: ChildProcessByStdio<null, Readable, R
  * @param backend 中継先の代役。
  * @param verify 公開用サーバーを経由して中継を確認する処理。
  * @param protocol 上流との接続に使う通信プロトコル。
+ * @returns 中継の検証と両方のサーバーの停止が完了するまでの待機処理。
+ * @throws Error 中継先の待ち受けポートが取得できない場合、または検証や起動が失敗した場合。
  */
 async function withProxyServer(
   backend: Server,

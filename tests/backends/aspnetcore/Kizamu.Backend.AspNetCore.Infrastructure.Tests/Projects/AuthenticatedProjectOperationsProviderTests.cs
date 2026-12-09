@@ -24,7 +24,7 @@ public sealed class AuthenticatedProjectOperationsProviderTests
     /// <summary>本人確認の結果をプロジェクトの操作作成元へ接続した検証対象です。</summary>
     readonly AuthenticatedProjectOperationsProvider tested;
 
-    /// <summary>特定のトークンだけから本人を確認できる検証器を用意します。</summary>
+    /// <summary>特定のテスト認証結果でだけ本人用のプロジェクト操作を取得できる前提を用意します。</summary>
     public AuthenticatedProjectOperationsProviderTests()
     {
         tested =
@@ -34,6 +34,7 @@ public sealed class AuthenticatedProjectOperationsProviderTests
     }
 
     /// <summary>有効なトークンで取得した操作から、本人のプロジェクトだけが返されることを確かめます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task トークンを検証すると本人のプロジェクトだけを取得できます()
     {
@@ -47,6 +48,7 @@ public sealed class AuthenticatedProjectOperationsProviderTests
     }
 
     /// <summary>本人を確認できないトークンでは、プロジェクト操作が提供されないことを確かめます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 本人を確認できないトークンではプロジェクト操作を取得できません()
     {
@@ -54,6 +56,8 @@ public sealed class AuthenticatedProjectOperationsProviderTests
     }
 
     /// <summary>指定した利用者の保存先にプロジェクトを用意します。</summary>
+    /// <param name="user">プロジェクトの保存先を識別する所有者。</param>
+    /// <param name="project">その利用者の一覧で返すために追加するプロジェクト。</param>
     void Arrange保存済みのプロジェクト(User user, Project project) =>
         repositories.For(user).Add(project);
 }

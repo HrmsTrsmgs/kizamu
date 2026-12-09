@@ -38,7 +38,12 @@ test('利用者を指定するとその利用者の保存先を使う記録操�
   repositories.for.mock.calls.should.toStrictEqual([[本人], [別の利用者]])
 })
 
-/** 異なる二人の利用者に、それぞれ一件の固有の記録を持つ保存先を割り当てます。 */
+/**
+ * 異なる二人の利用者に、それぞれ一件の固有の記録を持つ保存先を割り当てます。
+ * @param 本人の記録 既定の利用者の保存先に返す記録。
+ * @param 別の利用者 既定の利用者とは異なる保存先を取得する利用者。
+ * @param 別の利用者の記録 別の利用者の保存先だけに含める記録。
+ */
 function arrangeIndependentRepositories(本人の記録: TimeRecord, 別の利用者: User, 別の利用者の記録: TimeRecord) {
   /** 利用者の識別子ごとに用意した独立の保存先。 */
   const byUser = new Map([
@@ -58,8 +63,9 @@ test('提供された記録操作はFactoryに指定した識別子の発行元�
 })
 
 /**
- * 提供元から利用者ごとに渡す、一件の記録を一覧として返す保存先を作ります。
+ * 指定した一件が取得可能な、利用者別の保存先として使う代役を用意します。
  * @param record 保存済みとしてテストの前提にする時間記録。
+ * @returns 指定した一件を一覧として返す新しい保存先の代役。
  */
 function arrangeRepositoryWithRecord(record: TimeRecord) {
   /** 他の利用者と独立に一覧応答を設定する保存先。 */

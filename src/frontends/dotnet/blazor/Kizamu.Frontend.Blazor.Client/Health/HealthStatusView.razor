@@ -11,6 +11,7 @@
         null => "確認中",
     };
 
-    /// <summary>初回表示に合わせて接続を確認し、結果が表示に反映されるまでの非同期処理を返します。</summary>
+    /// <summary>初回表示に合わせてサーバーの接続状態を確認します。</summary>
+    /// <returns>接続確認の結果が画面の状態へ反映された時点で完了するタスク。</returns>
     protected override Task OnInitializedAsync() => ViewModel.CheckHealthAsync();
 }
