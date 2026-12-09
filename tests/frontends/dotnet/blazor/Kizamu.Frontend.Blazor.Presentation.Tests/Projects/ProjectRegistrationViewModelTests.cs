@@ -13,6 +13,12 @@ public sealed class ProjectRegistrationViewModelTests
     /// <summary>登録成功時に一覧へ渡されたプロジェクトを保持し、失敗時に追加されないことも確認します。</summary>
     readonly List<Project> 登録されたプロジェクト = [];
 
+    /// <summary>登録成功後に返される通常のプロジェクトです。</summary>
+    readonly Project プロジェクトA = new("プロジェクトA");
+
+    /// <summary>入力した名前とは異なる名前でサーバーから返される登録結果です。</summary>
+    readonly Project 登録済み = new("登録済み");
+
     /// <summary>登録応答をケースごとに指定するサービスです。</summary>
     readonly IProjectGateway gateway = new Mock<IProjectGateway>().Object;
     /// <summary>登録条件と登録先への通知を観測する検証対象です。</summary>
@@ -25,12 +31,11 @@ public sealed class ProjectRegistrationViewModelTests
     [Fact]
     public async Task サーバーが登録したプロジェクトを登録先へ渡します()
     {
-        var 登録結果 = new Project("登録済み");
-        ArrangeForサーバーが登録したプロジェクトを登録先へ渡します("プロジェクトA", 登録結果);
+        ArrangeForサーバーが登録したプロジェクトを登録先へ渡します("プロジェクトA", 登録済み);
 
         await tested.RegisterAsync();
 
-        登録されたプロジェクト.Should().ContainSingle().Which.Should().BeSameAs(登録結果);
+        登録されたプロジェクト.Should().ContainSingle().Which.Should().BeSameAs(登録済み);
     }
 
     /// <summary>指定の名前を下書きに入力し、同じ登録要求に対する確定済みプロジェクトを設定します。</summary>
@@ -211,7 +216,7 @@ public sealed class ProjectRegistrationViewModelTests
 
         var 最初の登録 = tested.RegisterAsync();
         var 二度目の登録 = tested.RegisterAsync();
-        応答.SetResult(new Project("プロジェクトA"));
+        応答.SetResult(プロジェクトA);
         await Task.WhenAll(最初の登録, 二度目の登録);
 
         gateway.ShouldHaveReceivedRegistrationRequest("", Times.Once());
@@ -229,13 +234,19 @@ public sealed class ProjectRegistrationViewModelTests
     [Fact]
     public async Task 登録の失敗後は再度登録できます()
     {
-        gateway.RespondAfterRegistrationFailure(new InvalidOperationException(), new Project("プロジェクトA"));
-        await tested.RegisterAsync();
+        await ArrangeFor登録の失敗後は再度登録できます();
 
         await tested.RegisterAsync();
 
         登録されたプロジェクト.Should().ContainSingle();
         gateway.ShouldHaveReceivedRegistrationRequest("", Times.Exactly(2));
+    }
+
+    /// <summary>最初の登録だけが失敗し、次の登録で通常のプロジェクトを返すようにします。</summary>
+    async Task ArrangeFor登録の失敗後は再度登録できます()
+    {
+        gateway.RespondAfterRegistrationFailure(new InvalidOperationException(), プロジェクトA);
+        await tested.RegisterAsync();
     }
 
     /// <summary>登録で指定した失敗を返す、名前入力済みのフォームを用意します。</summary>

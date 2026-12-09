@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Collections.Immutable;
 using Kizamu.Backend.AspNetCore.Application.Projects;
 using Kizamu.Domain;
 
@@ -16,13 +17,14 @@ public sealed class InMemoryUserProjectRepositoryProvider : IUserProjectReposito
     /// <summary>一人の利用者が登録したプロジェクトを追加順に保持します。</summary>
     sealed class InMemoryProjectRepository : IProjectRepository
     {
-        /// <summary>登録順を保つためのプロジェクト一覧です。</summary>
-        readonly List<Project> projects = [];
+        /// <summary>登録順に保持する不変の一覧です。登録時は一覧の参照を原子的に置き換えます。</summary>
+        ImmutableList<Project> projects = [];
 
         /// <inheritdoc />
-        public Project[] CopyAll() => [.. projects];
+        public IEnumerable<Project> All => Volatile.Read(ref projects);
 
         /// <inheritdoc />
-        public void Add(Project project) => projects.Add(project);
+        public void Add(Project project) =>
+            ImmutableInterlocked.Update(ref projects, static (current, addedProject) => current.Add(addedProject), project);
     }
 }

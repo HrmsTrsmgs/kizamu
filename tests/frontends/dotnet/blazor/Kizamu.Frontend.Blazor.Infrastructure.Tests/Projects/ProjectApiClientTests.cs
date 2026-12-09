@@ -28,25 +28,29 @@ public sealed class ProjectApiClientTests : IDisposable
     {
         client = new(handler.Object) { BaseAddress = new("http://localhost/") };
         tested = new(client, "id-token");
-        handler.RespondWithJson(Array.Empty<object>());
+        Arrange空の一覧応答();
     }
 
     /// <summary>登録応答に含まれる識別子が、返されたプロジェクトの Id に入ることを確かめます。</summary>
     [Fact]
-    public async Task プロジェクト登録APIが返した識別子をモデルから取得できます()
+    public async Task プロジェクト登録APIのJSON応答の識別子をモデルから取得できます()
     {
-        handler.RespondWithJson(new { name = "開発", id = "development" }, HttpStatusCode.Created);
+        ArrangeForプロジェクト登録APIのJSON応答の識別子をモデルから取得できます("development");
 
         var project = await tested.RegisterProjectAsync("開発");
 
         project.Id.Should().Be("development");
     }
 
-    /// <summary>プロジェクト登録APIへ名前をJSONで送ります。</summary>
+    /// <summary>通常のプロジェクト名と指定した識別子を持つ登録結果を返します。</summary>
+    void ArrangeForプロジェクト登録APIのJSON応答の識別子をモデルから取得できます(string id) =>
+        handler.RespondWithJson(new { name = "開発", id }, HttpStatusCode.Created);
+
+    /// <summary>プロジェクト登録APIへ認証付きPOSTで名前をJSONで送ります。</summary>
     [Fact]
-    public async Task プロジェクト登録APIへ名前をJSONで送ります()
+    public async Task プロジェクト登録APIへ認証付きPOSTで名前をJSONで送ります()
     {
-        var request = ArrangeForプロジェクト登録APIへ名前をJSONで送ります();
+        var request = ArrangeForプロジェクト登録APIへ認証付きPOSTで名前をJSONで送ります();
 
         await tested.RegisterProjectAsync("開発");
 
@@ -57,7 +61,7 @@ public sealed class ProjectApiClientTests : IDisposable
     }
 
     /// <summary>登録要求のメディアタイプと本文を捕捉し、確認用に返すタスクを用意します。</summary>
-    Task<(string? MediaType, string Body)> ArrangeForプロジェクト登録APIへ名前をJSONで送ります()
+    Task<(string? MediaType, string Body)> ArrangeForプロジェクト登録APIへ認証付きPOSTで名前をJSONで送ります()
     {
         var captured = new TaskCompletionSource<(string?, string)>();
         handler.RespondWith(async (request, cancellationToken) =>
@@ -71,7 +75,7 @@ public sealed class ProjectApiClientTests : IDisposable
 
     /// <summary>登録要求に指定した名前と応答の名前が異なる場合でも、応答の名前を持つプロジェクトが返ることを確かめます。</summary>
     [Fact]
-    public async Task プロジェクト登録APIの応答をプロジェクトへ変換します()
+    public async Task プロジェクト登録APIのJSON応答は要求名と異なっても応答の名前を持つプロジェクトへ変換します()
     {
         handler.RespondWithJson(new { name = "登録済み" }, HttpStatusCode.Created);
 
@@ -84,15 +88,19 @@ public sealed class ProjectApiClientTests : IDisposable
     [Fact]
     public async Task プロジェクト登録APIが認証を拒否すると再ログインが必要なことを通知します()
     {
-        handler.RespondWithJson(new { name = "開発" }, HttpStatusCode.Unauthorized);
+        ArrangeForプロジェクト登録APIが認証を拒否すると再ログインが必要なことを通知します(HttpStatusCode.Unauthorized);
 
         var 操作 = () => tested.RegisterProjectAsync("開発");
         await 操作.Should().ThrowAsync<AuthenticationRequiredException>();
     }
 
-    /// <summary>プロジェクト登録APIの応答に名前がないとJsonExceptionが発生します。</summary>
+    /// <summary>通常のプロジェクト名を含む登録応答に指定したHTTP状態を設定します。</summary>
+    void ArrangeForプロジェクト登録APIが認証を拒否すると再ログインが必要なことを通知します(HttpStatusCode statusCode) =>
+        handler.RespondWithJson(new { name = "開発" }, statusCode);
+
+    /// <summary>プロジェクト登録APIのJSON応答に名前がないとJsonExceptionが発生します。</summary>
     [Fact]
-    public async Task プロジェクト登録APIの応答に名前がないとJsonExceptionが発生します()
+    public async Task プロジェクト登録APIのJSON応答に名前がないとJsonExceptionが発生します()
     {
         handler.RespondWithJson(new { }, HttpStatusCode.Created);
 
@@ -102,7 +110,7 @@ public sealed class ProjectApiClientTests : IDisposable
 
     /// <summary>一覧応答の各プロジェクトの識別子を、サーバーの応答順で取得できることを確かめます。</summary>
     [Fact]
-    public async Task プロジェクト一覧APIが返した識別子を各モデルから取得できます()
+    public async Task プロジェクト一覧APIのJSON応答順で識別子を各モデルから取得できます()
     {
         handler.RespondWithJson(new[] { new { name = "開発", id = "development" }, new { name = "調査", id = "research" } });
 
@@ -120,9 +128,9 @@ public sealed class ProjectApiClientTests : IDisposable
         handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Get, "/api/projects", "Bearer id-token", Times.Once());
     }
 
-    /// <summary>プロジェクト一覧APIの応答を順序を保ってプロジェクト一覧へ変換します。</summary>
+    /// <summary>プロジェクト一覧APIのJSON応答を順序を保ってプロジェクト一覧へ変換します。</summary>
     [Fact]
-    public async Task プロジェクト一覧APIの応答を順序を保ってプロジェクト一覧へ変換します()
+    public async Task プロジェクト一覧APIのJSON応答を順序を保ってプロジェクト一覧へ変換します()
     {
         handler.RespondWithJson(new[] { new { name = "開発" }, new { name = "調査" } });
 
@@ -131,9 +139,9 @@ public sealed class ProjectApiClientTests : IDisposable
         projects.Should().BeEquivalentTo([new Project("開発"), new Project("調査")], it => it.WithStrictOrdering());
     }
 
-    /// <summary>プロジェクト一覧APIの空の応答は空の一覧になります。</summary>
+    /// <summary>プロジェクト一覧APIの空のJSON配列は空の一覧になります。</summary>
     [Fact]
-    public async Task プロジェクト一覧APIの空の応答は空の一覧になります()
+    public async Task プロジェクト一覧APIの空のJSON配列は空の一覧になります()
     {
         var projects = await tested.GetProjectsAsync();
 
@@ -144,15 +152,15 @@ public sealed class ProjectApiClientTests : IDisposable
     [Fact]
     public async Task プロジェクト一覧APIが認証を拒否すると再ログインが必要なことを通知します()
     {
-        handler.RespondWithJson(Array.Empty<object>(), HttpStatusCode.Unauthorized);
+        Arrange空の一覧応答(HttpStatusCode.Unauthorized);
         var 操作 = () => tested.GetProjectsAsync();
 
         await 操作.Should().ThrowAsync<AuthenticationRequiredException>();
     }
 
-    /// <summary>プロジェクト一覧APIの応答にnullの要素があるとJsonExceptionが発生します。</summary>
+    /// <summary>プロジェクト一覧APIのJSON応答にnullの要素があるとJsonExceptionが発生します。</summary>
     [Fact]
-    public async Task プロジェクト一覧APIの応答にnullの要素があるとJsonExceptionが発生します()
+    public async Task プロジェクト一覧APIのJSON応答にnullの要素があるとJsonExceptionが発生します()
     {
         handler.RespondWithJson<object?[]>([null]);
 
@@ -161,11 +169,11 @@ public sealed class ProjectApiClientTests : IDisposable
         await 操作.Should().ThrowAsync<JsonException>();
     }
 
-    /// <summary>プロジェクト一覧APIの応答に名前がないとJsonExceptionが発生します。</summary>
+    /// <summary>プロジェクト一覧APIのJSON応答に名前がないとJsonExceptionが発生します。</summary>
     [Fact]
-    public async Task プロジェクト一覧APIの応答に名前がないとJsonExceptionが発生します()
+    public async Task プロジェクト一覧APIのJSON応答に名前がないとJsonExceptionが発生します()
     {
-        handler.RespondWithJson(new[] { new { } });
+        Arrange名前がない一覧のJSON応答();
         var 操作 = () => tested.GetProjectsAsync();
 
         await 操作.Should().ThrowAsync<JsonException>();
@@ -175,7 +183,7 @@ public sealed class ProjectApiClientTests : IDisposable
     [Fact]
     public async Task HTTPクライアントの一覧取得ではHTTPエラーをそのまま受け取れます()
     {
-        handler.RespondWithJson(Array.Empty<object>(), HttpStatusCode.Forbidden);
+        Arrange空の一覧応答(HttpStatusCode.Forbidden);
 
         var 操作 = () => tested.GetProjectsAsync();
 
@@ -188,7 +196,7 @@ public sealed class ProjectApiClientTests : IDisposable
     [InlineData(HttpStatusCode.InternalServerError)]
     public async Task 一覧取得のHTTPエラーを画面向けの一覧取得失敗として伝えます(HttpStatusCode statusCode)
     {
-        handler.RespondWithJson(Array.Empty<object>(), statusCode);
+        Arrange空の一覧応答(statusCode);
 
         var 操作 = () => Gateway.GetProjectsAsync();
 
@@ -217,20 +225,24 @@ public sealed class ProjectApiClientTests : IDisposable
 
     /// <summary>画面用の一覧取得境界でも成功時にプロジェクト一覧へ変換します。</summary>
     [Fact]
-    public async Task 一覧取得に成功すると画面用の境界からもプロジェクト一覧を返します()
+    public async Task 一覧取得に成功すると画面用の境界からもJSON応答をプロジェクト一覧に変換して返します()
     {
-        handler.RespondWithJson(new[] { new { name = "開発", id = "development" } });
+        ArrangeFor一覧取得に成功すると画面用の境界からもJSON応答をプロジェクト一覧に変換して返します();
 
         var projects = await Gateway.GetProjectsAsync();
 
         projects.Should().BeEquivalentTo([new Project("開発", "development")]);
     }
 
+    /// <summary>通常のプロジェクト一件を含む一覧応答を用意します。</summary>
+    void ArrangeFor一覧取得に成功すると画面用の境界からもJSON応答をプロジェクト一覧に変換して返します() =>
+        handler.RespondWithJson(new[] { new { name = "開発", id = "development" } });
+
     /// <summary>画面用の一覧取得境界で認証切れは通常の一覧取得失敗に変換しません。</summary>
     [Fact]
     public async Task 一覧取得の認証切れは画面用の境界でも再認証として伝えます()
     {
-        handler.RespondWithJson(Array.Empty<object>(), HttpStatusCode.Unauthorized);
+        Arrange空の一覧応答(HttpStatusCode.Unauthorized);
 
         var 操作 = () => Gateway.GetProjectsAsync();
 
@@ -239,9 +251,9 @@ public sealed class ProjectApiClientTests : IDisposable
 
     /// <summary>画面用の一覧取得境界でもJSONの読み取り失敗はJSON例外として伝えます。</summary>
     [Fact]
-    public async Task 一覧の不正なJSONは画面用の境界でもJsonExceptionとして伝えます()
+    public async Task 名前がない一覧のJSONは画面用の境界でもJsonExceptionとして伝えます()
     {
-        handler.RespondWithJson(new[] { new { } });
+        Arrange名前がない一覧のJSON応答();
 
         var 操作 = () => Gateway.GetProjectsAsync();
 
@@ -250,4 +262,12 @@ public sealed class ProjectApiClientTests : IDisposable
 
     /// <summary>このテストケースが所有するHTTPクライアントを解放します。</summary>
     public void Dispose() => client.Dispose();
+
+    /// <summary>プロジェクトを含まない一覧の応答に指定したHTTP状態を設定します。</summary>
+    void Arrange空の一覧応答(HttpStatusCode statusCode = HttpStatusCode.OK) =>
+        handler.RespondWithJson(Array.Empty<object>(), statusCode);
+
+    /// <summary>JSONの必須項目である名前がないプロジェクトを一件含む一覧応答を用意します。</summary>
+    void Arrange名前がない一覧のJSON応答() =>
+        handler.RespondWithJson(new[] { new { } });
 }

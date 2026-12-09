@@ -1,6 +1,6 @@
 import { constants as HttpStatus } from 'node:http2'
 import { Project } from 'kizamu-domain-typescript'
-import { describe, it } from 'vitest'
+import { beforeEach, describe, it } from 'vitest'
 import { setupFetchMock } from '../fetchMock'
 import { AuthenticationRequiredError } from '../../../../../../src/frontends/typescript/react/src/presentation/authentication/authenticationRequiredError'
 import { readFetchRequest } from '../httpRequest'
@@ -12,19 +12,27 @@ describe('projectApiClient', () => {
   /** 各ケースの通信を観測し、既定では登録済みのプロジェクトを返す代役。 */
   const http = setupFetchMock(() => Response.json({ name: '登録済み', id: 'registered' }, { status: HttpStatus.HTTP_STATUS_CREATED }))
 
-  it('プロジェクト一覧APIへ認証情報を送ります', async () => {
-    http.arrangeNextJsonResponse([])
+  describe('プロジェクト一覧APIが空の一覧を返すとき', () => {
+    beforeEach(() => {
+      http.arrangeNextJsonResponse([])
+    })
 
-    await tested.getProjects()
+    it('プロジェクト一覧APIへ認証情報を送ります', async () => {
+      await tested.getProjects()
 
-    http.request.should.have.callCount(1)
-    readFetchRequest(http.request.mock.calls[0]).should.include({
-      /** API クライアントが要求を送る URL。 */
-      url: '/api/projects',
-      /** API クライアントの要求で使う HTTP メソッド。 */
-      method: 'GET',
-      /** 要求に付ける Authorization ヘッダーの値。 */
-      authorization: 'Bearer id-token'
+      http.request.should.have.callCount(1)
+      readFetchRequest(http.request.mock.calls[0]).should.include({
+        /** API クライアントが要求を送る URL。 */
+        url: '/api/projects',
+        /** API クライアントの要求で使う HTTP メソッド。 */
+        method: 'GET',
+        /** 要求に付ける Authorization ヘッダーの値。 */
+        authorization: 'Bearer id-token'
+      })
+    })
+
+    it('空の応答は空の一覧になります', async () => {
+      ;(await tested.getProjects()).should.toStrictEqual([])
     })
   })
 
@@ -35,12 +43,6 @@ describe('projectApiClient', () => {
     ])
 
     ;(await tested.getProjects()).should.toStrictEqual([new Project('開発', 'development'), new Project('調査', 'research')])
-  })
-
-  it('プロジェクト一覧APIの空の応答は空の一覧になります', async () => {
-    http.arrangeNextJsonResponse([])
-
-    ;(await tested.getProjects()).should.toStrictEqual([])
   })
 
   it('プロジェクト一覧APIが認証を拒否すると再ログインが必要なことを通知します', async () => {

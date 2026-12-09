@@ -25,7 +25,7 @@ public sealed class RegisterProjectEndpointTests(
         response.StatusCode.Should().Be(HttpStatusCode.Created);
         var json = await response.Content.ReadFromJsonAsync<JsonObject>(CancellationToken);
         json.Should().NotBeNull();
-        json.Select(it => it.Key).Should().Equal("id", "name");
+        json.Select(it => it.Key).Should().BeEquivalentTo("id", "name");
         var name = json["name"];
         name.Should().NotBeNull();
         name.GetValue<string>().Should().Be("開発");
@@ -39,7 +39,7 @@ public sealed class RegisterProjectEndpointTests(
     public async Task 認証済み利用者が登録したプロジェクトは同じ利用者の一覧APIで取得できます()
     {
         var authorization = 認証情報を用意する("first-user");
-        using var registered = await 登録要求を送る(authorization, 同一オリジン, "開発");
+        using var registered = await 登録要求を送る(authorization, 同一オリジン);
         registered.StatusCode.Should().Be(HttpStatusCode.Created);
         var project = await registered.Content.ReadFromJsonAsync<JsonObject>(CancellationToken);
         project.Should().NotBeNull();

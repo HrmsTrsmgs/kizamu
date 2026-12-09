@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Kizamu.Backend.AspNetCore.Application.Projects;
 using Kizamu.Backend.AspNetCore.Application.TimeRecords;
 using Kizamu.Domain;
 using Microsoft.Extensions.Time.Testing;
@@ -16,9 +17,11 @@ public sealed class TimeRecordOperationsTests
     /// <summary>中間の開始時刻より後の終了要求を表す基準時刻です。</summary>
     static readonly DateTimeOffset 遅い時刻 = new(2026, 8, 1, 11, 0, 0, TimeSpan.Zero);
     /// <summary>各操作が参照する現在時刻をテストから制御します。</summary>
-    readonly FakeTimeProvider timeProvider = new();
+    readonly FakeTimeProvider timeProvider = new(早い時刻);
     /// <summary>指定した保存操作だけを受け付け、受け渡された記録の内容を観測する保存先です。</summary>
     readonly Mock<ITimeRecordRepository> repository = new(MockBehavior.Strict);
+    /// <summary>記録操作に渡すプロジェクト保存先の代役です。</summary>
+    readonly Mock<IProjectRepository> projects = new(MockBehavior.Strict);
     /// <summary>制御可能な時計と保存先に対する作業記録操作です。</summary>
     readonly TimeRecordOperations tested;
     /// <summary>更新関数を保存済み記録に適用した結果を、呼び出し側への戻り値と照合するために保持します。</summary>
@@ -30,14 +33,21 @@ public sealed class TimeRecordOperationsTests
     /// <summary>最初の記録とは異なる識別子と開始時刻を持つ、二件目の記録です。</summary>
     readonly TimeRecord 次の記録 = TimeRecord.Start(中間の時刻);
 
+    /// <summary>プロジェクトに属する記録を用意する場合の所属先です。</summary>
+    readonly Project 開発 = new("開発", "project");
+
     /// <summary>テストごとの時計と保存先を組み合わせて記録操作を構成します。</summary>
-    public TimeRecordOperationsTests() => tested = new(timeProvider, repository.Object);
+    public TimeRecordOperationsTests()
+    {
+        Arrange保存済みの一覧([]);
+        tested = new(timeProvider, repository.Object, projects.Object);
+    }
 
     /// <summary>二回の開始要求の間で時計を進めると、それぞれの要求時点の時刻が結果に入ることを確かめます。</summary>
     [Fact]
     public void 記録を二回開始するとそれぞれの開始時点の現在時刻が返ります()
     {
-        Arrange開始要求(早い時刻);
+        Arrange記録を追加できる保存先();
 
         tested.Start().StartedAt.Should().Be(早い時刻);
 
@@ -49,7 +59,7 @@ public sealed class TimeRecordOperationsTests
     [Fact]
     public void 記録を開始するたびに返した識別子と開始時刻を持つ終了時刻未設定の記録を保存します()
     {
-        Arrange開始要求(早い時刻);
+        Arrange記録を追加できる保存先();
 
         var first = tested.Start();
         timeProvider.SetUtcNow(中間の時刻);
@@ -58,6 +68,92 @@ public sealed class TimeRecordOperationsTests
         追加された記録.Should().Equal(
             new TimeRecord(first.Id, first.StartedAt, null),
             new TimeRecord(second.Id, second.StartedAt, null));
+    }
+
+    /// <summary>未指定の記録がある状態で未指定の記録を開始すると、一覧に識別子が異なる進行中の記録が二件あることを確かめます。</summary>
+    [Fact]
+    public void 未指定の記録中にもう一件未指定で開始すると両方の記録を進行中として取得できます()
+    {
+        ArrangeFor未指定の記録中にもう一件未指定で開始すると両方の記録を進行中として取得できます(最初の記録);
+
+        var 開始結果 = tested.Start();
+        var 一覧 = tested.GetRecords();
+
+        開始結果.Id.Should().NotBe(最初の記録.Id);
+        追加された記録.Should().ContainSingle().Which.Project.Should().BeNull();
+        一覧.Select(it => it.Id).Should().BeEquivalentTo<Guid>([最初の記録.Id, 開始結果.Id]);
+        一覧.Should().OnlyContain(it => it.EndedAt == null);
+    }
+
+    /// <summary>進行中の既存記録と今回追加された記録を同じ一覧から取得できるようにします。</summary>
+    void ArrangeFor未指定の記録中にもう一件未指定で開始すると両方の記録を進行中として取得できます(TimeRecord record)
+    {
+        Arrange保存済みの一覧(追加された記録.Prepend(record));
+        Arrange開始要求(中間の時刻);
+    }
+
+    /// <summary>プロジェクト未指定の終了済み記録があっても、新しい未指定の記録を一件追加できることを確かめます。</summary>
+    [Fact]
+    public void 未指定の終了済み記録があっても未指定で再び記録を開始できます()
+    {
+        Arrange保存済みの一覧([最初の記録.End(中間の時刻)]);
+        Arrange開始要求(遅い時刻);
+
+        tested.Start();
+
+        var 開始された記録 = 追加された記録.Should().ContainSingle().Which;
+        開始された記録.Project.Should().BeNull();
+        開始された記録.IsRecording.Should().BeTrue();
+    }
+
+    /// <summary>同じプロジェクトで記録中の場合、開始要求を競合として拒否し、新しい記録を追加しないことを確かめます。</summary>
+    [Fact]
+    public void 記録中のプロジェクトでは二件目を開始できません()
+    {
+        const string 開発の識別子 = "development";
+        Arrange進行中のプロジェクト記録(
+            記録中: new("開発（旧名）", 開発の識別子), 登録済み: [new("開発", 開発の識別子)]);
+
+        var 開始する = () => tested.Start(開発の識別子);
+
+        開始する.Should().ThrowExactly<TimeRecordAlreadyRecordingException>();
+        追加された記録.Should().BeEmpty();
+    }
+
+    /// <summary>別のプロジェクトで記録中でも、開始要求で指定したプロジェクトの記録を一件追加することを確かめます。</summary>
+    [Fact]
+    public void 別のプロジェクトが記録中でも指定したプロジェクトの記録を開始できます()
+    {
+        var 開発 = new Project("開発", "development");
+        var 資料作成 = new Project("資料作成", "documentation");
+        Arrange進行中のプロジェクト記録(記録中: 開発, 登録済み: [開発, 資料作成]);
+
+        tested.Start(資料作成.Id);
+
+        追加された記録.Select(it => it.Project?.Id).Should().Equal(資料作成.Id);
+    }
+
+    /// <summary>プロジェクトの終了済み記録があっても、同じプロジェクトの新しい記録を一件追加できることを確かめます。</summary>
+    [Fact]
+    public void 終了済みの記録があるプロジェクトで再び記録を開始できます()
+    {
+        var 開発 = new Project("開発", "development");
+        var 終了済みの記録 = TimeRecord.Start(早い時刻, 開発).End(中間の時刻);
+        ArrangeFor終了済みの記録があるプロジェクトで再び記録を開始できます(開発, 終了済みの記録);
+
+        tested.Start(開発.Id);
+
+        var 開始された記録 = 追加された記録.Should().ContainSingle().Which;
+        開始された記録.Project?.Id.Should().Be(開発.Id);
+        開始された記録.IsRecording.Should().BeTrue();
+    }
+
+    /// <summary>登録済みプロジェクトと保存済み記録を用意し、開始要求による記録の追加を観測できるようにします。</summary>
+    void ArrangeFor終了済みの記録があるプロジェクトで再び記録を開始できます(Project project, TimeRecord record)
+    {
+        projects.SetupGet(it => it.All).Returns([project]);
+        Arrange保存済みの一覧([record]);
+        Arrange開始要求(遅い時刻);
     }
 
     /// <summary>記録の開始とそれより後の終了要求を表す二組の時刻です。</summary>
@@ -72,7 +168,7 @@ public sealed class TimeRecordOperationsTests
     /// <param name="requestedAt">終了要求時の時計が返す時刻。</param>
     [Theory]
     [MemberData(nameof(記録中の開始時刻と要求時刻))]
-    public void 先に保存した記録を終了するとその識別子と開始時刻と今回の終了時刻が返ります(
+    public void 先に保存した記録を終了すると一度だけ更新し識別子と開始時刻と今回の終了時刻を保存して返します(
         DateTimeOffset startedAt, DateTimeOffset requestedAt)
     {
         var 記録 = Arrange終了対象の記録(startedAt, requestedAt);
@@ -86,7 +182,7 @@ public sealed class TimeRecordOperationsTests
     [Fact]
     public void プロジェクトに属する記録を終了しても結果には識別子と時刻が返ります()
     {
-        var 記録 = Arrange終了対象の記録(早い時刻, 遅い時刻, project: new Project("開発", "project"));
+        var 記録 = Arrange終了対象の記録(早い時刻, 遅い時刻, project: 開発);
 
         tested.End(記録.Id).Should().Be(new EndTimeRecordResult(記録.Id, 早い時刻, 遅い時刻));
     }
@@ -125,8 +221,6 @@ public sealed class TimeRecordOperationsTests
     [Fact]
     public void 保存した記録がなければ記録一覧は空です()
     {
-        Arrange保存済みの一覧([]);
-
         tested.GetRecords().Should().BeEmpty();
     }
 
@@ -142,19 +236,19 @@ public sealed class TimeRecordOperationsTests
             new GetTimeRecordResult(最初の記録.Id, 早い時刻, null));
     }
 
-    /// <summary>プロジェクトに属する保存済み記録も、現在の一覧結果では識別子と時刻を返すことを確かめます。</summary>
+    /// <summary>プロジェクトに属する保存済み記録の一覧結果にも、識別子と時刻、所属プロジェクトIDが返ることを確かめます。</summary>
     [Fact]
-    public void プロジェクトに属する記録の一覧結果にも識別子と時刻が返ります()
+    public void プロジェクトに属する記録の一覧結果には識別子と時刻と所属プロジェクトIDが返ります()
     {
         var 記録 =
-            ArrangeForプロジェクトに属する記録の一覧結果にも識別子と時刻が返ります(
-                早い時刻, 中間の時刻, new Project("開発", "project"));
+            ArrangeForプロジェクトに属する記録の一覧結果には識別子と時刻と所属プロジェクトIDが返ります(
+                早い時刻, 中間の時刻, 開発);
 
-        tested.GetRecords().Should().Equal(new GetTimeRecordResult(記録.Id, 早い時刻, 中間の時刻));
+        tested.GetRecords().Should().Equal(new GetTimeRecordResult(記録.Id, 早い時刻, 中間の時刻, "project"));
     }
 
     /// <summary>指定した所属と時刻を持つ一件を一覧に用意します。</summary>
-    TimeRecord ArrangeForプロジェクトに属する記録の一覧結果にも識別子と時刻が返ります(
+    TimeRecord ArrangeForプロジェクトに属する記録の一覧結果には識別子と時刻と所属プロジェクトIDが返ります(
         DateTimeOffset startedAt, DateTimeOffset endedAt, Project project)
     {
         var record = new TimeRecord(Guid.NewGuid(), startedAt, endedAt, project);
@@ -186,6 +280,14 @@ public sealed class TimeRecordOperationsTests
         return records;
     }
 
+    /// <summary>本人のプロジェクト一覧と進行中の記録を用意し、開始要求による記録の追加を観測できるようにします。</summary>
+    void Arrange進行中のプロジェクト記録(Project 記録中, Project[] 登録済み)
+    {
+        projects.SetupGet(it => it.All).Returns(登録済み);
+        Arrange保存済みの一覧([TimeRecord.Start(早い時刻, 記録中)]);
+        Arrange開始要求(中間の時刻);
+    }
+
     /// <summary>一覧の読み取りに対し、指定順の保存済み記録を返すようにします。</summary>
     void Arrange保存済みの一覧(IEnumerable<TimeRecord> records) =>
         repository.SetupGet(it => it.All).Returns(records);
@@ -193,10 +295,14 @@ public sealed class TimeRecordOperationsTests
     /// <summary>記録を追加できる保存先を用意し、最初の開始要求の時刻を合わせます。</summary>
     void Arrange開始要求(DateTimeOffset requestedAt)
     {
-        repository.Setup(it => it.Add(It.IsAny<TimeRecord>()))
-            .Callback<TimeRecord>(追加された記録.Add);
+        Arrange記録を追加できる保存先();
         timeProvider.SetUtcNow(requestedAt);
     }
+
+    /// <summary>記録の開始要求を受け付け、追加された記録を保持する保存先を用意します。</summary>
+    void Arrange記録を追加できる保存先() =>
+        repository.Setup(it => it.Add(It.IsAny<TimeRecord>()))
+            .Callback<TimeRecord>(追加された記録.Add);
 
     /// <summary>指定した状態の記録を保存済みにし、終了要求の時刻と更新後の記録を捕捉する保存先を用意します。</summary>
     TimeRecord Arrange終了対象の記録(

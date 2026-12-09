@@ -17,9 +17,13 @@ const 開始から1時間31分後 = 終了時刻.add({
 })
 
 describe('useTimeRecordTimes', () => {
+  /** 終了済みの記録を表示するときの対象。 */
+  let 終了済みの記録: TimeRecord
+
   beforeEach(() => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date(終了時刻.epochMilliseconds))
+    終了済みの記録 = 記録.end(終了時刻)
   })
   afterEach(() => {
     vi.restoreAllMocks()
@@ -28,7 +32,7 @@ describe('useTimeRecordTimes', () => {
 
   it('終了済みの記録を表示するときは現在時刻を取得しません', () => {
     /** 指定した終了済み記録の表示で現在時刻が取得されたかを観測します。 */
-    const clock = arrangeTimesWithObservedClock(記録.end(終了時刻))
+    const clock = arrangeTimesWithObservedClock(終了済みの記録)
 
     clock.should.have.callCount(0)
   })
@@ -42,9 +46,6 @@ describe('useTimeRecordTimes', () => {
     })
 
     it('記録が終了したら時刻の更新タイマーを解除し終了時点の表示を保ちます', async () => {
-      /** 再描画時に渡し、タイマーの停止と表示の固定を確認する終了済み記録。 */
-      const 終了済みの記録 = 記録.end(終了時刻)
-
       tested.rerender(終了済みの記録)
       vi.getTimerCount().should.equal(0)
 

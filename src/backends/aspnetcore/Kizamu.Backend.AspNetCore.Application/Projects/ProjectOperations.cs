@@ -20,6 +20,6 @@ public sealed class ProjectOperations(IProjectRepository repository)
     /// <summary>利用者の保存先にあるプロジェクトを取得します。</summary>
     /// <returns>取得時点の名前一覧。プロジェクトがなければ空の配列。</returns>
     public GetProjectResult[] GetProjects() =>
-        [.. from project in repository.CopyAll()
+        [.. from project in repository.All
             select new GetProjectResult(project.Id, project.Name)];
 }

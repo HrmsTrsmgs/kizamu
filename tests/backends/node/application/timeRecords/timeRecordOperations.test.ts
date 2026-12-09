@@ -1,6 +1,6 @@
 import { beforeEach, describe, test, vi } from 'vitest'
 import { Temporal } from 'temporal-polyfill'
-import { TimeRecord } from 'kizamu-domain-typescript'
+import { Project, TimeRecord } from 'kizamu-domain-typescript'
 import { TimeRecordAlreadyEndedError, TimeRecordOperations } from '../../../../../src/backends/node/application/timeRecords/timeRecordOperations.js'
 import { TimeRecordNotFoundError } from '../../../../../src/backends/node/application/timeRecords/timeRecordRepository.js'
 import { createTimeRecordRepositoryMock } from '../../test/createTimeRecordRepositoryMock.js'
@@ -14,18 +14,24 @@ const 終了時刻 = Temporal.Instant.from('2026-08-01T10:30:00Z')
 /** 既に終了した記録に対し、もう一度終了を要求する時点。 */
 const 再終了時刻 = Temporal.Instant.from('2026-08-01T11:00:00Z')
 /** 追加・更新・一覧取得の呼び出しを観測し、各テストで保存先の応答を設定する代役。 */
-const state = createTimeRecordRepositoryMock()
+const repository = createTimeRecordRepositoryMock()
 /** 操作が時計を読む瞬間に返す時刻。要求と要求の間で変更できます。 */
 let now: Temporal.Instant
 /** IDの発行順と現在時刻をテストから制御できる記録操作。 */
 let tested: TimeRecordOperations
+/** 一覧取得の応答に含める最初の記録。 */
+let 最初の記録: TimeRecord
+/** 最初の記録とは別の記録。 */
+let 次の記録: TimeRecord
 
 beforeEach(() => {
+  最初の記録 = TimeRecord.start('first', 開始時刻)
+  次の記録 = TimeRecord.start('second', 次の開始時刻)
   vi.resetAllMocks()
   /** 開始要求ごとのIDの違いを確認する、テストのたびにリセットする通し番号。 */
   let nextId = 1
   now = 開始時刻
-  tested = new TimeRecordOperations(state, () => 'issued-' + nextId++, () => now)
+  tested = new TimeRecordOperations(repository, () => 'issued-' + nextId++, () => now)
 })
 
 test('開始を要求するたびに発行元の識別子とその時点の現在時刻が返されます', () => {
@@ -47,20 +53,74 @@ test('記録を開始するたびに返した記録を要求順に保存先へ�
   /** 二番目の開始要求で返り、追加の二回目の引数になる記録。 */
   const second = tested.start()
 
-  state.add.mock.calls.should.toStrictEqual([[first], [second]])
+  repository.add.mock.calls.should.toStrictEqual([[first], [second]])
+})
+
+test('同じ識別子のプロジェクトが記録中なら二件目を開始できません', () => {
+  /** 開始要求で指定する現在のプロジェクト。 */
+  const 開発 = new Project('開発', 'development')
+  arrangeStartWithSavedRecord(new TimeRecord('existing', 開始時刻, null, new Project('開発（旧名）', 開発.id)))
+
+  /** 同じプロジェクトで二件目を開始する要求。 */
+  const 開始する = () => tested.start(開発)
+
+  開始する.should.throw(Error)
+  repository.add.should.have.callCount(0)
+})
+
+test('未指定の記録が進行中でも未指定の別の記録を開始して保存できます', () => {
+  /** プロジェクトを指定せず開始し、保存済みの記録。 */
+  const 既存の記録 = TimeRecord.start('existing', 開始時刻)
+  arrangeStartWithSavedRecord(既存の記録)
+
+  tested.start()
+
+  addedRecordStates().should.toStrictEqual([{ project: undefined, isRecording: true }])
+  repository.add.mock.calls.map(([record]) => record.id).should.not.include(既存の記録.id)
+})
+
+test('別のプロジェクトが記録中でも指定先の記録を開始できます', () => {
+  /** 進行中の記録の所属先。 */
+  const 開発 = new Project('開発', 'development')
+  /** 進行中の記録とは異なる、今回の開始先。 */
+  const 資料作成 = new Project('資料作成', 'documentation')
+  arrangeStartWithSavedRecord(new TimeRecord('existing', 開始時刻, null, 開発))
+
+  tested.start(資料作成)
+
+  addedRecordStates().should.toStrictEqual([{ project: 資料作成, isRecording: true }])
+})
+
+test('終了済みの記録があるプロジェクトで再び記録を開始できます', () => {
+  /** 終了済みの記録の所属先であり、今回も指定するプロジェクト。 */
+  const 開発 = new Project('開発', 'development')
+  arrangeStartWithSavedRecord(new TimeRecord('existing', 開始時刻, 終了時刻, 開発))
+
+  tested.start(開発)
+
+  addedRecordStates().should.toStrictEqual([{ project: 開発, isRecording: true }])
+})
+
+test('未指定の終了済み記録があっても未指定で再び記録を開始できます', () => {
+  arrangeStartWithSavedRecord(new TimeRecord('existing', 開始時刻, 終了時刻))
+
+  tested.start()
+
+  addedRecordStates().should.toStrictEqual([{ project: undefined, isRecording: true }])
 })
 
 describe('記録中の記録の終了', () => {
   /** 終了の成功を確認するために用意する未終了記録。 */
-  const record = TimeRecord.start('record', 開始時刻)
+  let record: TimeRecord
 
   beforeEach(() => {
+    record = TimeRecord.start('record', 開始時刻)
     arrangeSavedRecordForEnd(record, 終了時刻)
   })
 
-  test('指定した記録を終了すると、その識別子と開始時刻と今回の終了時刻が返されます', () => {
+  test('識別子で指定した記録を更新し、その識別子と開始時刻と今回の終了時刻を持つ記録を返します', () => {
     tested.end(record.id).should.toStrictEqual(new TimeRecord(record.id, 開始時刻, 終了時刻))
-    state.update.mock.calls.map(([id]) => id).should.deep.equal([record.id])
+    repository.update.mock.calls.map(([id]) => id).should.deep.equal([record.id])
   })
 })
 
@@ -108,20 +168,21 @@ test.each([
   arrangeListedRecords(records)
 
   tested.getRecords().should.toStrictEqual(records)
-  state.all.should.have.callCount(1)
+  repository.all.should.have.callCount(1)
 })
 
 test('一覧を取得するたびに保存先のallを呼び出しその回の応答を返します', () => {
-  /** 保存先が一回目と二回目のどちらの応答にも含める記録。 */
-  const first = TimeRecord.start('first', 開始時刻)
-  /** 保存先が二回目の応答にだけ含める記録。 */
-  const second = TimeRecord.start('second', 次の開始時刻)
-  arrangeSuccessiveRecordLists([first], [first, second])
+  arrangeSuccessiveRecordLists([最初の記録], [最初の記録, 次の記録])
 
-  tested.getRecords().should.toStrictEqual([first])
-  tested.getRecords().should.toStrictEqual([first, second])
-  state.all.should.have.callCount(2)
+  tested.getRecords().should.toStrictEqual([最初の記録])
+  tested.getRecords().should.toStrictEqual([最初の記録, 次の記録])
+  repository.all.should.have.callCount(2)
 })
+
+/** 一覧取得のたびに引数の順で異なる応答を返します。 */
+function arrangeSuccessiveRecordLists(...lists: TimeRecord[][]) {
+  for (const records of lists) repository.all.mockReturnValueOnce(records)
+}
 
 /**
  * 保存先へ渡された更新関数を指定の記録に適用し、Domainの終了規則の結果を返すようにします。
@@ -131,7 +192,7 @@ test('一覧を取得するたびに保存先のallを呼び出しその回の�
  */
 function arrangeSavedRecordForEnd(record: TimeRecord, endTime: Temporal.Instant) {
   now = endTime
-  state.update.mockImplementation(
+  repository.update.mockImplementation(
     /**
      * @param _ 更新対象の識別子。この代役は用意した記録に更新処理を適用する。
      * @param update 現在の記録を受け取り、同じ識別子で保存する更新後の記録を返す関数。
@@ -142,16 +203,25 @@ function arrangeSavedRecordForEnd(record: TimeRecord, endTime: Temporal.Instant)
 
 /** 更新時に指定した障害を発生させ、同一性の照合で使えるように返します。 */
 function arrangeUpdateFailure(failure: Error) {
-  state.update.mockImplementation(() => { throw failure })
+  repository.update.mockImplementation(() => { throw failure })
   return failure
 }
 
 /** 一覧取得で指定した保存済みの記録を返します。 */
 function arrangeListedRecords(records: TimeRecord[]) {
-  state.all.mockReturnValue(records)
+  repository.all.mockReturnValue(records)
 }
 
-/** 一覧取得のたびに引数の順で異なる応答を返します。 */
-function arrangeSuccessiveRecordLists(...lists: TimeRecord[][]) {
-  for (const records of lists) state.all.mockReturnValueOnce(records)
+/** 既存記録を保存済みとし、終了済み記録にも使う基準の終了時刻より後に開始要求を受けます。 */
+function arrangeStartWithSavedRecord(record: TimeRecord) {
+  arrangeListedRecords([record])
+  now = 終了時刻.add({ minutes: 30 })
+}
+
+/** 保存先へ追加された記録の所属先と記録中かどうかを、追加された順で取得します。 */
+function addedRecordStates() {
+  return repository.add.mock.calls.map(([record]) => ({
+    project: record.project,
+    isRecording: record.isRecording,
+  }))
 }

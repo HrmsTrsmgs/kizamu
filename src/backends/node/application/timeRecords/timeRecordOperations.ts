@@ -1,4 +1,5 @@
-import { TimeRecord, TimeRecordAlreadyEndedError as DomainTimeRecordAlreadyEndedError } from 'kizamu-domain-typescript'
+import { TimeRecord } from 'kizamu-domain-typescript'
+import type { Project } from 'kizamu-domain-typescript'
 import type { Temporal } from 'temporal-polyfill'
 import type { TimeRecordRepository } from './timeRecordRepository.js'
 
@@ -19,10 +20,19 @@ export class TimeRecordOperations {
     private readonly timeProvider: TimeProvider,
   ) {}
 
-  /** 新しい ID と現在時刻で未終了の記録を作り、保存した記録を返します。 */
-  start(): TimeRecord {
+  /**
+   * 新しい ID と現在時刻で未終了の記録を作り、保存した記録を返します。
+   * @param project 記録先として指定されたプロジェクト。
+   * @throws {TimeRecordAlreadyRecordingError} 指定したプロジェクトで既に記録中の場合。
+   */
+  start(project?: Project): TimeRecord {
     /** 開始結果として返す、同じ ID と開始時刻を持つ保存対象。 */
-    const record = TimeRecord.start(this.idProvider(), this.timeProvider())
+    const record = new TimeRecord(this.idProvider(), this.timeProvider(), null, project)
+    if (project?.id !== undefined && this.repository.all().some((savedRecord) =>
+      savedRecord.isRecording && savedRecord.project?.id === project.id)) {
+      throw new TimeRecordAlreadyRecordingError()
+    }
+
     this.repository.add(record)
     return record
   }
@@ -35,14 +45,9 @@ export class TimeRecordOperations {
    * @throws {TimeRecordAlreadyEndedError} 指定した記録が終了済みの場合。
    */
   end(id: string): TimeRecord {
-    try {
-      return this.repository.update(id,
-        /** @param record 処理の対象となる一件の時間記録。 */
-        (record) => record.end(this.timeProvider()))
-    } catch (/** ドメインの再終了エラーだけを操作層のエラーに変換するための例外。 */ error) {
-      if (error instanceof DomainTimeRecordAlreadyEndedError) throw new TimeRecordAlreadyEndedError()
-      throw error
-    }
+    return this.repository.update(id,
+      /** @param record 処理の対象となる一件の時間記録。 */
+      (record) => record.end(this.timeProvider()))
   }
 
   /** 保存されている作業記録を保存順に取得します。 */
@@ -52,4 +57,11 @@ export class TimeRecordOperations {
 }
 
 /** 指定した作業記録がすでに終了していることを示します。 */
-export class TimeRecordAlreadyEndedError extends Error {}
+export { TimeRecordAlreadyEndedError } from 'kizamu-domain-typescript'
+
+/** 指定したプロジェクトの作業記録がすでに進行中であることを示します。 */
+export class TimeRecordAlreadyRecordingError extends Error {
+  constructor() {
+    super('このプロジェクトの作業記録はすでに進行中です。')
+  }
+}

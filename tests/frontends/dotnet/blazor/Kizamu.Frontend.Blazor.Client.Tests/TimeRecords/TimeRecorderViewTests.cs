@@ -23,16 +23,16 @@ public sealed class TimeRecorderViewTests : IDisposable
     readonly TimeRecord 開始した記録 = new(記録ID, 開始時刻, null);
     /// <summary>同じ記録が終了した状態を、固定の終了時刻で表す応答データです。</summary>
     readonly TimeRecord 終了した記録 = new(記録ID, 開始時刻, 終了時刻);
+    /// <summary>記録画面で選択する通常のプロジェクトです。</summary>
+    readonly Project プロジェクトA = new("プロジェクトA", "project-a");
+
     /// <summary>ケースごとにコンポーネントと依存サービスを分離する描画環境です。</summary>
     readonly BunitContext context = new();
     /// <summary>一覧や記録操作への応答をテストから指定できる記録サービスです。</summary>
     readonly Mock<ITimeRecordGateway> service = 一覧を返す記録サービスを用意する([]);
 
     /// <summary>ケース中の操作と検証に使い回す、初回アクセス時に描画した画面です。</summary>
-    IRenderedComponent<TimeRecorderView> Tested =>
-        field ??=
-            context.Render<TimeRecorderView>(
-                parameters => parameters.Add(it => it.ViewModel, new TimeRecorderViewModel(service.Object)));
+    IRenderedComponent<TimeRecorderView> Tested => field ??= Arrange記録画面の描画();
 
     /// <summary>記録画面から操作欄に渡された現在の記録、操作可否、開始・終了操作を読み取ります。</summary>
     CapturedParameterView<TimeRecorderPanel> 操作パネル =>
@@ -42,11 +42,12 @@ public sealed class TimeRecorderViewTests : IDisposable
     IReadOnlyList<TimeRecord> 一覧の記録 =>
         Tested.FindComponent<Stub<TimeRecordListView>>().Instance.Parameters.Get(it => it.Records);
 
-    /// <summary>操作欄と一覧をスタブに置き換え、親から渡る状態と操作を検査できるようにします。</summary>
+    /// <summary>表示部品をスタブにし、通常の作業記録の終了結果を設定します。</summary>
     public TimeRecorderViewTests()
     {
         context.ComponentFactories.AddStub<TimeRecorderPanel>();
         context.ComponentFactories.AddStub<TimeRecordListView>();
+        service.Setup(it => it.EndTimeRecordAsync(開始した記録)).ReturnsAsync(終了した記録);
     }
 
     /// <summary>初回取得中は操作不可を渡し取得後は操作可能を渡します。</summary>
@@ -65,20 +66,13 @@ public sealed class TimeRecorderViewTests : IDisposable
     [Fact]
     public async Task パネルから記録を終了すると操作対象を解除し終了した記録を一覧に渡します()
     {
-        ArrangeForパネルから記録を終了すると操作対象を解除し終了した記録を一覧に渡します();
+        Arrange進行中の記録を含む一覧();
         操作パネル.Get(it => it.ActiveRecord).Should().BeSameAs(開始した記録);
 
         await パネルの記録操作を呼ぶ();
 
         操作パネル.Get(it => it.ActiveRecord).Should().BeNull();
         一覧の記録.Should().ContainSingle().Which.Should().BeSameAs(終了した記録);
-    }
-
-    /// <summary>初回一覧に進行中の作業を用意し、終了すると同じ識別子で終了時刻の入った記録を返します。</summary>
-    void ArrangeForパネルから記録を終了すると操作対象を解除し終了した記録を一覧に渡します()
-    {
-        一覧の応答を設定する(service, [開始した記録]);
-        service.Setup(it => it.EndTimeRecordAsync(開始した記録)).ReturnsAsync(終了した記録);
     }
 
     /// <summary>最新状態が未確認であれば未確認と操作不可をパネルに渡します。</summary>
@@ -91,23 +85,37 @@ public sealed class TimeRecorderViewTests : IDisposable
         操作パネル.Get(it => it.CanOperate).Should().BeFalse();
     }
 
-    /// <summary>プロジェクト選択中は未指定の記録を隠し未指定に戻ると再取得せず同じ記録を渡します。</summary>
+    /// <summary>プロジェクト選択中は未指定の記録を一覧から隠し未指定に戻ると再取得せず同じ記録を渡します。</summary>
     [Fact]
-    public void プロジェクト選択中は未指定の記録を隠し未指定に戻ると再取得せず同じ記録を渡します()
+    public void プロジェクト選択中は未指定の記録を一覧から隠し未指定に戻ると再取得せず同じ記録を渡します()
     {
-        一覧の応答を設定する(service, [開始した記録]);
+        Arrange進行中の記録を含む一覧();
 
-        Tested.Render(parameters => parameters.Add(it => it.SelectedProject, new Project("プロジェクトA")));
+        Tested.Render(parameters => parameters.Add(it => it.SelectedProject, プロジェクトA));
 
-        Tested.FindComponents<Stub<TimeRecorderPanel>>().Should().BeEmpty();
-        Tested.FindComponents<Stub<TimeRecordListView>>().Should().BeEmpty();
-        Tested.Find("p").TextContent.Should().Be("プロジェクトへの記録の関連付けは未実装です。");
+        一覧の記録.Should().BeEmpty();
+
+        Tested.Render(parameters => parameters.Add(it => it.SelectedProject, (Project?)null));
+
+        一覧の記録.Should().ContainSingle().Which.Should().BeSameAs(開始した記録);
+        service.ShouldHaveReceivedListRequest(Times.Once());
+    }
+
+    /// <summary>プロジェクト選択中は対象と操作不可をパネルに渡し未指定に戻ると元の進行中の記録を渡します。</summary>
+    [Fact]
+    public void プロジェクト選択中は対象と操作不可をパネルに渡し未指定に戻ると元の進行中の記録を渡します()
+    {
+        Arrange進行中の記録を含む一覧();
+
+        Tested.Render(parameters => parameters.Add(it => it.SelectedProject, プロジェクトA));
+
+        操作パネル.Get(it => it.SelectedProject).Should().BeSameAs(Tested.Instance.SelectedProject);
+        操作パネル.Get(it => it.ActiveRecord).Should().BeNull();
+        操作パネル.Get(it => it.CanOperate).Should().BeFalse();
 
         Tested.Render(parameters => parameters.Add(it => it.SelectedProject, (Project?)null));
 
         操作パネル.Get(it => it.ActiveRecord).Should().BeSameAs(開始した記録);
-        一覧の記録.Should().ContainSingle().Which.Should().BeSameAs(開始した記録);
-        service.ShouldHaveReceivedListRequest(Times.Once());
     }
 
     /// <summary>操作欄へ渡された開始・終了コールバックを呼び、画面側の処理を実行します。</summary>
@@ -116,4 +124,18 @@ public sealed class TimeRecorderViewTests : IDisposable
 
     /// <summary>ケース内で描画したコンポーネントとその描画環境を解放します。</summary>
     public void Dispose() => context.Dispose();
+
+    /// <summary>同じモデルを表示と初回取得に使う記録画面を描画します。</summary>
+    IRenderedComponent<TimeRecorderView> Arrange記録画面の描画()
+    {
+        var recorder = new TimeRecorderViewModel(service.Object);
+        return context.Render<TimeRecorderView>(
+            parameters => parameters
+                .Add(it => it.ViewModel, recorder)
+                .Add(it => it.OnLoad, recorder.LoadAsync)
+                .Add(it => it.OnToggleRecording, recorder.ToggleRecordingAsync));
+    }
+
+    /// <summary>初回取得で既定の進行中の記録を返すようにします。</summary>
+    void Arrange進行中の記録を含む一覧() => 一覧の応答を設定する(service, [開始した記録]);
 }

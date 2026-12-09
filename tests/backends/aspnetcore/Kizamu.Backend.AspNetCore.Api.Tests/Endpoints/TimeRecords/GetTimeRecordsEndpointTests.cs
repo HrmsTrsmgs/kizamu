@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json.Nodes;
 using AwesomeAssertions;
+using Kizamu.Domain;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 
@@ -68,6 +70,41 @@ public sealed class GetTimeRecordsEndpointTests(
             new TimeRecordResponse(secondRecord.Id, 早い時刻, null));
     }
 
+    /// <summary>異なるプロジェクトの記録と未指定の記録を、一覧の JSON で識別できることを確かめます。</summary>
+    [Fact]
+    public async Task 一覧のJSONから記録IDごとに所属先のプロジェクトまたは未指定を識別できます()
+    {
+        const string developmentProjectId = "development";
+        const string researchProjectId = "research";
+        var (developmentRecordId, researchRecordId, unassignedRecordId) =
+            ArrangeFor一覧のJSONから記録IDごとに所属先のプロジェクトまたは未指定を識別できます(developmentProjectId, researchProjectId);
+
+        using var response = await 認証済みの一覧要求を送る();
+
+        var records = await response.Content.ReadFromJsonAsync<JsonObject[]>(CancellationToken);
+        records.Should().NotBeNull();
+        var recordProjects =
+            from record in records
+            select (Id: record["id"]?.GetValue<Guid>(), ProjectId: record["projectId"]?.GetValue<string>());
+        recordProjects.Should().BeEquivalentTo<(Guid? Id, string? ProjectId)>(
+            [(developmentRecordId, developmentProjectId),
+            (researchRecordId, researchProjectId),
+            (unassignedRecordId, null)]);
+    }
+
+    /// <summary>異なる二つのプロジェクトの記録と未指定の記録を、既定の利用者の保存先へ追加します。</summary>
+    (Guid Development, Guid Research, Guid Unassigned) ArrangeFor一覧のJSONから記録IDごとに所属先のプロジェクトまたは未指定を識別できます(
+        string developmentProjectId, string researchProjectId)
+    {
+        var repository = 保存先();
+        var developmentRecord = new TimeRecord(Guid.NewGuid(), 早い時刻, 遅い時刻, new Project("開発", developmentProjectId));
+        var researchRecord = new TimeRecord(Guid.NewGuid(), 早い時刻, 遅い時刻, new Project("調査", researchProjectId));
+        repository.Add(developmentRecord);
+        repository.Add(researchRecord);
+        var unassignedRecord = Arrange保存済みの記録(早い時刻, 遅い時刻);
+        return (developmentRecord.Id, researchRecord.Id, unassignedRecord.Id);
+    }
+
     /// <summary>記録のない利用者にも一覧の GET が成功し、空の JSON 配列が返ることを確かめます。</summary>
     [Fact]
     public async Task 記録が保存されていない利用者の一覧要求にはHTTPOKと空のJSON配列が返ります()
@@ -82,7 +119,6 @@ public sealed class GetTimeRecordsEndpointTests(
     [Fact]
     public async Task 開始と終了のAPIに送った記録が一覧APIのJSONに終了済みの記録として残ります()
     {
-        TimeProvider.SetUtcNow(早い時刻);
         using var startResponse = await 同一オリジンの認証済みPOST要求を送る("/api/time-records/start");
         startResponse.StatusCode.Should().Be(HttpStatusCode.Created);
         var startedRecord = await startResponse.Content.ReadFromJsonAsync<TimeRecordResponse>(CancellationToken);

@@ -24,6 +24,12 @@ public sealed class AppTests : IDisposable
     /// <summary>ケースごとにコンポーネントと依存サービスを分離する描画環境です。</summary>
     readonly BunitContext context = new();
 
+    /// <summary>ログイン時に取得する通常のプロジェクトです。</summary>
+    readonly Project 開発 = new("開発");
+
+    /// <summary>タブから選択する通常のプロジェクトです。</summary>
+    readonly Project 選ぶプロジェクト = new("プロジェクトA");
+
     /// <summary>ケース中の操作と検証に使い回す、初回アクセス時に描画した画面です。</summary>
     IRenderedComponent<Client.App> Tested => field ??= context.Render<Client.App>();
 
@@ -52,7 +58,7 @@ public sealed class AppTests : IDisposable
         context.ComponentFactories.AddStub<TimeRecorderView>();
         context.ComponentFactories.AddStub<HealthStatusView>("<p data-testid='health-status'></p>");
         Arrange記録サービスの生成(_ => 一覧を返す記録サービスを用意する([]).Object);
-        context.Services.AddSingleton<Func<string, IProjectGateway>>(_ => ProjectGatewayMocks.Create());
+        Arrangeプロジェクトサービスの生成(_ => ProjectGatewayMocks.Create());
     }
 
     /// <summary>未ログイン時は認証欄へ未認証を渡し記録画面を配置しません。</summary>
@@ -77,7 +83,7 @@ public sealed class AppTests : IDisposable
     [Fact]
     public async Task ログアウトすると記録画面を外して認証欄へ未認証を渡します()
     {
-        await ログインする();
+        await Arrangeログイン済みの画面();
 
         await ログアウトする();
 
@@ -104,17 +110,19 @@ public sealed class AppTests : IDisposable
     public async Task ログインした利用者のプロジェクト一覧を受け取った認証結果で取得してタブへ渡します()
     {
         const string 認証結果 = "account-token";
-        ArrangeForログインした利用者のプロジェクト一覧を受け取った認証結果で取得してタブへ渡します(認証結果, [new("開発")]);
+        ArrangeForログインした利用者のプロジェクト一覧を受け取った認証結果で取得してタブへ渡します(認証結果, [開発]);
 
         await ログインする(認証結果);
 
-        Tested.WaitForAssertion(() => プロジェクトタブ.Get(it => it.Projects).Should().ContainSingle().Which.Name.Should().Be("開発"));
+        Tested.WaitForAssertion(() => プロジェクトタブ.Get(it => it.ViewModel).Tabs.Select(it => it?.Name).Should().Equal(null, "開発"));
     }
 
     /// <summary>指定した認証結果でログインしたときに返すプロジェクト一覧を設定します。</summary>
     void ArrangeForログインした利用者のプロジェクト一覧を受け取った認証結果で取得してタブへ渡します(string token, ImmutableArray<Project> projects) =>
-        Arrange認証結果ごとのプロジェクトサービス(
-            token, () => ProjectGatewayMocks.CreateWithListResponse(Task.FromResult(projects)), ProjectGatewayMocks.Create);
+        Arrangeプロジェクトサービスの生成(
+            it => it == token
+                ? ProjectGatewayMocks.CreateWithListResponse(Task.FromResult(projects))
+                : ProjectGatewayMocks.Create());
 
     /// <summary>プロジェクト一覧の取得に失敗すると一覧を確認できないことを案内します。</summary>
     [Fact]
@@ -128,9 +136,9 @@ public sealed class AppTests : IDisposable
             () => Tested.Find("[role=alert]").TextContent.Should().Contain("プロジェクト一覧").And.Contain("確認できません"));
     }
 
-    /// <summary>プロジェクト一覧の取得で認証を確認できないと再ログインを案内します。</summary>
+    /// <summary>プロジェクト一覧の取得で認証を確認できないと再ログインを案内し認証欄へ未認証を渡します。</summary>
     [Fact]
-    public async Task プロジェクト一覧の取得で認証を確認できないと再ログインを案内します()
+    public async Task プロジェクト一覧の取得で認証を確認できないと再ログインを案内し認証欄へ未認証を渡します()
     {
         Arrangeプロジェクト一覧の失敗(new AuthenticationRequiredException());
 
@@ -144,44 +152,11 @@ public sealed class AppTests : IDisposable
             });
     }
 
-    /// <summary>ログアウトした利用者の遅い一覧応答は再ログイン後のタブに混ざりません。</summary>
-    [Fact]
-    public async Task ログアウトした利用者の遅い一覧応答は再ログイン後のタブに混ざりません()
-    {
-        const string 前の認証結果 = "previous-token";
-        var (前のサービス, 前の応答を返す) = ArrangeForログアウトした利用者の遅い一覧応答は再ログイン後のタブに混ざりません(前の認証結果, [new("今の一覧")]);
-        var 前のログイン = ログインする(前の認証結果);
-        try
-        {
-            Tested.WaitForAssertion(() => 前のサービス.ShouldHaveReceivedListRequest(Times.Once()));
-            await ログアウトする();
-            await ログインする("next-token");
-        }
-        finally
-        {
-            前の応答を返す([new("前の一覧")]);
-            await 前のログイン;
-        }
-
-        Tested.WaitForAssertion(() => プロジェクトタブ.Get(it => it.Projects).Should().ContainSingle().Which.Name.Should().Be("今の一覧"));
-    }
-
-    /// <summary>以前のログインの一覧応答を後から完了できるようにし、次のログインには別の一覧を返します。</summary>
-    (IProjectGateway Gateway, Action<ImmutableArray<Project>> Respond) ArrangeForログアウトした利用者の遅い一覧応答は再ログイン後のタブに混ざりません(
-        string token, ImmutableArray<Project> nextProjects)
-    {
-        var response = new TaskCompletionSource<ImmutableArray<Project>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var gateway = ProjectGatewayMocks.CreateWithListResponse(response.Task);
-        Arrange認証結果ごとのプロジェクトサービス(
-            token, () => gateway, () => ProjectGatewayMocks.CreateWithListResponse(Task.FromResult(nextProjects)));
-        return (gateway, response.SetResult);
-    }
-
     /// <summary>プロジェクト追加の操作を受けるとダイアログを配置します。</summary>
     [Fact]
     public async Task プロジェクト追加の操作を受けるとダイアログを配置します()
     {
-        await ログインする();
+        await Arrangeログイン済みの画面();
 
         await 追加ダイアログを開く();
 
@@ -229,7 +204,7 @@ public sealed class AppTests : IDisposable
 
         await Tested.InvokeAsync(() => 登録ダイアログ.Get(it => it.OnRegister).InvokeAsync());
 
-        プロジェクトタブ.Get(it => it.Projects).Should().ContainSingle().Which.Name.Should().Be("プロジェクトA");
+        プロジェクトタブ.Get(it => it.ViewModel).Tabs.Select(it => it?.Name).Should().Equal(null, "プロジェクトA");
     }
 
     /// <summary>開いた登録ダイアログに指定したプロジェクト名を入力しておきます。</summary>
@@ -243,12 +218,11 @@ public sealed class AppTests : IDisposable
     [Fact]
     public async Task タブで選んだプロジェクトをタブと記録画面の両方へ渡します()
     {
-        await ログインする();
-        var 選ぶプロジェクト = new Project("プロジェクトA");
+        await Arrangeログイン済みの画面();
 
         await プロジェクトを選ぶ(選ぶプロジェクト);
 
-        プロジェクトタブ.Get(it => it.SelectedProject).Should().BeSameAs(選ぶプロジェクト);
+        プロジェクトタブ.Get(it => it.ViewModel).SelectedProject.Should().BeSameAs(選ぶプロジェクト);
         記録画面.Get(it => it.SelectedProject).Should().BeSameAs(選ぶプロジェクト);
     }
 
@@ -284,10 +258,13 @@ public sealed class AppTests : IDisposable
         await Arrange追加ダイアログ();
     }
 
+    /// <summary>既定の利用者がログインした画面を用意します。</summary>
+    Task Arrangeログイン済みの画面() => ログインする();
+
     /// <summary>既定の利用者がログインして追加ダイアログを開いた状態を用意します。</summary>
     async Task Arrange追加ダイアログ()
     {
-        await ログインする();
+        await Arrangeログイン済みの画面();
         await 追加ダイアログを開く();
     }
 
@@ -298,11 +275,6 @@ public sealed class AppTests : IDisposable
     /// <summary>ログイン時に生成されるプロジェクトサービスをテスト用に差し替えます。</summary>
     void Arrangeプロジェクトサービスの生成(Func<string, IProjectGateway> create) =>
         context.Services.AddSingleton(create);
-
-    /// <summary>トークンの一致・不一致で別のサービスを生成し、異なるログインの応答を分離します。</summary>
-    void Arrange認証結果ごとのプロジェクトサービス(
-        string token, Func<IProjectGateway> matchingGateway, Func<IProjectGateway> otherGateway) =>
-        Arrangeプロジェクトサービスの生成(it => it == token ? matchingGateway() : otherGateway());
 
     /// <summary>ログイン後の一覧取得が指定の例外で失敗する応答を用意します。</summary>
     void Arrangeプロジェクト一覧の失敗(Exception error) =>

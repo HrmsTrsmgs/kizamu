@@ -55,7 +55,7 @@ export function timeRecordRepositoryContract(createRepository: () => TimeRecordR
   })
 
   test('一覧の取得後に記録を追加・更新しても取得済みの一覧は取得時点の内容を保ちます', () => {
-    tested.add(最初の記録)
+    arrangeSavedRecords(最初の記録)
     /** 後から記録を追加・更新しても、取得時点の内容が保たれるかを確かめる一覧。 */
     const 一覧 = tested.all()
 
@@ -79,9 +79,9 @@ export function timeRecordRepositoryContract(createRepository: () => TimeRecordR
     const 更新する = () => tested.update(終了済みの記録.id,
       /** @param record 処理の対象となる一件の時間記録。 */
       record => record.end(終了時刻.add({
-      /** テストで基準時刻をずらす分数。 */
-      minutes: 30
-    })))
+        /** テストで基準時刻をずらす分数。 */
+        minutes: 30
+      })))
 
     更新する.should.throw(TimeRecordAlreadyEndedError)
     tested.all().should.toStrictEqual([終了済みの記録, 次の記録])

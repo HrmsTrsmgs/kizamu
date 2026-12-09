@@ -12,16 +12,23 @@ public sealed class TimeRecordDatabaseTests
     /// <summary>保存した行を読み戻す際の識別子です。</summary>
     readonly Guid 記録ID = Guid.NewGuid();
 
+    /// <summary>マイグレーションを適用した保存先へ追加する通常の未終了の記録です。</summary>
+    readonly StoredTimeRecord 未終了の記録;
+
+    /// <summary>保存する記録を用意します。</summary>
+    public TimeRecordDatabaseTests() =>
+        未終了の記録 = new(記録ID, new DateTimeOffset(2026, 8, 1, 9, 0, 0, TimeSpan.Zero), null);
+
     /// <summary>モデルから作成したデータベースに利用者IDが保存されることを確認します。</summary>
     [Fact]
     public void 作業記録に保存した利用者IDをSQLiteから読み戻せます()
     {
-        using var データベース = CreateConfiguredDatabase("Data Source=:memory:");
-        ArrangeFor作業記録に保存した利用者IDをSQLiteから読み戻せます(データベース);
+        using var tested = CreateConfiguredDatabase("Data Source=:memory:");
+        ArrangeFor作業記録に保存した利用者IDをSQLiteから読み戻せます(tested);
 
-        SaveRecord(データベース, 記録ID, "first-user");
+        SaveRecord(tested, 記録ID, "first-user");
 
-        ReadUserId(データベース, 記録ID).Should().Be("first-user");
+        ReadUserId(tested, 記録ID).Should().Be("first-user");
     }
 
     /// <summary>インメモリの接続を開いてスキーマを作り、コンテキストの寿命まで保存先を保持します。</summary>
@@ -53,14 +60,13 @@ public sealed class TimeRecordDatabaseTests
     public void 空のSQLiteファイルに現行のマイグレーションを適用すると未終了の作業記録を保存できます()
     {
         using var ファイル = new TemporarySqliteDatabaseFile();
-        using var データベース = ArrangeFor空のSQLiteファイルに現行のマイグレーションを適用すると未終了の作業記録を保存できます(ファイル);
+        using var tested = ArrangeFor空のSQLiteファイルに現行のマイグレーションを適用すると未終了の作業記録を保存できます(ファイル);
 
-        データベース.Database.Migrate();
+        tested.Database.Migrate();
 
-        データベース.Database.GetAppliedMigrations().Should().NotBeEmpty();
-        var 開始時刻 = new DateTimeOffset(2026, 8, 1, 9, 0, 0, TimeSpan.Zero);
-        データベース.TimeRecords.Add(new(記録ID, 開始時刻, null));
-        データベース.SaveChanges().Should().Be(1);
+        tested.Database.GetAppliedMigrations().Should().NotBeEmpty();
+        tested.TimeRecords.Add(未終了の記録);
+        tested.SaveChanges().Should().Be(1);
     }
 
     /// <summary>空のファイルを作り、そのファイルを接続先に指定します（マイグレーションはまだ適用しません）。</summary>

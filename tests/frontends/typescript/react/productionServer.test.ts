@@ -23,6 +23,25 @@ test('公開用サーバーは設定した業務APIへ同一オリジンの要�
   })
 }, 30000)
 
+/**
+ * 指定されたステータスと、受け取ったパス・クエリを返す業務APIの代役を作ります。
+ * @param statusCode 中継先が返すHTTPステータス。
+ */
+function createPathEchoBackend(statusCode: number) {
+  return createServer((
+    /** 公開用サーバーから中継された要求。 */
+    request,
+    /** 到着先のパスとクエリをJSONで返す応答。 */
+    response
+  ) => {
+    response.writeHead(statusCode, { 'content-type': 'application/json' })
+    response.end(JSON.stringify({
+      /** バックエンドが受け取ったパスとクエリ。 */
+      path: request.url
+    }))
+  })
+}
+
 test('公開用サーバーは要求のメソッド・ホスト・ヘッダーと本文を業務APIへ中継します', async () => {
   await withProxyServer(createRequestEchoBackend(), async (
     /** 公開用サーバーの待ち受けURL。 */
@@ -46,40 +65,6 @@ test('公開用サーバーは要求のメソッド・ホスト・ヘッダー�
     })
   })
 }, 30000)
-
-test.each(['http:', 'https:'] as const)('中継先への%s接続が失敗すると502を返します', async (
-  /** 接続先に指定する通信プロトコル。 */
-  protocol
-) => {
-  await withProxyServer(createDisconnectingBackend(), async (
-    /** 公開用サーバーの待ち受けURL。 */
-    listeningUrl
-  ) => {
-    /** 中継先へ接続できなかった場合のHTTP応答。 */
-    const response = await fetch(`${listeningUrl}/api/health`, { signal: AbortSignal.timeout(3000) })
-
-    response.status.should.equal(HttpStatus.HTTP_STATUS_BAD_GATEWAY)
-  }, protocol)
-}, 30000)
-
-/**
- * 指定されたステータスと、受け取ったパス・クエリを返す業務APIの代役を作ります。
- * @param statusCode 中継先が返すHTTPステータス。
- */
-function createPathEchoBackend(statusCode: number) {
-  return createServer((
-    /** 公開用サーバーから中継された要求。 */
-    request,
-    /** 到着先のパスとクエリをJSONで返す応答。 */
-    response
-  ) => {
-    response.writeHead(statusCode, { 'content-type': 'application/json' })
-    response.end(JSON.stringify({
-      /** バックエンドが受け取ったパスとクエリ。 */
-      path: request.url
-    }))
-  })
-}
 
 /** 要求のメソッド、Host、任意のヘッダーと本文を返す業務APIの代役を作ります。 */
 function createRequestEchoBackend() {
@@ -108,56 +93,27 @@ function createRequestEchoBackend() {
   })
 }
 
+test.each(['http:', 'https:'] as const)('中継先への%s接続が失敗すると502を返します', async (
+  /** 接続先に指定する通信プロトコル。 */
+  protocol
+) => {
+  await withProxyServer(createDisconnectingBackend(), async (
+    /** 公開用サーバーの待ち受けURL。 */
+    listeningUrl
+  ) => {
+    /** 中継先へ接続できなかった場合のHTTP応答。 */
+    const response = await fetch(`${listeningUrl}/api/health`, { signal: AbortSignal.timeout(3000) })
+
+    response.status.should.equal(HttpStatus.HTTP_STATUS_BAD_GATEWAY)
+  }, protocol)
+}, 30000)
+
 /** 接続直後に切断し、業務APIとの通信に失敗する前提を作ります。 */
 function createDisconnectingBackend() {
   /** 接続を直ちに切断することで通信エラーを起こすローカルの代役。 */
   const backend = createServer()
   backend.on('connection', /** @param socket 中継先へ接続したソケット。 */ socket => socket.destroy())
   return backend
-}
-
-/**
- * ローカルの中継先と公開用サーバーを起動し、検証後に両方を停止します。
- * @param backend 中継先の代役。
- * @param verify 公開用サーバーを経由して中継を確認する処理。
- * @param protocol 上流との接続に使う通信プロトコル。
- */
-async function withProxyServer(
-  backend: Server,
-  verify: (
-    /** 公開用サーバーの待ち受けURL。 */
-    listeningUrl: string,
-    /** 中継先の待ち受けURL。 */
-    backendUrl: string
-  ) => Promise<void>,
-  protocol: 'http:' | 'https:' = 'http:'
-) {
-  await new Promise<void>(
-    /** @param resolve バックエンドの待ち受け開始を知らせる関数。 */
-    (resolve) => backend.listen(0, '127.0.0.1', resolve))
-  try {
-    /** OSが割り当てたバックエンド用ポートを取得するための待受情報。 */
-    const backendAddress = backend.address()
-    if (!backendAddress || typeof backendAddress === 'string') throw new Error('業務APIのポートを取得できませんでした')
-    /** 公開用サーバーに上流の接続先として設定するURL。 */
-    const backendUrl = `${protocol}//127.0.0.1:${backendAddress.port}`
-    /** 中継先へAPI要求を転送する公開用サーバー。 */
-    const server = await startListeningServer(backendUrl)
-    try {
-      await verify(server.url, backendUrl)
-    } finally {
-      await server.close()
-    }
-  } finally {
-    await new Promise<void>(
-      /**
-       * @param resolve プロセスまたはサーバーの停止完了を知らせる関数。
-       * @param reject バックエンドの停止に失敗した原因を待機側に返す関数。
-       */
-      (resolve, reject) => backend.close(
-      /** @param error テスト用バックエンドが停止に失敗した場合のエラー。 */
-      (error) => error ? reject(error) : resolve()))
-  }
 }
 
 describe('公開用サーバーの静的成果物配信', () => {
@@ -224,6 +180,24 @@ describe('公開用サーバーの静的成果物配信', () => {
       Buffer.from(await image.arrayBuffer()).should.deep.equal(onePixelPng)
     })
   })
+
+  /**
+   * 配布先にテスト用PNGを一時配置し、検証終了時に作成したディレクトリを片付けます。
+   * @param png 静的配信でバイト列を照合するための PNG データ。
+   * @param verify 準備したテスト環境を使って期待結果を確認する処理。
+   */
+  async function withPngFixture(png: Buffer, verify: (/** テスト用 PNG を要求する公開パス。 */ imagePath: string) => Promise<void>) {
+    /** 静的サーバーが配信する、Reactのビルド成果物のルート。 */
+    const distPath = fileURLToPath(new URL('../../../../src/frontends/typescript/react/dist/', import.meta.url))
+    /** 他のケースの成果物と混ざらないよう、この画像専用に作成するディレクトリ。 */
+    const fixturePath = await mkdtemp(join(distPath, 'image-test-'))
+    try {
+      await writeFile(join(fixturePath, 'sample.png'), png)
+      await verify(`/${basename(fixturePath)}/sample.png`)
+    } finally {
+      await rm(fixturePath, { recursive: true })
+    }
+  }
 })
 
 /** HTMLから各配信資産の参照先を抽出するための書式と、不在時の診断。 */
@@ -261,33 +235,14 @@ async function getPageAssetUrl(listeningUrl: string, asset: keyof typeof assetRe
 }
 
 /**
- * 配布先にテスト用PNGを一時配置し、検証終了時に作成したディレクトリを片付けます。
- * @param png 静的配信でバイト列を照合するための PNG データ。
- * @param verify 準備したテスト環境を使って期待結果を確認する処理。
- */
-async function withPngFixture(png: Buffer, verify: (/** テスト用 PNG を要求する公開パス。 */ imagePath: string) => Promise<void>) {
-  /** 静的サーバーが配信する、Reactのビルド成果物のルート。 */
-  const distPath = fileURLToPath(new URL('../../../../src/frontends/typescript/react/dist/', import.meta.url))
-  /** 他のケースの成果物と混ざらないよう、この画像専用に作成するディレクトリ。 */
-  const fixturePath = await mkdtemp(join(distPath, 'image-test-'))
-  try {
-    await writeFile(join(fixturePath, 'sample.png'), png)
-    await verify(`/${basename(fixturePath)}/sample.png`)
-  } finally {
-    await rm(fixturePath, { recursive: true })
-  }
-}
-
-/**
  * 空きポートで公開用サーバーを起動し、待受URLと子プロセスを終了する操作を返します。
  * @param apiBaseUrl 公開用サーバーが API 要求を転送するバックエンドのベース URL。
  */
 async function startListeningServer(apiBaseUrl: string) {
-  /** このテストを起動したnpmから、公開用サーバーの起動スクリプトを呼ぶためのパス。 */
-  const npmEntry = process.env.npm_execpath
-  if (!npmEntry) throw new Error('npm経由でテストを実行してください')
+  /** npm start と Docker CMD が使う公開用サーバーのエントリーポイント。 */
+  const serverEntry = fileURLToPath(new URL('../../../../src/frontends/typescript/react/server.mjs', import.meta.url))
   /** 中継先と空きポートを環境変数で指定して起動した公開用サーバーのプロセス。 */
-  const server = spawn(process.execPath, [npmEntry, 'run', 'start', '--workspace=kizamu-frontend-react'], {
+  const server = spawn(process.execPath, [serverEntry], {
     env: {
       ...process.env,
       /** 子プロセスの待ち受けポート。0 で空きポートを割り当てる。 */
@@ -297,20 +252,15 @@ async function startListeningServer(apiBaseUrl: string) {
     },
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,
-    detached: process.platform !== 'win32',
   })
   /** 停止要求後に子プロセスと入出力が実際に閉じるまで待つ通知。 */
   const closed = new Promise<void>(
     /** @param resolve プロセスまたはサーバーの停止完了を知らせる関数。 */
     (resolve) => server.once('close', () => resolve()))
-  /** 起動した子プロセスのツリーを終了し、closeイベントの完了まで待つ処理。 */
+  /** 起動した子プロセスを終了し、closeイベントの完了まで待つ処理。 */
   const close = async () => {
     if (server.pid && server.exitCode === null && server.signalCode === null) {
-      if (process.platform === 'win32') {
-        await promisify(execFile)('taskkill', ['/pid', String(server.pid), '/T', '/F'])
-      } else {
-        process.kill(-server.pid, 'SIGTERM')
-      }
+      server.kill()
     }
     await closed
   }
@@ -365,5 +315,49 @@ async function waitForListeningUrl(server: ChildProcessByStdio<null, Readable, R
     })
   } finally {
     clearTimeout(startupTimeout)
+  }
+}
+
+/**
+ * ローカルの中継先と公開用サーバーを起動し、検証後に両方を停止します。
+ * @param backend 中継先の代役。
+ * @param verify 公開用サーバーを経由して中継を確認する処理。
+ * @param protocol 上流との接続に使う通信プロトコル。
+ */
+async function withProxyServer(
+  backend: Server,
+  verify: (
+    /** 公開用サーバーの待ち受けURL。 */
+    listeningUrl: string,
+    /** 中継先の待ち受けURL。 */
+    backendUrl: string
+  ) => Promise<void>,
+  protocol: 'http:' | 'https:' = 'http:'
+) {
+  await new Promise<void>(
+    /** @param resolve バックエンドの待ち受け開始を知らせる関数。 */
+    (resolve) => backend.listen(0, '127.0.0.1', resolve))
+  try {
+    /** OSが割り当てたバックエンド用ポートを取得するための待受情報。 */
+    const backendAddress = backend.address()
+    if (!backendAddress || typeof backendAddress === 'string') throw new Error('業務APIのポートを取得できませんでした')
+    /** 公開用サーバーに上流の接続先として設定するURL。 */
+    const backendUrl = `${protocol}//127.0.0.1:${backendAddress.port}`
+    /** 中継先へAPI要求を転送する公開用サーバー。 */
+    const server = await startListeningServer(backendUrl)
+    try {
+      await verify(server.url, backendUrl)
+    } finally {
+      await server.close()
+    }
+  } finally {
+    await new Promise<void>(
+      /**
+       * @param resolve プロセスまたはサーバーの停止完了を知らせる関数。
+       * @param reject バックエンドの停止に失敗した原因を待機側に返す関数。
+       */
+      (resolve, reject) => backend.close(
+      /** @param error テスト用バックエンドが停止に失敗した場合のエラー。 */
+      (error) => error ? reject(error) : resolve()))
   }
 }

@@ -14,6 +14,9 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
     readonly List<string> 名前の通知 = [];
     /// <summary>ダイアログから親へ通知されたボタン操作です。</summary>
     readonly List<string> 操作の通知 = [];
+    /// <summary>空の下書きと正常状態を使って描画する通常の登録フォームです。</summary>
+    IRenderedComponent<ProjectRegistrationDialog> Tested => field ??= Arrangeダイアログ();
+
     /// <summary>見出しや入力欄の参照先を比較するため、同じ画面に二つのフォームを描画します。</summary>
     IRenderedComponent<IComponent> 二つのダイアログ =>
         field ??=
@@ -68,9 +71,7 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
     [Fact]
     public void 登録失敗していないときは通知を表示しません()
     {
-        var tested = Arrangeダイアログ();
-
-        tested.FindAll("[role=alert]").Should().BeEmpty();
+        Tested.FindAll("[role=alert]").Should().BeEmpty();
     }
 
     /// <summary>渡されたプロジェクト名を入力欄に表示します。</summary>
@@ -86,9 +87,7 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
     [Fact]
     public void 変更したプロジェクト名を親へ通知します()
     {
-        var tested = Arrangeダイアログ();
-
-        tested.Find("input").Change("プロジェクトB");
+        Tested.Find("input").Change("プロジェクトB");
 
         名前の通知.Should().Equal("プロジェクトB");
     }
@@ -99,9 +98,7 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
     [InlineData("キャンセル")]
     public void 押したボタンに対応する操作を親へ通知します(string ボタン名)
     {
-        var tested = Arrangeダイアログ();
-
-        tested.FindAll("button").Single(it => it.TextContent == ボタン名).Click();
+        Tested.FindAll("button").Single(it => it.TextContent == ボタン名).Click();
 
         操作の通知.Should().Equal(ボタン名);
     }

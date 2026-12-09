@@ -47,7 +47,12 @@ public sealed record TimeRecord
     public DateTimeOffset? EndedAt { get; private init; }
 
     /// <summary>作業記録が属するプロジェクトを取得します。未指定の場合は <see langword="null"/> です。</summary>
-    public Project? Project { get; }
+    public Project? Project { get; private init; }
+
+    /// <summary>作業記録のプロジェクトを割り当て、変更または解除した記録を返します。</summary>
+    /// <param name="project">割り当てるプロジェクト。所属を解除する場合は <see langword="null"/>。</param>
+    /// <returns>指定した所属を持つ作業記録。</returns>
+    public TimeRecord AssignProject(Project? project) => this with { Project = project };
 
     /// <summary>作業記録が記録中かどうかを取得します。</summary>
     public bool IsRecording => EndedAt is null;
@@ -59,6 +64,13 @@ public sealed record TimeRecord
     /// <returns>新しい識別子を持つ、プロジェクト未指定の記録中の作業記録。</returns>
     public static TimeRecord Start(DateTimeOffset startedAt) =>
         new(Guid.NewGuid(), startedAt, null);
+
+    /// <summary>指定したプロジェクトに属し、指定した時刻に開始した作業記録を生成します。</summary>
+    /// <param name="startedAt">作業記録を開始した時刻。</param>
+    /// <param name="project">作業記録の所属先。</param>
+    /// <returns>指定したプロジェクトに属する開始状態の作業記録。</returns>
+    public static TimeRecord Start(DateTimeOffset startedAt, Project project) =>
+        new(Guid.NewGuid(), startedAt, null, project);
 
     /// <summary>開始から終了までの経過時間を返します。記録中は指定した時刻までを計ります。</summary>
     /// <param name="asOf">記録中の経過時間を求める基準時刻。</param>

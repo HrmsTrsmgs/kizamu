@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 
 # 実CLI/HTTPを使わずに配備の順序とイメージ参照を照合する。
-$expected = [Collections.Generic.Queue[object]]::new()
+. (Join-Path $PSScriptRoot 'test/ExpectedCalls.ps1')
 $temporaryFiles = [Collections.Generic.List[string]]::new()
 $authDirectories = [Collections.Generic.List[string]]::new()
 $deployScript = Join-Path $PSScriptRoot '../../scripts/Deploy-AzureDemo.ps1'
@@ -25,18 +25,6 @@ $currentImages = @{}
 foreach ($row in $rows) {
     $taggedImages[$row.Key] = "$registry/$($row.Repository):$tag"
     $currentImages[$row.Key] = "existing.example.invalid/$($row.Repository):current"
-}
-
-function Expect-Call([string]$Command, $Result, [int]$ExitCode = 0) {
-    $expected.Enqueue(@{ Command = $Command; Result = $Result; ExitCode = $ExitCode })
-}
-
-function Complete-Call([string]$Command) {
-    if ($expected.Count -eq 0) { throw "予期しない呼び出し: $Command" }
-    $call = $expected.Dequeue()
-    if ($call.Command -cne $Command) { throw "呼び出し順序または引数が異なります。期待: $($call.Command) / 実際: $Command" }
-    $global:LASTEXITCODE = $call.ExitCode
-    if ($null -ne $call.Result) { $call.Result }
 }
 
 function Invoke-FakeAz {
@@ -221,7 +209,7 @@ function Invoke-DeploymentCase([hashtable]$Options, [string]$ExpectedError, [swi
         $failure = $_.Exception.Message
     }
     if ($failure -cne $ExpectedError -and ($failure -or $ExpectedError)) { throw "終了理由が異なります。期待: $ExpectedError / 実際: $failure" }
-    if ($expected.Count -ne 0) { throw "未実行の呼び出しがあります: $($expected.Peek().Command)" }
+    Assert-ExpectedCallsCompleted
     foreach ($file in $temporaryFiles) {
         if (Test-Path -LiteralPath $file) { throw 'Bicepへ渡した一時JSONが残っています。' }
     }
