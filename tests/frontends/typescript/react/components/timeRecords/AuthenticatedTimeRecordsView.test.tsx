@@ -54,12 +54,36 @@ describe('AuthenticatedTimeRecordsView', () => {
     vi.mocked(useTimeRecorder).mockReturnValue({ ...recorder, recordsFor: vi.fn(() => []), activeRecordFor: vi.fn(() => null) })
   })
 
-  it('渡された記録サービスを使い未指定では記録画面へ状態と操作を渡します', () => {
-    /** 記録フックへ渡されるセッションのサービス。 */
-    const { timeRecords } = arrangeView()
+  describe('未指定タブを選択した初期画面', () => {
+    /** ログイン中のサービスと親への操作の通知先。 */
+    let sessionBindings: ReturnType<typeof arrangeView>
 
-    vi.mocked(useTimeRecorder).should.have.been.calledOnceWith(timeRecords)
-    vi.mocked(TimeRecorderView).mock.calls.map(([props]) => props).should.toStrictEqual([recorder])
+    beforeEach(() => {
+      sessionBindings = arrangeView()
+    })
+
+    it('記録フックへ渡された記録サービスを引き渡します', () => {
+      vi.mocked(useTimeRecorder).should.have.been.calledOnceWith(sessionBindings.timeRecords)
+    })
+
+    it('未指定では記録画面へ状態と操作を渡します', () => {
+      vi.mocked(TimeRecorderView).mock.calls.map(([props]) => props).should.toStrictEqual([recorder])
+    })
+
+    it('記録中の記録がないプロジェクトはタブへ記録中でないと伝えます', () => {
+      const [props] = vi.mocked(ProjectTabs).mock.calls[0]
+      props.hasActiveRecord(プロジェクト).should.equal(false)
+    })
+
+    it('追加画面が閉じている場合は登録ダイアログを配置しません', () => {
+      vi.mocked(ProjectRegistrationDialog).should.have.callCount(0)
+    })
+
+    it('ログアウトボタンを押すと親から受け取った操作を呼びます', () => {
+      fireEvent.click(screen.getByRole('button', { name: 'ログアウト' }))
+
+      sessionBindings.onSignOut.should.have.callCount(1)
+    })
   })
 
   it('選択されたプロジェクトの関連付けが未実装であることを表示します', () => {
@@ -84,20 +108,7 @@ describe('AuthenticatedTimeRecordsView', () => {
     }])
   })
 
-  it('記録中の記録がないプロジェクトはタブへ記録中でないと伝えます', () => {
-    arrangeView()
-
-    const [props] = vi.mocked(ProjectTabs).mock.calls[0]
-    props.hasActiveRecord(プロジェクト).should.equal(false)
-  })
-
-  it('追加画面が閉じている場合は登録ダイアログを配置しません', () => {
-    arrangeView()
-
-    vi.mocked(ProjectRegistrationDialog).should.have.callCount(0)
-  })
-
-  it('追加画面が開いている場合は登録ダイアログへ下書きと操作を渡します', () => {
+  it('登録に失敗して追加画面が開いている場合は登録ダイアログへ失敗状態・下書き・操作を渡します', () => {
     arrangeViewWithRegistration({ isOpen: true, isRegistrationFailed: true })
 
     vi.mocked(ProjectRegistrationDialog).mock.calls.map(([props]) => props).should.toStrictEqual([{
@@ -119,15 +130,6 @@ describe('AuthenticatedTimeRecordsView', () => {
     const { timeRecords, onAuthenticationRequired } = arrangeViewWithRegistration({ isAuthenticationRequired: true })
 
     onAuthenticationRequired.should.have.been.calledOnceWith(timeRecords)
-  })
-
-  it('ログアウトボタンを押すと親から受け取った操作を呼びます', () => {
-    /** ログアウトボタンのクリックを受け取る親側のモック。 */
-    const { onSignOut } = arrangeView()
-
-    fireEvent.click(screen.getByRole('button', { name: 'ログアウト' }))
-
-    onSignOut.should.have.callCount(1)
   })
 
   /** 既定の登録状態からケースが確認する条件だけを変え、ログイン後の画面を描画します。 */

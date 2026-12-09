@@ -83,6 +83,14 @@ test('検証器で障害が発生すると処理を呼ばず元の例外をFasti
   operation.should.not.toHaveBeenCalled()
 })
 
+/** 検証器で発生させ、例外の同一性も照合できる障害を返します。 */
+function arrangeVerificationFailure() {
+  /** 検証器が送出する障害。 */
+  const failure = new Error('verification failure')
+  verifyToken.mockRejectedValue(failure)
+  return failure
+}
+
 test('本人用の処理で障害が発生すると元の例外をFastifyへ伝えます', async () => {
   /** 認証後の処理からそのまま伝わることを照合する障害。 */
   const failure = arrangeOperationFailure()
@@ -93,14 +101,6 @@ test('本人用の処理で障害が発生すると元の例外をFastifyへ伝�
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_INTERNAL_SERVER_ERROR)
   expect(observedError).toBe(failure)
 })
-
-/** 検証器で発生させ、例外の同一性も照合できる障害を返します。 */
-function arrangeVerificationFailure() {
-  /** 検証器が送出する障害。 */
-  const failure = new Error('verification failure')
-  verifyToken.mockRejectedValue(failure)
-  return failure
-}
 
 /** 本人確認後の処理で発生させ、例外の同一性も照合できる障害を返します。 */
 function arrangeOperationFailure() {

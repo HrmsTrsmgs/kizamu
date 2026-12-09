@@ -15,10 +15,10 @@ public sealed class HtmlDateTimeExtensionsTests
     {
         var instant = DateTimeOffset.Parse(日時);
 
-        var tested = instant.ToHtmlDateTimeAttribute();
+        var 変換したHTML日時 = instant.ToHtmlDateTimeAttribute();
 
-        tested.Should().Be(HTML表記);
-        DateTimeOffset.Parse(tested).Should().Be(instant);
+        変換したHTML日時.Should().Be(HTML表記);
+        DateTimeOffset.Parse(変換したHTML日時).Should().Be(instant);
     }
 
     /// <summary>秒や日付を繰り上げず小数秒の4桁目以降を切り捨てます。</summary>

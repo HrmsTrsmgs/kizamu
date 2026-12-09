@@ -60,9 +60,9 @@ public sealed class TimeRecorderPanelTests : IDisposable
         tested.Find("button").HasAttribute("disabled").Should().Be(!操作できる);
     }
 
-    /// <summary>最新状態が未確認の場合はページの再読み込みを案内します。</summary>
+    /// <summary>最新状態が未確認の場合は再取得ボタンを表示せずページの再読み込みを案内します。</summary>
     [Fact]
-    public void 最新状態が未確認の場合はページの再読み込みを案内します()
+    public void 最新状態が未確認の場合は再取得ボタンを表示せずページの再読み込みを案内します()
     {
         var tested = Arrangeパネル(isStateUnconfirmed: true);
 

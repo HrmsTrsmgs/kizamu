@@ -15,10 +15,6 @@ public sealed class TimeRecordTests
 
     /// <summary>固定の時刻に開始し、終了や経過時間の取得に使う進行中の記録です。</summary>
     readonly TimeRecord tested = TimeRecord.Start(開始時刻);
-    /// <summary>同じ値で復元した記録との比較や、再終了で元の時刻が保たれることの確認に使います。</summary>
-    readonly TimeRecord 終了済みの記録 = new(記録ID, 開始時刻, 終了時刻);
-    /// <summary>所属変更後のプロジェクトとして使う既定値です。</summary>
-    readonly Project 調査 = new("調査");
 
     /// <summary>所属先を指定して復元した記録で、終了操作をまたいで同じプロジェクトを参照できることを検証します。</summary>
     public sealed class WithProjectTests
@@ -46,33 +42,99 @@ public sealed class TimeRecordTests
         }
     }
 
-    /// <summary>未指定の完了記録に所属を割り当てても識別子と時刻を保つことを検証します。</summary>
-    [Fact]
-    public void 未指定の完了記録を分類すると同じ識別子と時刻で所属を取得できます()
+    /// <summary>所属未指定の完了記録の分類、等価性、経過時間と再終了時の振る舞いを検証します。</summary>
+    public sealed class CompletedRecordWithoutProjectTests
     {
-        var 開発 = new Project("開発");
+        /// <summary>固定の識別子と時刻を持つ所属未指定の完了記録です。</summary>
+        readonly TimeRecord tested = new(記録ID, 開始時刻, 終了時刻);
+        /// <summary>完了記録を分類する際の通常のプロジェクトです。</summary>
+        readonly Project 開発 = new("開発");
 
-        var 分類した記録 = 終了済みの記録.AssignProject(開発);
+        /// <summary>未指定の完了記録に所属を割り当てても識別子と時刻を保つことを検証します。</summary>
+        [Fact]
+        public void 未指定の完了記録を分類すると同じ識別子と時刻で所属を取得できます()
+        {
+            tested.AssignProject(開発).Should().Be(new TimeRecord(記録ID, 開始時刻, 終了時刻, 開発));
+        }
 
-        分類した記録.Should().Be(new TimeRecord(記録ID, 開始時刻, 終了時刻, 開発));
+        /// <summary>プロジェクト未指定の記録を同じ識別子・開始時刻・終了時刻で復元したとき、二つの記録が値として等しいことを確かめます。</summary>
+        [Fact]
+        public void プロジェクト未指定で識別子と開始時刻と終了時刻が同じ記録は等しくなります()
+        {
+            var 復元した記録 = new TimeRecord(記録ID, 開始時刻, 終了時刻);
+
+            (tested == 復元した記録).Should().BeTrue();
+        }
+
+        /// <summary>両方ともプロジェクト未指定で識別子だけが異なる記録は等しくなりません。</summary>
+        [Fact]
+        public void 両方ともプロジェクト未指定で識別子だけが異なる記録は等しくなりません()
+        {
+            var 別の記録ID = Guid.Parse("019cde5b-4c00-7000-8000-000000000002");
+            var 比較する記録 = new TimeRecord(別の記録ID, 開始時刻, 終了時刻);
+
+            (tested == 比較する記録).Should().BeFalse();
+        }
+
+        /// <summary>両方ともプロジェクト未指定で開始時刻だけが異なる記録は等しくなりません。</summary>
+        [Fact]
+        public void 両方ともプロジェクト未指定で開始時刻だけが異なる記録は等しくなりません()
+        {
+            var 比較する記録 = new TimeRecord(記録ID, 開始時刻.AddMinutes(1), 終了時刻);
+
+            (tested == 比較する記録).Should().BeFalse();
+        }
+
+        /// <summary>両方ともプロジェクト未指定で終了時刻だけが異なる記録は等しくなりません。</summary>
+        [Fact]
+        public void 両方ともプロジェクト未指定で終了時刻だけが異なる記録は等しくなりません()
+        {
+            var 比較する記録 = new TimeRecord(記録ID, 開始時刻, 終了時刻.AddMinutes(1));
+
+            (tested == 比較する記録).Should().BeFalse();
+        }
+
+        /// <summary>終了済みの記録の経過時間は指定した時刻にかかわらず開始から終了までです。</summary>
+        [Fact]
+        public void 終了済みの記録の経過時間は指定した時刻にかかわらず開始から終了までです()
+        {
+            tested.DurationAt(終了時刻.AddDays(1)).Should().Be(TimeSpan.FromMinutes(90));
+        }
+
+        /// <summary>終了済みの記録を再び終了すると例外が投げられ元の終了時刻は保たれます。</summary>
+        [Theory]
+        [InlineData(0)]
+        [InlineData(30)]
+        public void 終了済みの記録を再び終了すると例外が投げられ元の終了時刻は保たれます(int 終了後の分数)
+        {
+            var 終了する = () => tested.End(終了時刻.AddMinutes(終了後の分数));
+
+            終了する.Should().ThrowExactly<TimeRecordAlreadyEndedException>();
+            tested.EndedAt.Should().Be(終了時刻);
+        }
     }
 
-    /// <summary>完了記録の所属を変更しても識別子と時刻を保つことを検証します。</summary>
-    [Fact]
-    public void 完了記録の割り当て先を変えると同じ識別子と時刻で新しいプロジェクトに属します()
+    /// <summary>所属を持つ完了記録の割り当て先の変更と解除を検証します。</summary>
+    public sealed class CompletedRecordWithProjectTests
     {
-        var tested = new TimeRecord(記録ID, 開始時刻, 終了時刻, new Project("開発"));
+        /// <summary>所属を変更する前の完了記録です。</summary>
+        readonly TimeRecord tested = new(記録ID, 開始時刻, 終了時刻, new Project("開発"));
+        /// <summary>所属の変更先となる通常のプロジェクトです。</summary>
+        readonly Project 調査 = new("調査");
 
-        tested.AssignProject(調査).Should().Be(new TimeRecord(記録ID, 開始時刻, 終了時刻, 調査));
-    }
+        /// <summary>完了記録の所属を変更しても識別子と時刻を保つことを検証します。</summary>
+        [Fact]
+        public void 完了記録の割り当て先を変えると同じ識別子と時刻で新しいプロジェクトに属します()
+        {
+            tested.AssignProject(調査).Should().Be(new TimeRecord(記録ID, 開始時刻, 終了時刻, 調査));
+        }
 
-    /// <summary>完了記録の所属を解除しても識別子と時刻を保つことを検証します。</summary>
-    [Fact]
-    public void 完了記録の割り当てを解除すると識別子と時刻を保った未指定の記録になります()
-    {
-        var tested = new TimeRecord(記録ID, 開始時刻, 終了時刻, new Project("開発"));
-
-        tested.AssignProject(null).Should().Be(終了済みの記録);
+        /// <summary>完了記録の所属を解除しても識別子と時刻を保つことを検証します。</summary>
+        [Fact]
+        public void 完了記録の割り当てを解除すると識別子と時刻を保った未指定の記録になります()
+        {
+            tested.AssignProject(null).Should().Be(new TimeRecord(記録ID, 開始時刻, 終了時刻));
+        }
     }
 
     /// <summary>記録中を表すnullと終了済みの時刻の両方で復元を検証します。</summary>
@@ -88,43 +150,6 @@ public sealed class TimeRecordTests
         復元した記録.Id.Should().Be(記録ID);
         復元した記録.StartedAt.Should().Be(開始時刻);
         復元した記録.EndedAt.Should().Be(endedAt);
-    }
-
-    /// <summary>プロジェクト未指定の記録を同じ識別子・開始時刻・終了時刻で復元したとき、二つの記録が値として等しいことを確かめます。</summary>
-    [Fact]
-    public void プロジェクト未指定で識別子と開始時刻と終了時刻が同じ記録は等しくなります()
-    {
-        var 復元した記録 = new TimeRecord(記録ID, 開始時刻, 終了時刻);
-
-        (終了済みの記録 == 復元した記録).Should().BeTrue();
-    }
-
-    /// <summary>両方ともプロジェクト未指定で識別子だけが異なる記録は等しくなりません。</summary>
-    [Fact]
-    public void 両方ともプロジェクト未指定で識別子だけが異なる記録は等しくなりません()
-    {
-        var 別の記録ID = Guid.Parse("019cde5b-4c00-7000-8000-000000000002");
-        var 比較する記録 = new TimeRecord(別の記録ID, 開始時刻, 終了時刻);
-
-        (終了済みの記録 == 比較する記録).Should().BeFalse();
-    }
-
-    /// <summary>両方ともプロジェクト未指定で開始時刻だけが異なる記録は等しくなりません。</summary>
-    [Fact]
-    public void 両方ともプロジェクト未指定で開始時刻だけが異なる記録は等しくなりません()
-    {
-        var 比較する記録 = new TimeRecord(記録ID, 開始時刻.AddMinutes(1), 終了時刻);
-
-        (終了済みの記録 == 比較する記録).Should().BeFalse();
-    }
-
-    /// <summary>両方ともプロジェクト未指定で終了時刻だけが異なる記録は等しくなりません。</summary>
-    [Fact]
-    public void 両方ともプロジェクト未指定で終了時刻だけが異なる記録は等しくなりません()
-    {
-        var 比較する記録 = new TimeRecord(記録ID, 開始時刻, 終了時刻.AddMinutes(1));
-
-        (終了済みの記録 == 比較する記録).Should().BeFalse();
     }
 
     /// <summary>記録を開始すると空でない識別子が割り当てられます。</summary>
@@ -178,13 +203,6 @@ public sealed class TimeRecordTests
         tested.DurationAt(開始時刻.AddHours(26).AddMinutes(15)).Should().Be(new TimeSpan(26, 15, 0));
     }
 
-    /// <summary>終了済みの記録の経過時間は指定した時刻にかかわらず開始から終了までです。</summary>
-    [Fact]
-    public void 終了済みの記録の経過時間は指定した時刻にかかわらず開始から終了までです()
-    {
-        終了済みの記録.DurationAt(終了時刻.AddDays(1)).Should().Be(TimeSpan.FromMinutes(90));
-    }
-
     /// <summary>記録を終了すると指定した時刻で終了した記録が返り元の記録の終了時刻は未設定のままです。</summary>
     [Fact]
     public void 記録を終了すると指定した時刻で終了した記録が返り元の記録の終了時刻は未設定のままです()
@@ -195,17 +213,5 @@ public sealed class TimeRecordTests
         終了した記録.StartedAt.Should().Be(開始時刻);
         終了した記録.EndedAt.Should().Be(終了時刻);
         tested.EndedAt.Should().BeNull();
-    }
-
-    /// <summary>終了済みの記録を再び終了すると例外が投げられ元の終了時刻は保たれます。</summary>
-    [Theory]
-    [InlineData(0)]
-    [InlineData(30)]
-    public void 終了済みの記録を再び終了すると例外が投げられ元の終了時刻は保たれます(int 終了後の分数)
-    {
-        var 終了する = () => 終了済みの記録.End(終了時刻.AddMinutes(終了後の分数));
-
-        終了する.Should().ThrowExactly<TimeRecordAlreadyEndedException>();
-        終了済みの記録.EndedAt.Should().Be(終了時刻);
     }
 }

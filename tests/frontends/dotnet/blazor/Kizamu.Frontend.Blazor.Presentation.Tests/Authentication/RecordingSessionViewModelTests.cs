@@ -192,7 +192,7 @@ public sealed class RecordingSessionViewModelTests
 
     /// <summary>現在のセッションの認証切れを受けるとセッションを閉じ案内を有効にします。</summary>
     [Fact]
-    public async Task 現在の認証切れを受けると再ログインを案内します()
+    public async Task 現在の認証切れを受けるとセッションを閉じ再ログインを案内します()
     {
         await Arrangeログイン済みのセッション();
 
@@ -204,9 +204,9 @@ public sealed class RecordingSessionViewModelTests
 
     /// <summary>現在の認証が切れた後にログインし直すと案内を解除します。</summary>
     [Fact]
-    public async Task 再認証後のログインでは案内を解除します()
+    public async Task 再認証後のログインではセッションを開き案内を解除します()
     {
-        await ArrangeFor再認証後のログインでは案内を解除します();
+        await ArrangeFor再認証後のログインではセッションを開き案内を解除します();
 
         await tested.SignInAsync(次のトークン);
 
@@ -215,7 +215,7 @@ public sealed class RecordingSessionViewModelTests
     }
 
     /// <summary>通常のセッションが認証切れになった状態を用意します。</summary>
-    async Task ArrangeFor再認証後のログインでは案内を解除します()
+    async Task ArrangeFor再認証後のログインではセッションを開き案内を解除します()
     {
         await Arrangeログイン済みのセッション();
         tested.RequireAuthentication(CurrentSession);
@@ -295,9 +295,9 @@ public sealed class RecordingSessionViewModelTests
         CurrentSession.ProjectTabs.Tabs.Select(it => it?.Name).Should().Equal(null, "今の一覧");
     }
 
-    /// <summary>一覧取得の通信失敗でプロジェクト一覧だけが未確認となります。</summary>
+    /// <summary>一覧取得の通信失敗で一覧を未確認にし、セッションを保ち再認証は要求しないことを確かめます。</summary>
     [Fact]
-    public async Task 一覧を通信で取得できなかった場合はセッションを保ちます()
+    public async Task 一覧の通信失敗では一覧を未確認にしてセッションを保ち再認証を要求しません()
     {
         Arrange一覧取得の失敗(new ProjectListUnavailableException(new InvalidOperationException()));
 
@@ -309,7 +309,7 @@ public sealed class RecordingSessionViewModelTests
 
     /// <summary>プロジェクト一覧の認証拒否は現在のセッションの失効を通知します。</summary>
     [Fact]
-    public async Task 一覧の認証切れにより再ログインを案内します()
+    public async Task 一覧の認証切れでセッションを閉じ再ログインを案内します()
     {
         Arrange一覧取得の失敗(new AuthenticationRequiredException());
 
@@ -355,7 +355,7 @@ public sealed class RecordingSessionViewModelTests
 
     /// <summary>一覧取得で分類対象外の例外が発生すると呼び出し元へ伝えます。</summary>
     [Fact]
-    public async Task 一覧取得の分類対象外の例外はそのまま伝えます()
+    public async Task 一覧取得の分類対象外の例外は一覧を未確認にせずそのまま伝えます()
     {
         var error = new InvalidOperationException();
         Arrange一覧取得の失敗(error);
@@ -403,9 +403,9 @@ public sealed class RecordingSessionViewModelTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task 記録操作の通常エラーではセッションを保ちます(bool 終了操作)
+    public async Task 記録操作の通常エラーではセッションを保ち記録状態を未確認にします(bool 終了操作)
     {
-        await ArrangeFor記録操作の通常エラーではセッションを保ちます(終了操作);
+        await ArrangeFor記録操作の通常エラーではセッションを保ち記録状態を未確認にします(終了操作);
         var セッション = CurrentSession;
 
         await tested.ToggleRecordingAsync(セッション);
@@ -416,7 +416,7 @@ public sealed class RecordingSessionViewModelTests
     }
 
     /// <summary>記録状態を取得済みにし、開始または終了の通信だけを失敗させます。</summary>
-    async Task ArrangeFor記録操作の通常エラーではセッションを保ちます(bool 終了操作)
+    async Task ArrangeFor記録操作の通常エラーではセッションを保ち記録状態を未確認にします(bool 終了操作)
     {
         var gateway = new Mock<ITimeRecordGateway>();
         var error = new HttpRequestException();
@@ -437,7 +437,7 @@ public sealed class RecordingSessionViewModelTests
 
     /// <summary>プロジェクト登録が認証切れで失敗すると再ログインを案内します。</summary>
     [Fact]
-    public async Task 現在のセッションの登録で認証切れになると再ログインを案内します()
+    public async Task 現在のセッションの登録で認証切れになるとセッションを閉じ再ログインを案内します()
     {
         await Arrange登録に失敗するセッション(new AuthenticationRequiredException());
 
@@ -449,7 +449,7 @@ public sealed class RecordingSessionViewModelTests
 
     /// <summary>登録が通常失敗の場合は再認証を要求しません。</summary>
     [Fact]
-    public async Task 通常の登録失敗ではセッションを保ちます()
+    public async Task 通常の登録失敗ではセッションを保ち登録の失敗状態にします()
     {
         await Arrange登録に失敗するセッション(new InvalidOperationException());
 
@@ -482,12 +482,12 @@ public sealed class RecordingSessionViewModelTests
     TaskCompletionSource<Project> ArrangeFor以前の登録が後から認証エラーになっても新しいセッションを保ちます()
     {
         var response = new TaskCompletionSource<Project>(TaskCreationOptions.RunContinuationsAsynchronously);
-        createProjects = token => token == 最初のトークン ? 登録の応答を設定する(response.Task) : ProjectGatewayMocks.Create();
+        createProjects = token => token == 最初のトークン ? Arrange登録応答のあるサービス(response.Task) : ProjectGatewayMocks.Create();
         return response;
     }
 
     /// <summary>登録の応答を後から完了できるプロジェクトサービスを作ります。</summary>
-    static IProjectGateway 登録の応答を設定する(Task<Project> response)
+    static IProjectGateway Arrange登録応答のあるサービス(Task<Project> response)
     {
         var gateway = ProjectGatewayMocks.Create();
         gateway.RespondWithRegistration(response);
@@ -495,8 +495,8 @@ public sealed class RecordingSessionViewModelTests
     }
 
     /// <summary>登録要求だけが指定した失敗となるサービスを用意します。</summary>
-    static IProjectGateway 登録が失敗する(Exception error) =>
-        登録の応答を設定する(Task.FromException<Project>(error));
+    static IProjectGateway Arrange登録に失敗するサービス(Exception error) =>
+        Arrange登録応答のあるサービス(Task.FromException<Project>(error));
 
     /// <summary>通常の認証結果で最初のログインを済ませます。</summary>
     Task Arrangeログイン済みのセッション() => tested.SignInAsync(最初のトークン);
@@ -520,16 +520,19 @@ public sealed class RecordingSessionViewModelTests
     {
         var response = new TaskCompletionSource<ImmutableArray<Project>>(TaskCreationOptions.RunContinuationsAsynchronously);
         createProjects =
-            token => token == 最初のトークン
-                ? ProjectGatewayMocks.CreateWithListResponse(response.Task)
-                : nextProjects.IsDefault ? ProjectGatewayMocks.Create() : ProjectGatewayMocks.CreateWithListResponse(Task.FromResult(nextProjects));
+            token =>
+                token == 最初のトークン
+                    ? ProjectGatewayMocks.CreateWithListResponse(response.Task)
+                : nextProjects.IsDefault
+                    ? ProjectGatewayMocks.Create()
+                : ProjectGatewayMocks.CreateWithListResponse(Task.FromResult(nextProjects));
         return response;
     }
 
     /// <summary>登録要求に指定された失敗を返すセッションを用意します。</summary>
     async Task Arrange登録に失敗するセッション(Exception error)
     {
-        createProjects = _ => 登録が失敗する(error);
+        createProjects = _ => Arrange登録に失敗するサービス(error);
         await Arrangeログイン済みのセッション();
     }
 }

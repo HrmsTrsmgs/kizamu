@@ -168,7 +168,7 @@ public sealed class TimeRecordOperationsTests
     /// <param name="requestedAt">終了要求時の時計が返す時刻。</param>
     [Theory]
     [MemberData(nameof(記録中の開始時刻と要求時刻))]
-    public void 先に保存した記録を終了するとその識別子と開始時刻と今回の終了時刻が返ります(
+    public void 先に保存した記録を終了すると一度だけ更新し識別子と開始時刻と今回の終了時刻を保存して返します(
         DateTimeOffset startedAt, DateTimeOffset requestedAt)
     {
         var 記録 = Arrange終了対象の記録(startedAt, requestedAt);
@@ -221,8 +221,6 @@ public sealed class TimeRecordOperationsTests
     [Fact]
     public void 保存した記録がなければ記録一覧は空です()
     {
-        Arrange保存済みの一覧([]);
-
         tested.GetRecords().Should().BeEmpty();
     }
 
@@ -240,17 +238,17 @@ public sealed class TimeRecordOperationsTests
 
     /// <summary>プロジェクトに属する保存済み記録の一覧結果にも、識別子と時刻、所属プロジェクトIDが返ることを確かめます。</summary>
     [Fact]
-    public void プロジェクトに属する記録の一覧結果にも識別子と時刻が返ります()
+    public void プロジェクトに属する記録の一覧結果には識別子と時刻と所属プロジェクトIDが返ります()
     {
         var 記録 =
-            ArrangeForプロジェクトに属する記録の一覧結果にも識別子と時刻が返ります(
+            ArrangeForプロジェクトに属する記録の一覧結果には識別子と時刻と所属プロジェクトIDが返ります(
                 早い時刻, 中間の時刻, 開発);
 
         tested.GetRecords().Should().Equal(new GetTimeRecordResult(記録.Id, 早い時刻, 中間の時刻, "project"));
     }
 
     /// <summary>指定した所属と時刻を持つ一件を一覧に用意します。</summary>
-    TimeRecord ArrangeForプロジェクトに属する記録の一覧結果にも識別子と時刻が返ります(
+    TimeRecord ArrangeForプロジェクトに属する記録の一覧結果には識別子と時刻と所属プロジェクトIDが返ります(
         DateTimeOffset startedAt, DateTimeOffset endedAt, Project project)
     {
         var record = new TimeRecord(Guid.NewGuid(), startedAt, endedAt, project);

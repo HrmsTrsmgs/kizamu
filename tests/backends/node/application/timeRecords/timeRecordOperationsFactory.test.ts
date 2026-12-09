@@ -27,12 +27,31 @@ beforeEach(() => {
 test('利用者を指定するとその利用者の保存先を使う記録操作が得られます', () => {
   /** 本人とは異なる保存先を利用する利用者。 */
   const 別の利用者 = new User('second-user')
-  const { 本人の記録, 別の利用者の記録 } = arrangeIndependentRepositories(別の利用者)
+  /** 本人の保存先のみに含まれる記録。 */
+  const 本人の記録 = TimeRecord.start('first', 操作時刻)
+  /** 別の利用者の保存先のみに含まれる記録。 */
+  const 別の利用者の記録 = TimeRecord.start('second', 操作時刻)
+  arrangeIndependentRepositories(本人の記録, 別の利用者, 別の利用者の記録)
 
   tested.for(本人).getRecords().should.toStrictEqual([本人の記録])
   tested.for(別の利用者).getRecords().should.toStrictEqual([別の利用者の記録])
   repositories.for.mock.calls.should.toStrictEqual([[本人], [別の利用者]])
 })
+
+/** 異なる二人の利用者に、それぞれ一件の固有の記録を持つ保存先を割り当てます。 */
+function arrangeIndependentRepositories(本人の記録: TimeRecord, 別の利用者: User, 別の利用者の記録: TimeRecord) {
+  /** 利用者の識別子ごとに用意した独立の保存先。 */
+  const byUser = new Map([
+    [本人.id, arrangeRepositoryWithRecord(本人の記録)],
+    [別の利用者.id, arrangeRepositoryWithRecord(別の利用者の記録)],
+  ])
+  repositories.for.mockImplementation(/** @param user 本人用の保存先を取得する利用者。 */ user => {
+    /** 操作の対象となる利用者の保存先。 */
+    const repository = byUser.get(user.id)
+    if (!repository) throw new Error('Unexpected user in repository factory test')
+    return repository
+  })
+}
 
 test('提供された記録操作はFactoryに指定した識別子の発行元と時計を使います', () => {
   tested.for(本人).start().should.toStrictEqual(TimeRecord.start('issued-id', 操作時刻))
@@ -47,24 +66,4 @@ function arrangeRepositoryWithRecord(record: TimeRecord) {
   const repository = createTimeRecordRepositoryMock()
   repository.all.mockReturnValue([record])
   return repository
-}
-
-/** 異なる二人の利用者に、それぞれ一件の固有の記録を持つ保存先を割り当てます。 */
-function arrangeIndependentRepositories(別の利用者: User) {
-  /** 最初の保存先のみに含まれる記録。 */
-  const 本人の記録 = TimeRecord.start('first', 操作時刻)
-  /** 二番目の保存先のみに含まれる記録。 */
-  const 別の利用者の記録 = TimeRecord.start('second', 操作時刻)
-  /** 利用者の識別子ごとに用意した独立の保存先。 */
-  const byUser = new Map([
-    [本人.id, arrangeRepositoryWithRecord(本人の記録)],
-    [別の利用者.id, arrangeRepositoryWithRecord(別の利用者の記録)],
-  ])
-  repositories.for.mockImplementation(/** @param user 本人用の保存先を取得する利用者。 */ user => {
-    /** 操作の対象となる利用者の保存先。 */
-    const repository = byUser.get(user.id)
-    if (!repository) throw new Error('Unexpected user in repository factory test')
-    return repository
-  })
-  return { 本人の記録, 別の利用者の記録 }
 }

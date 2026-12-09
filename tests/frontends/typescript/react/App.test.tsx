@@ -37,11 +37,14 @@ describe('App', () => {
     render(<App health={health} renderGoogleButton={renderGoogleButton} createTimeRecords={createTimeRecords} createProjects={createProjectGatewayStub} />)
   })
 
-  it('ログイン前はGoogleのログイン欄を配置して描画処理を渡します', () => {
+  it('ログイン前は記録画面ではなくGoogleのログイン欄を表示します', () => {
     screen.getByTestId('login-controls').should.toBeInTheDocument()
+    should.not.exist(screen.queryByTestId('authenticated-view'))
+  })
+
+  it('Googleのログイン欄へ渡された描画処理を引き渡します', () => {
     vi.mocked(GoogleSignInButton).mock.calls.map(([props]) => props.renderGoogleButton)
       .should.deep.equal([renderGoogleButton])
-    should.not.exist(screen.queryByTestId('authenticated-view'))
   })
 
   it('認証済みの画面をログイン欄があった位置に配置します', () => {
@@ -77,13 +80,19 @@ describe('App', () => {
       .map(([props]) => props.timeRecords).should.deep.equal([最初のサービス, 次のサービス])
   })
 
-  it('画面にアプリ名と用途を表示します', () => {
+  it('画面にアプリ名を見出しとして表示します', () => {
     screen.getByRole('heading', { name: 'Kizamu' }).should.toBeInTheDocument()
+  })
+
+  it('画面にアプリの用途を表示します', () => {
     screen.getByText('作業時間を記録します。').should.toBeInTheDocument()
   })
 
-  it('フッターに接続状態を配置し接続確認のサービスを渡します', () => {
+  it('フッターに接続状態を配置します', () => {
     should.exist(screen.getByTestId('health-status').closest('footer'))
+  })
+
+  it('接続状態の表示へ接続確認のサービスを渡します', () => {
     vi.mocked(HealthStatusView).mock.calls.map(([props]) => props.health).should.deep.equal([health])
   })
 
