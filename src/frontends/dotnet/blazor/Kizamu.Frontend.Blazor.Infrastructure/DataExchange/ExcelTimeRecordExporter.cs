@@ -72,13 +72,10 @@ public static partial class ExcelTimeRecordExporter
     /// 作業記録と登録プロジェクトを、Excel ブックに書き込むデータへ変換します。
     /// </summary>
     [MapperRequiredMapping(RequiredMappingStrategy.Target)]
-    private static KizamuDataData ToExportData(
+    [MapPropertyFromSource(nameof(KizamuDataData.TimeRecords))]
+    private static partial KizamuDataData ToExportData(
         IEnumerable<TimeRecord> records,
-        IEnumerable<Project> projects) => new()
-    {
-        TimeRecords = records.Select(ToRow),
-        Projects = projects.Select(ToProjectRow)
-    };
+        IEnumerable<Project> projects);
 
     /// <summary>
     /// プロジェクトを、Excel のプロジェクト表の行へ変換します。
