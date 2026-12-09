@@ -63,8 +63,6 @@ export class DatabaseTimeRecordRepository implements TimeRecordRepository {
       user === undefined ? { id } : { id, userId: user.id },
     )
     if (record === null) throw new TimeRecordNotFoundError()
-    if (user !== undefined) throw new Error('Not implemented')
-
     const updated = update(toTimeRecord(record))
     const { startedAt, endedAt } = toStoredTimeRecord(updated)
     await database.getRepository(storedTimeRecordSchema).update({ id }, { startedAt, endedAt })
