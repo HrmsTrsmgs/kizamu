@@ -20,7 +20,11 @@ let tested: GoogleIdTokenVerifier
 
 beforeEach(() => {
   tested = new GoogleIdTokenVerifier(googleIdTokenDefaults.clientId, publicKeyFetch)
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
 })
+
+afterEach(() => vi.useRealTimers())
 
 test.each(['https://accounts.google.com', 'accounts.google.com'])(
   '発行者が %s の有効なGoogle IDトークンでは、メールアドレスが変わっても同じsubで本人を識別します',
@@ -32,13 +36,6 @@ test.each(['https://accounts.google.com', 'accounts.google.com'])(
 )
 
 describe('検証時刻を指定するとき', () => {
-  beforeEach(() => {
-    vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
-  })
-
-  afterEach(() => vi.useRealTimers())
-
   test.each([
     ['有効期限の1ミリ秒前に検証すると、本人を識別できます', -1, new User('google-user')],
     ['有効期限に達した時点で検証すると、本人識別子はnullです', 0, null],
@@ -57,19 +54,6 @@ describe('検証時刻を指定するとき', () => {
     await tested.verify(token).should.resolves.toStrictEqual(利用者)
   })
 
-  test('公開鍵の有効期間内は再利用し、期限後は再取得してGoogle IDトークンを検証します', async () => {
-    /** キャッシュ期間60秒と、同じ条件の検証に使うトークンを用意します。 */
-    const { tested, fetchPublicKey, token } = arrangeVerifierWithCachedKey(60)
-
-    await tested.verify(token).should.resolves.toStrictEqual(new User('google-user'))
-    await tested.verify(token).should.resolves.toStrictEqual(new User('google-user'))
-    fetchPublicKey.should.have.callCount(1)
-
-    vi.setSystemTime(new Date('2026-01-01T00:01:01Z'))
-    await tested.verify(token).should.resolves.toStrictEqual(new User('google-user'))
-    fetchPublicKey.should.have.callCount(2)
-  })
-
   /**
    * 固定の有効期限を持つトークンを発行してから、検証時刻を境界の前後へ移します。
    * @param offset 期限から検証時刻までの差（ミリ秒）。
@@ -82,6 +66,19 @@ describe('検証時刻を指定するとき', () => {
     vi.setSystemTime(expiresAt.getTime() + offset)
     return token
   }
+
+  test('公開鍵の有効期間内は再利用し、期限後は再取得してGoogle IDトークンを検証します', async () => {
+    /** キャッシュ期間60秒と、同じ条件の検証に使うトークンを用意します。 */
+    const { tested, fetchPublicKey, token } = arrangeVerifierWithCachedKey(60)
+
+    await tested.verify(token).should.resolves.toStrictEqual(new User('google-user'))
+    await tested.verify(token).should.resolves.toStrictEqual(new User('google-user'))
+    fetchPublicKey.should.have.callCount(1)
+
+    vi.setSystemTime(new Date('2026-01-01T00:01:01Z'))
+    await tested.verify(token).should.resolves.toStrictEqual(new User('google-user'))
+    fetchPublicKey.should.have.callCount(2)
+  })
 
   /**
    * 公開鍵のキャッシュ期間を指定し、その再取得を観測できる検証器を用意します。

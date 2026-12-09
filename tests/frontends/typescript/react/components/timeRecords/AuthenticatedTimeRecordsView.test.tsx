@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { Project, TimeRecord } from 'kizamu-domain-typescript'
 import { Temporal } from 'temporal-polyfill'
-import { beforeEach, describe, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ProjectRegistrationDialog from '../../../../../../src/frontends/typescript/react/src/components/projects/ProjectRegistrationDialog'
 import ProjectTabs from '../../../../../../src/frontends/typescript/react/src/components/projects/ProjectTabs'
 import AuthenticatedTimeRecordsView from '../../../../../../src/frontends/typescript/react/src/components/timeRecords/AuthenticatedTimeRecordsView'
@@ -30,7 +30,7 @@ describe('AuthenticatedTimeRecordsView', () => {
   /** プロジェクトの選択・登録状態をケースごとに指定するフックの戻り値。 */
   let tabs: ReturnType<typeof useProjectTabs>
   /** 未指定タブの操作パネルへ渡す記録状態と操作。 */
-  let recorder: ReturnType<typeof useTimeRecorder>
+  let recorder: Omit<ReturnType<typeof useTimeRecorder>, 'recordsFor' | 'activeRecordFor'>
   /** タブに表示し、選択にも使う同一のプロジェクト。 */
   const プロジェクト = new Project('プロジェクトA')
   /** 記録中の状態を子画面へ渡すための作業記録。 */
@@ -51,15 +51,39 @@ describe('AuthenticatedTimeRecordsView', () => {
     recorder = {
       records: [記録], activeRecord: 記録, canOperate: true, isStateUnconfirmed: false, isAuthenticationRequired: false, toggleRecording: vi.fn(),
     }
-    vi.mocked(useTimeRecorder).mockReturnValue(recorder)
+    vi.mocked(useTimeRecorder).mockReturnValue({ ...recorder, recordsFor: vi.fn(() => []), activeRecordFor: vi.fn(() => null) })
   })
 
-  it('渡された記録サービスを使い未指定では記録画面へ状態と操作を渡します', () => {
-    /** 記録フックへ渡されるセッションのサービス。 */
-    const { timeRecords } = arrangeView()
+  describe('未指定タブを選択した初期画面', () => {
+    /** ログイン中のサービスと親への操作の通知先。 */
+    let sessionBindings: ReturnType<typeof arrangeView>
 
-    vi.mocked(useTimeRecorder).should.have.been.calledOnceWith(timeRecords)
-    vi.mocked(TimeRecorderView).mock.calls.map(([props]) => props).should.toStrictEqual([recorder])
+    beforeEach(() => {
+      sessionBindings = arrangeView()
+    })
+
+    it('記録フックへ渡された記録サービスを引き渡します', () => {
+      vi.mocked(useTimeRecorder).should.have.been.calledOnceWith(sessionBindings.timeRecords)
+    })
+
+    it('未指定では記録画面へ状態と操作を渡します', () => {
+      vi.mocked(TimeRecorderView).mock.calls.map(([props]) => props).should.toStrictEqual([recorder])
+    })
+
+    it('記録中の記録がないプロジェクトはタブへ記録中でないと伝えます', () => {
+      const [props] = vi.mocked(ProjectTabs).mock.calls[0]
+      props.hasActiveRecord(プロジェクト).should.equal(false)
+    })
+
+    it('追加画面が閉じている場合は登録ダイアログを配置しません', () => {
+      vi.mocked(ProjectRegistrationDialog).should.have.callCount(0)
+    })
+
+    it('ログアウトボタンを押すと親から受け取った操作を呼びます', () => {
+      fireEvent.click(screen.getByRole('button', { name: 'ログアウト' }))
+
+      sessionBindings.onSignOut.should.have.callCount(1)
+    })
   })
 
   it('選択されたプロジェクトの関連付けが未実装であることを表示します', () => {
@@ -79,16 +103,12 @@ describe('AuthenticatedTimeRecordsView', () => {
       onAddProject: tabs.registration.open,
       /** タブを選んだときにプロジェクトまたは「未指定」の null を受け取る。 */
       onSelectProject: tabs.selectProject,
+      /** 各プロジェクトに記録中の記録があるかを調べる。 */
+      hasActiveRecord: expect.any(Function),
     }])
   })
 
-  it('追加画面が閉じている場合は登録ダイアログを配置しません', () => {
-    arrangeView()
-
-    vi.mocked(ProjectRegistrationDialog).should.have.callCount(0)
-  })
-
-  it('追加画面が開いている場合は登録ダイアログへ下書きと操作を渡します', () => {
+  it('登録に失敗して追加画面が開いている場合は登録ダイアログへ失敗状態・下書き・操作を渡します', () => {
     arrangeViewWithRegistration({ isOpen: true, isRegistrationFailed: true })
 
     vi.mocked(ProjectRegistrationDialog).mock.calls.map(([props]) => props).should.toStrictEqual([{
@@ -110,15 +130,6 @@ describe('AuthenticatedTimeRecordsView', () => {
     const { timeRecords, onAuthenticationRequired } = arrangeViewWithRegistration({ isAuthenticationRequired: true })
 
     onAuthenticationRequired.should.have.been.calledOnceWith(timeRecords)
-  })
-
-  it('ログアウトボタンを押すと親から受け取った操作を呼びます', () => {
-    /** ログアウトボタンのクリックを受け取る親側のモック。 */
-    const { onSignOut } = arrangeView()
-
-    fireEvent.click(screen.getByRole('button', { name: 'ログアウト' }))
-
-    onSignOut.should.have.callCount(1)
   })
 
   /** 既定の登録状態からケースが確認する条件だけを変え、ログイン後の画面を描画します。 */

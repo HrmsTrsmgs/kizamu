@@ -31,13 +31,10 @@ describe('projectRegistrationReducer', () => {
     let opened: typeof initialProjectRegistrationState
     /** 入力を完了したプロジェクトの通常の登録結果。 */
     let プロジェクトA: Project
-    /** エラー後に登録が確定したプロジェクト。 */
-    let 登録済み: Project
 
     beforeEach(() => {
       プロジェクトA = new Project('プロジェクトA')
-      登録済み = new Project('登録済み')
-      opened = { ...initialProjectRegistrationState, projectName: 'プロジェクトA', isOpen: true }
+      opened = arrangeOpenedRegistration()
     })
 
     it('入力済みのプロジェクト名を変更すると、新しく入力した名前を保持します', () => {
@@ -81,78 +78,6 @@ describe('projectRegistrationReducer', () => {
       tested.projectName.should.equal('')
     })
 
-    describe.each([
-      {
-        /** このケースの失敗種別。 */
-        name: '通常の登録失敗',
-        /** 通常の登録失敗を反映するイベント。 */
-        action: { type: 'projectRegistrationFailed' },
-        /** 通常の登録失敗後に表示するエラーの組。 */
-        flags: { isRegistrationFailed: true, isAuthenticationRequired: false }
-      },
-      {
-        /** このケースの失敗種別。 */
-        name: '認証切れ',
-        /** 認証失効を反映するイベント。 */
-        action: { type: 'projectAuthenticationRequired' },
-        /** 認証失効後に表示するエラーの組。 */
-        flags: { isRegistrationFailed: false, isAuthenticationRequired: true }
-      }
-    ] as const)('$name のとき', ({ action, flags }) => {
-      it('失敗の種別に応じて表示するエラーを切り替えます', () => {
-        getProjectRegistrationView(projectRegistrationReducer(opened, action)).should.include(flags)
-      })
-
-      it('入力済みの名前を保持します', () => {
-        projectRegistrationReducer(opened, action).projectName.should.equal('プロジェクトA')
-      })
-
-      it('追加ダイアログは開いたままです', () => {
-        projectRegistrationReducer(opened, action).isOpen.should.equal(true)
-      })
-
-      it('名前を変更してもエラーの種別を保持します', () => {
-        /** エラーが表示されている入力済みのダイアログ。 */
-        const failed = arrangeFailedOpenRegistration()
-
-        getProjectRegistrationView(projectRegistrationReducer(failed, { type: 'projectNameChanged', name: 'プロジェクトB' })).should.include(flags)
-      })
-
-      it('閉じたダイアログへ失敗が届いても開かずその後開くとエラーを保持します', () => {
-        /** 追加ダイアログを閉じている間に到着した失敗。 */
-        const failed = projectRegistrationReducer(initialProjectRegistrationState, action)
-        failed.isOpen.should.equal(false)
-
-        /** ダイアログを開き直しても失敗種別が維持されている状態。 */
-        const tested = projectRegistrationReducer(failed, { type: 'dialogOpened' })
-
-        getProjectRegistrationView(tested).should.include({ ...flags, isOpen: true })
-      })
-
-      it('キャンセルするとエラー表示を解除します', () => {
-        /** 登録に失敗した入力済みのダイアログ。 */
-        const failed = arrangeFailedOpenRegistration()
-
-        getProjectRegistrationView(projectRegistrationReducer(failed, { type: 'dialogCancelled' })).should.include({
-          isRegistrationFailed: false, isAuthenticationRequired: false
-        })
-      })
-
-      it('登録に成功するとエラー表示を解除します', () => {
-        /** 失敗後も入力を保持しているダイアログ。 */
-        const failed = arrangeFailedOpenRegistration()
-
-        getProjectRegistrationView(projectRegistrationReducer(failed, { type: 'projectRegistered', project: 登録済み })).should.include({
-          isRegistrationFailed: false, isAuthenticationRequired: false
-        })
-      })
-
-      /** 入力済みのダイアログでこのケースの登録に失敗した状態を用意します。 */
-      function arrangeFailedOpenRegistration() {
-        return projectRegistrationReducer(opened, action)
-      }
-    })
-
     it('通常の登録失敗から認証切れへ切り替わると通常の失敗表示を解除します', () => {
       /** 通常の登録失敗を表示中のダイアログ。 */
       const failed = projectRegistrationReducer(opened, { type: 'projectRegistrationFailed' })
@@ -171,4 +96,96 @@ describe('projectRegistrationReducer', () => {
       })
     })
   })
+
+  describe.each([
+    {
+      /** このケースの失敗種別。 */
+      name: '通常の登録失敗',
+      /** 通常の登録失敗を反映するイベント。 */
+      action: { type: 'projectRegistrationFailed' },
+      /** 通常の登録失敗後に表示するエラーの組。 */
+      flags: { isRegistrationFailed: true, isAuthenticationRequired: false }
+    },
+    {
+      /** このケースの失敗種別。 */
+      name: '認証切れ',
+      /** 認証失効を反映するイベント。 */
+      action: { type: 'projectAuthenticationRequired' },
+      /** 認証失効後に表示するエラーの組。 */
+      flags: { isRegistrationFailed: false, isAuthenticationRequired: true }
+    }
+  ] as const)('$name のとき', ({ action, flags }) => {
+    describe('名前を入力済みの開いているダイアログに失敗が届くとき', () => {
+      let opened: typeof initialProjectRegistrationState
+
+      beforeEach(() => {
+        opened = arrangeOpenedRegistration()
+      })
+
+      it('失敗の種別に応じて表示するエラーを切り替えます', () => {
+        getProjectRegistrationView(projectRegistrationReducer(opened, action)).should.include(flags)
+      })
+
+      it('入力済みの名前を保持します', () => {
+        projectRegistrationReducer(opened, action).projectName.should.equal('プロジェクトA')
+      })
+
+      it('追加ダイアログは開いたままです', () => {
+        projectRegistrationReducer(opened, action).isOpen.should.equal(true)
+      })
+
+      describe('登録に失敗済みのダイアログ', () => {
+        /** 失敗を反映してエラーが表示されている入力済みのダイアログ。 */
+        let failed: typeof initialProjectRegistrationState
+        /** 失敗後に登録が確定したプロジェクト。 */
+        let 登録済み: Project
+
+        beforeEach(() => {
+          failed = projectRegistrationReducer(opened, action)
+          登録済み = new Project('登録済み')
+        })
+
+        it('名前を変更してもエラーの種別を保持します', () => {
+          getProjectRegistrationView(projectRegistrationReducer(failed, { type: 'projectNameChanged', name: 'プロジェクトB' })).should.include(flags)
+        })
+
+        it('キャンセルするとエラー表示を解除します', () => {
+          getProjectRegistrationView(projectRegistrationReducer(failed, { type: 'dialogCancelled' })).should.include({
+            isRegistrationFailed: false, isAuthenticationRequired: false
+          })
+        })
+
+        it('登録に成功するとエラー表示を解除します', () => {
+          getProjectRegistrationView(projectRegistrationReducer(failed, { type: 'projectRegistered', project: 登録済み })).should.include({
+            isRegistrationFailed: false, isAuthenticationRequired: false
+          })
+        })
+      })
+    })
+
+    describe('閉じたダイアログに失敗が届くとき', () => {
+      it('失敗が届いても追加ダイアログは閉じたままです', () => {
+        projectRegistrationReducer(initialProjectRegistrationState, action).isOpen.should.equal(false)
+      })
+
+      describe('失敗が届いた閉じたダイアログ', () => {
+        let failed: typeof initialProjectRegistrationState
+
+        beforeEach(() => {
+          failed = projectRegistrationReducer(initialProjectRegistrationState, action)
+        })
+
+        it('ダイアログを開くと失敗種別を保持します', () => {
+          const tested = projectRegistrationReducer(failed, { type: 'dialogOpened' })
+
+          getProjectRegistrationView(tested).should.include({ ...flags, isOpen: true })
+        })
+      })
+    })
+  })
+
+  /** 名前を入力済みで開いている追加ダイアログを準備します。 */
+  function arrangeOpenedRegistration() {
+    return { ...initialProjectRegistrationState, projectName: 'プロジェクトA', isOpen: true }
+  }
 })

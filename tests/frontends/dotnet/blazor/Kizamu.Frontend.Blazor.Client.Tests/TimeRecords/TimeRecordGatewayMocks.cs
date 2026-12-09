@@ -5,7 +5,7 @@ using Moq;
 
 namespace Kizamu.Frontend.Blazor.Client.Tests.TimeRecords;
 
-/// <summary>記録サービスの一覧応答を準備し、画面からの一覧取得要求を検査します。</summary>
+/// <summary>記録サービスの一覧応答を準備し、画面からの一覧取得や終了の要求を検査します。</summary>
 static class TimeRecordGatewayMocks
 {
     /// <summary>実際の通信を行わず、指定された作業記録一覧を返すモックを作ります。</summary>
@@ -36,11 +36,15 @@ static class TimeRecordGatewayMocks
     public static void 一覧の応答を失敗させる(Mock<ITimeRecordGateway> service, Exception error) =>
         service.Setup(it => it.GetTimeRecordsAsync()).ThrowsAsync(error);
 
-    /// <summary>画面の初期表示と再描画で、記録一覧を取得した回数をモック上で確認します。</summary>
+    /// <summary>画面から記録サービスへ送られた操作要求の回数を確認します。</summary>
     extension(Mock<ITimeRecordGateway> self)
     {
         /// <summary>記録一覧の取得要求が期待回数行われたことを検証します。</summary>
         public void ShouldHaveReceivedListRequest(Times times) =>
             self.Verify(it => it.GetTimeRecordsAsync(), times);
+
+        /// <summary>いずれかの記録への終了要求が期待回数行われたことを検証します。</summary>
+        public void ShouldHaveReceivedAnyEndRequest(Times times) =>
+            self.Verify(it => it.EndTimeRecordAsync(It.IsAny<TimeRecord>()), times);
     }
 }

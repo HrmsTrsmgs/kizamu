@@ -24,7 +24,7 @@ static class GetTimeRecordsEndpoint
                         operations =>
                             Results.Ok(
                                 from record in operations.GetRecords()
-                                select TimeRecordResponseMapper.ToResponse(record))));
+                                select TimeRecordResponseMapper.ToListResponse(record))));
         }
     }
 }

@@ -180,3 +180,10 @@
 * 着手から終了までに10分以上かかった依頼は、終了報告に実際の経過時間を記す。
 
 変更ファイル、振る舞い・構成・依存の変更と主な判断理由、実施した工程・検証と結果を示す。成功・失敗・未実行を区別し、実行できなかった理由、未解決・未確認事項、既知の制約・残存リスクを報告する。未コミットなら対象ファイルとコミットメッセージ案を示す。
+
+## 用途別の共通指示
+
+* [設計とレビュー](common-references/design-and-review.md)
+* [作業記録と進捗共有](common-references/work-records.md)
+* [テストと検証](common-references/testing-and-verification.md)
+* [Gitと作業ツリー](common-references/git-and-worktrees.md)

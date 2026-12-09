@@ -75,7 +75,7 @@ describe('記録中の作業が保存済みのとき', () => {
     })
   })
 
-  test('終了APIも同一オリジンでない要求に HTTP Forbidden を返し保存状態を変えません', async () => {
+  test('終了APIは同一オリジンでない要求に本人確認の前に HTTP Forbidden を返し保存状態を変えません', async () => {
     /** 別オリジンからの終了要求に対する拒否応答。 */
     const response = await postWithFetchSite(api.app, 終了API, 'cross-site')
 
@@ -107,6 +107,12 @@ describe('記録中の作業が保存済みのとき', () => {
       保存障害.mockRestore()
     }
   })
+
+  /** 今回の保存時だけ予期しない例外を発生させる差し替えを返します。 */
+  function arrangeUnexpectedStorageFailure() {
+    return vi.spyOn(api.repository(), 'update')
+      .mockImplementationOnce(() => { throw new Error('storage failure') })
+  }
 })
 
 test('終了済みの記録の終了を再び要求すると HTTP Conflict が返り保存済みの記録は変わりません', async () => {
@@ -133,10 +139,4 @@ test('他の利用者が記録の終了を要求すると HTTP Not Found が返�
 /** 次の要求の現在時刻を設定します。 */
 function arrangeCurrentTime(instant: typeof 開始時刻) {
   vi.setSystemTime(instant.epochMilliseconds)
-}
-
-/** 今回の保存時だけ予期しない例外を発生させる差し替えを返します。 */
-function arrangeUnexpectedStorageFailure() {
-  return vi.spyOn(api.repository(), 'update')
-    .mockImplementationOnce(() => { throw new Error('storage failure') })
 }

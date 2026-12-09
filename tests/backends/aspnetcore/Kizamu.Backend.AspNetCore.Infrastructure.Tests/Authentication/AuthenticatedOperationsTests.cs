@@ -15,25 +15,25 @@ public sealed class AuthenticatedOperationsTests
     readonly GoogleIdTokenVerifier verifier = CreateVerifier("valid-token", "verified-user");
     /// <summary>有効なトークンが示す本人を操作の作成元に渡し、その結果を返すことを確かめます。</summary>
     [Fact]
-    public async Task 本人を確認できた場合はその利用者に対応する操作が返される()
+    public async Task 本人を確認できた場合はその利用者に対応する操作が返されます()
     {
         (await AuthenticatedOperations.ForTokenAsync("valid-token", verifier, user => "操作: " + user.Id)).Should().Be("操作: verified-user");
     }
 
     /// <summary>本人を確認できないトークンに対して、操作の生成を行わず null を返すことを確かめます。</summary>
     [Fact]
-    public async Task 本人を確認できない場合は操作を生成せずnullが返される()
+    public async Task 本人を確認できない場合は操作を生成せずnullが返されます()
     {
         (await AuthenticatedOperations.ForTokenAsync<object>(
-            "invalid-token", verifier, 操作の生成は行われない)).Should().BeNull();
+                "invalid-token", verifier, 操作の生成は行われない)).Should().BeNull();
     }
 
     /// <summary>検証器の障害を認証失敗に置き換えず、本人用の操作も生成しないことを確かめます。</summary>
     [Fact]
-    public async Task 検証器で障害が発生したときは操作を生成せず元の例外が伝わる()
+    public async Task 検証器で障害が発生したときは操作を生成せず元の例外が伝わります()
     {
         var failure = new InvalidOperationException("verification failure");
-        var brokenVerifier = ArrangeFor検証器で障害が発生したときは操作を生成せず元の例外が伝わる(failure);
+        var brokenVerifier = ArrangeFor検証器で障害が発生したときは操作を生成せず元の例外が伝わります(failure);
 
         var action = () => AuthenticatedOperations.ForTokenAsync<object>("valid-token", brokenVerifier, 操作の生成は行われない);
 
@@ -41,12 +41,12 @@ public sealed class AuthenticatedOperationsTests
     }
 
     /// <summary>本人の検証が障害で失敗する検証器を準備します。</summary>
-    static GoogleIdTokenVerifier ArrangeFor検証器で障害が発生したときは操作を生成せず元の例外が伝わる(Exception failure) =>
+    static GoogleIdTokenVerifier ArrangeFor検証器で障害が発生したときは操作を生成せず元の例外が伝わります(Exception failure) =>
         new(_ => Task.FromException<JsonWebToken.Payload>(failure), new FakeTimeProvider());
 
     /// <summary>認証の成功後に操作を生成する側の障害が発生したときも、元の例外が伝わることを確かめます。</summary>
     [Fact]
-    public async Task 本人用の操作を生成するときに障害が発生した場合は元の例外が伝わる()
+    public async Task 本人用の操作を生成するときに障害が発生した場合は元の例外が伝わります()
     {
         var failure = new InvalidOperationException("operation failure");
 
