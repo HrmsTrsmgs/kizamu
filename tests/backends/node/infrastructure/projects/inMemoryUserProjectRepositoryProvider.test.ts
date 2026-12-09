@@ -1,4 +1,4 @@
-import { beforeEach, test } from 'vitest'
+import { beforeEach, describe, test } from 'vitest'
 import { Project, User } from 'kizamu-domain-typescript'
 import { InMemoryUserProjectRepositoryProvider } from '../../../../../src/backends/node/infrastructure/projects/inMemoryUserProjectRepositoryProvider.js'
 
@@ -31,20 +31,6 @@ test('初めて取得した保存先にはプロジェクトがありません',
   tested.for(本人).all().should.toStrictEqual([])
 })
 
-test('同じ識別子の別の利用者インスタンスでも保存済みプロジェクトを取得できます', () => {
-  arrangeSavedProjects(本人, 開発)
-
-  tested.for(new User(本人.id)).all().should.toStrictEqual([開発])
-})
-
-test('それぞれの保存先から本人のプロジェクトだけを取得できます', () => {
-  arrangeSavedProjects(本人, 開発)
-  arrangeSavedProjects(別の利用者, 調査)
-
-  tested.for(本人).all().should.toStrictEqual([開発])
-  tested.for(別の利用者).all().should.toStrictEqual([調査])
-})
-
 test('プロジェクトは登録した順に一覧に並びます', () => {
   tested.for(本人).add(調査)
   tested.for(本人).add(開発)
@@ -52,21 +38,35 @@ test('プロジェクトは登録した順に一覧に並びます', () => {
   tested.for(本人).all().should.toStrictEqual([調査, 開発])
 })
 
-test('一覧の取得後にプロジェクトを追加しても取得済み一覧は変わりません', () => {
-  arrangeSavedProjects(本人, 開発)
-  /** 一件だけ登録済みの時点で取得した一覧。 */
-  const 一覧 = tested.for(本人).all()
+describe('本人のプロジェクトを保存したとき', () => {
+  beforeEach(() => {
+    arrangeSavedProjects(本人, 開発)
+  })
 
-  tested.for(本人).add(調査)
+  test('同じ識別子の別の利用者インスタンスでも保存済みプロジェクトを取得できます', () => {
+    tested.for(new User(本人.id)).all().should.toStrictEqual([開発])
+  })
 
-  一覧.should.toStrictEqual([開発])
-  tested.for(本人).all().should.toStrictEqual([開発, 調査])
-})
+  test('それぞれの保存先から本人のプロジェクトだけを取得できます', () => {
+    arrangeSavedProjects(別の利用者, 調査)
 
-test('同じ利用者でも別のプロバイダーの保存先には元のプロジェクトが入りません', () => {
-  arrangeSavedProjects(本人, 開発)
+    tested.for(本人).all().should.toStrictEqual([開発])
+    tested.for(別の利用者).all().should.toStrictEqual([調査])
+  })
 
-  new InMemoryUserProjectRepositoryProvider().for(本人).all().should.toStrictEqual([])
+  test('一覧の取得後にプロジェクトを追加しても取得済み一覧は変わりません', () => {
+    /** 一件だけ登録済みの時点で取得した一覧。 */
+    const 一覧 = tested.for(本人).all()
+
+    tested.for(本人).add(調査)
+
+    一覧.should.toStrictEqual([開発])
+    tested.for(本人).all().should.toStrictEqual([開発, 調査])
+  })
+
+  test('同じ利用者でも別のプロバイダーの保存先には元のプロジェクトが入りません', () => {
+    new InMemoryUserProjectRepositoryProvider().for(本人).all().should.toStrictEqual([])
+  })
 })
 
 /** 指定した利用者の保存先にプロジェクトを追加しておきます。 */

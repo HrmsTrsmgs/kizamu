@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Project } from 'kizamu-domain-typescript'
-import { beforeEach, it, vi } from 'vitest'
+import { beforeEach, describe, it, vi } from 'vitest'
 import App from '../../../../src/frontends/typescript/react/src/App'
 import { createGoogleSignInButtonMock } from './test/createGoogleSignInButtonMock'
 import { AuthenticationRequiredError } from '../../../../src/frontends/typescript/react/src/presentation/authentication/authenticationRequiredError'
@@ -8,24 +8,23 @@ import type { ProjectGateway } from '../../../../src/frontends/typescript/react/
 import { createProjectGatewayStubWith } from './test/createProjectGatewayStub'
 import { createTimeRecordGatewayStub } from './test/createTimeRecordGatewayStub'
 
-/** 開発プロジェクトの一覧を返す通常の利用者の資格情報。 */
-const 認証結果 = 'account-token'
-/** 通常の一覧応答に含めるプロジェクト。 */
-let 開発: Project
+describe('開発プロジェクトを取得できる利用者', () => {
+  /** 通常の一覧応答に含めるプロジェクト。 */
+  let 開発: Project
 
-beforeEach(() => {
-  開発 = new Project('開発')
-})
+  beforeEach(() => {
+    開発 = new Project('開発')
+  })
 
-it('ログインした利用者のプロジェクト一覧がタブに表示されます', async () => {
-  /** 指定したトークンをログイン欄に届ける操作。 */
-  const ログインする = arrangeAppWithProjects(認証結果, [開発])
+  it('ログインした利用者のプロジェクト一覧がタブに表示されます', async () => {
+    /** 一覧取得とログインで対応を照合する認証結果。 */
+    const 認証結果 = 'account-token'
+    const ログインする = arrangeAppWithProjects(認証結果, [開発])
 
-  ログインする(認証結果)
+    ログインする(認証結果)
 
-  /** ログインに使った資格情報に対応して現れるタブ。 */
-  const tab = await screen.findByRole('tab', { name: '開発' })
-  tab.should.toBeInTheDocument()
+    ;(await screen.findByRole('tab', { name: '開発' })).should.toBeInTheDocument()
+  })
 })
 
 it('プロジェクト一覧の取得に失敗すると一覧を確認できないことを案内します', async () => {
@@ -34,9 +33,7 @@ it('プロジェクト一覧の取得に失敗すると一覧を確認できな�
 
   ログインする()
 
-  /** 一覧の取得に失敗した理由を利用者に伝える通知欄。 */
-  const alert = await screen.findByRole('alert')
-  alert.should.toHaveTextContent('プロジェクト一覧を確認できません')
+  ;(await screen.findByRole('alert')).should.toHaveTextContent('プロジェクト一覧を確認できません')
 })
 
 it('プロジェクト一覧の取得で認証を確認できないと再ログインを案内します', async () => {
@@ -45,9 +42,7 @@ it('プロジェクト一覧の取得で認証を確認できないと再ログ�
 
   ログインする()
 
-  /** 再ログインが必要になったときの案内。 */
-  const alert = await screen.findByRole('alert')
-  alert.should.toHaveTextContent('もう一度Googleでログインしてください')
+  ;(await screen.findByRole('alert')).should.toHaveTextContent('もう一度Googleでログインしてください')
   screen.getByRole('button', { name: 'Googleでログイン' }).should.toBeInTheDocument()
 })
 

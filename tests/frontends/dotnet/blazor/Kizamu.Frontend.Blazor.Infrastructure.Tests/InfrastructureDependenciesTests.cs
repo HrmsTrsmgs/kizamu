@@ -14,7 +14,7 @@ public sealed class InfrastructureDependenciesTests
     [Fact]
     public void Blazorの通信実装の直接参照はPresentationとDomainと通信契約に限られます()
     {
-        tested.Kizamu.Should()
-            .BeEquivalentTo("Kizamu.Frontend.Blazor.Presentation", "Kizamu.Domain", "Kizamu.Api.Contracts");
+        tested.Kizamu.Should().BeEquivalentTo(
+            "Kizamu.Frontend.Blazor.Presentation", "Kizamu.Domain", "Kizamu.Api.Contracts");
     }
 }

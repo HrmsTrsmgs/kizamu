@@ -42,7 +42,7 @@ public sealed class GetProjectsEndpointTests(
 
     /// <summary>一覧は保存順で各要素の名前と識別子を返し、識別子がなければ id を JSON の null として返すことを確かめます。</summary>
     [Fact]
-    public async Task プロジェクト一覧を保存順で返し識別子がない項目ではidがnullになります()
+    public async Task プロジェクト一覧は保存順の名前と識別子をJSONで返し識別子がなければidはnullになります()
     {
         Arrange保存済みのプロジェクト("first-user", new Project("review", "second-project"));
         Arrange保存済みのプロジェクト("first-user", new Project("development"));

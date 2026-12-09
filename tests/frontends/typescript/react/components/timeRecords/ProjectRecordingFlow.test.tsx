@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { Project, TimeRecord } from 'kizamu-domain-typescript'
 import { Temporal } from 'temporal-polyfill'
-import { afterEach, describe, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, it, vi, type Mock } from 'vitest'
 import AuthenticatedTimeRecordsView from '../../../../../../src/frontends/typescript/react/src/components/timeRecords/AuthenticatedTimeRecordsView'
 import { createProjectGatewayStubWith } from '../../test/createProjectGatewayStub'
 import { createTimeRecordGatewayStub } from '../../test/createTimeRecordGatewayStub'
@@ -10,104 +10,108 @@ describe('プロジェクトごとの記録画面', () => {
   afterEach(() => vi.useRealTimers())
 
   it('記録中と待機中のプロジェクトをタブから区別できます', async () => {
-    ArrangeFor記録中と待機中のプロジェクトをタブから区別できます({ 記録中: '開発', 待機中: '調査' })
+    arrangeRecordingAndWaitingProjects({ 記録中: '開発', 待機中: '調査' })
 
     ;(await screen.findByRole('tab', { name: /開発.*記録中/ })).should.toHaveTextContent('記録中')
     screen.getByRole('tab', { name: /調査/ }).should.not.toHaveTextContent('記録中')
   })
 
-  function ArrangeFor記録中と待機中のプロジェクトをタブから区別できます(projectNames: { 記録中: string; 待機中: string }) {
+  function arrangeRecordingAndWaitingProjects(projectNames: { 記録中: string; 待機中: string }) {
     const 記録中のプロジェクト = new Project(projectNames.記録中, 'recording')
     const 待機中のプロジェクト = new Project(projectNames.待機中, 'waiting')
     const 記録 = new TimeRecord('record', Temporal.Instant.from('2026-08-01T09:00:00Z'), null, 記録中のプロジェクト)
-    render(<AuthenticatedTimeRecordsView
-      projectGateway={createProjectGatewayStubWith({ getProjects: async () => [記録中のプロジェクト, 待機中のプロジェクト] })}
-      timeRecords={createTimeRecordGatewayStub({ getTimeRecords: async () => [記録] })}
-      onSignOut={vi.fn()}
-      onAuthenticationRequired={vi.fn()}
-    />)
+    arrangeRecordingScreen([記録中のプロジェクト, 待機中のプロジェクト], [記録])
   }
 
-  it(
-    'プロジェクトのタブを選ぶとそのプロジェクトの作業記録だけが一覧に表示されます',
-    async function プロジェクトのタブを選ぶとそのプロジェクトの作業記録だけが一覧に表示されます() {
-      Arrangeプロジェクトごとの記録画面([
-        { projectName: '開発', startedAt: '2026-08-01T09:00:00Z' },
-        { projectName: '調査', startedAt: '2026-08-01T10:30:00Z' },
-      ])
+  describe('開発と調査の両方に進行中の記録があるとき', () => {
+    type ProjectStartTimes = { 開発: string; 調査: string }
+    let 開発: Project
+    let 調査: Project
+
+    beforeEach(() => {
+      開発 = new Project('開発', '開発')
+      調査 = new Project('調査', '調査')
+    })
+
+    it('プロジェクトのタブを選ぶとそのプロジェクトの作業記録だけが一覧に表示されます', async () => {
+      arrangeProjectRecords({ 開発: '2026-08-01T09:00:00Z', 調査: '2026-08-01T10:30:00Z' })
 
       fireEvent.click(await screen.findByRole('tab', { name: /調査/ }))
 
       const list = await screen.findByRole('list', { name: '作業記録一覧' })
       Array.from(list.querySelectorAll('li time'), it => it.getAttribute('datetime')).should.deep.equal(['2026-08-01T10:30:00.000Z'])
-    },
-  )
+    })
 
-  it('タブを切り替えると選んだプロジェクトの記録中の経過時間が表示されます', async () => {
-    ArrangeForタブを切り替えると選んだプロジェクトの記録中の経過時間が表示されます('2026-08-01T11:00:00Z')
-    Arrangeプロジェクトごとの記録画面([
-      { projectName: '開発', startedAt: '2026-08-01T09:00:00Z' },
-      { projectName: '調査', startedAt: '2026-08-01T10:30:00Z' },
-    ])
-    fireEvent.click(await screen.findByRole('tab', { name: /開発/ }))
+    it('タブを切り替えると選んだプロジェクトの記録中の経過時間が表示されます', async () => {
+      arrangeProjectRecordsAt(
+        '2026-08-01T11:00:00Z', { 開発: '2026-08-01T09:00:00Z', 調査: '2026-08-01T10:30:00Z' })
+      fireEvent.click(await screen.findByRole('tab', { name: /開発/ }))
 
-    fireEvent.click(await screen.findByRole('tab', { name: /調査/ }))
+      fireEvent.click(await screen.findByRole('tab', { name: /調査/ }))
 
+      記録操作欄().getByText('0時間30分').should.toBeInTheDocument()
+    })
+
+    function arrangeProjectRecordsAt(
+      now: string, startedAt: ProjectStartTimes,
+    ) {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(Temporal.Instant.from(now).epochMilliseconds)
+      arrangeProjectRecords(startedAt)
+    }
+
+    describe('既定の開始時刻で記録している画面', () => {
+      /** タブ間の移動によって終了要求が送られないことを観測します。 */
+      let 終了要求: Mock<ReturnType<typeof createTimeRecordGatewayStub>['endTimeRecord']>
+
+      beforeEach(() => {
+        終了要求 = vi.fn(createTimeRecordGatewayStub().endTimeRecord)
+        arrangeProjectRecords(
+          { 開発: '2026-08-01T09:00:00Z', 調査: '2026-08-01T10:30:00Z' }, { endTimeRecord: 終了要求 })
+      })
+
+      it('タブを切り替えるだけでは進行中の記録を終了しません', async () => {
+        fireEvent.click(await screen.findByRole('tab', { name: /開発/ }))
+
+        fireEvent.click(await screen.findByRole('tab', { name: /調査/ }))
+
+        終了要求.should.have.callCount(0)
+      })
+
+      it('選んだプロジェクト名が記録操作欄の見出しに表示されます', async () => {
+        fireEvent.click(await screen.findByRole('tab', { name: /調査/ }))
+
+        記録操作欄().getByRole('heading', { name: '調査' }).should.toBeInTheDocument()
+      })
+    })
+
+    /** 所属プロジェクトごとに開始時刻を指定して進行中の記録画面を描画します。 */
+    function arrangeProjectRecords(
+      startedAt: ProjectStartTimes,
+      overrides: Parameters<typeof createTimeRecordGatewayStub>[0] = {},
+    ) {
+      arrangeRecordingScreen([開発, 調査], [
+        new TimeRecord('record-開発', Temporal.Instant.from(startedAt.開発), null, 開発),
+        new TimeRecord('record-調査', Temporal.Instant.from(startedAt.調査), null, 調査),
+      ], overrides)
+    }
+  })
+
+  function 記録操作欄() {
     const 操作欄 = screen.getByRole('button', { name: /記録を開始|記録を終了/ }).closest('section')
     if (!操作欄) throw new Error('記録操作欄が見つかりません')
-    within(操作欄).getByText('0時間30分').should.toBeInTheDocument()
-  })
-
-  function ArrangeForタブを切り替えると選んだプロジェクトの記録中の経過時間が表示されます(now: string) {
-    vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(Temporal.Instant.from(now).epochMilliseconds)
+    return within(操作欄)
   }
 
-  it('タブを切り替えるだけでは進行中の記録を終了しません', async () => {
-    const 終了要求 = ArrangeForタブを切り替えるだけでは進行中の記録を終了しません([
-      { projectName: '開発', startedAt: '2026-08-01T09:00:00Z' },
-      { projectName: '調査', startedAt: '2026-08-01T10:30:00Z' },
-    ])
-    fireEvent.click(await screen.findByRole('tab', { name: /開発/ }))
-
-    fireEvent.click(await screen.findByRole('tab', { name: /調査/ }))
-
-    終了要求.should.have.callCount(0)
-  })
-
-  function ArrangeForタブを切り替えるだけでは進行中の記録を終了しません(
-    entries: readonly { projectName: string; startedAt: string }[],
-  ) {
-    const 終了要求 = vi.fn(createTimeRecordGatewayStub().endTimeRecord)
-    Arrangeプロジェクトごとの記録画面(entries, { endTimeRecord: 終了要求 })
-    return 終了要求
-  }
-
-  it('選んだプロジェクト名が記録操作欄の見出しに表示されます', async () => {
-    Arrangeプロジェクトごとの記録画面([
-      { projectName: '開発', startedAt: '2026-08-01T09:00:00Z' },
-      { projectName: '調査', startedAt: '2026-08-01T10:30:00Z' },
-    ])
-
-    fireEvent.click(await screen.findByRole('tab', { name: /調査/ }))
-
-    const 操作欄 = screen.getByRole('button', { name: /記録を開始|記録を終了/ }).closest('section')
-    if (!操作欄) throw new Error('記録操作欄が見つかりません')
-    within(操作欄).getByRole('heading', { name: '調査' }).should.toBeInTheDocument()
-  })
-
-  /** @param entries プロジェクトごとの進行中の記録を用意するための所属名と開始時刻。 */
-  function Arrangeプロジェクトごとの記録画面(
-    entries: readonly { projectName: string; startedAt: string }[],
+  /** 指定したプロジェクトと作業記録を返す取得先を使って画面を描画します。 */
+  function arrangeRecordingScreen(
+    projects: readonly Project[],
+    records: readonly TimeRecord[],
     overrides: Parameters<typeof createTimeRecordGatewayStub>[0] = {},
   ) {
-    const records = entries.map(({ projectName, startedAt }) => {
-      const project = new Project(projectName, projectName)
-      return { project, record: new TimeRecord(`record-${projectName}`, Temporal.Instant.from(startedAt), null, project) }
-    })
     render(<AuthenticatedTimeRecordsView
-      projectGateway={createProjectGatewayStubWith({ getProjects: async () => records.map(({ project }) => project) })}
-      timeRecords={createTimeRecordGatewayStub({ getTimeRecords: async () => records.map(({ record }) => record), ...overrides })}
+      projectGateway={createProjectGatewayStubWith({ getProjects: async () => [...projects] })}
+      timeRecords={createTimeRecordGatewayStub({ getTimeRecords: async () => [...records], ...overrides })}
       onSignOut={vi.fn()}
       onAuthenticationRequired={vi.fn()}
     />)

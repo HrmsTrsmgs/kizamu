@@ -14,17 +14,24 @@ test('アプリは認証インターフェースを満たす検証器を受け�
   expectTypeOf<Parameters<typeof createApp>[0]>().toEqualTypeOf<IdTokenVerifier | undefined>()
 })
 
-test('既定の認証構成で組み立てたアプリは未認証の一覧要求にHTTP Unauthorizedを返します', async () => {
+describe('既定の認証構成で組み立てたアプリ', () => {
   /** 認証設定を差し替えない状態で、未認証の要求を送るアプリ。 */
-  const tested = createApp()
-  try {
+  let tested: FastifyInstance
+
+  beforeEach(() => {
+    tested = createApp()
+  })
+
+  afterEach(async () => {
+    await tested.close()
+  })
+
+  test('既定の認証構成で組み立てたアプリは未認証の一覧要求にHTTP Unauthorizedを返します', async () => {
     /** 資格情報を省いた一覧要求が既定構成で拒否されるか確認する応答。 */
     const response = await tested.inject({ method: 'GET', url: '/api/time-records' })
 
     response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
-  } finally {
-    await tested.close()
-  }
+  })
 })
 
 describe('Googleの署名検証と実際の記録サービスをつないだアプリ', () => {
@@ -47,7 +54,7 @@ describe('Googleの署名検証と実際の記録サービスをつないだア�
     }
   })
 
-  test('認証済み利用者が登録したプロジェクトは同じ利用者の一覧APIで取得できます', async () => {
+  test('認証済み利用者が登録したプロジェクトは同じ利用者の一覧APIのJSONで取得できます', async () => {
     /** 登録と一覧の両操作を同じ利用者に結び付ける資格情報。 */
     const headers = 認証済みのヘッダー('first-user')
     /** 登録経路を実際の保存先に接続した応答。 */
@@ -73,7 +80,7 @@ describe('Googleの署名検証と実際の記録サービスをつないだア�
   })
 
   test('本人のプロジェクトを指定して開始すると記録の所属をJSONで返します', async () => {
-    const projectId = await プロジェクトを登録する(googleIdTokenDefaults.subject, '開発')
+    const projectId = await arrangeRegisteredProjectId()
 
     const response = await プロジェクトを指定して開始を求める(projectId)
 
@@ -82,7 +89,7 @@ describe('Googleの署名検証と実際の記録サービスをつないだア�
   })
 
   test('他の利用者のプロジェクトを指定して開始するとHTTP Not Foundを返します', async () => {
-    const projectId = await プロジェクトを登録する('another-user', '開発')
+    const projectId = await arrangeRegisteredProjectId(認証済みのヘッダー('another-user'))
 
     const response = await プロジェクトを指定して開始を求める(projectId)
 
@@ -122,14 +129,10 @@ describe('Googleの署名検証と実際の記録サービスをつないだア�
     ])
   })
 
-  test('同じ利用者でも別に起動したアプリの一覧には元のアプリで登録したプロジェクトは含まれません', async () => {
+  test('同じ利用者でも別に起動したアプリの一覧JSONには元のアプリで登録したプロジェクトは含まれません', async () => {
     /** 独立した二つのアプリに、同じ本人としてアクセスする資格情報。 */
     const headers = 認証済みのヘッダー()
-    /** 元のアプリのプロジェクト登録が成功した応答。 */
-    const registered = await tested.inject({
-      method: 'POST', url: '/api/projects', headers, payload: { name: '開発' },
-    })
-    registered.statusCode.should.equal(HttpStatus.HTTP_STATUS_CREATED)
+    await arrangeRegisteredProject(headers)
     await withIndependentApp(async independentApp => {
       /** 元のアプリとは別の保存先から取得する一覧応答。 */
       const response = await independentApp.inject({ method: 'GET', url: '/api/projects', headers })
@@ -139,12 +142,10 @@ describe('Googleの署名検証と実際の記録サービスをつないだア�
     })
   })
 
-  test('同じ利用者でも、別に起動したアプリの一覧には元のアプリで開始した記録は含まれません', async () => {
+  test('同じ利用者でも、別に起動したアプリの一覧JSONには元のアプリで開始した記録は含まれません', async () => {
     /** 二つの独立したアプリに、同じ利用者としてアクセスするためのヘッダー。 */
     const headers = 認証済みのヘッダー()
-    /** 最初のアプリで作業記録が作成されたことを示す開始応答。 */
-    const startResponse = await tested.inject({ method: 'POST', url: '/api/time-records/start', headers })
-    startResponse.statusCode.should.equal(HttpStatus.HTTP_STATUS_CREATED)
+    await arrangeStartedRecord(headers)
     await withIndependentApp(async independentApp => {
       /** 独立したアプリを同じ利用者で照会し、最初のアプリの記録が含まれるかを確かめる応答。 */
       const response = await independentApp.inject({ method: 'GET', url: '/api/time-records', headers })
@@ -153,6 +154,12 @@ describe('Googleの署名検証と実際の記録サービスをつないだア�
       response.json<TimeRecordResponse[]>().should.deep.equal([])
     })
   })
+
+  /** 元のアプリに開始済みの記録を用意します。 */
+  async function arrangeStartedRecord(headers: ReturnType<typeof 認証済みのヘッダー>) {
+    const response = await tested.inject({ method: 'POST', url: '/api/time-records/start', headers })
+    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_CREATED)
+  }
 
   /** 元のアプリとは別の保存先を持つアプリを用意し、確認後に閉じます。 */
   async function withIndependentApp(inspect: (app: FastifyInstance) => Promise<void>) {
@@ -166,20 +173,24 @@ describe('Googleの署名検証と実際の記録サービスをつないだア�
 
   /** テスト鍵の取得だけを差し替え、実際のトークン検証から業務APIまでを接続します。 */
   function createTestApp() {
-    /** テスト鍵の公開情報を取得し、対象クライアント向けの署名を検証する実際の検証器。 */
-    const verifier = new GoogleIdTokenVerifier(googleIdTokenDefaults.clientId, async () => googleTokens.publicKeyResponse())
-    return createApp(verifier)
+    return createApp(new GoogleIdTokenVerifier(googleIdTokenDefaults.clientId, async () => googleTokens.publicKeyResponse()))
   }
 
   /** 利用者のプロジェクトを登録して識別子を返します。 */
-  async function プロジェクトを登録する(subject: string, name: string) {
-    const response = await tested.inject({
-      method: 'POST', url: '/api/projects', headers: 認証済みのヘッダー(subject), payload: { name },
-    })
-    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_CREATED)
+  async function arrangeRegisteredProjectId(headers = 認証済みのヘッダー()) {
+    const response = await arrangeRegisteredProject(headers)
     const projectId = response.json<{ id: unknown }>().id
     if (typeof projectId !== 'string' || !/\S/.test(projectId)) throw new Error('プロジェクト登録応答に識別子がありません。')
     return projectId
+  }
+
+  /** 利用者の元のアプリに既定のプロジェクトを登録しておきます。 */
+  async function arrangeRegisteredProject(headers: ReturnType<typeof 認証済みのヘッダー>) {
+    const response = await tested.inject({
+      method: 'POST', url: '/api/projects', headers, payload: { name: '開発' },
+    })
+    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_CREATED)
+    return response
   }
 
   /** 認証済みの利用者として、指定したIDで記録の開始を要求します。 */

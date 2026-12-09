@@ -18,23 +18,39 @@ using static TimeRecords.TimeRecordGatewayMocks;
 /// <summary>プロジェクトの選択による記録一覧の表示と、タブの記録状態の表示を検証します。</summary>
 public sealed class ProjectRecordingFlowTests : IDisposable
 {
+    /// <summary>開発の進行中の記録に使用する開始時刻です。</summary>
+    static readonly DateTimeOffset 開発の開始時刻 = DateTimeOffset.Parse("2026-08-01T09:00:00Z");
+    /// <summary>調査の進行中の記録に使用する開始時刻です。</summary>
+    static readonly DateTimeOffset 調査の開始時刻 = DateTimeOffset.Parse("2026-08-01T10:30:00Z");
+    /// <summary>タブに表示する通常のプロジェクトです。</summary>
+    readonly Project 開発 = new("開発", "development");
+    /// <summary>開発と区別してタブに表示する通常のプロジェクトです。</summary>
+    readonly Project 調査 = new("調査", "research");
+    /// <summary>通常の開発プロジェクトに属する進行中の記録です。</summary>
+    readonly TimeRecord 開発の進行中の記録;
+    /// <summary>通常の調査プロジェクトに属する、開発とは開始時刻の異なる進行中の記録です。</summary>
+    readonly TimeRecord 調査の進行中の記録;
+    /// <summary>二つのプロジェクトがともに記録中である通常の一覧です。</summary>
+    readonly ImmutableArray<TimeRecord> 両方の進行中の記録;
+
     /// <summary>描画環境をテストごとに分離します。</summary>
     readonly BunitContext context = new();
     /// <summary>認証結果を画面に通知するボタンの代役です。</summary>
     readonly GoogleSignInButtonMock google = new();
 
+    /// <summary>各プロジェクトに異なる開始時刻の進行中の記録を用意します。</summary>
+    public ProjectRecordingFlowTests()
+    {
+        開発の進行中の記録 = new(Guid.NewGuid(), 開発の開始時刻, null, 開発);
+        調査の進行中の記録 = new(Guid.NewGuid(), 調査の開始時刻, null, 調査);
+        両方の進行中の記録 = [開発の進行中の記録, 調査の進行中の記録];
+    }
+
     /// <summary>プロジェクトのタブを選ぶとそのプロジェクトの作業記録だけが一覧に表示されます。</summary>
     [Fact]
     public async Task プロジェクトのタブを選ぶとそのプロジェクトの作業記録だけが一覧に表示されます()
     {
-        var 開発 = new Project("開発", "development");
-        var 調査 = new Project("調査", "research");
-        var 開発の開始時刻 = DateTimeOffset.Parse("2026-08-01T09:00:00Z");
-        var 調査の開始時刻 = DateTimeOffset.Parse("2026-08-01T10:30:00Z");
-        var tested =
-            await Arrange記録画面を開く(
-                [開発, 調査],
-                [new(Guid.NewGuid(), 開発の開始時刻, null, 開発), new(Guid.NewGuid(), 調査の開始時刻, null, 調査)]);
+        var tested = await Arrange両方のプロジェクトが記録中の画面();
 
         tested.FindAll("[role=tab]").Single(it => it.TextContent.Contains("調査", StringComparison.Ordinal)).Click();
 
@@ -47,12 +63,7 @@ public sealed class ProjectRecordingFlowTests : IDisposable
     [Fact]
     public async Task 記録中と待機中のプロジェクトをタブから区別できます()
     {
-        var 開発 = new Project("開発", "development");
-        var 調査 = new Project("調査", "research");
-        var tested =
-            await Arrange記録画面を開く(
-                [開発, 調査],
-                [new(Guid.NewGuid(), DateTimeOffset.Parse("2026-08-01T09:00:00Z"), null, 開発)]);
+        var tested = await Arrange記録画面を開く([開発の進行中の記録]);
 
         tested.FindAll("[role=tab]").Single(it => it.TextContent.Contains("開発", StringComparison.Ordinal))
             .TextContent.Should().Contain("記録中");
@@ -64,13 +75,7 @@ public sealed class ProjectRecordingFlowTests : IDisposable
     [Fact]
     public async Task タブを切り替えると選んだプロジェクトの記録中の経過時間が表示されます()
     {
-        var 開発 = new Project("開発", "development");
-        var 調査 = new Project("調査", "research");
-        var tested =
-            await Arrange記録画面を開く(
-                [開発, 調査],
-                [new(Guid.NewGuid(), DateTimeOffset.Parse("2026-08-01T09:00:00Z"), null, 開発),
-                 new(Guid.NewGuid(), DateTimeOffset.Parse("2026-08-01T10:30:00Z"), null, 調査)]);
+        var tested = await Arrange両方のプロジェクトが記録中の画面();
         tested.FindAll("[role=tab]").Single(it => it.TextContent.Contains("開発", StringComparison.Ordinal)).Click();
 
         tested.FindAll("[role=tab]").Single(it => it.TextContent.Contains("調査", StringComparison.Ordinal)).Click();
@@ -83,30 +88,37 @@ public sealed class ProjectRecordingFlowTests : IDisposable
     [Fact]
     public async Task タブを切り替えるだけでは進行中の記録を終了しません()
     {
-        var 開発 = new Project("開発", "development");
-        var 調査 = new Project("調査", "research");
-        var 記録サービス =
-            一覧を返す記録サービスを用意する(
-                [new(Guid.NewGuid(), DateTimeOffset.Parse("2026-08-01T09:00:00Z"), null, 開発),
-                 new(Guid.NewGuid(), DateTimeOffset.Parse("2026-08-01T10:30:00Z"), null, 調査)]);
-        var tested = await Arrange記録画面を開く([開発, 調査], () => 記録サービス.Object);
+        var (tested, 記録サービス) = await ArrangeForタブを切り替えるだけでは進行中の記録を終了しません();
         tested.FindAll("[role=tab]").Single(it => it.TextContent.Contains("開発", StringComparison.Ordinal)).Click();
 
         tested.FindAll("[role=tab]").Single(it => it.TextContent.Contains("調査", StringComparison.Ordinal)).Click();
 
-        記録サービス.Verify(it => it.EndTimeRecordAsync(It.IsAny<TimeRecord>()), Times.Never());
+        記録サービス.ShouldHaveReceivedAnyEndRequest(Times.Never());
     }
 
-    /// <summary>指定したプロジェクトと所属付き記録を返す画面をログイン後の状態で開きます。</summary>
-    Task<IRenderedComponent<Client.App>> Arrange記録画面を開く(
-        ImmutableArray<Project> projects, ImmutableArray<TimeRecord> records) =>
-        Arrange記録画面を開く(projects, () => 一覧を返す記録サービスを用意する(records).Object);
-
-    /// <summary>指定したプロジェクトと記録サービスを使う画面をログイン後の状態で開きます。</summary>
-    async Task<IRenderedComponent<Client.App>> Arrange記録画面を開く(
-        ImmutableArray<Project> projects, Func<ITimeRecordGateway> createService)
+    /// <summary>両方のプロジェクトが記録中の画面と、その終了要求を観測できる記録サービスを用意します。</summary>
+    async Task<(IRenderedComponent<Client.App> Tested, Mock<ITimeRecordGateway> Gateway)> ArrangeForタブを切り替えるだけでは進行中の記録を終了しません()
     {
-        var projectsGateway = ProjectGatewayMocks.CreateWithListResponse(Task.FromResult(projects));
+        var 記録サービス = 一覧を返す記録サービスを用意する(両方の進行中の記録);
+        return (await Arrange記録画面を開く(() => 記録サービス.Object), 記録サービス);
+    }
+
+    /// <summary>描画環境を解放します。</summary>
+    public void Dispose() => context.Dispose();
+
+    /// <summary>通常の一覧を取得して両方のプロジェクトが記録中になった画面を開きます。</summary>
+    Task<IRenderedComponent<Client.App>> Arrange両方のプロジェクトが記録中の画面() =>
+        Arrange記録画面を開く(両方の進行中の記録);
+
+    /// <summary>開発と調査のプロジェクト、指定された所属付き記録を返す画面をログイン後の状態で開きます。</summary>
+    Task<IRenderedComponent<Client.App>> Arrange記録画面を開く(ImmutableArray<TimeRecord> records) =>
+        Arrange記録画面を開く(() => 一覧を返す記録サービスを用意する(records).Object);
+
+    /// <summary>開発と調査のプロジェクト、指定された記録サービスを使う画面をログイン後の状態で開きます。</summary>
+    async Task<IRenderedComponent<Client.App>> Arrange記録画面を開く(Func<ITimeRecordGateway> createService)
+    {
+        var projectsGateway =
+            ProjectGatewayMocks.CreateWithListResponse(Task.FromResult<ImmutableArray<Project>>([開発, 調査]));
         context.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(DateTimeOffset.Parse("2026-08-01T11:00:00Z")));
         context.Services.AddSingleton(google.Object);
         context.Services.AddSingleton<Func<string, IProjectGateway>>(_ => projectsGateway);
@@ -116,7 +128,4 @@ public sealed class ProjectRecordingFlowTests : IDisposable
         await tested.InvokeAsync(() => google.NotifyCredentialAsync("google-id-token"));
         return tested;
     }
-
-    /// <summary>描画環境を解放します。</summary>
-    public void Dispose() => context.Dispose();
 }

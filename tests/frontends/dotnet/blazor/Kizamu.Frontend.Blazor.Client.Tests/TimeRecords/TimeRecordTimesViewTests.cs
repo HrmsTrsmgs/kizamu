@@ -101,8 +101,8 @@ public sealed class TimeRecordTimesViewTests : IDisposable
     public void 記録中の場合は終了時刻の代わりに記録中と表示します()
     {
         記録中の表示.Find(".recording-label").TextContent.Should().Be("記録中");
-        記録中の表示.FindAll("time").Should().ContainSingle().Which.GetAttribute("datetime")
-            .Should().Be("2026-08-01T09:00:00.000+00:00");
+        記録中の表示.FindAll("time").Should().ContainSingle().Which.GetAttribute("datetime").Should().Be(
+            "2026-08-01T09:00:00.000+00:00");
     }
 
     /// <summary>操作欄にだけ時刻のアクセシブルな名前を付けます。</summary>

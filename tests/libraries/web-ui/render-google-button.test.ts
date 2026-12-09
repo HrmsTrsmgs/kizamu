@@ -75,23 +75,30 @@ describe('Googleログインボタンの描画', () => {
       renderButton.should.have.callCount(2)
     })
 
-    it('再描画前の応答を新しい通知先へ渡しません', () => {
+    describe('再描画で通知先を切り替えるとき', () => {
       /** 再描画によって選ばれる認証結果の新しい通知先。 */
-      const 再描画後の通知先 = arrangeCredentialReceiver()
-      tested(container, 'test-client', onCredential)
-      tested(再描画先, 'test-client', 再描画後の通知先)
+      let 再描画後の通知先: ReturnType<typeof arrangeCredentialReceiver>
 
-      /** 最初のボタンから遅れて届く応答を作るための状態値。 */
-      const 以前のstate = renderButton.mock.calls[0][1].state
-      /** 再描画後のボタンに対応する応答を作るための状態値。 */
-      const 現在のstate = renderButton.mock.calls[1][1].state
-      renderButton.mock.calls[0][1].should.have.property('state').that.is.a('string')
-      renderButton.mock.calls[1][1].should.have.property('state').that.is.a('string').and.not.equal(以前のstate)
-      initialize.mock.calls[0][0].callback({ credential: 'old-token', state: 以前のstate })
-      initialize.mock.calls[0][0].callback({ credential: 'new-token', state: 現在のstate })
+      beforeEach(() => {
+        再描画後の通知先 = arrangeCredentialReceiver()
+      })
 
-      onCredential.should.have.callCount(0)
-      再描画後の通知先.should.have.been.calledOnceWith('new-token')
+      it('再描画前の応答を新しい通知先へ渡しません', () => {
+        tested(container, 'test-client', onCredential)
+        tested(再描画先, 'test-client', 再描画後の通知先)
+
+        /** 最初のボタンから遅れて届く応答を作るための状態値。 */
+        const 以前のstate = renderButton.mock.calls[0][1].state
+        /** 再描画後のボタンに対応する応答を作るための状態値。 */
+        const 現在のstate = renderButton.mock.calls[1][1].state
+        renderButton.mock.calls[0][1].should.have.property('state').that.is.a('string')
+        renderButton.mock.calls[1][1].should.have.property('state').that.is.a('string').and.not.equal(以前のstate)
+        initialize.mock.calls[0][0].callback({ credential: 'old-token', state: 以前のstate })
+        initialize.mock.calls[0][0].callback({ credential: 'new-token', state: 現在のstate })
+
+        onCredential.should.have.callCount(0)
+        再描画後の通知先.should.have.been.calledOnceWith('new-token')
+      })
     })
   })
 

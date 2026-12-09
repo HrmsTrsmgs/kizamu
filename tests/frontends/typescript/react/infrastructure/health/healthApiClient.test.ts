@@ -17,17 +17,13 @@ describe('healthApiClient', () => {
   })
 
   it('接続確認のJSON応答でstatusがokならtrueを返します', async () => {
-    /** HTTP と JSON の状態値がともに正常な場合の判定。 */
-    const isHealthy = await tested.checkHealth()
-    isHealthy.should.equal(true)
+    ;(await tested.checkHealth()).should.equal(true)
   })
 
   it('接続確認APIが HTTP Service Unavailable を返すと、接続確認の結果はfalseです', async () => {
     http.arrangeResponse(null, HttpStatus.HTTP_STATUS_SERVICE_UNAVAILABLE)
 
-    /** サーバーが利用不可を返した場合の判定。 */
-    const isHealthy = await tested.checkHealth()
-    isHealthy.should.equal(false)
+    ;(await tested.checkHealth()).should.equal(false)
   })
 
   it.each(['ok', null, {}, {
@@ -36,8 +32,6 @@ describe('healthApiClient', () => {
   }])('接続確認APIのJSON応答が %j なら、接続確認の結果はfalseです', /** @param body 応答の形式を検査する前の JSON 値。 */ async body => {
     http.arrangeJsonResponse(body)
 
-    /** 成功応答でも正常な状態値を読み取れなかった場合の判定。 */
-    const isHealthy = await tested.checkHealth()
-    isHealthy.should.equal(false)
+    ;(await tested.checkHealth()).should.equal(false)
   })
 })
