@@ -12,7 +12,7 @@
 *.env
 
 # Local launch profile for the hosted Blazor WebAssembly client
-/src/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Client/Properties/launchSettings.json
+**/Kizamu.Frontend.Blazor.Client/Properties/launchSettings.json
 
 # Local configuration for the Blazor WebAssembly client
 /src/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Client/wwwroot/appsettings.json
