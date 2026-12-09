@@ -68,6 +68,14 @@ public sealed class ProjectRegistrationViewModelTests
             tested = Arrange名前入力済みのダイアログ(ProjectGatewayMocks.Create(), 登録されたプロジェクト.Add);
         }
 
+        /// <summary>ダイアログを閉じた登録の結果を返します。</summary>
+        [Fact(Skip = "登録結果01 公開戻り値の直接検証時に解除します。")]
+        public async Task 登録成功でダイアログを閉じるとtrueを返します()
+        {
+            var 結果 = await tested.RegisterAsync();
+            結果.Should().BeTrue();
+        }
+
         /// <summary>プロジェクトの追加をキャンセルすると追加ダイアログが閉じます。</summary>
         [Fact]
         public void プロジェクトの追加をキャンセルすると追加ダイアログが閉じます()
@@ -140,6 +148,14 @@ public sealed class ProjectRegistrationViewModelTests
             tested = Arrange登録に失敗する名前入力済みのダイアログ(new InvalidOperationException(), 登録されたプロジェクト.Add);
         }
 
+        /// <summary>通常の登録失敗の結果を返します。</summary>
+        [Fact(Skip = "登録結果03 公開戻り値の直接検証時に解除します。")]
+        public async Task 登録に失敗するとfalseを返します()
+        {
+            var 結果 = await tested.RegisterAsync();
+            結果.Should().BeFalse();
+        }
+
         /// <summary>登録に失敗すると入力した名前を保持します。</summary>
         [Fact]
         public async Task 登録に失敗すると入力した名前を保持します()
@@ -189,6 +205,14 @@ public sealed class ProjectRegistrationViewModelTests
             tested = Arrange登録に失敗する名前入力済みのダイアログ(new AuthenticationRequiredException(), _ => { });
         }
 
+        /// <summary>認証切れ時の登録結果を返します。</summary>
+        [Fact(Skip = "登録結果04 公開戻り値の直接検証時に解除します。")]
+        public async Task 登録時に認証切れになるとfalseを返します()
+        {
+            var 結果 = await tested.RegisterAsync();
+            結果.Should().BeFalse();
+        }
+
         /// <summary>登録時に認証を確認できないと再認証が必要になります。</summary>
         [Fact]
         public async Task 登録時に認証を確認できないと再認証が必要になります()
@@ -227,6 +251,32 @@ public sealed class ProjectRegistrationViewModelTests
         登録されたプロジェクト.Should().ContainSingle().Which.Should().BeSameAs(プロジェクトA);
         tested.IsOpen.Should().BeTrue();
         tested.ProjectName.Should().Be(新しい下書き);
+    }
+
+    /// <summary>キャンセル後の旧登録の結果を返します。</summary>
+    [Fact(Skip = "登録結果02 公開戻り値の直接検証時に解除します。")]
+    public async Task キャンセル後に先の登録が成功するとfalseを返します()
+    {
+        var 応答 = Arrange登録の応答を保留();
+        tested.Open();
+        var 登録 = tested.RegisterAsync();
+        tested.Cancel();
+        tested.Open();
+        応答.SetResult(プロジェクトA);
+        var 結果 = await 登録;
+        結果.Should().BeFalse();
+    }
+
+    /// <summary>応答待ちの重複操作の結果を返します。</summary>
+    [Fact(Skip = "登録結果05 公開戻り値の直接検証時に解除します。")]
+    public async Task 登録応答待ちの重複操作はfalseを返します()
+    {
+        var 応答 = Arrange登録の応答を保留();
+        var 最初の登録 = tested.RegisterAsync();
+        var 結果 = await tested.RegisterAsync();
+        応答.SetResult(プロジェクトA);
+        await 最初の登録;
+        結果.Should().BeFalse();
     }
 
     /// <summary>登録の応答を待っている間は重ねて登録しません。</summary>

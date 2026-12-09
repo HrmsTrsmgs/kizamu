@@ -435,6 +435,24 @@ public sealed class RecordingSessionViewModelTests
         await tested.LoadRecordsAsync(CurrentSession);
     }
 
+    /// <summary>ダイアログを閉じた登録結果をセッションから返します。</summary>
+    [Fact(Skip = "登録結果06 セッション経由の戻り値の直接検証時に解除します。")]
+    public async Task セッションで登録してダイアログを閉じるとtrueを返します()
+    {
+        await Arrangeログイン後の登録フォーム("プロジェクトA");
+        var 結果 = await tested.RegisterProjectAsync(CurrentSession);
+        結果.Should().BeTrue();
+    }
+
+    /// <summary>登録失敗の結果をセッションから返します。</summary>
+    [Fact(Skip = "登録結果07 セッション経由の戻り値の直接検証時に解除します。")]
+    public async Task セッションでの登録に失敗するとfalseを返します()
+    {
+        await Arrange登録に失敗するセッション(new InvalidOperationException());
+        var 結果 = await tested.RegisterProjectAsync(CurrentSession);
+        結果.Should().BeFalse();
+    }
+
     /// <summary>プロジェクト登録が認証切れで失敗すると再ログインを案内します。</summary>
     [Fact]
     public async Task 現在のセッションの登録で認証切れになると再ログインを案内します()

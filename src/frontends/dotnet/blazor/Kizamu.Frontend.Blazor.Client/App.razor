@@ -55,19 +55,14 @@
     RecordingSessionViewModel Sessions => field ??= new(CreateAuthenticatedTimeRecords, CreateAuthenticatedProjects);
     /// <summary>登録成功後にモーダル終了を待っているセッションです。</summary>
     RecordingViewSession? projectRegistrationClosingSession;
-    /// <summary>キャンセルにより無効になった登録応答を閉鎖待ちにしないための世代です。</summary>
-    object projectRegistrationCancellationGeneration = new();
     /// <summary>選択タブから記録画面の表示領域を参照する固有のIDです。</summary>
     readonly string timeRecorderPanelId = $"time-recorder-panel-{Guid.NewGuid():N}";
 
     /// <summary>登録成功時はブラウザーのモーダルを閉じてから画面から取り除きます。</summary>
     async Task RegisterProjectAsync(RecordingViewSession currentSession)
     {
-        var cancellationGeneration = projectRegistrationCancellationGeneration;
-        await Sessions.RegisterProjectAsync(currentSession);
-        if (ReferenceEquals(projectRegistrationCancellationGeneration, cancellationGeneration)
-            && ReferenceEquals(Sessions.Session, currentSession)
-            && !currentSession.ProjectTabs.Registration.IsOpen)
+        if (await Sessions.RegisterProjectAsync(currentSession)
+            && ReferenceEquals(Sessions.Session, currentSession))
             projectRegistrationClosingSession = currentSession;
     }
 
@@ -76,7 +71,6 @@
     {
         if (!ReferenceEquals(Sessions.Session, currentSession)) return;
 
-        projectRegistrationCancellationGeneration = new();
         currentSession.ProjectTabs.Registration.Cancel();
     }
 

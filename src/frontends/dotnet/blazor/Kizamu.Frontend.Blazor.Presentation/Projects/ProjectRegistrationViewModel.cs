@@ -56,10 +56,10 @@ public sealed class ProjectRegistrationViewModel
     public void Cancel() => Close();
 
     /// <summary>登録の重複送信を抑止し、成功したプロジェクトを一覧へ反映します。登録を始めたダイアログが有効な場合は閉じて下書きを初期化します。</summary>
-    /// <returns>登録操作の完了。</returns>
-    public async Task RegisterAsync()
+    /// <returns>登録を開始したダイアログを閉じた場合はtrue。それ以外はfalse。</returns>
+    public async Task<bool> RegisterAsync()
     {
-        if (isRegistering) return;
+        if (isRegistering) return false;
         isRegistering = true;
         var requestedDialogId = dialogId;
         Project project;
@@ -70,19 +70,21 @@ public sealed class ProjectRegistrationViewModel
         catch (AuthenticationRequiredException)
         {
             result = RegistrationResult.AuthenticationRequired;
-            return;
+            return false;
         }
         catch
         {
             result = RegistrationResult.Failed;
-            return;
+            return false;
         }
         finally
         {
             isRegistering = false;
         }
         addProject(project);
-        if (dialogId == requestedDialogId) Close();
+        if (dialogId != requestedDialogId) return false;
+        Close();
+        return true;
     }
 
     /// <summary>ダイアログを閉じ、次回に備えて下書きと登録結果を初期化します。</summary>

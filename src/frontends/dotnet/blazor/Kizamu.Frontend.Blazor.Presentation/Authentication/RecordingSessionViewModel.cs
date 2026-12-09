@@ -66,12 +66,13 @@ public sealed class RecordingSessionViewModel(
 
     /// <summary>指定したセッションで登録し、認証切れの場合はそのセッションの再ログインを求めます。</summary>
     /// <param name="currentSession">登録要求を開始するセッション。</param>
-    /// <returns>登録とセッション状態の更新の完了。</returns>
-    public async Task RegisterProjectAsync(RecordingViewSession currentSession)
+    /// <returns>登録を開始したダイアログを閉じた場合はtrue。それ以外はfalse。</returns>
+    public async Task<bool> RegisterProjectAsync(RecordingViewSession currentSession)
     {
-        await currentSession.ProjectTabs.Registration.RegisterAsync();
+        var closed = await currentSession.ProjectTabs.Registration.RegisterAsync();
         if (currentSession.ProjectTabs.Registration.IsAuthenticationRequired)
             RequireAuthentication(currentSession);
+        return closed;
     }
 
     /// <summary>通知元が現在のセッションの場合にだけセッションを閉じ、再ログインを案内します。</summary>
