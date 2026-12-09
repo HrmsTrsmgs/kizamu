@@ -6,50 +6,46 @@ import type { Readable } from 'node:stream'
  * @param server 待ち受け URL を標準出力に書き出す子プロセス。
  */
 export async function waitForListeningUrl(server: ChildProcessByStdio<null, Readable, Readable>): Promise<string> {
-  /** 分割して届くURLを行末まで組み立て、タイムアウト時の診断にも使う標準出力。 */
+  /** 起動待ちが登録した購読とタイマーを、待機の終了時に解除します。 */
+  using startupResources = new DisposableStack()
+  /** 受信済みの標準出力。 */
   let standardOutput = ''
-  /** 起動失敗やタイムアウトを報告するときに添える標準エラーの内容。 */
+  /** 失敗時の診断に使う標準エラー出力。 */
   let standardError = ''
   server.stderr.setEncoding('utf8')
-  server.stderr.on('data',
-    /** @param chunk 子プロセスから今回受け取った出力の断片。 */
-    (chunk: string) => { standardError += chunk })
+  /** 起動待ちの間に届いた診断を蓄積します。 */
+  const onErrorOutput = (chunk: string): void => { standardError += chunk }
+  server.stderr.on('data', onErrorOutput)
+  startupResources.defer(() => server.stderr.off('data', onErrorOutput))
   server.stdout.setEncoding('utf8')
 
-  /** URLの取得または起動失敗が確定した時点で解除する、5秒の待機タイマー。 */
-  let startupTimeout: ReturnType<typeof setTimeout> | undefined
-  try {
-    return await new Promise<string>((
-      /** 検出した待ち受け URL を待機側に返す関数。 */
-      resolve,
-      /** 起動の失敗を待機側に通知する関数。 */
-      reject
-    ) => {
-      startupTimeout = setTimeout(() => {
-        reject(new Error(`起動URLが出力されませんでした。stdout: ${standardOutput}\nstderr: ${standardError}`))
-      }, 5000)
-      server.once('error', reject)
-      server.once('close', (
-        /** 子プロセスの終了コード。シグナルによる終了時は null。 */
-        code,
-        /** プロセスがシグナルで終了した場合のシグナル名。 */
-        signal
-      ) => {
-        reject(new Error(`起動プロセスが終了しました。code: ${code}, signal: ${signal}\nstderr: ${standardError}`))
-      })
-      server.stdout.on('data', (
-        /** 子プロセスから今回受け取った出力の断片。 */
-        chunk: string
-      ) => {
-        standardOutput += chunk
-        /** 最後に受信した改行までの出力。途中まで届いたポート番号の採用を防ぎます。 */
-        const completeOutput = standardOutput.slice(0, standardOutput.lastIndexOf('\n') + 1)
-        /** 受信済みの行から読み取れた、ループバックアドレスとポートを含む接続先。 */
-        const url = completeOutput.match(/http:\/\/(?:localhost|127\.0\.0\.1|\[::1\]):[1-9]\d*/)?.[0]
-        if (url) resolve(url)
-      })
-    })
-  } finally {
-    clearTimeout(startupTimeout)
-  }
+  return await new Promise<string>((resolve, reject) => {
+    /** 接続先が通知されない場合に待機を打ち切るタイマー。 */
+    const startupTimeout = setTimeout(() => {
+      reject(new Error(`起動URLが出力されませんでした。stdout: ${standardOutput}\nstderr: ${standardError}`))
+    }, 5000)
+    startupResources.defer(() => clearTimeout(startupTimeout))
+
+    server.once('error', reject)
+    startupResources.defer(() => server.off('error', reject))
+
+    /** URLを受け取る前に終了したプロセスの診断を通知します。 */
+    const onClose = (code: number | null, signal: NodeJS.Signals | null): void => {
+      reject(new Error(`起動プロセスが終了しました。code: ${code}, signal: ${signal}\nstderr: ${standardError}`))
+    }
+    server.once('close', onClose)
+    startupResources.defer(() => server.off('close', onClose))
+
+    /** 完全な行に含まれる接続先URLで待機を完了します。 */
+    const onOutput = (chunk: string): void => {
+      standardOutput += chunk
+      /** 改行まで届いた行だけを検索します。 */
+      const completeOutput = standardOutput.slice(0, standardOutput.lastIndexOf('\n') + 1)
+      /** 待受開始後に出力されたローカルの接続先。 */
+      const url = completeOutput.match(/http:\/\/(?:localhost|127\.0\.0\.1|\[::1\]):[1-9]\d*/)?.[0]
+      if (url) resolve(url)
+    }
+    server.stdout.on('data', onOutput)
+    startupResources.defer(() => server.stdout.off('data', onOutput))
+  })
 }

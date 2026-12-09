@@ -1,8 +1,9 @@
 import { beforeEach, describe, test, vi } from 'vitest'
 import { Temporal } from 'temporal-polyfill'
-import { TimeRecord } from 'kizamu-domain-typescript'
-import { TimeRecordAlreadyEndedError, TimeRecordOperations } from '../../../../../src/backends/node/application/timeRecords/timeRecordOperations.js'
+import { Project, TimeRecord } from 'kizamu-domain-typescript'
+import { TimeRecordAlreadyEndedError, TimeRecordAlreadyRecordingError, TimeRecordOperations } from '../../../../../src/backends/node/application/timeRecords/timeRecordOperations.js'
 import { TimeRecordNotFoundError } from '../../../../../src/backends/node/application/timeRecords/timeRecordRepository.js'
+import { InMemoryTimeRecordRepository } from '../../../../../src/backends/node/infrastructure/timeRecords/inMemoryTimeRecordRepository.js'
 import { createTimeRecordRepositoryMock } from '../../test/createTimeRecordRepositoryMock.js'
 
 /** 最初の開始要求でテスト時計が返す固定時刻。 */
@@ -14,7 +15,7 @@ const 終了時刻 = Temporal.Instant.from('2026-08-01T10:30:00Z')
 /** 既に終了した記録に対し、もう一度終了を要求する時点。 */
 const 再終了時刻 = Temporal.Instant.from('2026-08-01T11:00:00Z')
 /** 追加・更新・一覧取得の呼び出しを観測し、各テストで保存先の応答を設定する代役。 */
-const state = createTimeRecordRepositoryMock()
+const repository = createTimeRecordRepositoryMock()
 /** 操作が時計を読む瞬間に返す時刻。要求と要求の間で変更できます。 */
 let now: Temporal.Instant
 /** IDの発行順と現在時刻をテストから制御できる記録操作。 */
@@ -28,11 +29,12 @@ beforeEach(() => {
   最初の記録 = TimeRecord.start('first', 開始時刻)
   次の記録 = TimeRecord.start('second', 次の開始時刻)
   vi.resetAllMocks()
-  state.add.mockResolvedValue(undefined)
+  repository.add.mockResolvedValue(undefined)
+  repository.all.mockResolvedValue([])
   /** 開始要求ごとのIDの違いを確認する、テストのたびにリセットする通し番号。 */
   let nextId = 1
   now = 開始時刻
-  tested = new TimeRecordOperations(state, () => 'issued-' + nextId++, () => now)
+  tested = new TimeRecordOperations(repository, () => 'issued-' + nextId++, () => now)
 })
 
 test('開始を要求するたびに発行元の識別子とその時点の現在時刻が返されます', async () => {
@@ -54,7 +56,96 @@ test('記録を開始するたびに返した記録を要求順に保存先へ�
   /** 二番目の開始要求で返り、追加の二回目の引数になる記録。 */
   const second = await tested.start()
 
-  state.add.mock.calls.should.toStrictEqual([[first], [second]])
+  repository.add.mock.calls.should.toStrictEqual([[first], [second]])
+})
+
+test('同じ識別子のプロジェクトが記録中なら二件目を開始できません', async () => {
+  /** 開始要求で指定する現在のプロジェクト。 */
+  const 開発 = new Project('開発', 'development')
+  arrangeStartWithSavedRecord(new TimeRecord('existing', 開始時刻, null, new Project('開発（旧名）', 開発.id)))
+
+  /** 同じプロジェクトで二件目を開始する要求。 */
+  const 開始する = () => tested.start(開発)
+
+  await 開始する().should.rejects.toThrow(Error)
+  repository.add.should.have.callCount(0)
+})
+
+test('同じ保存先の同じプロジェクトを同時に開始すると一件だけ保存されます', async () => {
+  const 保存先 = new InMemoryTimeRecordRepository()
+  const 開発 = new Project('開発', 'development')
+  const 一つ目 = new TimeRecordOperations(保存先, () => 'first', () => 開始時刻)
+  const 二つ目 = new TimeRecordOperations(保存先, () => 'second', () => 開始時刻)
+
+  const 結果 = await Promise.allSettled([一つ目.start(開発), 二つ目.start(開発)])
+
+  結果.filter(item => item.status === 'fulfilled').should.have.length(1)
+  結果.filter(item => item.status === 'rejected').should.have.length(1)
+  const 失敗 = 結果.find(item => item.status === 'rejected')
+  失敗?.reason.should.be.instanceOf(TimeRecordAlreadyRecordingError)
+  ;(await 保存先.all()).should.have.length(1)
+})
+
+test('開始の保存が失敗しても同じプロジェクトで待機中の要求を実行できます', async () => {
+  const 開発 = new Project('開発', 'development')
+  const 障害 = new Error('storage failure')
+  repository.add.mockRejectedValueOnce(障害)
+
+  const 結果 = await Promise.allSettled([tested.start(開発), tested.start(開発), tested.start(開発)])
+
+  結果[0].should.toStrictEqual({ status: 'rejected', reason: 障害 })
+  結果[1].status.should.equal('fulfilled')
+  結果[2].status.should.equal('fulfilled')
+})
+
+test('未指定の記録が進行中でも未指定の別の記録を開始して保存できます', async () => {
+  /** プロジェクトを指定せず開始し、保存済みの記録。 */
+  const 既存の記録 = TimeRecord.start('existing', 開始時刻)
+  arrangeStartWithSavedRecord(既存の記録)
+
+  await tested.start()
+
+  addedRecordStates().should.toStrictEqual([{ project: undefined, isRecording: true }])
+  repository.add.mock.calls.map(([record]) => record.id).should.not.include(既存の記録.id)
+})
+
+test('未指定の記録が進行中でも識別子のないプロジェクトで開始できます', async () => {
+  arrangeStartWithSavedRecord(TimeRecord.start('existing', 開始時刻))
+  const 未登録 = new Project('未登録')
+
+  await tested.start(未登録)
+
+  addedRecordStates().should.toStrictEqual([{ project: 未登録, isRecording: true }])
+})
+
+test('別のプロジェクトが記録中でも指定先の記録を開始できます', async () => {
+  /** 進行中の記録の所属先。 */
+  const 開発 = new Project('開発', 'development')
+  /** 進行中の記録とは異なる、今回の開始先。 */
+  const 資料作成 = new Project('資料作成', 'documentation')
+  arrangeStartWithSavedRecord(new TimeRecord('existing', 開始時刻, null, 開発))
+
+  await tested.start(資料作成)
+
+  addedRecordStates().should.toStrictEqual([{ project: 資料作成, isRecording: true }])
+})
+
+test('終了済みの記録があるプロジェクトで再び記録を開始できます', async () => {
+  /** 終了済みの記録の所属先であり、今回も指定するプロジェクト。 */
+  const 開発 = new Project('開発', 'development')
+  arrangeStartWithSavedRecord(new TimeRecord('existing', 開始時刻, 終了時刻, 開発))
+
+  await tested.start(開発)
+
+  addedRecordStates().should.toStrictEqual([{ project: 開発, isRecording: true }])
+})
+
+test('未指定の終了済み記録があっても未指定で再び記録を開始できます', async () => {
+  arrangeStartWithSavedRecord(new TimeRecord('existing', 開始時刻, 終了時刻))
+
+  await tested.start()
+
+  addedRecordStates().should.toStrictEqual([{ project: undefined, isRecording: true }])
 })
 
 describe('記録中の記録の終了', () => {
@@ -68,7 +159,7 @@ describe('記録中の記録の終了', () => {
 
   test('指定した記録を終了すると、その識別子と開始時刻と今回の終了時刻が返されます', async () => {
     ;(await tested.end(record.id)).should.toStrictEqual(new TimeRecord(record.id, 開始時刻, 終了時刻))
-    state.update.mock.calls.map(([id]) => id).should.deep.equal([record.id])
+    repository.update.mock.calls.map(([id]) => id).should.deep.equal([record.id])
   })
 })
 
@@ -116,7 +207,7 @@ test.each([
   arrangeListedRecords(records)
 
   ;(await tested.getRecords()).should.have.deep.members(records)
-  state.all.should.have.callCount(1)
+  repository.all.should.have.callCount(1)
 })
 
 test('一覧を取得するたびに保存先のallを呼び出しその回の応答を返します', async () => {
@@ -124,7 +215,7 @@ test('一覧を取得するたびに保存先のallを呼び出しその回の�
 
   ;(await tested.getRecords()).should.toStrictEqual([最初の記録])
   ;(await tested.getRecords()).should.have.deep.members([最初の記録, 次の記録])
-  state.all.should.have.callCount(2)
+  repository.all.should.have.callCount(2)
 })
 
 /**
@@ -135,7 +226,7 @@ test('一覧を取得するたびに保存先のallを呼び出しその回の�
  */
 function arrangeSavedRecordForEnd(record: TimeRecord, endTime: Temporal.Instant) {
   now = endTime
-  state.update.mockImplementation(
+  repository.update.mockImplementation(
     /**
      * @param _ 更新対象の識別子。この代役は用意した記録に更新処理を適用する。
      * @param update 現在の記録を受け取り、同じ識別子で保存する更新後の記録を返す関数。
@@ -146,16 +237,30 @@ function arrangeSavedRecordForEnd(record: TimeRecord, endTime: Temporal.Instant)
 
 /** 更新時に指定した障害を発生させ、同一性の照合で使えるように返します。 */
 function arrangeUpdateFailure(failure: Error) {
-  state.update.mockImplementation(() => { throw failure })
+  repository.update.mockImplementation(() => { throw failure })
   return failure
 }
 
 /** 一覧取得で指定した保存済みの記録を返します。 */
 function arrangeListedRecords(records: TimeRecord[]) {
-  state.all.mockResolvedValue(records)
+  repository.all.mockResolvedValue(records)
 }
 
 /** 一覧取得のたびに引数の順で異なる応答を返します。 */
 function arrangeSuccessiveRecordLists(...lists: TimeRecord[][]) {
-  for (const records of lists) state.all.mockResolvedValueOnce(records)
+  for (const records of lists) repository.all.mockResolvedValueOnce(records)
+}
+
+/** 既存記録を保存済みとし、終了済み記録にも使う基準の終了時刻より後に開始要求を受けます。 */
+function arrangeStartWithSavedRecord(record: TimeRecord) {
+  arrangeListedRecords([record])
+  now = 終了時刻.add({ minutes: 30 })
+}
+
+/** 保存先へ追加された記録の所属先と記録中かどうかを、追加された順で取得します。 */
+function addedRecordStates() {
+  return repository.add.mock.calls.map(([record]) => ({
+    project: record.project,
+    isRecording: record.isRecording,
+  }))
 }

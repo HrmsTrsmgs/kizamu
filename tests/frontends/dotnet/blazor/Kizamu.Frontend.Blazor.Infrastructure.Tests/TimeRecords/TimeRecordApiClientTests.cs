@@ -35,27 +35,22 @@ public sealed class TimeRecordApiClientTests : IDisposable
     /// <summary>記録の一覧・開始・終了のHTTP契約を検査するクライアントです。</summary>
     readonly TimeRecordApiClient tested;
 
-    /// <summary>固定のトークンとテスト用のHTTPハンドラーで作業記録APIクライアントを作ります。</summary>
+    /// <summary>固定のトークンとテスト用のHTTPハンドラーで作業記録APIクライアントを作り、空の一覧応答を用意します。</summary>
     public TimeRecordApiClientTests()
     {
         client = new(handler.Object) { BaseAddress = new("http://localhost/") };
         tested = new(client, "id-token");
+        handler.RespondWithJson<TimeRecordJson[]>([]);
     }
 
     /// <summary>作業記録一覧の取得には一覧APIへGET要求を送ります。</summary>
     [Fact]
     public async Task 作業記録一覧の取得には一覧APIへGET要求を送ります()
     {
-        ArrangeFor作業記録一覧の取得には一覧APIへGET要求を送ります();
-
         await tested.GetTimeRecordsAsync();
 
         handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Get, "/api/time-records", "Bearer id-token", Times.Once());
     }
-
-    /// <summary>要求経路の確認に必要な通常の空一覧応答を用意します。</summary>
-    void ArrangeFor作業記録一覧の取得には一覧APIへGET要求を送ります() =>
-        handler.RespondWithJson<TimeRecordJson[]>([]);
 
     /// <summary>記録一覧APIのJSONに並んだ順に作業記録が返ります。</summary>
     [Fact]
@@ -69,9 +64,9 @@ public sealed class TimeRecordApiClientTests : IDisposable
         受信した記録.Should().BeEquivalentTo(記録, it => it.WithStrictOrdering());
     }
 
-    /// <summary>記録一覧APIの成功応答にnullの要素があるとJsonExceptionが発生します。</summary>
+    /// <summary>記録一覧APIの成功応答JSONにnullの要素があるとJsonExceptionが発生します。</summary>
     [Fact]
-    public async Task 記録一覧APIの成功応答にnullの要素があるとJsonExceptionが発生します()
+    public async Task 記録一覧APIの成功応答JSONにnullの要素があるとJsonExceptionが発生します()
     {
         handler.RespondWithJson<object?[]>([null]);
 
@@ -113,9 +108,9 @@ public sealed class TimeRecordApiClientTests : IDisposable
         受信した記録.Should().BeEquivalentTo(開始した記録);
     }
 
-    /// <summary>記録開始APIの成功応答がnullだとJsonExceptionが発生します。</summary>
+    /// <summary>記録開始APIの成功応答JSONがnullだとJsonExceptionが発生します。</summary>
     [Fact]
-    public async Task 記録開始APIの成功応答がnullだとJsonExceptionが発生します()
+    public async Task 記録開始APIの成功応答JSONがnullだとJsonExceptionが発生します()
     {
         handler.RespondWithJson<object?>(null, HttpStatusCode.Created);
 
@@ -222,8 +217,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
 
         var 操作 = () => tested.GetTimeRecordsAsync();
 
-        (await 操作.Should().ThrowAsync<HttpRequestException>())
-            .Which.StatusCode.Should().Be(statusCode);
+        (await 操作.Should().ThrowAsync<HttpRequestException>()).Which.StatusCode.Should().Be(statusCode);
     }
 
     /// <summary>記録開始APIの応答がHTTPエラーなら本文が正常でもステータスコード付きの例外が発生します。</summary>
@@ -234,8 +228,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
 
         var 操作 = () => tested.StartTimeRecordAsync();
 
-        (await 操作.Should().ThrowAsync<HttpRequestException>())
-            .Which.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await 操作.Should().ThrowAsync<HttpRequestException>()).Which.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
     /// <summary>記録終了APIの応答がHTTPエラーなら本文が正常でもステータスコード付きの例外が発生します。</summary>
@@ -246,8 +239,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
 
         var 操作 = () => tested.EndTimeRecordAsync(終了対象の記録);
 
-        (await 操作.Should().ThrowAsync<HttpRequestException>())
-            .Which.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await 操作.Should().ThrowAsync<HttpRequestException>()).Which.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
     /// <summary>作業記録一覧APIが認証を拒否すると再ログインが必要なことを呼び出し元へ通知します。</summary>

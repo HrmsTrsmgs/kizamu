@@ -20,6 +20,11 @@ function Invoke-RecordingDocker {
 Set-Alias -Name wsl.exe -Value Invoke-RecordingWsl -Scope Local -Force
 Set-Alias -Name docker -Value Invoke-RecordingDocker -Scope Local -Force
 
+# 次の検証に備え、直前のCLI呼び出し履歴を初期化する。
+function Arrange-EmptyCallHistory {
+    $calls.Clear()
+}
+
 # 次のCLI呼び出しで返す出力と終了コードを準備する。
 function Arrange-DockerReply([object[]]$Output, [int]$ExitCode = 0) {
     $exchange.Output = $Output
@@ -33,7 +38,6 @@ function Assert-SingleCall([string]$Command, [string[]]$Arguments, [string[]]$In
         throw "起動先またはCLI引数が異なります。期待: $Command $Arguments / 実際: $($call.Command) $($call.Arguments)"
     }
     if (($call.Input | ConvertTo-Json -Compress) -cne ($InputLines | ConvertTo-Json -Compress)) { throw '標準入力が異なります。' }
-    $calls.Clear()
 }
 
 $windowsPath = 'C:\path with spaces\repo'
@@ -48,21 +52,25 @@ if ((Resolve-DockerPath -DockerHost $windowsHost -Path $windowsPath -FailureMess
 }
 Assert-SingleCall 'wsl.exe' @('-d', 'FixtureLinux', '--', 'wslpath', '-a', 'C:/path with spaces/repo')
 
+Arrange-EmptyCallHistory
 Arrange-DockerReply @('line one', 'line two') 9
 $output = @(Invoke-DockerCommand $windowsHost @('build', '-f', '/mnt/c/path with spaces/repo/Dockerfile', '-t', 'fixture:tag'))
 if ($LASTEXITCODE -ne 9 -or ($output -join ',') -cne 'line one,line two') { throw 'WSLの出力または終了コードが伝わりません。' }
 Assert-SingleCall 'wsl.exe' @('-d', 'FixtureLinux', '--', 'docker', 'build', '-f', '/mnt/c/path with spaces/repo/Dockerfile', '-t', 'fixture:tag')
 
+Arrange-EmptyCallHistory
 Arrange-DockerReply @('mock login')
 $output = @('first-line', 'second-line') | Invoke-DockerCommand $windowsHost @('--config', '/tmp/auth dir', 'login', 'fixture.invalid', '--password-stdin')
 if ($LASTEXITCODE -ne 0 -or $output -cne 'mock login') { throw '標準入力を使うWSL呼び出しの結果が異なります。' }
 Assert-SingleCall 'wsl.exe' @('-d', 'FixtureLinux', '--', 'docker', '--config', '/tmp/auth dir', 'login', 'fixture.invalid', '--password-stdin') @('first-line', 'second-line')
 Write-Output '通常のWSL Dockerはパスのスラッシュ変換、引数、標準入力・出力、終了コードを保ちます。'
 
+Arrange-EmptyCallHistory
 Arrange-DockerReply @('/mnt/c/path with spaces/repo/compose.yaml')
 $output = Resolve-DockerPath -DockerHost $rootHost -Path "$windowsPath\compose.yaml" -FailureMessage 'compose conversion failed'
 if ($output -cne '/mnt/c/path with spaces/repo/compose.yaml') { throw 'Composeファイルのパス変換結果が異なります。' }
 Assert-SingleCall 'wsl.exe' @('--distribution', 'FixtureLinux', '--exec', 'wslpath', '-a', "$windowsPath\compose.yaml")
+Arrange-EmptyCallHistory
 Arrange-DockerReply @('compose output')
 $output = Invoke-DockerCommand $rootHost @('compose', '-f', '/mnt/c/path with spaces/repo/compose.yaml', 'up', '-d')
 if ($output -cne 'compose output') { throw 'Composeの標準出力が異なります。' }
@@ -70,6 +78,7 @@ Assert-SingleCall 'wsl.exe' @('--distribution', 'FixtureLinux', '--user', 'root'
 Write-Output 'Composeは従来のパス引数とrootユーザーを保ちます。'
 
 foreach ($runAsRoot in @($false, $true)) {
+    Arrange-EmptyCallHistory
     $nativeHost = New-DockerHost @nativeHostOptions -RunAsRoot:$runAsRoot
     Arrange-DockerReply @('native output') 11
     $global:LASTEXITCODE = 11
@@ -79,6 +88,7 @@ foreach ($runAsRoot in @($false, $true)) {
     $output = Invoke-DockerCommand $nativeHost @('build', '-f', '/fixture dir/repo/Dockerfile', '-t', 'fixture:tag')
     if ($LASTEXITCODE -ne 11 -or $output -cne 'native output') { throw 'ネイティブDockerの出力または終了コードが異なります。' }
     Assert-SingleCall 'docker' @('build', '-f', '/fixture dir/repo/Dockerfile', '-t', 'fixture:tag')
+    Arrange-EmptyCallHistory
     Arrange-DockerReply @('native output')
     $output = 'fixture-input' | Invoke-DockerCommand $nativeHost @('login', 'fixture.invalid', '--password-stdin')
     if ($LASTEXITCODE -ne 0 -or $output -cne 'native output') { throw 'ネイティブDockerの標準入力を使う呼び出しの結果が異なります。' }
@@ -92,6 +102,7 @@ foreach ($case in @(
     @{ ExitCode = 0; Output = @(); RequirePath = $true; Failure = 'path failed' },
     @{ ExitCode = 0; Output = @(); RequirePath = $false; Failure = $null }
 )) {
+    Arrange-EmptyCallHistory
     Arrange-DockerReply $case.Output $case.ExitCode
     $failure = $null
     $output = @()

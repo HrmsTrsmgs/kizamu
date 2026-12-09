@@ -16,28 +16,27 @@ vi.mock('../../../../../../src/frontends/typescript/react/src/components/timeRec
   default: vi.fn(() => null)
 }))
 
-/** 操作欄が表示対象として受け取る進行中の記録。 */
-let activeRecord: TimeRecord
 /** 一覧コンポーネントへ渡す記録の配列。 */
 let records: readonly TimeRecord[]
-/** 操作欄へ渡すボタン操作。 */
-let toggleRecording: ComponentProps<typeof TimeRecorderPanel>['toggleRecording']
+/** 操作欄へそのまま受け渡す状態とボタン操作。 */
+let panel: ComponentProps<typeof TimeRecorderPanel>
 
 beforeEach(() => {
-  activeRecord = TimeRecord.start('active', Temporal.Instant.from('2026-08-01T09:00:00Z'))
+  vi.clearAllMocks()
+  /** 一覧の中で進行中の記録。 */
+  const activeRecord = TimeRecord.start('active', Temporal.Instant.from('2026-08-01T09:00:00Z'))
   records = [activeRecord]
-  toggleRecording = vi.fn()
+  panel = { activeRecord, canOperate: false, isStateUnconfirmed: true, toggleRecording: vi.fn() }
+  render(<TimeRecorderView records={records} {...panel} />)
 })
 
-it('記録の一覧を一覧表示へ渡し進行中の記録と操作をパネルへ渡します', () => {
-  /** 操作欄へそのまま受け渡す状態とボタン操作。 */
-  const panel = { activeRecord, canOperate: false, isStateUnconfirmed: true, toggleRecording }
-
-  render(<TimeRecorderView records={records} {...panel} />)
-
+it('記録の一覧を一覧表示へ渡します', () => {
   vi.mocked(TimeRecordListView).mock.calls.map(([props]) => props).should.toStrictEqual([{
     /** この時点の記録一覧。 */
     records
   }])
+})
+
+it('進行中の記録・操作可否・未確認状態・操作をパネルへ渡します', () => {
   vi.mocked(TimeRecorderPanel).mock.calls.map(([props]) => props).should.toStrictEqual([panel])
 })
