@@ -21,6 +21,8 @@ public sealed class ProjectRegistrationViewModel
     RegistrationResult result;
     /// <summary>応答待ちの間に同じ登録要求を重ねて送ることを防ぎます。</summary>
     bool isRegistering;
+    /// <summary>ダイアログを閉じた後に完了した登録が新しい表示を閉じないよう識別します。</summary>
+    Guid dialogId = Guid.NewGuid();
     /// <summary>このログインに対応するプロジェクトサービスです。</summary>
     readonly IProjectGateway gateway;
     /// <summary>サーバーで登録が確定したプロジェクトを一覧に追加する通知先です。</summary>
@@ -53,12 +55,13 @@ public sealed class ProjectRegistrationViewModel
     /// <summary>下書きを空にして追加ダイアログを閉じます。</summary>
     public void Cancel() => Close();
 
-    /// <summary>入力した名前で登録します。登録中の重複した操作は無視し、成功時は下書きを破棄して閉じ、失敗時は入力を保持します。</summary>
+    /// <summary>登録の重複送信を抑止し、成功したプロジェクトを一覧へ反映します。登録を始めたダイアログが有効な場合は閉じて下書きを初期化します。</summary>
     /// <returns>登録操作の完了。</returns>
     public async Task RegisterAsync()
     {
         if (isRegistering) return;
         isRegistering = true;
+        var requestedDialogId = dialogId;
         Project project;
         try
         {
@@ -79,12 +82,13 @@ public sealed class ProjectRegistrationViewModel
             isRegistering = false;
         }
         addProject(project);
-        Close();
+        if (dialogId == requestedDialogId) Close();
     }
 
     /// <summary>ダイアログを閉じ、次回に備えて下書きと登録結果を初期化します。</summary>
     void Close()
     {
+        dialogId = Guid.NewGuid();
         ProjectName = "";
         result = RegistrationResult.None;
         IsOpen = false;

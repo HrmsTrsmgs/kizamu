@@ -208,11 +208,32 @@ public sealed class ProjectRegistrationViewModelTests
         }
     }
 
+    /// <summary>キャンセル前の登録が成功した場合も、新しい下書きと開いた状態を保ち、登録結果を一覧へ渡します。</summary>
+    [Fact]
+    public async Task 先の登録が成功しても開き直した追加ダイアログと下書きを保持します()
+    {
+        var 応答 = Arrange登録の応答を保留();
+        const string 新しい下書き = "プロジェクトB";
+
+        tested.Open();
+        tested.ProjectName = プロジェクトA.Name;
+        var 最初の登録 = tested.RegisterAsync();
+        tested.Cancel();
+        tested.Open();
+        tested.ProjectName = 新しい下書き;
+        応答.SetResult(プロジェクトA);
+        await 最初の登録;
+
+        登録されたプロジェクト.Should().ContainSingle().Which.Should().BeSameAs(プロジェクトA);
+        tested.IsOpen.Should().BeTrue();
+        tested.ProjectName.Should().Be(新しい下書き);
+    }
+
     /// <summary>登録の応答を待っている間は重ねて登録しません。</summary>
     [Fact]
     public async Task 登録の応答を待っている間は重ねて登録しません()
     {
-        var 応答 = ArrangeFor登録の応答を待っている間は重ねて登録しません();
+        var 応答 = Arrange登録の応答を保留();
 
         var 最初の登録 = tested.RegisterAsync();
         var 二度目の登録 = tested.RegisterAsync();
@@ -220,14 +241,6 @@ public sealed class ProjectRegistrationViewModelTests
         await Task.WhenAll(最初の登録, 二度目の登録);
 
         gateway.ShouldHaveReceivedRegistrationRequest("", Times.Once());
-    }
-
-    /// <summary>プロジェクト登録の応答を保留し、後から確定したプロジェクトを返せるようにします。</summary>
-    TaskCompletionSource<Project> ArrangeFor登録の応答を待っている間は重ねて登録しません()
-    {
-        var response = new TaskCompletionSource<Project>();
-        gateway.RespondWithRegistration(response.Task);
-        return response;
     }
 
     /// <summary>登録の失敗後は再度登録できます。</summary>
@@ -265,5 +278,13 @@ public sealed class ProjectRegistrationViewModelTests
         registration.Open();
         registration.ProjectName = "プロジェクトA";
         return registration;
+    }
+
+    /// <summary>プロジェクト登録の応答を保留し、後から確定したプロジェクトを返せるようにします。</summary>
+    TaskCompletionSource<Project> Arrange登録の応答を保留()
+    {
+        var response = new TaskCompletionSource<Project>();
+        gateway.RespondWithRegistration(response.Task);
+        return response;
     }
 }
