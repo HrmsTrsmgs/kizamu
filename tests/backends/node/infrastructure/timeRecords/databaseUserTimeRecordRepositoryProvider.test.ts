@@ -10,6 +10,8 @@ import { DatabaseUserTimeRecordRepositoryProvider } from '../../../../../src/bac
 let tested: UserTimeRecordRepositoryProvider
 let 本人: User
 let 開始時刻: Temporal.Instant
+let 終了時刻: Temporal.Instant
+let 別の終了時刻: Temporal.Instant
 
 beforeEach(({ onTestFinished }) => {
   const database = new DatabaseTimeRecordRepository(':memory:')
@@ -17,6 +19,8 @@ beforeEach(({ onTestFinished }) => {
   tested = new DatabaseUserTimeRecordRepositoryProvider(database)
   本人 = new User('first-user')
   開始時刻 = Temporal.Instant.from('2026-08-01T09:00:00Z')
+  終了時刻 = Temporal.Instant.from('2026-08-01T10:00:00Z')
+  別の終了時刻 = Temporal.Instant.from('2026-08-01T11:00:00Z')
 })
 
 test('同じSQLiteに二人分の記録を保存すると、それぞれの一覧には本人の記録だけが含まれます', async () => {
@@ -33,7 +37,6 @@ test('同じSQLiteに二人分の記録を保存すると、それぞれの一�
 
 test('別の利用者が本人の未終了記録を終了しようとするとTimeRecordNotFoundErrorとなり、本人の記録は変わりません', async () => {
   const 別の利用者 = new User('second-user')
-  const 終了時刻 = Temporal.Instant.from('2026-08-01T10:00:00Z')
   const { 未終了記録: 本人の未終了記録 } = await arrangeUnfinishedRecordForOwner()
 
   await tested.for(別の利用者).update(本人の未終了記録.id, record => record.end(終了時刻))
@@ -42,7 +45,6 @@ test('別の利用者が本人の未終了記録を終了しようとするとTi
 })
 
 test('本人が所属のない未終了記録を終了すると更新結果と本人の一覧に終了済みの同じ記録が返ります', async () => {
-  const 終了時刻 = Temporal.Instant.from('2026-08-01T10:00:00Z')
   const { 本人の保存先, 未終了記録 } =
     await ArrangeFor本人が所属のない未終了記録を終了すると更新結果と本人の一覧に終了済みの同じ記録が返ります()
   const 終了済みの記録 = new TimeRecord(未終了記録.id, 未終了記録.startedAt, 終了時刻)
@@ -57,16 +59,15 @@ async function ArrangeFor本人が所属のない未終了記録を終了する�
   return { 本人の保存先, 未終了記録 }
 }
 
-// Nodeの利用者別更新 2: 本人の終了更新を実装した後、同じ記録の終了が競合する処理に着手するときに解除します。
-test.skip('同じ未終了記録を本人が並行して終了すると、一方だけが成功し、その終了時刻が保存されます', async () => {
-  const { 未終了記録 } = await arrangeUnfinishedRecordForOwner()
-  const 終了時刻の候補 = [
-    Temporal.Instant.from('2026-08-01T10:00:00Z'),
-    Temporal.Instant.from('2026-08-01T11:00:00Z'),
-  ]
+test('同じ未終了記録を本人が並行して終了すると、一方だけが成功し、その終了時刻が保存されます', async () => {
+  const { 未終了記録, 一つ目の保存先, 二つ目の保存先 } =
+    await ArrangeFor同じ未終了記録を本人が並行して終了すると一方だけが成功しその終了時刻が保存されます()
 
-  const 終了結果 = await Promise.allSettled(終了時刻の候補.map(async 終了時刻 => {
-    await tested.for(new User(本人.id)).update(未終了記録.id, record => record.end(終了時刻))
+  const 終了結果 = await Promise.allSettled([
+    { 保存先: 一つ目の保存先, 終了時刻 },
+    { 保存先: 二つ目の保存先, 終了時刻: 別の終了時刻 },
+  ].map(async ({ 保存先, 終了時刻 }) => {
+    await 保存先.update(未終了記録.id, record => record.end(終了時刻))
     return 終了時刻
   }))
 
@@ -74,11 +75,18 @@ test.skip('同じ未終了記録を本人が並行して終了すると、一方
     { status: 'rejected', reason: expect.any(TimeRecordAlreadyEndedError) },
   ])
   const 成功した終了時刻 = 終了結果.filter(結果 => 結果.status === 'fulfilled').map(結果 => 結果.value)
-  ;(await tested.for(new User(本人.id)).all()).should.toStrictEqual(
-    成功した終了時刻.map(終了時刻 => new TimeRecord(未終了記録.id, 未終了記録.startedAt, 終了時刻)),
-  )
+  成功した終了時刻.should.have.length(1)
+  ;(await tested.for(new User(本人.id)).all()).should.toStrictEqual([
+    new TimeRecord(未終了記録.id, 未終了記録.startedAt, 成功した終了時刻[0]),
+  ])
 })
 
+async function ArrangeFor同じ未終了記録を本人が並行して終了すると一方だけが成功しその終了時刻が保存されます() {
+  const { 未終了記録 } = await arrangeUnfinishedRecordForOwner()
+  const 一つ目の保存先 = tested.for(new User(本人.id))
+  const 二つ目の保存先 = tested.for(new User(本人.id))
+  return { 未終了記録, 一つ目の保存先, 二つ目の保存先 }
+}
 async function arrangeUnfinishedRecordForOwner() {
   const 未終了記録 = TimeRecord.start('first-record', 開始時刻)
   await tested.for(本人).add(未終了記録)

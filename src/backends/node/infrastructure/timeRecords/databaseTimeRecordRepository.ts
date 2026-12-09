@@ -21,6 +21,7 @@ const storedTimeRecordSchema = new EntitySchema<StoredUserTimeRecord>({
 export class DatabaseTimeRecordRepository implements TimeRecordRepository {
   private readonly database: DataSource
   private initialization: Promise<DataSource> | undefined
+  private updateQueue: Promise<void> = Promise.resolve()
 
   /**
    * SQLiteデータベースを操作時に初期化します。
@@ -58,15 +59,19 @@ export class DatabaseTimeRecordRepository implements TimeRecordRepository {
     update: (/** 更新処理に渡す保存済みの時間記録。 */ record: TimeRecord) => TimeRecord,
     user?: User,
   ): Promise<TimeRecord> {
-    const database = await this.initializeDatabase()
-    const record = await database.getRepository(storedTimeRecordSchema).findOneBy(
-      user === undefined ? { id } : { id, userId: user.id },
-    )
-    if (record === null) throw new TimeRecordNotFoundError()
-    const updated = update(toTimeRecord(record))
-    const { startedAt, endedAt } = toStoredTimeRecord(updated)
-    await database.getRepository(storedTimeRecordSchema).update({ id }, { startedAt, endedAt })
-    return updated
+    const pendingUpdate = this.updateQueue.then(async () => {
+      const database = await this.initializeDatabase()
+      const record = await database.getRepository(storedTimeRecordSchema).findOneBy(
+        user === undefined ? { id } : { id, userId: user.id },
+      )
+      if (record === null) throw new TimeRecordNotFoundError()
+      const updated = update(toTimeRecord(record))
+      const { startedAt, endedAt } = toStoredTimeRecord(updated)
+      await database.getRepository(storedTimeRecordSchema).update({ id }, { startedAt, endedAt })
+      return updated
+    })
+    this.updateQueue = pendingUpdate.then(() => undefined, () => undefined)
+    return pendingUpdate
   }
 
   /**
