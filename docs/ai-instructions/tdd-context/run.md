@@ -68,9 +68,13 @@ Give each worker the actual paths to this directory's `common.md` and its own ph
 | Test-writing or post-Green assessment (`refactor-assessment.md`) | Specify test or product side, baseline, pre-existing diff at cycle start, target revision, code added or changed in preparation or Green, contracts to preserve and relevant tests. For reassessment, include previous findings, cleanup diff and verification. For standalone work, use the scope in the request. All assessments are read-only. |
 | Refactor tests during test writing (`red-refactor.md`) | Target revision after writing the test body, test, input, expectation, assessor's change scope and verification method. |
 | [Red](red.md) | Final cleaned revision, one test's location, ID, input, command, expectation and settled contract. |
-| Green (`green.md`) | One test with Red confirmed on the final post-cleanup revision. Give its location, ID, input, command, expected result, observed failure, contracts and compatibility constraints needed for this example, current code, relevant tests and verification method. |
+| [Green](green.md) | One test with Red confirmed on the final revision after test refactoring (revision, location, identifier and command), input, expected result, observed failure, and the existing contracts and tests needed to preserve them. |
 | Green check (`green-check.md`) | Baseline and diff at cycle start, one Red case and existing contracts, submitted Green diff and verification results. |
 | Refactor (`refactor.md`) | G SHA, or starting SHA and diff for standalone work, design scope, current code, tests and contracts, design and quality rules, assessor's change scope and verification method. For a continuing worker, include the last synchronized SHA. |
+
+Assignment to the Green implementer
+
+> Use the specified test unchanged. Change only the production code needed to resolve this failure. Stop when the target test and affected existing tests pass, and return the diff and execution results.
 
 Withhold later examples and other public boundaries from Green, even if agreed. Omit implementation suggestions, future candidates, rejected options, Red's deliberations and Refactor plans. Withhold Green's reasoning, defenses and the unimplemented backlog from Refactor. Never relay long reasoning summaries or compliance declarations between phases.
 
