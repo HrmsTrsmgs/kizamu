@@ -25,7 +25,20 @@ public static class HttpMessageHandlerMocks
     {
         /// <summary>各要求に対して指定した内容のJSON応答を新しく返すよう設定します。</summary>
         public void RespondWithJson<T>(T body, HttpStatusCode statusCode = HttpStatusCode.OK) =>
-            self.RespondWith(() => new HttpResponseMessage(statusCode) { Content = JsonContent.Create(body) });
+            self.RespondWith(() => JsonResponse(body, statusCode));
+
+        /// <summary>指定した内容と状態のJSON応答を返すよう設定し、受け取った要求のメディアタイプと本文を確認用のタスクで返します。</summary>
+        public Task<(string? MediaType, string Body)> RespondWithJsonCapturingContent<T>(T body, HttpStatusCode statusCode = HttpStatusCode.OK)
+        {
+            var captured = new TaskCompletionSource<(string?, string)>();
+            self.RespondWith(async (request, cancellationToken) =>
+            {
+                var content = request.Content ?? throw new InvalidOperationException("Capturing a request requires request content.");
+                captured.SetResult((content.Headers.ContentType?.MediaType, await content.ReadAsStringAsync(cancellationToken)));
+                return JsonResponse(body, statusCode);
+            });
+            return captured.Task;
+        }
 
         /// <summary>要求ごとに応答を生成するファクトリーを設定します。</summary>
         public void RespondWith(Func<HttpResponseMessage> createResponse) =>
@@ -45,6 +58,10 @@ public static class HttpMessageHandlerMocks
                     && AuthorizationOf(it) == authorization,
                 times);
     }
+
+    /// <summary>指定した状態と、内容をJSONにした本文を持つ応答を作ります。</summary>
+    static HttpResponseMessage JsonResponse<T>(T body, HttpStatusCode statusCode) =>
+        new(statusCode) { Content = JsonContent.Create(body) };
 
     /// <summary>ヘッダーの有無を含めて照合できるよう、要求の認証方式と資格情報を文字列で読み取ります。</summary>
     static string? AuthorizationOf(HttpRequestMessage request) => request.Headers.Authorization?.ToString();

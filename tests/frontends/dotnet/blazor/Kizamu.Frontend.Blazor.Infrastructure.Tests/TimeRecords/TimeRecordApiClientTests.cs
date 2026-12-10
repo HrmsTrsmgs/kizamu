@@ -1,6 +1,5 @@
 using System.Collections.Immutable;
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using AwesomeAssertions;
@@ -113,17 +112,8 @@ public sealed class TimeRecordApiClientTests : IDisposable
     }
 
     /// <summary>開始要求のメディアタイプと本文を捕捉し、通常の開始結果を返します。</summary>
-    Task<(string? MediaType, string Body)> ArrangeForプロジェクトを指定して記録を開始すると識別子をJSONのprojectIdで送ります()
-    {
-        var captured = new TaskCompletionSource<(string?, string)>();
-        handler.RespondWith(async (request, cancellationToken) =>
-        {
-            var content = request.Content ?? throw new InvalidOperationException("Start requires request content.");
-            captured.SetResult((content.Headers.ContentType?.MediaType, await content.ReadAsStringAsync(cancellationToken)));
-            return new(HttpStatusCode.Created) { Content = JsonContent.Create(開始した記録) };
-        });
-        return captured.Task;
-    }
+    Task<(string? MediaType, string Body)> ArrangeForプロジェクトを指定して記録を開始すると識別子をJSONのprojectIdで送ります() =>
+        handler.RespondWithJsonCapturingContent(開始した記録, HttpStatusCode.Created);
 
     /// <summary>記録開始APIのJSON応答を作業記録へ変換します。</summary>
     [Fact]

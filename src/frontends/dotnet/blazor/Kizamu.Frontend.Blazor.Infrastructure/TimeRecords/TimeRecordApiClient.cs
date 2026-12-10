@@ -49,19 +49,14 @@ public sealed class TimeRecordApiClient(HttpClient client, string token) : ITime
     /// <exception cref="JsonException">成功応答に必須プロパティがない場合。</exception>
     /// <exception cref="Kizamu.Frontend.Blazor.Presentation.Authentication.AuthenticationRequiredException">現在の利用者の認証情報が受け入れられず、再ログインが必要な場合。</exception>
     /// <exception cref="HttpRequestException">通信に失敗した場合、または 401 以外の失敗ステータスが返った場合。</exception>
-    public async Task<TimeRecord> StartTimeRecordAsync(Project project)
-    {
-        using var request =
-            new HttpRequestMessage(HttpMethod.Post, "api/time-records/start")
-            {
-                Content = JsonContent.Create(
+    public async Task<TimeRecord> StartTimeRecordAsync(Project project) =>
+        TimeRecordResponseMapper.ToDomain(
+            await RequestJsonAsync(
+                HttpMethod.Post, "api/time-records/start",
+                ApiJsonContext.Default.TimeRecordResponse,
+                JsonContent.Create(
                     new StartTimeRecordRequest { ProjectId = project.Id },
-                    ApiJsonContext.Default.StartTimeRecordRequest)
-            };
-        return TimeRecordResponseMapper.ToDomain(
-            await AuthenticatedJsonApiClient.SendAsync(
-                client, token, request, ApiJsonContext.Default.TimeRecordResponse));
-    }
+                    ApiJsonContext.Default.StartTimeRecordRequest)));
 
     /// <summary>指定した記録を終了します。</summary>
     /// <param name="record">終了する作業記録。</param>
@@ -81,10 +76,11 @@ public sealed class TimeRecordApiClient(HttpClient client, string token) : ITime
         return TimeRecordResponseMapper.ToDomain(response);
     }
 
-    /// <summary>記録APIへの要求を作成・破棄し、現在の利用者の認証情報で応答を読み取ります。</summary>
-    async Task<T> RequestJsonAsync<T>(HttpMethod method, string endpoint, JsonTypeInfo<T> jsonTypeInfo)
+    /// <summary>記録APIへの要求を指定があれば本文を付けて作成し、現在の利用者の認証情報で応答を読み取ります。要求と本文はこの処理で破棄します。</summary>
+    async Task<T> RequestJsonAsync<T>(
+        HttpMethod method, string endpoint, JsonTypeInfo<T> jsonTypeInfo, HttpContent? content = null)
     {
-        using var request = new HttpRequestMessage(method, endpoint);
+        using var request = new HttpRequestMessage(method, endpoint) { Content = content };
         return await AuthenticatedJsonApiClient.SendAsync(client, token, request, jsonTypeInfo);
     }
 }
