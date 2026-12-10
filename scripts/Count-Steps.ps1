@@ -23,6 +23,10 @@ param([switch]$AsObject)
 
 $ErrorActionPreference = 'Stop'
 $repositoryRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
+# 集計対象の領域。レポートの行はこの順に並べます。
+$targetDirectories = @('src', 'tests', 'scripts')
+# 集計行が持つ数値の列。レポートの列はこの順に並びます。
+$countColumns = @('Files', 'TotalLines', 'BlankLines', 'CommentLines', 'Steps')
 
 <#
 .SYNOPSIS
@@ -38,86 +42,137 @@ System.String
 複数行のコメントや文字列も考慮しますが、言語による字句構造の違いがあるため分類結果は近似です。
 #>
 function Get-LineKinds([string[]]$Lines, [string]$Language) {
-    $blockEnd = $null
-    $stringEnd = $null
-    $stringAllowsEscape = $false
+    $syntax = Get-LexicalSyntax $Language
+    # 継続中のブロックコメントまたは文字列の構文と、その終了の文字列。どちらの中でもなければ$openはnull。
+    $open = $null
+    $end = $null
     $kinds = [Collections.Generic.List[string]]::new()
 
     foreach ($line in $Lines) {
         $hasCode = $false
-        for ($i = 0; $i -lt $line.Length; $i++) {
-            $ch = $line[$i]
-            $next = if ($i + 1 -lt $line.Length) { $line[$i + 1] } else { [char]0 }
-            $third = if ($i + 2 -lt $line.Length) { $line[$i + 2] } else { [char]0 }
-
-            if ($null -ne $blockEnd) {
-                if ($line.Substring($i).StartsWith($blockEnd, [StringComparison]::Ordinal)) {
-                    $i += $blockEnd.Length - 1
-                    $blockEnd = $null
+        $i = 0
+        while ($i -lt $line.Length) {
+            if ($null -ne $open) {
+                if ($open.Kind -eq 'String') { $hasCode = $true }
+                $close = $line.IndexOf($end, $i, [StringComparison]::Ordinal)
+                $escape = if ($open.AllowsEscape) { $line.IndexOf([char]'\', $i) } else { -1 }
+                if ($escape -ge 0 -and ($close -lt 0 -or $escape -lt $close)) {
+                    $i = $escape + 2
+                } elseif ($close -ge 0) {
+                    $i = $close + $end.Length
+                    $open = $null
+                } else {
+                    break
                 }
                 continue
             }
 
-            if ($null -ne $stringEnd) {
-                $hasCode = $true
-                if ($line.Substring($i).StartsWith($stringEnd, [StringComparison]::Ordinal)) {
-                    $i += $stringEnd.Length - 1
-                    $stringEnd = $null
-                    $stringAllowsEscape = $false
-                } elseif ($stringAllowsEscape -and $ch -eq '\') {
-                    $i++
-                }
-                continue
-            }
-
-            if ([char]::IsWhiteSpace($ch)) { continue }
-            if ($Language -eq 'PowerShell' -and $ch -eq '#') { break }
-            if ($Language -in 'C#','TypeScript','JavaScript','CSS','Razor' -and $ch -eq '/' -and $next -eq '/') { break }
-            if ($Language -in 'C#','TypeScript','JavaScript','CSS','Razor' -and $ch -eq '/' -and $next -eq '*') {
-                $blockEnd = '*/'; $i++; continue
-            }
-            if ($Language -in 'HTML','Razor' -and $line.Substring($i).StartsWith('<!--', [StringComparison]::Ordinal)) {
-                $blockEnd = '-->'; $i += 3; continue
-            }
-            if ($Language -eq 'Razor' -and $line.Substring($i).StartsWith('@*', [StringComparison]::Ordinal)) {
-                $blockEnd = '*@'; $i++; continue
-            }
-            if ($Language -eq 'PowerShell' -and $line.Substring($i).StartsWith('<#', [StringComparison]::Ordinal)) {
-                $blockEnd = '#>'; $i++; continue
-            }
-
-            if ($Language -eq 'C#' -and $ch -eq '@' -and $next -eq '"') {
-                $hasCode = $true; $stringEnd = '"'; $stringAllowsEscape = $false; $i++; continue
-            }
-            if ($Language -eq 'C#' -and $ch -eq '"' -and $next -eq '"' -and $third -eq '"') {
-                $quoteCount = 3
-                while ($i + $quoteCount -lt $line.Length -and $line[$i + $quoteCount] -eq '"') { $quoteCount++ }
-                $stringEnd = '"' * $quoteCount; $stringAllowsEscape = $false; $hasCode = $true; $i += $quoteCount - 1; continue
-            }
-            if ($Language -in 'TypeScript','JavaScript' -and $ch -eq '`') {
-                $stringEnd = '`'; $stringAllowsEscape = $true; $hasCode = $true; continue
-            }
-            if ($ch -eq '"' -or $ch -eq "'") {
-                $hasCode = $true; $stringEnd = [string]$ch; $stringAllowsEscape = $true; continue
-            }
-            $hasCode = $true
+            $match = $syntax.Opening.Match($line, $i)
+            $codeEnd = if ($match.Success) { $match.Index } else { $line.Length }
+            if (-not [string]::IsNullOrWhiteSpace($line.Substring($i, $codeEnd - $i))) { $hasCode = $true }
+            if (-not $match.Success) { break }
+            $rule = Find-MatchedRule $match $syntax.Rules
+            if ($rule.Kind -eq 'LineComment') { break }
+            if ($rule.Kind -eq 'String') { $hasCode = $true }
+            $open = $rule
+            $end = $rule.End ?? $match.Value
+            $i = $match.Index + $match.Length
         }
-        if ($stringEnd -in '"', "'") { $stringEnd = $null; $stringAllowsEscape = $false }
+        if ($null -ne $open -and -not $open.Multiline) { $open = $null }
         $kinds.Add($(if ($hasCode) { 'Code' } elseif ($line.Trim().Length -eq 0) { 'Blank' } else { 'Comment' }))
     }
     $kinds.ToArray()
 }
 
-$files = @(& git -C $repositoryRoot -c core.quotepath=false ls-files --cached --others --exclude-standard --deduplicate -- src tests scripts)
-if ($LASTEXITCODE -ne 0) { throw 'Git から作業ファイル一覧を取得できませんでした。' }
+<#
+.SYNOPSIS
+言語ごとの、コメントと文字列の構文を返します。
+.PARAMETER Language
+ソース言語。
+.OUTPUTS
+System.Collections.Hashtable
+Rulesは構文の一覧で、同じ位置で複数が当てはまる場合は先の構文を優先します。
+各構文は種類(Kind: LineComment、BlockCommentまたはString)と開始の正規表現(Start)を持ちます。
+ブロックコメントと文字列は、終了の文字列(End。nullは開始に一致した文字列と同じ)、
+逆斜線のエスケープの有無(AllowsEscape)と複数行の可否(Multiline)も持ちます。
+Openingは構文の開始に一致する正規表現です。
+#>
+function Get-LexicalSyntax([string]$Language) {
+    $slashLine = @{ Kind = 'LineComment'; Start = '//' }
+    $slashBlock = @{ Kind = 'BlockComment'; Start = '/\*'; End = '*/'; Multiline = $true }
+    $markupBlock = @{ Kind = 'BlockComment'; Start = '<!--'; End = '-->'; Multiline = $true }
+    $razorBlock = @{ Kind = 'BlockComment'; Start = '@\*'; End = '*@'; Multiline = $true }
+    $hashLine = @{ Kind = 'LineComment'; Start = '#' }
+    $hashBlock = @{ Kind = 'BlockComment'; Start = '<#'; End = '#>'; Multiline = $true }
+    $verbatimString = @{ Kind = 'String'; Start = '@"'; End = '"'; AllowsEscape = $false; Multiline = $false }
+    $rawString = @{ Kind = 'String'; Start = '"{3,}'; AllowsEscape = $false; Multiline = $true }
+    $templateString = @{ Kind = 'String'; Start = '`'; AllowsEscape = $true; Multiline = $true }
+    # 引用符の文字列は全言語に共通です。
+    $quotedString = @{ Kind = 'String'; Start = '["'']'; AllowsEscape = $true; Multiline = $false }
 
-$counts = [Collections.Generic.Dictionary[string, object]]::new([StringComparer]::Ordinal)
-foreach ($relativePath in $files) {
-    if ([string]::IsNullOrWhiteSpace($relativePath) -or $relativePath -match '^src/api/') { continue }
-    $fullPath = Join-Path $repositoryRoot $relativePath
-    if (-not (Test-Path -LiteralPath $fullPath -PathType Leaf)) { continue }
-    $extension = [IO.Path]::GetExtension($relativePath).ToLowerInvariant()
-    $language = switch ($extension) {
+    $slashComments = $slashLine, $slashBlock
+    $ecmaScript = $slashComments + $templateString
+    $languageRules = @{
+        'C#' = $slashComments + $verbatimString + $rawString
+        'TypeScript' = $ecmaScript
+        'JavaScript' = $ecmaScript
+        'CSS' = $slashComments
+        'Razor' = $slashComments + $markupBlock + $razorBlock
+        'HTML' = , $markupBlock
+        'PowerShell' = $hashLine, $hashBlock
+    }
+    $rules = @($languageRules[$Language] + $quotedString)
+    $alternatives = for ($index = 0; $index -lt $rules.Count; $index++) { "(?<rule$index>$($rules[$index].Start))" }
+    @{ Rules = $rules; Opening = [regex]::new($alternatives -join '|') }
+}
+
+<#
+.SYNOPSIS
+構文の開始に一致した結果から、当てはまった構文を返します。
+.PARAMETER Match
+Get-LexicalSyntaxが返したOpeningの、成功した一致結果。
+.PARAMETER Rules
+同じ戻り値のRules。
+.OUTPUTS
+System.Collections.Hashtable
+一致した構文。
+#>
+function Find-MatchedRule([Text.RegularExpressions.Match]$Match, [object[]]$Rules) {
+    for ($index = 0; $index -lt $Rules.Count; $index++) {
+        if ($Match.Groups["rule$index"].Success) { return $Rules[$index] }
+    }
+}
+
+<#
+.SYNOPSIS
+集計対象の領域にある、現在の作業ツリーのファイルを列挙します。
+.OUTPUTS
+System.String
+追跡中のファイルと無視対象でない未追跡ファイルの、リポジトリルートからの相対パス。
+作業ツリーに存在しないファイルと、src/api配下の生成ファイルは含みません。
+.NOTES
+Gitから一覧を取得できない場合は例外を送出します。
+#>
+function Get-SourceFiles {
+    $files = @(& git -C $repositoryRoot -c core.quotepath=false ls-files --cached --others --exclude-standard --deduplicate -- $targetDirectories)
+    if ($LASTEXITCODE -ne 0) { throw 'Git から作業ファイル一覧を取得できませんでした。' }
+    $files | Where-Object {
+        -not [string]::IsNullOrWhiteSpace($_) -and $_ -notmatch '^src/api/' -and
+        (Test-Path -LiteralPath (Join-Path $repositoryRoot $_) -PathType Leaf)
+    }
+}
+
+<#
+.SYNOPSIS
+ファイルの拡張子から、集計するソース言語を判定します。
+.PARAMETER Path
+判定対象のファイルのパス。拡張子の大文字と小文字は区別しません。
+.OUTPUTS
+System.String
+言語名。対応していない拡張子の場合はnullを返します。
+#>
+function Get-SourceLanguage([string]$Path) {
+    switch ([IO.Path]::GetExtension($Path).ToLowerInvariant()) {
         '.cs' { 'C#' }
         { $_ -in '.ts', '.tsx', '.mts', '.cts' } { 'TypeScript' }
         { $_ -in '.js', '.jsx', '.mjs', '.cjs' } { 'JavaScript' }
@@ -127,33 +182,76 @@ foreach ($relativePath in $files) {
         '.ps1' { 'PowerShell' }
         default { $null }
     }
-    if ($null -eq $language) { continue }
-    $scope = ($relativePath -split '[\\/]')[0]
-    $key = "$scope`0$language"
-    if (-not $counts.ContainsKey($key)) {
-        $counts[$key] = [pscustomobject]@{ Scope=$scope; Language=$language; Files=0; TotalLines=0; BlankLines=0; CommentLines=0; Steps=0 }
-    }
-    $row = $counts[$key]
-    $row.Files++
-    $content = [IO.File]::ReadAllText($fullPath)
-    if ($content.Length -eq 0) { continue }
+}
+
+<#
+.SYNOPSIS
+ファイルの本文を物理行に分けて読み込みます。
+.PARAMETER Path
+読み込むファイルのフルパス。
+.OUTPUTS
+System.String
+CRLF、LFまたはCRで区切った行を先頭から返します。末尾の改行の後には行を追加せず、
+空のファイルでは何も返しません。
+#>
+function Read-PhysicalLines([string]$Path) {
+    $content = [IO.File]::ReadAllText($Path)
+    if ($content.Length -eq 0) { return }
     $lines = [regex]::Split($content, "\r\n|\n|\r")
     if ($content.EndsWith("`n") -or $content.EndsWith("`r")) { $lines = $lines[0..($lines.Length - 2)] }
-    foreach ($kind in (Get-LineKinds $lines $language)) {
-        $row.TotalLines++
-        if ($kind -eq 'Blank') { $row.BlankLines++ }
-        elseif ($kind -eq 'Comment') { $row.CommentLines++ }
-        else { $row.Steps++ }
+    $lines
+}
+
+<#
+.SYNOPSIS
+数値の列がすべて0の集計行を作ります。
+.PARAMETER Scope
+集計行の領域。
+.PARAMETER Language
+集計行の言語。
+.OUTPUTS
+System.Management.Automation.PSCustomObject
+Scope、Languageと数値の列を持つ集計行。
+#>
+function New-CountRow([string]$Scope, [string]$Language) {
+    $row = [ordered]@{ Scope = $Scope; Language = $Language }
+    foreach ($column in $countColumns) { $row[$column] = 0 }
+    [pscustomobject]$row
+}
+
+<#
+.SYNOPSIS
+1ファイル分の行の分類を集計行に加えます。
+.PARAMETER Row
+加算先の集計行。ファイル数、総行数と種類ごとの行数を更新します。
+.PARAMETER Kinds
+ファイルの各行の分類(Code、CommentまたはBlank)。行のないファイルでは空にします。
+#>
+function Add-FileCounts([pscustomobject]$Row, [string[]]$Kinds) {
+    $Row.Files++
+    foreach ($kind in $Kinds) {
+        $Row.TotalLines++
+        if ($kind -eq 'Blank') { $Row.BlankLines++ }
+        elseif ($kind -eq 'Comment') { $Row.CommentLines++ }
+        else { $Row.Steps++ }
     }
 }
 
-$rows = @($counts.Values | Sort-Object @{Expression={ @('src','tests','scripts').IndexOf($_.Scope) }}, @{Expression={ $_.Language }})
-$total = [pscustomobject]@{
-    Scope='Total'; Language='All'; Files=0; TotalLines=0; BlankLines=0; CommentLines=0; Steps=0
+$counts = [Collections.Generic.Dictionary[string, object]]::new([StringComparer]::Ordinal)
+foreach ($relativePath in Get-SourceFiles) {
+    $language = Get-SourceLanguage $relativePath
+    if ($null -eq $language) { continue }
+    $scope = ($relativePath -split '[\\/]')[0]
+    $key = "$scope`0$language"
+    if (-not $counts.ContainsKey($key)) { $counts[$key] = New-CountRow $scope $language }
+    $lines = Read-PhysicalLines (Join-Path $repositoryRoot $relativePath)
+    Add-FileCounts $counts[$key] (Get-LineKinds $lines $language)
 }
+
+$rows = @($counts.Values | Sort-Object @{Expression={ $targetDirectories.IndexOf($_.Scope) }}, @{Expression={ $_.Language }})
+$total = New-CountRow 'Total' 'All'
 foreach ($row in $rows) {
-    $total.Files += $row.Files; $total.TotalLines += $row.TotalLines; $total.BlankLines += $row.BlankLines
-    $total.CommentLines += $row.CommentLines; $total.Steps += $row.Steps
+    foreach ($column in $countColumns) { $total.$column += $row.$column }
 }
 $result = @($rows) + $total
 if ($AsObject) { $result; exit }
