@@ -35,7 +35,11 @@ test.each([
   url.should.equal('http://localhost:5213')
 })
 
-/** 渡された待機処理が解決したかも別途参照できるようにします。 */
+/**
+ * 渡された待機処理が解決したかも別途参照できるようにします。
+ * @param listeningUrl 解決前後を観測する対象のURL待機処理。
+ * @returns URLを待つPromiseと、その解決済み状態を照会する観測先。
+ */
 function trackListeningUrl(listeningUrl: Promise<string>) {
   /** URLの確定前後を区別する状態。 */
   let completed = false
@@ -134,7 +138,10 @@ test('起動エラーが発生するとプロセスのcloseには呼び出し元
   server.listeners('close').should.deep.equal([onClose])
 })
 
-/** 呼び出し元の一回限りのclose購読を登録します。 */
+/**
+ * 呼び出し元の一回限りのclose購読を登録します。
+ * @returns 登録済みのcloseイベントの購読と照合する関数。
+ */
 function arrangeExistingCloseListener() {
   const onClose = vi.fn()
   server.once('close', onClose)
@@ -153,24 +160,38 @@ test('標準出力の購読に失敗すると、それまでの購読を解除�
   server.listenerCount('close').should.equal(0)
 })
 
-/** 標準出力への購読登録で指定したエラーを発生させます。 */
+/**
+ * 標準出力への購読登録で指定したエラーを発生させます。
+ * @param error 標準出力の購読を追加するときに送出させる例外。
+ */
 function arrangeOutputSubscriptionFailure(error: Error) {
   server.stdout.once('newListener', () => { throw error })
 }
 
-/** 起動待ちとは別の呼び出し元の購読を登録します。 */
+/**
+ * 起動待ちとは別の呼び出し元の購読を登録します。
+ * @param emitter 起動待ちの購読と独立した購読を登録するイベント発行元。
+ * @param event 呼び出し元が先に登録するイベント。
+ * @returns 待機終了後の購読に残っているかを照合する関数。
+ */
 function arrangeExistingListener(emitter: EventEmitter, event: 'data' | 'error') {
   const listener = vi.fn()
   emitter.on(event, listener)
   return listener
 }
 
-/** Promiseの解決を含む現在のイベントループの処理を待ちます。 */
+/**
+ * Promiseの解決を含む現在のイベントループの処理を待ちます。
+ * @returns 次のイベントループで解決するPromise。
+ */
 function 次のイベントループを待つ() {
   return new Promise<void>(/** @param resolve 次のイベントループで待機を終える関数。 */ resolve => setImmediate(resolve))
 }
 
-/** 実プロセスを起動せず、標準出力・標準エラーへ分割して書き込めるChildProcessを用意します。 */
+/**
+ * 実プロセスを起動せず、標準出力・標準エラーへ分割して書き込めるChildProcessを用意します。
+ * @returns テスト側から出力または終了を通知できる子プロセスの代役。
+ */
 function createServerWithWritableOutput() {
   /** 起動メッセージやURLの断片を読み取り側へ届けるストリーム。 */
   const stdout = new PassThrough()

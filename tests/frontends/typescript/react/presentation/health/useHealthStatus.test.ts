@@ -43,13 +43,19 @@ describe('useHealthStatus', () => {
     tested.should.have.property('current', true)
   })
 
-  /** 応答がまだ返らない確認を開始したフックを用意します。 */
+  /**
+   * 応答がまだ返らない確認を開始したフックを用意します。
+   * @returns 接続確認の結果が未確定のフックの描画結果。
+   */
   function arrangeHookWithPendingResponse() {
     checkHealth.mockReturnValue(new Promise<boolean>(() => {}))
     return renderHook(() => useHealthStatus(health))
   }
 
-  /** 次の確認を保留し、応答の到着時点をテスト側で制御できるようにします。 */
+  /**
+   * 次の確認を保留し、応答の到着時点をテスト側で制御できるようにします。
+   * @returns 次の接続確認の成功・失敗を制御する保留応答。
+   */
   function arrangePendingCheck() {
     /** 保留中の接続確認。 */
     const response = Promise.withResolvers<boolean>()
@@ -57,7 +63,10 @@ describe('useHealthStatus', () => {
     return response
   }
 
-  /** StrictModeの最初と再取り付け後の確認の応答をそれぞれ保留します。 */
+  /**
+   * StrictModeの最初と再取り付け後の確認の応答をそれぞれ保留します。
+   * @returns 二回分の保留応答と、再取り付け後のフックの状態を観測する結果。
+   */
   function arrangeStrictModeWithPendingChecks() {
     /** 最初の取り付けで開始した確認。 */
     const 古い応答 = arrangePendingCheck()
@@ -66,7 +75,11 @@ describe('useHealthStatus', () => {
     return { 古い応答, 新しい応答, tested: renderHealthStatusInStrictMode() }
   }
 
-  /** 破棄される確認だけを保留し、新しい確認は指定された結果で完了させます。 */
+  /**
+   * 破棄される確認だけを保留し、新しい確認は指定された結果で完了させます。
+   * @param isHealthy 再取り付け後の有効な接続確認に返す結果。
+   * @returns 破棄される確認の保留応答と、有効なフックの観測結果。
+   */
   function arrangeStrictModeWithCurrentResult(isHealthy: boolean) {
     /** 最初の取り付けで開始した確認。 */
     const 古い応答 = arrangePendingCheck()
@@ -74,7 +87,10 @@ describe('useHealthStatus', () => {
     return { 古い応答, tested: renderHealthStatusInStrictMode() }
   }
 
-  /** StrictModeで接続確認フックを取り付け、その結果を返します。 */
+  /**
+   * StrictModeで接続確認フックを取り付け、その結果を返します。
+   * @returns 初期値と接続確認の応答後の更新を観測するためのフックの描画結果。
+   */
   function renderHealthStatusInStrictMode() {
     return renderHook(() => useHealthStatus(health), { reactStrictMode: true }).result
   }

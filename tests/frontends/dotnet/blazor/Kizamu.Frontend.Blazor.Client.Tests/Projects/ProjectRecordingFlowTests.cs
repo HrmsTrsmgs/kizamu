@@ -47,6 +47,7 @@ public sealed class ProjectRecordingFlowTests : IDisposable
     }
 
     /// <summary>プロジェクトのタブを選ぶとそのプロジェクトの作業記録だけが一覧に表示されます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task プロジェクトのタブを選ぶとそのプロジェクトの作業記録だけが一覧に表示されます()
     {
@@ -60,6 +61,7 @@ public sealed class ProjectRecordingFlowTests : IDisposable
     }
 
     /// <summary>記録中と待機中のプロジェクトをタブから区別できます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 記録中と待機中のプロジェクトをタブから区別できます()
     {
@@ -72,6 +74,7 @@ public sealed class ProjectRecordingFlowTests : IDisposable
     }
 
     /// <summary>タブを切り替えると選んだプロジェクトの記録中の経過時間が表示されます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task タブを切り替えると選んだプロジェクトの記録中の経過時間が表示されます()
     {
@@ -85,6 +88,7 @@ public sealed class ProjectRecordingFlowTests : IDisposable
     }
 
     /// <summary>タブを切り替えるだけでは進行中の記録を終了しません。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task タブを切り替えるだけでは進行中の記録を終了しません()
     {
@@ -97,6 +101,7 @@ public sealed class ProjectRecordingFlowTests : IDisposable
     }
 
     /// <summary>両方のプロジェクトが記録中の画面と、その終了要求を観測できる記録サービスを用意します。</summary>
+    /// <returns>ログイン済みで両方のプロジェクトが記録中の画面と、終了要求を観測できる記録サービスの代役を返すタスク。</returns>
     async Task<(IRenderedComponent<Client.App> Tested, Mock<ITimeRecordGateway> Gateway)> ArrangeForタブを切り替えるだけでは進行中の記録を終了しません()
     {
         var 記録サービス = 一覧を返す記録サービスを用意する(両方の進行中の記録);
@@ -106,15 +111,20 @@ public sealed class ProjectRecordingFlowTests : IDisposable
     /// <summary>描画環境を解放します。</summary>
     public void Dispose() => context.Dispose();
 
-    /// <summary>通常の一覧を取得して両方のプロジェクトが記録中になった画面を開きます。</summary>
+    /// <summary>開発と調査がともに記録中でログイン済みの画面を用意します。</summary>
+    /// <returns>ログインし、開発と調査が両方とも記録中の状態になる画面を返すタスク。</returns>
     Task<IRenderedComponent<Client.App>> Arrange両方のプロジェクトが記録中の画面() =>
         Arrange記録画面を開く(両方の進行中の記録);
 
     /// <summary>開発と調査のプロジェクト、指定された所属付き記録を返す画面をログイン後の状態で開きます。</summary>
+    /// <param name="records">ログイン後に作業記録一覧として返す記録群。各記録の所属や時刻を表示の検証に使います。</param>
+    /// <returns>指定された作業記録を使用してログインした画面を返すタスク。</returns>
     Task<IRenderedComponent<Client.App>> Arrange記録画面を開く(ImmutableArray<TimeRecord> records) =>
         Arrange記録画面を開く(() => 一覧を返す記録サービスを用意する(records).Object);
 
     /// <summary>開発と調査のプロジェクト、指定された記録サービスを使う画面をログイン後の状態で開きます。</summary>
+    /// <param name="createService">ログイン時に利用者の記録サービスとして設定する代役を生成する関数。</param>
+    /// <returns>開発と調査のタブがあり、指定した記録サービスでログイン済みの画面を返すタスク。</returns>
     async Task<IRenderedComponent<Client.App>> Arrange記録画面を開く(Func<ITimeRecordGateway> createService)
     {
         var projectsGateway =

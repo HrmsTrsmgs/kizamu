@@ -24,14 +24,14 @@ public sealed class TimeRecordTimesViewTests : IDisposable
     /// <summary>時計を進めて経過時間を確認する記録中の作業です。</summary>
     readonly TimeRecord 進行中の記録 = new(Guid.Empty, 開始時刻, null);
 
-    /// <summary>終了時刻を指定し、経過時間が現在時刻に左右されない表示を用意します。</summary>
+    /// <summary>固定の終了済み記録を表示する画面です。経過時間は現在時刻に依存しません。</summary>
     IRenderedComponent<TimeRecordTimesView> 終了済みの表示 => field ??= Arrange表示(終了済みの記録);
-    /// <summary>終了時刻を指定せず、時計を進めて経過時間を更新できる表示を用意します。</summary>
+    /// <summary>既定の進行中記録を表示し、テストから時刻を進めると経過時間が更新される画面です。</summary>
     IRenderedComponent<TimeRecordTimesView> 記録中の表示 => field ??= Arrange表示(進行中の記録);
     /// <summary>パラメーターの初期化や描画をする前の表示です。</summary>
     TimeRecordTimesView 未初期化の表示 => field ??= ActivatorUtilities.CreateInstance<TimeRecordTimesView>(context.Services);
 
-    /// <summary>表示用の時計を差し替え、経過時間の更新をテストから進められるようにします。</summary>
+    /// <summary>経過時間表示に使う現在時刻をテストから制御できる前提を用意します。</summary>
     public TimeRecordTimesViewTests() => context.Services.AddSingleton<TimeProvider>(clock);
 
     /// <summary>記録時刻の表示を初期化する前に破棄できます。</summary>
@@ -65,6 +65,7 @@ public sealed class TimeRecordTimesViewTests : IDisposable
     }
 
     /// <summary>記録中の作業時間は次の分に達すると表示が一分進みます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 記録中の作業時間は次の分に達すると表示が一分進みます()
     {
@@ -84,6 +85,7 @@ public sealed class TimeRecordTimesViewTests : IDisposable
         終了済みの表示.Find(".time-record-duration-value").TextContent.Should().Be("1時間30分");
 
     /// <summary>記録を終了すると定期的な再描画を停止します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 記録を終了すると定期的な再描画を停止します()
     {
@@ -106,6 +108,7 @@ public sealed class TimeRecordTimesViewTests : IDisposable
     }
 
     /// <summary>操作欄にだけ時刻のアクセシブルな名前を付けます。</summary>
+    /// <param name="操作欄">true なら操作欄としてラベルを付け、false なら一覧の時刻表示としてラベルを付けません。</param>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -124,6 +127,9 @@ public sealed class TimeRecordTimesViewTests : IDisposable
     public void Dispose() => context.Dispose();
 
     /// <summary>指定した記録とラベル設定を使い、時刻表示を描画します。</summary>
+    /// <param name="record">開始、終了、経過時間の表示対象となる作業記録。</param>
+    /// <param name="labelled">時刻のアクセシブルな名前を付ける操作欄として表示するか。</param>
+    /// <returns>指定された記録とラベル設定による時刻表示の描画結果。</returns>
     IRenderedComponent<TimeRecordTimesView> Arrange表示(TimeRecord record, bool labelled = false) =>
         context.Render<TimeRecordTimesView>(
             it => it.Add(it => it.Record, record)

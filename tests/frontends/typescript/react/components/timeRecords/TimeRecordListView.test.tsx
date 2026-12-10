@@ -6,7 +6,7 @@ import TimeRecordListView from '../../../../../../src/frontends/typescript/react
 import TimeRecordTimesView from '../../../../../../src/frontends/typescript/react/src/components/timeRecords/TimeRecordTimesView'
 
 vi.mock('../../../../../../src/frontends/typescript/react/src/components/timeRecords/TimeRecordTimesView', () => ({
-  /** 画面からの利用を観測するため、既定エクスポートを差し替えるコンポーネント。 */
+  /** 一覧に表示する記録と時刻表示の条件の受け渡しを観測する代役。 */
   default: vi.fn(() => null)
 }))
 

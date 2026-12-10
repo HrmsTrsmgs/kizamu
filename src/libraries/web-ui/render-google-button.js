@@ -6,19 +6,23 @@ let notifyCredential
 let buttonState = 0
 
 /**
- * Google Identity Servicesをページ内で一度だけ初期化し、現在のボタンに対応する資格情報だけを通知します。
+ * 指定要素に標準の Google ログインボタンを表示し、現在のボタンに対応する資格情報だけを通知します。同じページでは初期化に成功した最初のクライアント ID が使われます。
  * @param container 標準ログインボタンの描画先。
  * @param clientId このアプリのGoogleログインに使用するWebクライアントID。
  * @param onCredential 現在のボタンから受け取ったIDトークンを渡す通知先。
  * @param options 描画前に既存の子要素を取り除くかどうかの指定。既定では残します。
+ * @throws Google SDK の初期化やボタンの描画で失敗した場合、元の例外を呼び出し元へ伝えます。
  */
 export function renderGoogleButton(container, clientId, onCredential, { clearExisting = false } = {}) {
   notifyCredential = onCredential
   if (!initialized) {
     google.accounts.id.initialize({
       client_id: clientId,
-      /** 初期化時に一度登録し、応答の描画状態によって現在の通知先へ資格情報を渡す処理。 */
-      callback: /** @param response 返された資格情報と、応答元の描画状態。 */ response => {
+      /**
+       * 最後に表示を要求されたボタンに対応する認証結果だけを、現在の通知先へ渡します。
+       * @param response Google から返された資格情報と、応答元の描画状態。
+       */
+      callback: response => {
         if (response.state === String(buttonState)) notifyCredential(response.credential)
       },
     })

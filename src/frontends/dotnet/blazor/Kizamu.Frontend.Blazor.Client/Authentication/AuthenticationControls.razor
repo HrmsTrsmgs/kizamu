@@ -17,9 +17,9 @@
 </div>
 
 @code {
-    /// <summary>未認証時にGoogleのボタンを挿入する要素。描画後に参照を渡します。</summary>
+    /// <summary>未認証時にGoogleログインボタンを表示する要素です。</summary>
     ElementReference googleButton;
-    /// <summary>未認証の表示に切り替わった後、一度だけボタンの初期化を要求します。</summary>
+    /// <summary>未認証表示のログインボタンが新しい描画を必要としているかどうかを表します。</summary>
     bool renderGoogleButton = true;
     /// <summary>ボタンの描画に失敗し、この画面でページの再読み込みを案内する必要があるかを示します。</summary>
     bool renderFailed;
@@ -36,7 +36,7 @@
     [Parameter, EditorRequired]
     public EventCallback OnSignOut { get; set; }
 
-    /// <summary>認証済みの間に描画フラグを戻し、次に未認証表示へ移ったときにボタンを作り直せるようにします。</summary>
+    /// <summary>認証済みの状態が設定された場合、次に未認証の表示に戻ったときに新しいログインボタンを用意できる状態にします。</summary>
     protected override void OnParametersSet()
     {
         if (IsSignedIn) renderGoogleButton = true;

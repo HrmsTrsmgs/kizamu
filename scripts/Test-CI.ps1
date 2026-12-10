@@ -1,4 +1,14 @@
 #Requires -Version 7.0
+
+<#
+.SYNOPSIS
+CIと同じLint・ビルド・通常テスト・SQLite結合テストを実行します。
+.OUTPUTS
+System.Object
+各検証コマンドの標準出力。
+.NOTES
+Node.js、npmの復元済み依存関係、.NET SDKが利用可能な環境が必要です。呼び出し元の作業場所によらず、このリポジトリを検証します。失敗時は後続の検証を行わず、成否にかかわらず呼び出し元の作業場所は変わりません。
+#>
 $ErrorActionPreference = 'Stop'
 Push-Location (Join-Path $PSScriptRoot '..')
 try {

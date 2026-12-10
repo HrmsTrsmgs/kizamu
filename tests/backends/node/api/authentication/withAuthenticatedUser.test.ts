@@ -83,7 +83,10 @@ test('検証器で障害が発生すると処理を呼ばず元の例外をFasti
   operation.should.not.toHaveBeenCalled()
 })
 
-/** 検証器で発生させ、例外の同一性も照合できる障害を返します。 */
+/**
+ * 本人確認が例外で失敗する状態を用意します。
+ * @returns 検証器が送出するものと同一の例外。
+ */
 function arrangeVerificationFailure() {
   /** 検証器が送出する障害。 */
   const failure = new Error('verification failure')
@@ -102,7 +105,10 @@ test('本人用の処理で障害が発生すると元の例外をFastifyへ伝�
   expect(observedError).toBe(failure)
 })
 
-/** 本人確認後の処理で発生させ、例外の同一性も照合できる障害を返します。 */
+/**
+ * 本人確認後の処理が例外で失敗する状態を用意します。
+ * @returns 本人用の処理が送出するものと同一の例外。
+ */
 function arrangeOperationFailure() {
   /** 本人用の処理が送出する障害。 */
   const failure = new Error('operation failure')
@@ -111,8 +117,9 @@ function arrangeOperationFailure() {
 }
 
 /**
- * Authorizationの値や欠落だけを変えて共通処理を登録した経路に要求します。
+ * 指定された認証条件で本人確認付きの処理を要求します。
  * @param authorization HTTP要求に付ける認証ヘッダー。undefinedの場合は省略します。
+ * @returns 共通の認証処理を経由したHTTP応答の待機処理。
  */
 function 要求を送る(authorization: string | undefined) {
   return app.inject({

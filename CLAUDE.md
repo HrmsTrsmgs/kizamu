@@ -1,6 +1,18 @@
 @AGENTS.md
 
-## Claude Codeでの参照先
+## Claude Codeでの対応
 
+`AGENTS.md` と参照先にあるCodex固有の操作は、Claude Codeでは次のものに置き換える。工程分離、作業場所、記録先、レビューとコミットの規則はそのまま適用する。
+
+| Codexでの操作 | Claude Codeでの対応 |
+| --- | --- |
+| 新しいCodexチャット | 新しいセッション。デスクトップアプリでは、統括のセッションからセッション開始機能で、作業フォルダー・モデル・effortを指定して起動できる。CLIではユーザーが対象の作業ツリーで `claude` を起動する |
+| 新しいチャットのモデル `gpt-6.1-terra`・推論 `medium` | `claude-sonnet-5-5`・effort `medium`。利用できなければ黙って代替せず報告する。既存セッションのモデルは変更しない |
+| `$start-codex-worktree-chat` | 作業ツリーを `git worktree add` で開発用フォルダーの `_worktrees/<リポジトリ名>/<作業名>/` に作り、そのフォルダーを指定してセッションを開始する。アプリに作業ツリーを作らせず、アプリ既定の場所へ自動作成しない |
+| チャットID | セッションID |
+| サブエージェントのモデル・推論レベルの指定 | [Claude Codeの割り当て](docs/ai-instructions/tdd.md#claude-codeの割り当て) |
+| `wait_agent` による待機 | [Claude Codeでの待機](docs/ai-instructions/tdd.md#claude-codeでの待機) |
+| 委任した担当への質問・追加指示・再利用 | SendMessageで同じ担当に送る |
+
+* セッション開始機能では、統括より上位のモデルや高いeffortを指定できない。必要な設定で起動できない場合は、ユーザーに新しいセッションの作成を依頼する。
 * 個人共通の指示や共通Skillを現在のセッションで使えない場合は、[リポジトリ内の共通指示](docs/ai-instructions/common.md) と `AGENTS.md` が案内する作業別の参照文書を使う。
-* Codex固有のチャット作成・モデル指定・担当起動の手順はCodexでの操作に適用する。Claude Codeで担当を起動するときも、参照先が定める工程分離と作業場所の条件に従う。

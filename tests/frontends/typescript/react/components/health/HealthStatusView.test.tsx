@@ -48,7 +48,10 @@ describe('HealthStatusView', () => {
     screen.getByText(`サーバー接続: ${status}`).should.toHaveAttribute('aria-live', 'polite')
   })
 
-  /** テストする接続確認の結果を用意します。 */
+  /**
+   * テストする接続確認の結果を用意します。
+   * @param isHealthy 接続確認の結果。まだ確認中ならnull。
+   */
   function arrangeHealthStatus(isHealthy: boolean | null) {
     vi.mocked(useHealthStatus).mockReturnValue(isHealthy)
   }

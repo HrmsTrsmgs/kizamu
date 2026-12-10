@@ -17,6 +17,7 @@ public sealed class HealthEndpointTests(WebApplicationFactory<Program> factory)
     readonly HttpClient client = factory.CreateClient();
 
     /// <summary>ヘルスチェックへの GET に対し、HTTP 200 と状態値 ok の JSON が返ることを確認します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 業務APIのヘルスチェックはHTTPOKと状態値okのJSONを返します()
     {

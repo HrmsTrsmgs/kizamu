@@ -29,7 +29,10 @@ describe('ProjectOperations', () => {
       it => it.name).should.have.members(['開発', '調査'])
   })
 
-  /** 一覧の取得で指定した保存済みのプロジェクトを返します。 */
+  /**
+   * 指定したプロジェクトが保存済み一覧として取得できる前提を用意します。
+   * @param projects 一覧取得で保存済みとして返すプロジェクト。
+   */
   function arrangeListedProjects(...projects: Project[]) {
     repository.all.mockReturnValue(projects)
   }

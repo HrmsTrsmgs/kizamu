@@ -155,13 +155,21 @@ describe('Googleの署名検証と実際の記録サービスをつないだア�
     })
   })
 
-  /** 元のアプリに開始済みの記録を用意します。 */
+  /**
+   * 元のアプリに開始済みの記録を用意します。
+   * @param headers 元のアプリに記録を保存する利用者の要求ヘッダー。
+   * @returns 元のアプリで記録が開始されたことの確認が完了するまでの待機処理。
+   */
   async function arrangeStartedRecord(headers: ReturnType<typeof 認証済みのヘッダー>) {
     const response = await tested.inject({ method: 'POST', url: '/api/time-records/start', headers })
     response.statusCode.should.equal(HttpStatus.HTTP_STATUS_CREATED)
   }
 
-  /** 元のアプリとは別の保存先を持つアプリを用意し、確認後に閉じます。 */
+  /**
+   * 元のアプリとは別の保存先を持つアプリを用意し、確認後に閉じます。
+   * @param inspect 独立したアプリを使って検証する処理。
+   * @returns 検証と独立したアプリの破棄が完了するまでの待機処理。
+   */
   async function withIndependentApp(inspect: (app: FastifyInstance) => Promise<void>) {
     const independentApp = createTestApp()
     try {
@@ -171,12 +179,20 @@ describe('Googleの署名検証と実際の記録サービスをつないだア�
     }
   }
 
-  /** テスト鍵の取得だけを差し替え、実際のトークン検証から業務APIまでを接続します。 */
+  /**
+   * 外部通信なしでテスト用の認証条件と実際の業務APIを検証できるアプリを用意します。
+   * @returns テスト用の鍵取得先と実際の認証・業務操作を接続したアプリ。
+   */
   function createTestApp() {
     return createApp(new GoogleIdTokenVerifier(googleIdTokenDefaults.clientId, async () => googleTokens.publicKeyResponse()))
   }
 
-  /** 利用者のプロジェクトを登録して識別子を返します。 */
+  /**
+   * 利用者のプロジェクトを登録して識別子を返します。
+   * @param headers 登録する利用者の要求ヘッダー。省略すると既定の本人を使います。
+   * @returns 登録応答に含まれる空でないプロジェクト識別子の待機処理。
+   * @throws Error 登録応答に有効なプロジェクト識別子がない場合。
+   */
   async function arrangeRegisteredProjectId(headers = 認証済みのヘッダー()) {
     const response = await arrangeRegisteredProject(headers)
     const projectId = response.json<{ id: unknown }>().id
@@ -184,7 +200,11 @@ describe('Googleの署名検証と実際の記録サービスをつないだア�
     return projectId
   }
 
-  /** 利用者の元のアプリに既定のプロジェクトを登録しておきます。 */
+  /**
+   * 利用者の元のアプリに既定のプロジェクトを登録しておきます。
+   * @param headers プロジェクトを登録する本人の要求ヘッダー。
+   * @returns 登録成功が確認済みのHTTP応答の待機処理。
+   */
   async function arrangeRegisteredProject(headers: ReturnType<typeof 認証済みのヘッダー>) {
     const response = await tested.inject({
       method: 'POST', url: '/api/projects', headers, payload: { name: '開発' },
@@ -193,7 +213,11 @@ describe('Googleの署名検証と実際の記録サービスをつないだア�
     return response
   }
 
-  /** 認証済みの利用者として、指定したIDで記録の開始を要求します。 */
+  /**
+   * 認証済みの利用者として、指定したIDで記録の開始を要求します。
+   * @param projectId 開始要求に含める所属先の識別子。
+   * @returns 記録の開始要求へのHTTP応答の待機処理。
+   */
   function プロジェクトを指定して開始を求める(projectId: string) {
     return tested.inject({
       method: 'POST', url: '/api/time-records/start', headers: 認証済みのヘッダー(), payload: { projectId },
@@ -203,6 +227,7 @@ describe('Googleの署名検証と実際の記録サービスをつないだア�
   /**
    * 指定した利用者用の署名済み資格情報と、更新要求に必要な同一オリジンの値を用意します。
    * @param subject Google ID トークンの sub で識別する利用者。
+   * @returns 認証情報と同一オリジンの値を含む要求ヘッダー。
    */
   function 認証済みのヘッダー(subject: string = googleIdTokenDefaults.subject) {
     /** テスト時計の現在時刻を、クレームの単位であるUnix秒へ変換した値。 */

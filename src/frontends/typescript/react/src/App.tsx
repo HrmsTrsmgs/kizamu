@@ -10,15 +10,27 @@ import type { TimeRecordGateway } from './presentation/timeRecords/timeRecordGat
 type AppProps = {
   /** ログイン前からフッターで接続状態を確認するためのサービス。 */
   health: HealthGateway
-  /** Google から資格情報を受け取ったとき、そのトークンで記録を操作できるサービスを作ります。 */
-  createTimeRecords: (/** 認証結果として Google から受け取る ID トークン。 */ token: string) => TimeRecordGateway
-  /** ログインに使ったトークンでプロジェクトを取得・登録するサービスを作ります。 */
-  createProjects: (/** 認証結果として Google から受け取る ID トークン。 */ token: string) => ProjectGateway
+  /**
+   * Google から資格情報を受け取ったとき、そのトークンで記録を操作できるサービスを作ります。
+   * @param token ログイン時に Google から受け取った ID トークン。
+   * @returns 現在の認証で作業記録を取得・操作するサービス。
+   */
+  createTimeRecords: (token: string) => TimeRecordGateway
+  /**
+   * ログインに使ったトークンでプロジェクトを取得・登録するサービスを作ります。
+   * @param token ログイン時に Google から受け取った ID トークン。
+   * @returns 現在の認証でプロジェクト一覧を取得し登録するサービス。
+   */
+  createProjects: (token: string) => ProjectGateway
   /** ログイン欄に Google ボタンを描画し、受け取った資格情報を通知します。 */
   renderGoogleButton: RenderGoogleButton
 }
 
-/** ログイン状態に応じて認証欄と記録画面を切り替え、フッターには接続状態を表示します。 */
+/**
+ * ログイン状態に応じて認証欄と記録画面を切り替え、フッターには接続状態を表示します。
+ * @param props ログイン結果に対応する各サービスの生成処理、認証ボタンの描画処理、接続確認先。
+ * @returns アプリの見出し、現在の認証状態に応じた操作画面と接続状態の表示。
+ */
 export default function App({ health, createTimeRecords, createProjects, renderGoogleButton }: AppProps) {
   /** 現在のセッションと、ログイン・ログアウト・再認証の通知先。 */
   const { session, isAuthenticationRequired, signIn, signOut, requireAuthentication } = useRecordingSession(createTimeRecords, createProjects)

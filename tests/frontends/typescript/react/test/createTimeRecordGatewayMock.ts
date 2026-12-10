@@ -3,17 +3,26 @@ import type { TimeRecord } from 'kizamu-domain-typescript'
 import { createTimeRecordGatewayStub } from './createTimeRecordGatewayStub'
 
 /**
- * 指定された応答を返すStubから、呼び出しの検証と応答の差し替えができる独立したモックを作ります。
+ * 指定された開始・終了応答を既定値とし、各要求の観測と応答の指定ができる独立した記録サービスの代役を用意します。
  * @param startResponse 開始要求への応答として返す時間記録。
  * @param endResponse 終了要求への応答として返す時間記録。
+ * @returns 一覧、開始、終了の要求履歴と個別の応答を制御できる記録通信の代役。
  */
 export function createTimeRecordGatewayMock(
   startResponse: TimeRecord,
   endResponse: TimeRecord,
 ) {
-  /** 各操作を個別に観測するモックへ包む前に、開始・終了の既定の応答を設定した代役。 */
+  /** 指定された開始・終了応答を返す記録サービス。 */
   const stub = createTimeRecordGatewayStub({
+    /**
+     * 開始の既定応答として指定された記録を返します。
+     * @returns 開始要求の確定応答を返すPromise。
+     */
     startTimeRecord: async () => startResponse,
+    /**
+     * 終了の既定応答として指定された記録を返します。
+     * @returns 終了要求の確定応答を返すPromise。
+     */
     endTimeRecord: async () => endResponse,
   })
 

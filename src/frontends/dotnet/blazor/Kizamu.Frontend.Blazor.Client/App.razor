@@ -49,7 +49,7 @@
 </main>
 
 @code {
-    /// <summary>この画面のログイン状態とセッションの終了を管理するモデルです。</summary>
+    /// <summary>この画面のログイン状態とセッションを管理するモデルを取得します。画面の存続中は同じモデルです。</summary>
     RecordingSessionViewModel Sessions => field ??= new(CreateAuthenticatedTimeRecords, CreateAuthenticatedProjects);
     /// <summary>選択タブから記録画面の表示領域を参照する固有のIDです。</summary>
     readonly string timeRecorderPanelId = $"time-recorder-panel-{Guid.NewGuid():N}";

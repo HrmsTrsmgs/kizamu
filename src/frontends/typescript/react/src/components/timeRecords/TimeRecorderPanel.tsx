@@ -16,7 +16,11 @@ type TimeRecorderPanelProps = {
   toggleRecording: () => void
 }
 
-/** 進行中の記録の有無に応じて、対象の開始または終了の操作を表示します。 */
+/**
+ * 進行中の記録の有無に応じて、対象の開始または終了の操作を表示します。
+ * @param props 対象の見出し、現在の記録・通信状態と、開始・終了を要求する操作。
+ * @returns 記録の状態と操作の可否、進行中の時刻、必要な再読み込み案内を表示する操作欄。
+ */
 export default function TimeRecorderPanel({
   heading = 'プロジェクト未指定',
   activeRecord,

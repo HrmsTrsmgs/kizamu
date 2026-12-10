@@ -2,7 +2,7 @@ import { afterEach, beforeEach, test, vi } from 'vitest'
 
 /** サーバーの起動処理が呼んだ待受条件を、モジュール読み込みの後に照合します。 */
 const { listen } = vi.hoisted(() => ({
-  /** 実際のポートを開かずに、listenに渡されるホストとポートを記録する代役。 */
+  /** 待ち受けを開始せず、起動時のホストとポートを観測する代役。 */
   listen: vi.fn<(/** サーバー起動時に渡された待ち受けアドレスとポート。 */ options: {
     /** 業務APIが待ち受けるアドレス。 */
     host: string,
@@ -12,7 +12,10 @@ const { listen } = vi.hoisted(() => ({
 }))
 
 vi.mock('../../../src/backends/node/app.js', () => ({
-  /** 待ち受け設定を観測するためのアプリを返す。 */
+  /**
+   * 待ち受け設定を観測するためのアプリを返す。
+   * @returns 待ち受け処理を観測するlistenの代役を持つアプリ。
+   */
   createApp: () => ({
     /** サーバーの待ち受け開始時に渡される設定を記録する代役。 */
     listen
