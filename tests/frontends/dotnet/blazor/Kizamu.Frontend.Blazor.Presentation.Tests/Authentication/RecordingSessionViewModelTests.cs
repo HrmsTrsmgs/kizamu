@@ -445,12 +445,12 @@ public sealed class RecordingSessionViewModelTests
     }
 
     /// <summary>登録失敗の結果をセッションから返します。</summary>
-    [Fact(Skip = "登録結果07 セッション経由の戻り値の直接検証時に解除します。")]
+    [Fact]
     public async Task セッションでの登録に失敗するとfalseを返します()
     {
         await Arrange登録に失敗するセッション(new InvalidOperationException());
-        var 結果 = await tested.RegisterProjectAsync(CurrentSession);
-        結果.Should().BeFalse();
+
+        (await tested.RegisterProjectAsync(CurrentSession)).Should().BeFalse();
     }
 
     /// <summary>プロジェクト登録が認証切れで失敗すると再ログインを案内します。</summary>
