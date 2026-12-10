@@ -104,7 +104,7 @@ public sealed class TimeRecorderViewModelTests
 
     /// <summary>終了済みの記録の途中から記録中の記録があっても、終了済みの記録の実質時間は分割しません。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
-    [Fact(Skip = "実質時間 2: 記録中の記録を按分の計算に含めない契約の確認です。記録中の記録の扱いをテストで固定するときに解除する")]
+    [Fact]
     public async Task 記録中の記録と重なる終了済みの記録の実質時間は重なりを分けずに数えます()
     {
         var 調査の終了済み記録 = TimeRecord.Start(開始時刻, 調査).End(開始時刻.AddHours(2));
