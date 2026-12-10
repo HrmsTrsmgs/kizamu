@@ -8,46 +8,57 @@ public sealed record TimeRecordApportionmentResult(TimeRecord Record, TimeSpan D
 /// <summary>作業記録の重複時間を按分します。</summary>
 public static class TimeRecordApportionment
 {
-    /// <summary>作業記録の開始時刻と終了時刻で区間を分け、同時に進行する記録間で均等に按分します。</summary>
+    /// <summary>同時に進行した時間はその時点の記録数で均等に按分し、単独の時間はその記録に計上します。</summary>
     /// <param name="records">開始時刻と終了時刻が確定した作業記録。</param>
     /// <returns>元の記録と按分後の計上時間。</returns>
     public static IReadOnlyList<TimeRecordApportionmentResult> Calculate(IReadOnlyList<TimeRecord> records)
     {
-        var boundaries = records
-            .SelectMany(record => new[] { record.StartedAt, record.EndedAt!.Value })
-            .Distinct()
-            .OrderBy(it => it)
-            .ToArray();
-        var durations = new TimeSpan[records.Count];
-
-        for (var boundaryIndex = 0; boundaryIndex < boundaries.Length - 1; boundaryIndex++)
-        {
-            var intervalStart = boundaries[boundaryIndex];
-            var intervalEnd = boundaries[boundaryIndex + 1];
-            var activeRecordIndexes = Enumerable
-                .Range(0, records.Count)
-                .Where(index =>
-                    records[index].StartedAt <= intervalStart
-                    && records[index].EndedAt!.Value >= intervalEnd)
-                .ToArray();
-
-            if (activeRecordIndexes.Length == 0)
-            {
-                continue;
-            }
-
-            var eachRecordShare = (intervalEnd - intervalStart) / activeRecordIndexes.Length;
-
-            foreach (var index in activeRecordIndexes)
-            {
-                durations[index] += eachRecordShare;
-            }
-        }
+        DateTimeOffset[] boundaries =
+            [
+                .. (
+                        from record in records
+                        from time in new[] { record.StartedAt, record.EndedAt!.Value }
+                        select time
+                    )
+                    .Distinct()
+                    .Order()
+            ];
+        var shares =
+            from interval in boundaries.Zip(boundaries.Skip(1), (start, end) => (Start: start, End: end))
+            from share in CalculateIntervalShares(records, interval.Start, interval.End)
+            select share;
 
         return
         [
-            .. records.Select((record, index) => new TimeRecordApportionmentResult(record, durations[index]))
+            .. from entry in records.Index()
+               join share in shares on entry.Index equals share.RecordIndex into recordShares
+               select new TimeRecordApportionmentResult(
+                   entry.Item,
+                   recordShares.Aggregate(TimeSpan.Zero, (total, share) => total + share.Duration))
         ];
+    }
+
+    /// <summary>区間の時間を、その区間全体で進行している記録に均等配分します。</summary>
+    /// <param name="records">開始時刻と終了時刻が確定した作業記録。</param>
+    /// <param name="intervalStart">配分する区間の開始時刻。</param>
+    /// <param name="intervalEnd">配分する区間の終了時刻。</param>
+    /// <returns>進行している記録の入力位置と、その記録への配分時間。進行している記録がない区間では空です。</returns>
+    /// <remarks>区間の内側には、どの記録の開始時刻も終了時刻も含まないことが前提です。</remarks>
+    static IEnumerable<(int RecordIndex, TimeSpan Duration)> CalculateIntervalShares(
+        IReadOnlyList<TimeRecord> records,
+        DateTimeOffset intervalStart,
+        DateTimeOffset intervalEnd)
+    {
+        int[] activeRecordIndexes =
+            [
+                .. from entry in records.Index()
+                   where entry.Item.StartedAt <= intervalStart && entry.Item.EndedAt!.Value >= intervalEnd
+                   select entry.Index
+            ];
+
+        return
+            from index in activeRecordIndexes
+            select (index, (intervalEnd - intervalStart) / activeRecordIndexes.Length);
     }
 
     /// <summary>重複時間のうち指定した時間帯内で参加記録IDの組が一致する区間だけに指定の口数比を適用します。その他の重複時間は均等に按分し、単独の時間は全てその記録に計上します。</summary>

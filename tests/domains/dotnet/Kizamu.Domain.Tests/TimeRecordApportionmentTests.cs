@@ -37,6 +37,20 @@ public sealed class TimeRecordApportionmentTests
         按分結果.Should().ContainSingle(it => it.Record == 確認の記録).Which.Duration.Should().Be(TimeSpan.FromMinutes(10));
     }
 
+    /// <summary>時間の重ならない二件の記録を按分すると、間の空き時間はどの記録にも計上せず、各記録に自分の時間だけを計上することを検証します。</summary>
+    [Fact]
+    public void 時間の重ならない二件の記録を按分すると空き時間を除いて各記録に自分の時間を計上します()
+    {
+        var 記録A = Arrange記録("A", Arrange時刻(9), Arrange時刻(10));
+        var 記録B = Arrange記録("B", Arrange時刻(11), Arrange時刻(12));
+
+        var 按分結果 = TimeRecordApportionment.Calculate([記録A, 記録B]);
+
+        按分結果.Should().HaveCount(2);
+        按分結果.Should().ContainSingle(it => it.Record == 記録A).Which.Duration.Should().Be(TimeSpan.FromMinutes(60));
+        按分結果.Should().ContainSingle(it => it.Record == 記録B).Which.Duration.Should().Be(TimeSpan.FromMinutes(60));
+    }
+
     /// <summary>部分的に重なる二件について、重なる時間だけを指定した口数比で按分し、単独時間と元の記録を保ちます。</summary>
     [Fact(Skip = "重なりごとの配分 1: MVP後の配分指定です。二件の重なりの口数による按分に着手するときに解除する")]
     public void 重なる時間の口数を指定すると重なりだけをその比で按分します()
