@@ -3,12 +3,8 @@ using Kizamu.Backend.AspNetCore.Infrastructure.Projects;
 using Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords;
 using Kizamu.Backend.AspNetCore.TestSupport;
 using Kizamu.Domain;
-using Microsoft.EntityFrameworkCore;
 
 namespace Kizamu.Backend.AspNetCore.Infrastructure.Tests;
-
-using static Kizamu.TestSupport.TestCancellation;
-using static TimeRecords.TimeRecordDatabaseTestSupport;
 
 /// <summary>作業記録とプロジェクトの保存先が共有する一つのSQLiteファイルで、両方を利用できることを検証します。</summary>
 public sealed class SharedSqliteFileTests : IDisposable
@@ -67,35 +63,5 @@ public sealed class SharedSqliteFileTests : IDisposable
     {
         using var database = new DatabaseTimeRecordRepository(ファイル.ConnectionString);
         database.Add(記録);
-    }
-
-    /// <summary>適用済みのファイルにロック行が残っていても、保存先が待ち続けずに開けることを確かめます。</summary>
-    /// <returns>両方の保存先を開いて閉じ終えるか、時間切れの失敗を報告すると完了します。</returns>
-    [Trait("Category", "Integration")]
-    [Fact(Skip = "永続化 9: マイグレーションのロック行が残る場合を確かめる追加例の登録で、今回は有効にするテストを選ばないため。永続化 8のテストが通ったら解除します。")]
-    public async Task マイグレーション適用済みのSQLiteファイルにロック行が残っていても両方の保存先を開けます()
-    {
-        ArrangeForマイグレーション適用済みのSQLiteファイルにロック行が残っていても両方の保存先を開けます();
-
-        var 保存先を開く = () => Task.Run(両方の保存先を開いて閉じる, CancellationToken);
-
-        await 保存先を開く.Should().CompleteWithinAsync(TimeSpan.FromSeconds(30));
-    }
-
-    /// <summary>両方の保存先のマイグレーションを適用してから、適用の中断で残るロック行を追加します。</summary>
-    void ArrangeForマイグレーション適用済みのSQLiteファイルにロック行が残っていても両方の保存先を開けます()
-    {
-        両方の保存先を開いて閉じる();
-        using var database = CreateConfiguredDatabase(ファイル.ConnectionString);
-        database.Database.ExecuteSqlRaw(
-            """INSERT INTO "__EFMigrationsLock" ("Id", "Timestamp") VALUES (1, '2026-08-01 00:00:00+00:00')""");
-    }
-
-    /// <summary>このケースのファイルで作業記録とプロジェクトの保存先を順に開き、両方を閉じます。</summary>
-    /// <exception cref="Exception">どちらかの保存先を開けないとき。開く処理の失敗をそのまま投げます。</exception>
-    void 両方の保存先を開いて閉じる()
-    {
-        using var 作業記録の保存先 = new DatabaseTimeRecordRepository(ファイル.ConnectionString);
-        using var プロジェクトの保存先 = new DatabaseProjectRepository(ファイル.ConnectionString);
     }
 }

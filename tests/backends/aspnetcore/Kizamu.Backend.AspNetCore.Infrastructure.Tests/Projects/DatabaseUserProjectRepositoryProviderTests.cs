@@ -1,6 +1,6 @@
 using AwesomeAssertions;
 using Kizamu.Backend.AspNetCore.Infrastructure.Projects;
-using Kizamu.Backend.AspNetCore.Infrastructure.Tests.TimeRecords;
+using Kizamu.Backend.AspNetCore.Infrastructure.Tests.Database;
 using Kizamu.Domain;
 
 namespace Kizamu.Backend.AspNetCore.Infrastructure.Tests.Projects;

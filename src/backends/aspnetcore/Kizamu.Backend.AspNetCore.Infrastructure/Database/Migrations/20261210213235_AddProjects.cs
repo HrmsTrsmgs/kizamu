@@ -2,10 +2,10 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Kizamu.Backend.AspNetCore.Infrastructure.Projects.Migrations;
+namespace Kizamu.Backend.AspNetCore.Infrastructure.Database.Migrations;
 
 /// <inheritdoc />
-public partial class _20261210161106_InitialProjectDatabase : Migration
+public partial class _20261210213235_AddProjects : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)

@@ -1,26 +1,18 @@
 using Kizamu.Backend.AspNetCore.Application.Projects;
+using Kizamu.Backend.AspNetCore.Infrastructure.Database;
 using Kizamu.Domain;
-using Microsoft.EntityFrameworkCore;
 
 namespace Kizamu.Backend.AspNetCore.Infrastructure.Projects;
 
-/// <summary>SQLiteデータベースへの接続を保持するプロジェクトリポジトリです。</summary>
-public sealed class DatabaseProjectRepository : IDisposable
+/// <summary>
+/// SQLiteデータベースへの接続を保持するプロジェクトリポジトリです。生成時に保存先を開き、保留中のマイグレーションを適用してから利用可能にします。
+/// </summary>
+/// <param name="connectionString">保存先の接続情報。</param>
+/// <exception cref="Exception">保存先に接続できない、またはマイグレーションを適用できないとき。接続や適用の失敗をそのまま投げます。</exception>
+public sealed class DatabaseProjectRepository(string connectionString) : IDisposable
 {
     /// <summary>リポジトリと同じ期間、SQLite への接続と変更の追跡を保持します。</summary>
-    readonly ProjectDatabase database = new();
-
-    /// <summary>保存先を開き、保留中のマイグレーションを適用してから利用可能にします。</summary>
-    /// <param name="connectionString">保存先の接続情報。</param>
-    /// <exception cref="Exception">保存先に接続できない、またはマイグレーションを適用できないとき。接続や適用の失敗をそのまま投げます。</exception>
-    public DatabaseProjectRepository(string connectionString)
-    {
-        database.Database.SetConnectionString(connectionString);
-        database.Database.OpenConnection();
-        // Migrate は未適用がなくてもロックを取るため、残ったロックで停止しないよう未適用がある場合だけ呼びます。
-        if (database.Database.GetPendingMigrations().Any())
-            database.Database.Migrate();
-    }
+    readonly KizamuDatabase database = KizamuDatabase.Open(connectionString);
 
     /// <summary>利用者を指定してプロジェクトを保存します。</summary>
     /// <param name="user">プロジェクトを登録する利用者。</param>

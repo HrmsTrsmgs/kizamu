@@ -2,7 +2,7 @@ using System.Diagnostics;
 using Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
-namespace Kizamu.Backend.AspNetCore.Infrastructure.Tests.TimeRecords;
+namespace Kizamu.Backend.AspNetCore.Infrastructure.Tests.Database;
 
 /// <summary>順序未指定の取得を反転する設定でSQLiteの保存先を用意します。</summary>
 static class OrderedSqliteTestSupport

@@ -1,9 +1,10 @@
 using AwesomeAssertions;
 using Kizamu.Backend.AspNetCore.Application.TimeRecords;
+using Kizamu.Backend.AspNetCore.Infrastructure.Database;
+using Kizamu.Backend.AspNetCore.Infrastructure.Tests.Database;
 using Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords;
 using Kizamu.Backend.AspNetCore.TestSupport;
 using Kizamu.Domain;
-using Microsoft.EntityFrameworkCore;
 
 namespace Kizamu.Backend.AspNetCore.Infrastructure.Tests.TimeRecords;
 
@@ -45,10 +46,7 @@ public sealed class DatabaseTimeRecordRepositoryTests
         ArrangeFor同じSQLiteに二人分の記録がある場合も指定した利用者の記録だけを取得できます()
     {
         var 接続文字列 = $"Data Source={Guid.NewGuid()};Mode=Memory;Cache=Shared;Pooling=False";
-        using var データベース = new TimeRecordDatabase();
-        データベース.Database.SetConnectionString(接続文字列);
-        データベース.Database.OpenConnection();
-        データベース.Database.Migrate();
+        using var データベース = KizamuDatabase.Open(接続文字列);
 
         var 本人 = new User("first-user");
         var 本人の記録 = TimeRecord.Start(DateTimeOffset.UnixEpoch);

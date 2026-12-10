@@ -2,8 +2,6 @@ using System.Net;
 using System.Net.Http.Json;
 using AwesomeAssertions;
 using Kizamu.Api.Contracts;
-using Kizamu.Backend.AspNetCore.TestSupport;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Kizamu.Backend.AspNetCore.Api.Tests.Endpoints.Projects;
@@ -12,36 +10,11 @@ using static Kizamu.TestSupport.TestCancellation;
 
 /// <summary>SQLiteを指定したホストを作り直した後の、本人と別の利用者のプロジェクト一覧を検証します。</summary>
 [Collection<AuthenticatedEndpointTestCollection>]
-public sealed class ProjectPersistenceTests : IDisposable
+public sealed class ProjectPersistenceTests(
+    WebApplicationFactory<Program> factory,
+    AuthenticatedEndpointTestBase.SigningKeyFixture signingKey)
+    : SqlitePersistenceTestBase(factory, signingKey)
 {
-    /// <summary>テストケースごとの保存先です。ホストを作り直しても内容を保ち、ケースの終了時に削除します。</summary>
-    readonly TemporarySqliteDatabaseFile database = new();
-
-    /// <summary>保存先を指定したホスト構成です。ケース内で起動する各ホストの元になり、ケースの終了時に破棄します。</summary>
-    readonly WebApplicationFactory<Program> hostConfiguration;
-
-    /// <summary>各ホストへの要求を認証する、テストクラス間で共有の署名鍵です。</summary>
-    readonly AuthenticatedEndpointTestBase.SigningKeyFixture signingKey;
-
-    /// <summary>テストケースごとの保存先と、それを指定したホスト構成を用意します。</summary>
-    /// <param name="factory">保存先の指定を加える元のホスト構成です。</param>
-    /// <param name="signingKey">認証済みの要求に使う署名鍵です。</param>
-    public ProjectPersistenceTests(
-        WebApplicationFactory<Program> factory,
-        AuthenticatedEndpointTestBase.SigningKeyFixture signingKey)
-    {
-        hostConfiguration =
-            factory.WithWebHostBuilder(builder => builder.UseSetting("ConnectionStrings:Kizamu", database.ConnectionString));
-        this.signingKey = signingKey;
-    }
-
-    /// <summary>このケースのホスト構成を破棄してから、保存先を削除します。</summary>
-    public void Dispose()
-    {
-        hostConfiguration.Dispose();
-        database.Dispose();
-    }
-
     /// <summary>最初のホストで登録したプロジェクトを、作り直したホストで同じ利用者の一覧から照合します。</summary>
     /// <returns>登録、ホストの作り直し、一覧の照合を終えると完了します。</returns>
     [Trait("Category", "Integration")]
@@ -77,7 +50,7 @@ public sealed class ProjectPersistenceTests : IDisposable
 
     /// <summary>このケースの保存先を使うAPIホストを新しく起動します。</summary>
     /// <returns>呼び出すたびに別のホストを返します。返したホストは呼び出し側が破棄します。</returns>
-    ProjectApiHost CreateHost() => new(hostConfiguration, signingKey);
+    ProjectApiHost CreateHost() => new(HostConfiguration, SigningKey);
 
     /// <summary>専用のホストで本人のプロジェクトを登録し、そのホストを破棄しておきます。</summary>
     /// <param name="name">登録するプロジェクトの名前です。</param>

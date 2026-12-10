@@ -1,38 +1,30 @@
 using Kizamu.Backend.AspNetCore.Application.TimeRecords;
+using Kizamu.Backend.AspNetCore.Infrastructure.Database;
 using Kizamu.Domain;
 using Microsoft.EntityFrameworkCore;
 
 namespace Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords;
 
-/// <summary>SQLiteデータベースへの接続を保持する作業記録リポジトリです。</summary>
-public sealed class DatabaseTimeRecordRepository : ITimeRecordRepository, IDisposable
+/// <summary>
+/// SQLiteデータベースへの接続を保持する作業記録リポジトリです。生成時に保存先を開き、保留中のマイグレーションを適用してから利用可能にします。
+/// </summary>
+/// <param name="connectionString">保存先の接続情報。</param>
+/// <param name="sync">複数のリポジトリ間で更新を直列化する共有ロック。</param>
+/// <exception cref="Exception">保存先に接続できない、またはマイグレーションを適用できないとき。接続や適用の失敗をそのまま投げます。</exception>
+public sealed class DatabaseTimeRecordRepository(string connectionString, Lock sync) : ITimeRecordRepository, IDisposable
 {
     /// <summary>リポジトリと同じ期間、SQLite への接続と変更の追跡を保持します。</summary>
-    readonly TimeRecordDatabase database = new();
+    readonly KizamuDatabase database = KizamuDatabase.Open(connectionString);
 
     /// <summary>同じロックを共有するリポジトリ間で、更新対象の読み取りから保存までを直列化します。</summary>
-    readonly Lock sync;
+    readonly Lock sync = sync;
 
-    /// <summary>保存先を開き、保留中のマイグレーションを適用してから利用可能にします。</summary>
+    /// <summary>他の保存先と更新のロックを共有せず、このインスタンス内だけで更新を直列化するリポジトリを作ります。</summary>
     /// <param name="connectionString">保存先の接続情報。</param>
     /// <exception cref="Exception">保存先に接続できない、またはマイグレーションを適用できないとき。接続や適用の失敗をそのまま投げます。</exception>
     public DatabaseTimeRecordRepository(string connectionString)
         : this(connectionString, new())
     {
-    }
-
-    /// <summary>複数のリポジトリ間で更新を直列化して保存先を開き、保留中のマイグレーションを適用してから利用可能にします。</summary>
-    /// <param name="connectionString">保存先の接続情報。</param>
-    /// <param name="sync">更新を直列化する共有ロック。</param>
-    /// <exception cref="Exception">保存先に接続できない、またはマイグレーションを適用できないとき。接続や適用の失敗をそのまま投げます。</exception>
-    public DatabaseTimeRecordRepository(string connectionString, Lock sync)
-    {
-        this.sync = sync;
-        database.Database.SetConnectionString(connectionString);
-        database.Database.OpenConnection();
-        // Migrate は未適用がなくてもロックを取るため、残ったロックで停止しないよう未適用がある場合だけ呼びます。
-        if (database.Database.GetPendingMigrations().Any())
-            database.Database.Migrate();
     }
 
     /// <summary>作業記録を追加します。</summary>

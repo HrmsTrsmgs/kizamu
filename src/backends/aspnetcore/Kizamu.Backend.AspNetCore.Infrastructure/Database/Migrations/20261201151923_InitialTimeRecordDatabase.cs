@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords.Migrations;
+namespace Kizamu.Backend.AspNetCore.Infrastructure.Database.Migrations;
 
 /// <inheritdoc />
 public partial class _20261201151923_InitialTimeRecordDatabase : Migration
