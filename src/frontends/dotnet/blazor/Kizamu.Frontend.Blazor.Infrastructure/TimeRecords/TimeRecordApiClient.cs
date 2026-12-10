@@ -45,7 +45,7 @@ public sealed class TimeRecordApiClient(HttpClient client, string token) : ITime
 
     /// <summary>指定したプロジェクトの記録を開始します。</summary>
     /// <param name="project">記録先のプロジェクト。</param>
-    /// <returns>サーバーが確定した記録と開始時刻。</returns>
+    /// <returns>指定したプロジェクトに所属し、サーバーが確定した識別子と開始時刻を持つ記録。</returns>
     /// <exception cref="JsonException">成功応答に必須プロパティがない場合。</exception>
     /// <exception cref="Kizamu.Frontend.Blazor.Presentation.Authentication.AuthenticationRequiredException">現在の利用者の認証情報が受け入れられず、再ログインが必要な場合。</exception>
     /// <exception cref="HttpRequestException">通信に失敗した場合、または 401 以外の失敗ステータスが返った場合。</exception>
