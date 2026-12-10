@@ -8,10 +8,8 @@ import { timeRecordRepositoryContract } from './timeRecordRepositoryContract.js'
 describe('インメモリDBに保存する記録', () => {
   timeRecordRepositoryContract(() => new DatabaseTimeRecordRepository(':memory:'))
 
-  // 更新キュー 1: 先行する更新が失敗しても後続を実行するというupdateのJSDocの保証を直接確かめる例の登録で、
-  // 今回は有効にするテストを選ばないため。更新キューの失敗時の扱いを変更する前に解除します。
   /** 更新の失敗が、順番を待っている後続の更新を止めないことを確かめます。 */
-  test.skip('先行する更新が失敗しても、完了を待たずに要求した後続の更新は実行され、保存されます', async () => {
+  test('先行する更新が失敗しても、完了を待たずに要求した後続の更新は実行され、保存されます', async () => {
     const { tested, 未終了記録, 保存していない記録のID, 終了時刻 } =
       await ArrangeFor先行する更新が失敗しても完了を待たずに要求した後続の更新は実行され保存されます()
     const 終了済みの記録 = new TimeRecord(未終了記録.id, 未終了記録.startedAt, 終了時刻)
