@@ -195,6 +195,73 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     }
 
     /// <summary>
+    /// 標準ひな型への出力と取り込みを経ても、同じプロジェクトの作業記録が同じ所属先を持つことを確認します。
+    /// </summary>
+    [Fact(Skip = "[作業記録とプロジェクトの復元 9] Excelでプロジェクトを番号で対応づけるときに解除します。")]
+    public void 同じプロジェクトの作業記録2件を標準Excelで往復すると両方の記録が同じプロジェクトに属します()
+    {
+        using var 標準ひな型 = ArrangeStandardTemplate();
+        var 登録プロジェクト = new Project("調査", "research");
+
+        ExcelTimeRecordExporter.Export(
+            [ArrangeProjectRecord(登録プロジェクト), ArrangeProjectRecord(登録プロジェクト, 終了日時.AddHours(1))],
+            registeredProjects: [登録プロジェクト],
+            template: 標準ひな型,
+            destination: 出力);
+        出力.Position = 0;
+        var 取り込んだ記録 = ExcelTimeRecordImporter.Import(出力).ToArray();
+
+        取り込んだ記録[0].Project.Should().NotBeNull();
+        取り込んだ記録[1].Project.Should().BeSameAs(取り込んだ記録[0].Project);
+    }
+
+    /// <summary>
+    /// 標準ひな型への出力と取り込みを経ても、名前が同じ別々のプロジェクトが一つにまとまらないことを確認します。
+    /// </summary>
+    [Fact(Skip = "[作業記録とプロジェクトの復元 10] Excelで同名のプロジェクトを区別するときに、復元 9の後で解除します。")]
+    public void 同名の別々のプロジェクトの作業記録を標準Excelで往復すると別々のプロジェクトのままです()
+    {
+        using var 標準ひな型 = ArrangeStandardTemplate();
+        var 最初のプロジェクト = new Project("打ち合わせ", "customer-a");
+        var 次のプロジェクト = new Project("打ち合わせ", "customer-b");
+
+        ExcelTimeRecordExporter.Export(
+            [ArrangeProjectRecord(最初のプロジェクト), ArrangeProjectRecord(次のプロジェクト, 終了日時.AddHours(1))],
+            registeredProjects: [最初のプロジェクト, 次のプロジェクト],
+            template: 標準ひな型,
+            destination: 出力);
+        出力.Position = 0;
+        var 取り込んだ記録 = ExcelTimeRecordImporter.Import(出力).ToArray();
+
+        取り込んだ記録.Select(it => it.Project).Should().NotContainNulls().And.OnlyHaveUniqueItems();
+    }
+
+    /// <summary>
+    /// 保存先が付けたプロジェクトの識別子を、利用者向けの Excel に書き出さないことを確認します。
+    /// </summary>
+    [Fact(Skip = "[作業記録とプロジェクトの復元 11] Excelでプロジェクトを番号で対応づけるときに解除します。")]
+    public void 識別子を持つプロジェクトを標準Excelに出力すると識別子はどの表にも入りません()
+    {
+        using var 標準ひな型 = ArrangeStandardTemplate();
+        const string 保存先の識別子 = "stored-project-id";
+        var 登録プロジェクト = new Project("調査", 保存先の識別子);
+
+        ExcelTimeRecordExporter.Export(
+            [ArrangeProjectRecord(登録プロジェクト)],
+            registeredProjects: [登録プロジェクト],
+            template: 標準ひな型,
+            destination: 出力);
+
+        using var ブック = OpenExportedWorkbook();
+        var 表の値 =
+            from 表 in ブック.Tables
+            from 行 in 表.Rows
+            from 列 in 表.Columns
+            select 行[列.Name].Value as object;
+        表の値.Should().NotContain(保存先の識別子);
+    }
+
+    /// <summary>
     /// UTC の開始日時を、日本時間に換算した Excel の日時値として読み戻せることを確認します。
     /// </summary>
     [Fact]
