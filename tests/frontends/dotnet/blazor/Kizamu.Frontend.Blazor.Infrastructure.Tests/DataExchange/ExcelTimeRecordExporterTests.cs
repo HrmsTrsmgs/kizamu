@@ -424,6 +424,37 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     }
 
     /// <summary>
+    /// 位置を戻せないストリームのひな型でも、不足する明細行を追加して各作業記録が出力されることを確認します。
+    /// </summary>
+    [Fact]
+    public void 明細行が1行の位置を戻せないExcelひな型に作業記録を2件出力すると各記録の開始日時が入ります()
+    {
+        using var ひな型 = ArrangeFor明細行が1行の位置を戻せないExcelひな型に作業記録を2件出力すると各記録の開始日時が入ります();
+        var 次の開始日時 = 終了日時.AddHours(1);
+
+        ExcelTimeRecordExporter.Export(
+            [作業記録, TimeRecord.Start(次の開始日時)],
+            registeredProjects: [],
+            template: ひな型,
+            destination: 出力);
+
+        using var ブック = OpenExportedDataBook();
+        ブック.TimeRecords.Select(it => it.StartedAt)
+            .Should().BeEquivalentTo([開始日時.DateTime, 次の開始日時.DateTime]);
+    }
+
+    /// <summary>
+    /// 明細行が1行のひな型の内容を、位置を戻せないストリームとして用意します。
+    /// </summary>
+    static ForwardOnlyStream ArrangeFor明細行が1行の位置を戻せないExcelひな型に作業記録を2件出力すると各記録の開始日時が入ります()
+    {
+        using var ひな型 = ArrangeTemplate();
+        var 内容 = new byte[ひな型.Length];
+        ひな型.ReadExactly(内容);
+        return new(内容);
+    }
+
+    /// <summary>
     /// テストで使用した出力のストリームを閉じます。
     /// </summary>
     public void Dispose() => 出力.Dispose();
@@ -435,6 +466,15 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     {
         出力.Position = 0;
         return Workbook.Open(出力);
+    }
+
+    /// <summary>
+    /// 書き込まれた出力を先頭から型付きの Excel ブックとして開きます。
+    /// </summary>
+    KizamuDataBook OpenExportedDataBook()
+    {
+        出力.Position = 0;
+        return KizamuDataBook.Open(出力);
     }
 
     /// <summary>
@@ -457,4 +497,30 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     /// </summary>
     static FileStream ArrangeTemplate(string fileName = "CustomTimeRecordTemplate.xlsx")
         => File.OpenRead(Path.Combine(AppContext.BaseDirectory, "DataExchange", "TestData", fileName));
+
+    /// <summary>
+    /// 先頭から順に読むことだけができ、位置の取得と変更はできないストリームです。
+    /// </summary>
+    /// <param name="content">読み取らせるひな型の内容。</param>
+    sealed class ForwardOnlyStream(byte[] content) : MemoryStream(content, writable: false)
+    {
+        /// <summary>
+        /// 位置を移動できないストリームであることを示します。
+        /// </summary>
+        public override bool CanSeek => false;
+
+        /// <summary>
+        /// 位置の取得も変更も <see cref="NotSupportedException"/> にします。
+        /// </summary>
+        public override long Position
+        {
+            get => throw new NotSupportedException();
+            set => throw new NotSupportedException();
+        }
+
+        /// <summary>
+        /// 位置の移動を <see cref="NotSupportedException"/> にします。
+        /// </summary>
+        public override long Seek(long offset, SeekOrigin loc) => throw new NotSupportedException();
+    }
 }
