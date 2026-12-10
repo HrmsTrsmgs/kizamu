@@ -45,6 +45,23 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
     public TimeRecord? ActiveRecordFor(Project? project) =>
         RecordsFor(project).FirstOrDefault(it => it.IsRecording);
 
+    /// <summary>終了済みの記録について、一覧の終了済みの記録と重なった時間を均等に按分した実質時間を取得します。</summary>
+    /// <param name="record">実質時間を取得する、一覧に含まれる記録。</param>
+    /// <returns>
+    /// プロジェクトを問わず一覧の終了済みの全記録との重なりを按分した時間。
+    /// 記録中の記録は按分の対象に含めず、一覧上で記録中の記録を指定した場合はnull。
+    /// </returns>
+    public TimeSpan? ApportionedDurationFor(TimeRecord record) =>
+        TimeRecordApportionment
+            .Calculate(
+                [
+                    .. from it in records
+                       where !it.IsRecording
+                       select it
+                ])
+            .SingleOrDefault(it => it.Record.Id == record.Id)?
+            .Duration;
+
     /// <summary>初回一覧の取得が完了し、記録操作を受け付ける状態かどうかを取得します。</summary>
     public bool CanOperate => state == State.Ready;
 

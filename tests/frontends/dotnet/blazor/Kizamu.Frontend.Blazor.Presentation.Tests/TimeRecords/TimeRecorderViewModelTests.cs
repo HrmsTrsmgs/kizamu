@@ -6,7 +6,7 @@ using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 
 namespace Kizamu.Frontend.Blazor.Presentation.Tests.TimeRecords;
 
-/// <summary>初回一覧・開始・終了の応答に応じた記録の並び、操作可否、再認証の状態を検証します。</summary>
+/// <summary>初回一覧・開始・終了の応答に応じた記録の並びと実質時間、操作可否、再認証の状態を検証します。</summary>
 public sealed class TimeRecorderViewModelTests
 {
     /// <summary>開始時と終了時の応答が同じ作業を指すか比較するための固定識別子です。</summary>
@@ -77,6 +77,18 @@ public sealed class TimeRecorderViewModelTests
 
         tested.ActiveRecordFor(調査).Should().Be(調査の進行中記録);
         tested.ActiveRecordFor(開発).Should().Be(開発の進行中記録);
+    }
+
+    /// <summary>別のプロジェクトの記録と同時に進行した時間は、二つの記録の実質時間へ均等に分けて数えます。</summary>
+    [Fact]
+    public async Task 別のプロジェクトの記録と重なった時間はそれぞれの実質時間に半分ずつ数えます()
+    {
+        var 開発の重なる記録 = TimeRecord.Start(開始時刻, 開発).End(開始時刻.AddHours(2));
+        var 調査の重なる記録 = TimeRecord.Start(開始時刻.AddHours(1), 調査).End(開始時刻.AddHours(3));
+        await Arrange初回一覧([開発の重なる記録, 調査の重なる記録]);
+
+        tested.ApportionedDurationFor(開発の重なる記録).Should().Be(TimeSpan.FromMinutes(90));
+        tested.ApportionedDurationFor(調査の重なる記録).Should().Be(TimeSpan.FromMinutes(90));
     }
 
     /// <summary>初回一覧を取得する前は記録の開始を要求できません。</summary>
