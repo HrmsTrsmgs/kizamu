@@ -9,6 +9,8 @@ namespace Kizamu.Backend.AspNetCore.Api.Tests.Endpoints.Projects;
 using static Kizamu.TestSupport.TestCancellation;
 
 /// <summary>SQLiteを指定したホストを作り直した後の、本人と別の利用者のプロジェクト一覧を検証します。</summary>
+/// <param name="factory">保存先の指定を加える元のホスト構成です。</param>
+/// <param name="signingKey">認証済みの要求に使う署名鍵です。</param>
 [Collection<AuthenticatedEndpointTestCollection>]
 public sealed class ProjectPersistenceTests(
     WebApplicationFactory<Program> factory,
@@ -36,7 +38,7 @@ public sealed class ProjectPersistenceTests(
     /// <summary>本人がプロジェクトを登録した後のホストの作り直しで、別の利用者の一覧が空のままであることを照合します。</summary>
     /// <returns>登録、ホストの作り直し、別の利用者の一覧の照合を終えると完了します。</returns>
     [Trait("Category", "Integration")]
-    [Fact(Skip = "永続化 5: SQLiteの利用者の分離を確かめる追加例の登録で、今回は有効にするテストを選ばないため。永続化 2の変更をコミットした後に解除します。")]
+    [Fact]
     public async Task プロジェクトを登録した後にアプリを作り直しても別の利用者の一覧には本人のプロジェクトが含まれません()
     {
         await Arrange本人のプロジェクトを登録する("開発");
