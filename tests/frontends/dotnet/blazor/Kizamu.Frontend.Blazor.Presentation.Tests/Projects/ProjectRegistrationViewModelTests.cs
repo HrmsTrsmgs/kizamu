@@ -206,7 +206,7 @@ public sealed class ProjectRegistrationViewModelTests
         }
 
         /// <summary>認証切れ時の登録結果を返します。</summary>
-        [Fact(Skip = "登録結果04 公開戻り値の直接検証時に解除します。")]
+        [Fact]
         public async Task 登録時に認証切れになるとfalseを返します()
         {
             var 結果 = await tested.RegisterAsync();
