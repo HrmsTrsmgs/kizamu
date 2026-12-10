@@ -149,7 +149,7 @@ public sealed class ProjectRegistrationViewModelTests
         }
 
         /// <summary>通常の登録失敗の結果を返します。</summary>
-        [Fact(Skip = "登録結果03 公開戻り値の直接検証時に解除します。")]
+        [Fact]
         public async Task 登録に失敗するとfalseを返します()
         {
             var 結果 = await tested.RegisterAsync();
