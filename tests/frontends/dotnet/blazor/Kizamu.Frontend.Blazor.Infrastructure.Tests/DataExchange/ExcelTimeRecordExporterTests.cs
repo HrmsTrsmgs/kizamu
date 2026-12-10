@@ -43,10 +43,10 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
 
         ExcelTimeRecordExporter.Export([作業記録], registeredProjects: [], template: 標準ひな型, destination: 出力);
 
-        using var ブック = OpenExportedWorkbook();
-        var 作業記録行 = ブック.Tables["TimeRecords"].Rows.Single();
-        (作業記録行["開始日時"].Value as object).Should().Be(開始日時.DateTime);
-        (作業記録行["終了日時"].Value as object).Should().Be(終了日時.DateTime);
+        using var ブック = OpenExportedDataBook();
+        var 作業記録行 = ブック.TimeRecords.Single();
+        作業記録行.StartedAt.Should().Be(開始日時.DateTime);
+        作業記録行.EndedAt.Should().Be(終了日時.DateTime);
     }
 
     /// <summary>
@@ -64,8 +64,7 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
             template: 標準ひな型,
             destination: 出力);
 
-        出力.Position = 0;
-        using var ブック = KizamuDataBook.Open(出力);
+        using var ブック = OpenExportedDataBook();
         ブック.Projects.Should().ContainSingle(it => it.Name == 登録プロジェクト.Name);
     }
 
@@ -84,8 +83,7 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
             template: 標準ひな型,
             destination: 出力);
 
-        出力.Position = 0;
-        using var ブック = KizamuDataBook.Open(出力);
+        using var ブック = OpenExportedDataBook();
         ブック.Projects.Select(it => it.Name).Should().Contain(登録プロジェクト名);
     }
 
@@ -103,8 +101,7 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
             template: 標準ひな型,
             destination: 出力);
 
-        出力.Position = 0;
-        using var ブック = KizamuDataBook.Open(出力);
+        using var ブック = OpenExportedDataBook();
         ブック.Projects.Select(it => it.Name).Should().BeEquivalentTo(["調査", "資料作成"]);
     }
 
@@ -210,9 +207,8 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
             template: ひな型,
             destination: 出力);
 
-        using var ブック = OpenExportedWorkbook();
-        var 作業記録行 = ブック.Tables["TimeRecords"].Rows.First();
-        (作業記録行["開始日時"].Value as object).Should().Be(new DateTime(2026, 12, 1, 1, 30, 0));
+        using var ブック = OpenExportedDataBook();
+        ブック.TimeRecords.First().StartedAt.Should().Be(new DateTime(2026, 12, 1, 1, 30, 0));
     }
 
     /// <summary>
@@ -225,11 +221,10 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
 
         ExcelTimeRecordExporter.Export([作業記録], registeredProjects: [], template: 指定したひな型, destination: 出力);
 
-        using var ブック = OpenExportedWorkbook();
+        using var ブック = OpenExportedDataBook();
         var 作業記録シート = ブック.Sheets["作業記録"];
         (作業記録シート.Cells["B2"].Value as object).Should().Be("開発チームの作業日報");
-        var 作業記録行 = ブック.Tables["TimeRecords"].Rows.First();
-        (作業記録行["開始日時"].Value as object).Should().Be(開始日時.DateTime);
+        ブック.TimeRecords.First().StartedAt.Should().Be(開始日時.DateTime);
     }
 
     /// <summary>
@@ -242,9 +237,8 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
 
         ExcelTimeRecordExporter.Export([作業記録], registeredProjects: [], template: 指定したひな型, destination: 出力);
 
-        using var ブック = OpenExportedWorkbook();
-        var 作業記録行 = ブック.Tables["TimeRecords"].Rows.First();
-        (作業記録行["終了日時"].Value as object).Should().Be(終了日時.DateTime);
+        using var ブック = OpenExportedDataBook();
+        ブック.TimeRecords.First().EndedAt.Should().Be(終了日時.DateTime);
     }
 
     /// <summary>
@@ -261,10 +255,10 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
             template: 指定したひな型,
             destination: 出力);
 
-        using var ブック = OpenExportedWorkbook();
-        var 作業記録行 = ブック.Tables["TimeRecords"].Rows.First();
-        (作業記録行["開始日時"].Value as object).Should().Be(開始日時.DateTime);
-        (作業記録行["終了日時"].Value as object).Should().BeOfType<BlankValue>();
+        using var ブック = OpenExportedDataBook();
+        var 作業記録行 = ブック.TimeRecords.First();
+        作業記録行.StartedAt.Should().Be(開始日時.DateTime);
+        作業記録行.EndedAt.Should().BeNull();
     }
 
     /// <summary>
@@ -303,11 +297,8 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
             template: 指定したひな型,
             destination: 出力);
 
-        using var ブック = OpenExportedWorkbook();
-        var 明細の開始日時と終了日時 =
-            ブック.Tables["TimeRecords"].Rows.Select(it =>
-                (it["開始日時"].Value as object, it["終了日時"].Value as object));
-        明細の開始日時と終了日時.Should().BeEquivalentTo<(object?, object?)>(
+        using var ブック = OpenExportedDataBook();
+        ブック.TimeRecords.Select(it => (it.StartedAt, it.EndedAt)).Should().BeEquivalentTo<(DateTime?, DateTime?)>(
             [(開始日時.DateTime, 終了日時.DateTime), (二件目の開始日時.DateTime, 二件目の終了日時.DateTime)]);
     }
 
@@ -325,15 +316,15 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
             template: 空の明細が3行あるひな型,
             destination: 出力);
 
-        using var ブック = OpenExportedWorkbook();
-        var 明細 = ブック.Tables["TimeRecords"].Rows.ToArray();
+        using var ブック = OpenExportedDataBook();
+        var 明細 = ブック.TimeRecords.ToArray();
         明細.Should().HaveCount(3);
-        (明細[0]["開始日時"].Value as object).Should().Be(開始日時.DateTime);
-        (明細[0]["終了日時"].Value as object).Should().Be(終了日時.DateTime);
+        明細[0].StartedAt.Should().Be(開始日時.DateTime);
+        明細[0].EndedAt.Should().Be(終了日時.DateTime);
         明細.Skip(1).Should().AllSatisfy(it =>
         {
-            (it["開始日時"].Value as object).Should().BeOfType<BlankValue>();
-            (it["終了日時"].Value as object).Should().BeOfType<BlankValue>();
+            it.StartedAt.Should().BeNull();
+            it.EndedAt.Should().BeNull();
         });
     }
 
@@ -347,8 +338,8 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
 
         ExcelTimeRecordExporter.Export([作業記録], registeredProjects: [], template: ひな型, destination: 出力);
 
-        using var ブック = OpenExportedWorkbook();
-        (ブック.Tables["Projects"].Rows.Single()["プロジェクト名"].Value as object).Should().Be("既存プロジェクト");
+        using var ブック = OpenExportedDataBook();
+        ブック.Projects.Single().Name.Should().Be("既存プロジェクト");
     }
 
     /// <summary>
@@ -398,11 +389,10 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
             template: ひな型,
             destination: 出力);
 
-        using var ブック = OpenExportedWorkbook();
-        ブック.Tables["TimeRecords"].Rows.Select(it => it["開始日時"].Value as object)
+        using var ブック = OpenExportedDataBook();
+        ブック.TimeRecords.Select(it => it.StartedAt)
             .Should().BeEquivalentTo([開始日時.DateTime, 次の開始日時.DateTime]);
-        ブック.Tables["Projects"].Rows.Select(it => it["プロジェクト名"].Value as object)
-            .Should().BeEquivalentTo(["調査", "資料作成"]);
+        ブック.Projects.Select(it => it.Name).Should().BeEquivalentTo(["調査", "資料作成"]);
     }
 
     /// <summary>
