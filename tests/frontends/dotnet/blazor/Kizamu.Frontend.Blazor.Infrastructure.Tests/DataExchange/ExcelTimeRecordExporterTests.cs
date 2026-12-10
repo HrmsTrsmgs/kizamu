@@ -175,7 +175,7 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     /// <summary>
     /// 標準ひな型への出力と取り込みを経ても、所属を指定していない作業記録がプロジェクト未指定であることを確認します。
     /// </summary>
-    [Fact(Skip = "[作業記録とプロジェクトの復元 4] Excelでプロジェクトへの所属と未指定の区別を往復させるときに解除します。")]
+    [Fact]
     public void 所属がある記録とプロジェクト未指定の記録を標準Excelで往復しても未指定の記録は未指定のままです()
     {
         using var 標準ひな型 = ArrangeStandardTemplate();
@@ -189,7 +189,9 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
             destination: 出力);
         出力.Position = 0;
 
-        ExcelTimeRecordImporter.Import(出力).Single(it => it.StartedAt == 未指定の記録の開始日時).Project.Should().BeNull();
+        var 未指定の記録 = ExcelTimeRecordImporter.Import(出力).Single(it => it.StartedAt == 未指定の記録の開始日時);
+
+        未指定の記録.Project.Should().BeNull();
     }
 
     /// <summary>
