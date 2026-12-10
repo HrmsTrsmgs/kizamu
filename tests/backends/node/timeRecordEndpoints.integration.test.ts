@@ -1,22 +1,28 @@
+import { mkdtempDisposable } from 'node:fs/promises'
 import { constants as HttpStatus } from 'node:http2'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import type { Temporal } from 'temporal-polyfill'
 import { afterEach, beforeEach, test, vi } from 'vitest'
 import { createApp } from '../../../src/backends/node/app.js'
-import type { IdTokenVerifier } from '../../../src/backends/node/api/authentication/bearerAuthentication.js'
 import { createTokenVerifierMock } from './api/authentication/endpointAuthenticationTestSupport.js'
 import {
   getTimeRecordsResponse, postFromSameOrigin, 開始時刻, 開始時刻のJSON, 終了時刻, 終了時刻のJSON, type TimeRecordResponse,
 } from './api/timeRecords/timeRecordEndpointTestSupport.js'
 
-/** 開始要求を処理し、続いて作り直したアプリで一覧を取得するための参照。 */
+/** 現在のテスト対象のアプリ。`restartApp` で差し替え、テストの後に閉じます。 */
 let tested: ReturnType<typeof createApp>
-/** アプリの作り直しをまたいで同じ利用者を返す検証器。 */
-let verifier: IdTokenVerifier
+/** アプリの作り直しをまたいで共有する、テストごとのSQLiteファイルの保存先。 */
+let 保存先: string
 
-beforeEach(() => {
+beforeEach(async ({ onTestFinished }) => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(開始時刻.epochMilliseconds)
-  verifier = { verify: createTokenVerifierMock() }
-  tested = createApp(verifier)
+  const 一時ディレクトリ = await mkdtempDisposable(join(tmpdir(), 'kizamu-time-record-endpoints-'))
+  // afterEachでアプリを閉じた後に削除されます。
+  onTestFinished(() => 一時ディレクトリ.remove())
+  保存先 = join(一時ディレクトリ.path, 'time-records.sqlite')
+  tested = createTestApp()
 })
 
 afterEach(async () => {
@@ -28,24 +34,50 @@ afterEach(async () => {
   }
 })
 
-// 永続化 1: Nodeの通常構成がSQLiteに未接続のため。本人の終了更新テストが通ったら、
-// 再起動前後のcreateAppに同じテスト用SQLiteファイルを渡す準備を整え、API接続の実装前に解除します。
-test.skip('二人の記録を保存してアプリを作り直すと、本人の未終了記録と終了済み記録だけを取得できます', async () => {
+test('二人の記録を保存してアプリを作り直すと、本人の未終了記録と終了済み記録だけを取得できます', async () => {
   const 未終了記録ID = await arrangeStartedRecord()
   const 終了済み記録ID = await arrangeStartedRecord()
   await arrangeStartedRecord('other-user')
-  vi.setSystemTime(終了時刻.epochMilliseconds)
-  const endResponse = await postFromSameOrigin(tested, '/api/time-records/' + 終了済み記録ID + '/end')
-  endResponse.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
+  await arrangeEndedRecord(終了済み記録ID, 終了時刻)
 
-  await tested.close()
-  tested = createApp(verifier)
+  await restartApp()
 
   const response = await getTimeRecordsResponse(tested)
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
   response.json<TimeRecordResponse[]>().should.have.deep.members([
     { id: 未終了記録ID, startedAt: 開始時刻のJSON, endedAt: null },
     { id: 終了済み記録ID, startedAt: 開始時刻のJSON, endedAt: 終了時刻のJSON },
+  ])
+})
+
+// 永続化 3: 再起動後の利用者の分離を確かめる追加例の登録で、今回は有効にするテストを選ばないため。
+// SQLite保存の次の一件に着手するときに解除します。
+test.skip('二人の記録を保存してアプリを作り直すと、別の利用者の一覧にはその人の記録だけが含まれます', async () => {
+  await arrangeStartedRecord()
+  const 別の利用者の記録ID = await arrangeStartedRecord('other-user')
+
+  await restartApp()
+
+  const response = await getTimeRecordsResponse(tested, 'other-user')
+  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
+  response.json<TimeRecordResponse[]>().should.deep.equal([
+    { id: 別の利用者の記録ID, startedAt: 開始時刻のJSON, endedAt: null },
+  ])
+})
+
+// 永続化 4: 再起動後の利用者の分離を確かめる追加例の登録で、今回は有効にするテストを選ばないため。
+// 永続化 3のテストが通ったら解除します。
+test.skip('アプリを作り直した後に別の利用者が本人の記録の終了を要求するとHTTP Not Foundが返り、本人の記録は未終了のままです', async () => {
+  const 本人の記録ID = await arrangeStartedRecord()
+  await restartApp()
+
+  const endResponse = await postFromSameOrigin(tested, '/api/time-records/' + 本人の記録ID + '/end', 'other-user')
+
+  endResponse.statusCode.should.equal(HttpStatus.HTTP_STATUS_NOT_FOUND)
+  const response = await getTimeRecordsResponse(tested)
+  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
+  response.json<TimeRecordResponse[]>().should.deep.equal([
+    { id: 本人の記録ID, startedAt: 開始時刻のJSON, endedAt: null },
   ])
 })
 
@@ -57,4 +89,29 @@ async function arrangeStartedRecord(user?: string) {
   const response = await postFromSameOrigin(tested, '/api/time-records/start', user)
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_CREATED)
   return response.json<TimeRecordResponse>().id
+}
+
+/**
+ * 既定の利用者の未終了記録を、終了APIで指定の時刻に終了しておきます。終了できなければテストを失敗させます。
+ * @param id 開始済みの記録の識別子。
+ * @param endedAt 終了時刻としてテストの時計に設定する時点。戻った後も時計はこの時点のままです。
+ */
+async function arrangeEndedRecord(id: string, endedAt: Temporal.Instant) {
+  vi.setSystemTime(endedAt.epochMilliseconds)
+  const response = await postFromSameOrigin(tested, '/api/time-records/' + id + '/end')
+  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
+}
+
+/** 現在のアプリを閉じ終えてから、同じSQLiteファイルを保存先にしたアプリを `tested` に設定して戻ります。 */
+async function restartApp() {
+  await tested.close()
+  tested = createTestApp()
+}
+
+/**
+ * このテストのSQLiteファイルを保存先にしたアプリを組み立てます。作り直しても、検証器は同じ利用者を返します。
+ * @returns 待ち受けを開始していないアプリ。呼び出し側が閉じます。
+ */
+function createTestApp() {
+  return createApp({ verify: createTokenVerifierMock() }, 保存先)
 }
