@@ -93,7 +93,7 @@ public sealed class TimeRecorderViewModelTests
 
     /// <summary>記録中の記録を指定した場合は、実質時間がないことをnullで表します。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
-    [Fact(Skip = "実質時間 1: 記録中の記録には実質時間がない契約の確認です。記録中の記録の扱いをテストで固定するときに解除する")]
+    [Fact]
     public async Task 記録中の記録の実質時間はnullです()
     {
         var 開発の進行中記録 = Arrange進行中の記録(開発);
