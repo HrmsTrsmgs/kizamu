@@ -267,7 +267,7 @@ public sealed class ProjectRegistrationViewModelTests
     }
 
     /// <summary>キャンセル前の登録が認証切れになった場合は、開き直した後も再認証が必要になります。</summary>
-    [Fact(Skip = "認証切れ応答01 キャンセル後の認証切れで再認証要求が残る現行動作を確認するテストがないため登録しました。認証切れ応答のSkipとして選んだときに解除します。")]
+    [Fact]
     public async Task 先の登録が認証切れになると開き直した後も再認証が必要になります()
     {
         var 応答 = Arrange登録の応答を保留();
