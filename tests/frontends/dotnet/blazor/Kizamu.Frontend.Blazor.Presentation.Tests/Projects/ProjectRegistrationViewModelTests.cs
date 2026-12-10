@@ -72,8 +72,7 @@ public sealed class ProjectRegistrationViewModelTests
         [Fact]
         public async Task 登録成功でダイアログを閉じるとtrueを返します()
         {
-            var 結果 = await tested.RegisterAsync();
-            結果.Should().BeTrue();
+            (await tested.RegisterAsync()).Should().BeTrue();
         }
 
         /// <summary>プロジェクトの追加をキャンセルすると追加ダイアログが閉じます。</summary>
@@ -152,8 +151,7 @@ public sealed class ProjectRegistrationViewModelTests
         [Fact]
         public async Task 登録に失敗するとfalseを返します()
         {
-            var 結果 = await tested.RegisterAsync();
-            結果.Should().BeFalse();
+            (await tested.RegisterAsync()).Should().BeFalse();
         }
 
         /// <summary>登録に失敗すると入力した名前を保持します。</summary>
@@ -209,8 +207,7 @@ public sealed class ProjectRegistrationViewModelTests
         [Fact]
         public async Task 登録時に認証切れになるとfalseを返します()
         {
-            var 結果 = await tested.RegisterAsync();
-            結果.Should().BeFalse();
+            (await tested.RegisterAsync()).Should().BeFalse();
         }
 
         /// <summary>登録時に認証を確認できないと再認証が必要になります。</summary>
@@ -263,8 +260,7 @@ public sealed class ProjectRegistrationViewModelTests
         tested.Cancel();
         tested.Open();
         応答.SetResult(プロジェクトA);
-        var 結果 = await 登録;
-        結果.Should().BeFalse();
+        (await 登録).Should().BeFalse();
     }
 
     /// <summary>応答待ちの重複操作の結果を返します。</summary>
