@@ -3,5 +3,6 @@
   "プロジェクト": "ProjectList",
   "TimeRecords.開始日時": "StartedAt",
   "TimeRecords.終了日時": "EndedAt",
+  "TimeRecords.プロジェクト": "ProjectName",
   "Projects.プロジェクト名": "Name"
 }

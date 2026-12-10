@@ -151,7 +151,7 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     /// <summary>
     /// 標準ひな型への出力と取り込みを経て、各作業記録に対応するプロジェクト名が復元されることを確認します。
     /// </summary>
-    [Fact(Skip = "[プロジェクト付き作業記録の入出力 2] 標準Excelひな型で関連付けを表す項目を決め、その往復の検証に着手するときに解除します。")]
+    [Fact]
     public void プロジェクト付きの作業記録を標準Excelひな型に出力して取り込むと各記録と所属先の名前の対応が復元されます()
     {
         using var 標準ひな型 = ArrangeStandardTemplate();

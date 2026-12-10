@@ -5,7 +5,7 @@ namespace Kizamu.Frontend.Blazor.Infrastructure.DataExchange;
 
 /// <summary>
 /// 指定された Excel ひな型から利用者の作業記録の日時を読み込みます。
-/// プロジェクトは現時点では復元しません。
+/// 各行の「プロジェクト」列の名前から、作業記録の所属先のプロジェクトを作成します。
 /// </summary>
 public static class ExcelTimeRecordImporter
 {
@@ -29,7 +29,8 @@ public static class ExcelTimeRecordImporter
                    ToJapanTime(row.StartedAt.GetValueOrDefault()),
                    row.EndedAt is { } endedAt
                        ? ToJapanTime(endedAt)
-                       : null)
+                       : null,
+                   new Project(row.ProjectName))
         ];
     }
 
