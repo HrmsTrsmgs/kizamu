@@ -13,8 +13,9 @@ app.Run();
 static WebApplication CreateApplication(string[] args)
 {
     var builder = WebApplication.CreateBuilder(args);
-    AddTimeRecordServices(builder.Services, builder.Configuration.GetConnectionString("Kizamu"));
-    AddProjectServices(builder.Services);
+    var connectionString = builder.Configuration.GetConnectionString("Kizamu");
+    AddTimeRecordServices(builder.Services, connectionString);
+    AddProjectServices(builder.Services, connectionString);
     builder.Services.AddSingleton<HttpClient>(_ => new());
     builder.Services.AddSingleton(
         services => new GoogleIdTokenVerifier(
@@ -38,11 +39,20 @@ static WebApplication CreateApplication(string[] args)
     return app;
 }
 
-static void AddProjectServices(IServiceCollection services)
+static void AddProjectServices(IServiceCollection services, string? connectionString)
 {
-    services.AddSingleton<IUserProjectRepositoryProvider, InMemoryUserProjectRepositoryProvider>();
-    services.AddSingleton<ProjectOperationsFactory>();
-    services.AddSingleton<AuthenticatedProjectOperationsProvider>();
+    if (connectionString is null)
+    {
+        services.AddSingleton<IUserProjectRepositoryProvider, InMemoryUserProjectRepositoryProvider>();
+        services.AddSingleton<ProjectOperationsFactory>();
+        services.AddSingleton<AuthenticatedProjectOperationsProvider>();
+        return;
+    }
+
+    services.AddScoped(_ => new DatabaseProjectRepository(connectionString));
+    services.AddScoped<IUserProjectRepositoryProvider, DatabaseUserProjectRepositoryProvider>();
+    services.AddScoped<ProjectOperationsFactory>();
+    services.AddScoped<AuthenticatedProjectOperationsProvider>();
 }
 
 static void AddTimeRecordServices(IServiceCollection services, string? connectionString)

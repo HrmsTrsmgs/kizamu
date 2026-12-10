@@ -48,7 +48,7 @@ public sealed class DatabaseTimeRecordRepositoryTests
         using var データベース = new TimeRecordDatabase();
         データベース.Database.SetConnectionString(接続文字列);
         データベース.Database.OpenConnection();
-        データベース.Database.EnsureCreated();
+        データベース.Database.Migrate();
 
         var 本人 = new User("first-user");
         var 本人の記録 = TimeRecord.Start(DateTimeOffset.UnixEpoch);

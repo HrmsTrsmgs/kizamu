@@ -13,22 +13,26 @@ public sealed class DatabaseTimeRecordRepository : ITimeRecordRepository, IDispo
     /// <summary>同じロックを共有するリポジトリ間で、更新対象の読み取りから保存までを直列化します。</summary>
     readonly Lock sync;
 
-    /// <summary>保存先を指定します。</summary>
+    /// <summary>保存先を開き、保留中のマイグレーションを適用してから利用可能にします。</summary>
     /// <param name="connectionString">保存先の接続情報。</param>
+    /// <exception cref="Exception">保存先に接続できない、またはマイグレーションを適用できないとき。接続や適用の失敗をそのまま投げます。</exception>
     public DatabaseTimeRecordRepository(string connectionString)
         : this(connectionString, new())
     {
     }
 
-    /// <summary>複数のリポジトリ間で更新を直列化して保存先を指定します。</summary>
+    /// <summary>複数のリポジトリ間で更新を直列化して保存先を開き、保留中のマイグレーションを適用してから利用可能にします。</summary>
     /// <param name="connectionString">保存先の接続情報。</param>
     /// <param name="sync">更新を直列化する共有ロック。</param>
+    /// <exception cref="Exception">保存先に接続できない、またはマイグレーションを適用できないとき。接続や適用の失敗をそのまま投げます。</exception>
     public DatabaseTimeRecordRepository(string connectionString, Lock sync)
     {
         this.sync = sync;
         database.Database.SetConnectionString(connectionString);
         database.Database.OpenConnection();
-        database.Database.EnsureCreated();
+        // Migrate は未適用がなくてもロックを取るため、残ったロックで停止しないよう未適用がある場合だけ呼びます。
+        if (database.Database.GetPendingMigrations().Any())
+            database.Database.Migrate();
     }
 
     /// <summary>作業記録を追加します。</summary>
