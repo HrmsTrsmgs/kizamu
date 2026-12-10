@@ -21,6 +21,7 @@ const storedTimeRecordSchema = new EntitySchema<StoredUserTimeRecord>({
 export class DatabaseTimeRecordRepository implements TimeRecordRepository {
   private readonly database: DataSource
   private initialization: Promise<DataSource> | undefined
+  /** このインスタンスで受け付けた更新の末尾。失敗した更新があっても後続を止めません。 */
   private updateQueue: Promise<void> = Promise.resolve()
 
   /**
@@ -50,6 +51,7 @@ export class DatabaseTimeRecordRepository implements TimeRecordRepository {
 
   /**
    * 識別子で記録を検索し、変更を適用して保存します。
+   * 同じインスタンスへの更新は呼び出し順に一件ずつ適用し、先行する更新が失敗しても後続を実行します。
    * @param id 更新を要求された記録の識別子。
    * @param update 対象が存在する場合に適用する更新処理。
    * @param user 指定した場合は本人の記録だけを更新対象として検索します。
@@ -59,19 +61,26 @@ export class DatabaseTimeRecordRepository implements TimeRecordRepository {
     update: (/** 更新処理に渡す保存済みの時間記録。 */ record: TimeRecord) => TimeRecord,
     user?: User,
   ): Promise<TimeRecord> {
-    const pendingUpdate = this.updateQueue.then(async () => {
-      const database = await this.initializeDatabase()
-      const record = await database.getRepository(storedTimeRecordSchema).findOneBy(
-        user === undefined ? { id } : { id, userId: user.id },
-      )
-      if (record === null) throw new TimeRecordNotFoundError()
-      const updated = update(toTimeRecord(record))
-      const { startedAt, endedAt } = toStoredTimeRecord(updated)
-      await database.getRepository(storedTimeRecordSchema).update({ id }, { startedAt, endedAt })
-      return updated
-    })
+    const pendingUpdate = this.updateQueue.then(() => this.applyUpdate(id, update, user))
     this.updateQueue = pendingUpdate.then(() => undefined, () => undefined)
     return pendingUpdate
+  }
+
+  /** 順番が来た一件の更新を、検索、変更の適用、保存の順に実行します。 */
+  private async applyUpdate(
+    id: string,
+    update: Parameters<TimeRecordRepository['update']>[1],
+    user: User | undefined,
+  ): Promise<TimeRecord> {
+    const database = await this.initializeDatabase()
+    const record = await database.getRepository(storedTimeRecordSchema).findOneBy(
+      user === undefined ? { id } : { id, userId: user.id },
+    )
+    if (record === null) throw new TimeRecordNotFoundError()
+    const updated = update(toTimeRecord(record))
+    const { startedAt, endedAt } = toStoredTimeRecord(updated)
+    await database.getRepository(storedTimeRecordSchema).update({ id }, { startedAt, endedAt })
+    return updated
   }
 
   /**
