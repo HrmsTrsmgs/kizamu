@@ -4,8 +4,7 @@ using Kizamu.Domain;
 namespace Kizamu.Frontend.Blazor.Infrastructure.DataExchange;
 
 /// <summary>
-/// 指定された Excel ひな型から利用者の作業記録の日時を読み込みます。
-/// 各行の「プロジェクト」列の名前から、作業記録の所属先のプロジェクトを作成します。
+/// Kizamu の標準項目を持つ記入済みの Excel ブックから、利用者の作業記録を日時と所属先のプロジェクトとともに読み込みます。
 /// </summary>
 public static class ExcelTimeRecordImporter
 {
