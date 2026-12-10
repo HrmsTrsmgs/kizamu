@@ -8,8 +8,11 @@ import { DatabaseUserTimeRecordRepositoryProvider } from '../../../../../src/bac
 
 /** 一つのインメモリSQLiteを使う利用者別の保存先。 */
 let tested: UserTimeRecordRepositoryProvider
+/** 記録を所有する利用者。 */
 let 本人: User
+/** 記録を開始する時点。 */
 let 開始時刻: Temporal.Instant
+/** 開始より後の、記録を終了する時点。 */
 let 終了時刻: Temporal.Instant
 
 beforeEach(({ onTestFinished }) => {
@@ -51,6 +54,10 @@ test('本人が所属のない未終了記録を終了すると更新結果と�
   ;(await 本人の保存先.all()).should.toStrictEqual([終了済みの記録])
 })
 
+/**
+ * 本人の未終了記録を保存し、保存時とは別の利用者インスタンスで本人の保存先を取得します。
+ * @returns 本人の保存先と、保存した未終了記録。
+ */
 async function ArrangeFor本人が所属のない未終了記録を終了すると更新結果と本人の一覧に終了済みの同じ記録が返ります() {
   const { 未終了記録 } = await arrangeUnfinishedRecordForOwner()
   const 本人の保存先 = tested.for(new User(本人.id))
@@ -74,6 +81,10 @@ test('本人が同じ未終了記録の終了を、前の要求の完了を待�
   ;(await tested.for(本人).all()).should.toStrictEqual([先の時刻で終了した記録])
 })
 
+/**
+ * 本人の未終了記録を保存し、本人の保存先を二つと、互いに異なる二つの終了時刻を用意します。
+ * @returns 保存した未終了記録、二つの保存先、先と後に要求する終了時刻。
+ */
 async function ArrangeFor本人が同じ未終了記録の終了を前の要求の完了を待たずに続けて要求すると先の要求の終了時刻が保存され後の要求はTimeRecordAlreadyEndedErrorになります() {
   const { 未終了記録 } = await arrangeUnfinishedRecordForOwner()
   const 一つ目の保存先 = tested.for(new User(本人.id))
@@ -83,6 +94,10 @@ async function ArrangeFor本人が同じ未終了記録の終了を前の要求�
   return { 未終了記録, 一つ目の保存先, 二つ目の保存先, 先に要求する終了時刻, 後に要求する終了時刻 }
 }
 
+/**
+ * 本人の保存先に、開始時刻から始まる未終了記録を一件保存します。
+ * @returns 保存した未終了記録。
+ */
 async function arrangeUnfinishedRecordForOwner() {
   const 未終了記録 = TimeRecord.start('first-record', 開始時刻)
   await tested.for(本人).add(未終了記録)

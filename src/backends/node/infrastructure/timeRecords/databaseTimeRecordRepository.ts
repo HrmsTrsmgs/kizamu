@@ -66,7 +66,15 @@ export class DatabaseTimeRecordRepository implements TimeRecordRepository {
     return pendingUpdate
   }
 
-  /** 順番が来た一件の更新を、検索、変更の適用、保存の順に実行します。 */
+  /**
+   * 順番が来た一件の更新を、検索、変更の適用、保存の順に実行し、保存の完了後に解決します。
+   * @param id 更新を要求された記録の識別子。
+   * @param update 対象が存在する場合に適用する更新処理。
+   * @param user 指定した場合は本人の記録だけを検索し、undefinedの場合は利用者を問いません。
+   * @returns 更新して保存した記録。
+   * @throws {TimeRecordNotFoundError} 対象の記録がない場合。
+   * @throws update が投げた例外。保存状態は変えません。
+   */
   private async applyUpdate(
     id: string,
     update: Parameters<TimeRecordRepository['update']>[1],

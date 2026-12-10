@@ -27,6 +27,10 @@ describe('インメモリDBに保存する記録', () => {
     ;(await tested.all()).should.toStrictEqual([終了済みの記録])
   })
 
+  /**
+   * 未終了記録を一件保存した保存先を用意します。保存先はテスト終了時に破棄します。
+   * @returns 保存先、保存した未終了記録、どの記録にも使っていないID、終了を要求する時刻。
+   */
   async function ArrangeFor先行する更新が失敗しても完了を待たずに要求した後続の更新は実行され保存されます() {
     const tested = new DatabaseTimeRecordRepository(':memory:')
     onTestFinished(() => tested[Symbol.asyncDispose]())
