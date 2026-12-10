@@ -3,7 +3,7 @@ using Kizamu.Domain;
 
 namespace Kizamu.Backend.AspNetCore.Application.TimeRecords;
 
-/// <summary>検証済みの利用者が所有する作業記録を開始・終了・一覧取得します。</summary>
+/// <summary>検証済みの利用者が所有する作業記録を開始・終了し、所属を割り当て、一覧取得します。</summary>
 /// <param name="timeProvider">記録の開始・終了時刻の取得元。</param>
 /// <param name="repository">利用者本人の作業記録の保存先。</param>
 /// <param name="projects">利用者本人が登録したプロジェクトの保存先。</param>
@@ -63,6 +63,15 @@ public sealed class TimeRecordOperations(
         {
             throw new TimeRecordAlreadyEndedException();
         }
+    }
+
+    /// <summary>利用者が所有する未指定の完了記録を、識別子と開始・終了時刻を保ったまま利用者の登録プロジェクトに割り当てて保存します。</summary>
+    /// <param name="id">所属を割り当てる記録の識別子。</param>
+    /// <param name="projectId">割り当て先となる利用者の登録プロジェクトの識別子。nullは所属の解除の指定に使いますが、解除はまだ実装していません。</param>
+    public void AssignProject(Guid id, string? projectId)
+    {
+        var project = projects.All.Single(project => project.Id == projectId);
+        repository.Update(id, record => record.AssignProject(project));
     }
 
     /// <summary>取得時点で利用者が所有する記録を保存順に取得します。</summary>

@@ -7,7 +7,7 @@ using Moq;
 
 namespace Kizamu.Backend.AspNetCore.Application.Tests.TimeRecords;
 
-/// <summary>開始・終了・一覧取得に伴う保存操作と、結果に含まれる識別子・時刻・失敗理由を検証します。</summary>
+/// <summary>開始・終了・所属の割り当て・一覧取得に伴う保存操作と、結果に含まれる識別子・時刻・失敗理由を検証します。</summary>
 public sealed class TimeRecordOperationsTests
 {
     /// <summary>最も早い記録の開始に使用する基準時刻です。</summary>
@@ -33,7 +33,7 @@ public sealed class TimeRecordOperationsTests
     /// <summary>最初の記録とは異なる識別子と開始時刻を持つ、二件目の記録です。</summary>
     readonly TimeRecord 次の記録 = TimeRecord.Start(中間の時刻);
 
-    /// <summary>プロジェクトに属する記録を用意する場合の所属先です。</summary>
+    /// <summary>本人の登録プロジェクトです。保存済み記録の所属先と、記録への割り当て先に使います。</summary>
     readonly Project 開発 = new("開発", "project");
 
     /// <summary>テストごとの時計と保存先を組み合わせて記録操作を構成します。</summary>
@@ -154,7 +154,7 @@ public sealed class TimeRecordOperationsTests
     /// <param name="record">同じプロジェクトに属する既存の終了済み記録。</param>
     void ArrangeFor終了済みの記録があるプロジェクトで再び記録を開始できます(Project project, TimeRecord record)
     {
-        projects.SetupGet(it => it.All).Returns([project]);
+        Arrange登録済みのプロジェクト(project);
         Arrange保存済みの一覧([record]);
         Arrange開始要求(遅い時刻);
     }
@@ -205,20 +205,90 @@ public sealed class TimeRecordOperationsTests
     [Fact]
     public void 保存先にない記録の終了を要求するとTimeRecordNotFoundExceptionが投げられます()
     {
-        var id = ArrangeFor保存先にない記録の終了を要求するとTimeRecordNotFoundExceptionが投げられます();
+        var id = Arrange保存先にない記録();
 
         var 終了する = () => tested.End(id);
 
         終了する.Should().ThrowExactly<TimeRecordNotFoundException>();
     }
 
-    /// <summary>対象の記録が存在せず、終了要求が記録の不在として扱われる保存先を用意します。</summary>
-    /// <returns>保存先の更新要求で不在と判定する作業記録識別子。</returns>
-    Guid ArrangeFor保存先にない記録の終了を要求するとTimeRecordNotFoundExceptionが投げられます()
+    /// <summary>未指定の完了記録を登録プロジェクトへ割り当てると、保存後の一覧で識別子と時刻を保ったまま所属を取得できることを確かめます。</summary>
+    [Fact]
+    public void 未指定の完了記録に登録済みプロジェクトを割り当てると記録一覧では識別子と時刻を保ったまま所属が反映されます()
     {
-        var id = Guid.NewGuid();
-        repository.Setup(it => it.Update(id, It.IsAny<Func<TimeRecord, TimeRecord>>())).Throws<TimeRecordNotFoundException>();
-        return id;
+        var 記録 = Arrange割り当て対象の記録(早い時刻, 中間の時刻, 登録済み: [開発]);
+
+        tested.AssignProject(記録.Id, 開発.Id);
+
+        tested.GetRecords().Should().Equal(new GetTimeRecordResult(記録.Id, 早い時刻, 中間の時刻, 開発.Id));
+    }
+
+    /// <summary>記録中の記録への割り当てを拒否し、一覧の内容が変わらないことを確かめます。</summary>
+    [Fact(Skip = "記録の後分類 1: 記録中の記録への割り当てをまだ拒否していません。解除条件: この拒否を実装するサイクルで解除します。")]
+    public void 記録中の記録にプロジェクトを割り当てようとするとTimeRecordNotEndedExceptionが投げられ記録一覧は変わりません()
+    {
+        var 記録 = Arrange割り当て対象の記録(早い時刻, endedAt: null, 登録済み: [開発]);
+
+        var 割り当てる = () => tested.AssignProject(記録.Id, 開発.Id);
+
+        割り当てる.Should().ThrowExactly<TimeRecordNotEndedException>();
+        tested.GetRecords().Should().Equal(new GetTimeRecordResult(記録.Id, 早い時刻, null));
+    }
+
+    /// <summary>本人の登録プロジェクトにない識別子への割り当てを不在として通知し、一覧の内容が変わらないことを確かめます。</summary>
+    [Fact(Skip = "記録の後分類 2: 登録されていないプロジェクトの指定をProjectNotFoundExceptionで通知していません。解除条件: この通知を実装するサイクルで解除します。")]
+    public void 登録されていないプロジェクトの識別子を割り当てようとするとProjectNotFoundExceptionが投げられ記録一覧は変わりません()
+    {
+        var 記録 = Arrange割り当て対象の記録(早い時刻, 中間の時刻, 登録済み: [開発]);
+
+        var 割り当てる = () => tested.AssignProject(記録.Id, "unregistered");
+
+        割り当てる.Should().ThrowExactly<ProjectNotFoundException>();
+        tested.GetRecords().Should().Equal(new GetTimeRecordResult(記録.Id, 早い時刻, 中間の時刻));
+    }
+
+    /// <summary>割り当て対象の識別子が見つからない場合、記録の不在を示す例外が呼び出し側へ届くことを確かめます。</summary>
+    [Fact(Skip = "記録の後分類 3: 保存先にない記録への割り当ての扱いは後続の対象です。解除条件: この扱いを検証対象にするサイクルで解除します。")]
+    public void 保存先にない記録にプロジェクトを割り当てようとするとTimeRecordNotFoundExceptionが投げられます()
+    {
+        var id =
+            ArrangeFor保存先にない記録にプロジェクトを割り当てようとするとTimeRecordNotFoundExceptionが投げられます(開発);
+
+        var 割り当てる = () => tested.AssignProject(id, 開発.Id);
+
+        割り当てる.Should().ThrowExactly<TimeRecordNotFoundException>();
+    }
+
+    /// <summary>本人の登録プロジェクトがあり、割り当て対象の記録は存在しない状態を用意します。</summary>
+    /// <param name="project">本人の登録済みプロジェクト。</param>
+    /// <returns>保存先の更新要求で不在と判定する作業記録識別子。</returns>
+    Guid ArrangeFor保存先にない記録にプロジェクトを割り当てようとするとTimeRecordNotFoundExceptionが投げられます(Project project)
+    {
+        Arrange登録済みのプロジェクト(project);
+        return Arrange保存先にない記録();
+    }
+
+    /// <summary>所属済みの完了記録を別の登録プロジェクトへ割り当てると、識別子と時刻を保って所属が変わることを確かめます。</summary>
+    [Fact(Skip = "記録の後分類 4: 所属の変更は後続の対象です。解除条件: 所属の変更を扱うサイクルで解除します。")]
+    public void 所属済みの完了記録に別の登録プロジェクトを割り当てると記録一覧では識別子と時刻を保ったまま所属が変わります()
+    {
+        var 資料作成 = new Project("資料作成", "documentation");
+        var 記録 = Arrange割り当て対象の記録(早い時刻, 中間の時刻, 登録済み: [開発, 資料作成], 所属先: 開発);
+
+        tested.AssignProject(記録.Id, 資料作成.Id);
+
+        tested.GetRecords().Should().Equal(new GetTimeRecordResult(記録.Id, 早い時刻, 中間の時刻, 資料作成.Id));
+    }
+
+    /// <summary>所属済みの完了記録の所属を解除すると、識別子と時刻を保って未指定になることを確かめます。</summary>
+    [Fact(Skip = "記録の後分類 5: 所属の解除は未実装です。解除条件: 所属の解除を扱うサイクルで解除します。")]
+    public void 所属済みの完了記録の所属を解除すると記録一覧では識別子と時刻を保ったまま所属がなくなります()
+    {
+        var 記録 = Arrange割り当て対象の記録(早い時刻, 中間の時刻, 登録済み: [開発], 所属先: 開発);
+
+        tested.AssignProject(記録.Id, null);
+
+        tested.GetRecords().Should().Equal(new GetTimeRecordResult(記録.Id, 早い時刻, 中間の時刻));
     }
 
     /// <summary>保存先の一覧が空なら、取得結果も空になることを確かめます。</summary>
@@ -295,10 +365,15 @@ public sealed class TimeRecordOperationsTests
     /// <param name="登録済み">本人のプロジェクト保存先に用意する登録済みのプロジェクト群。</param>
     void Arrange進行中のプロジェクト記録(Project 記録中, Project[] 登録済み)
     {
-        projects.SetupGet(it => it.All).Returns(登録済み);
+        Arrange登録済みのプロジェクト(登録済み);
         Arrange保存済みの一覧([TimeRecord.Start(早い時刻, 記録中)]);
         Arrange開始要求(中間の時刻);
     }
+
+    /// <summary>本人のプロジェクト保存先に、指定したプロジェクトが登録されている状態を用意します。</summary>
+    /// <param name="登録済み">本人の登録済みプロジェクト群。保存先はこの順で列挙します。</param>
+    void Arrange登録済みのプロジェクト(params Project[] 登録済み) =>
+        projects.SetupGet(it => it.All).Returns(登録済み);
 
     /// <summary>一覧の読み取りに対し、指定順の保存済み記録を返すようにします。</summary>
     /// <param name="records">保存先が指定された順で列挙する記録群。</param>
@@ -337,6 +412,33 @@ public sealed class TimeRecordOperationsTests
             });
         timeProvider.SetUtcNow(requestedAt);
         return record;
+    }
+
+    /// <summary>登録済みプロジェクトと保存済み記録一件を用意し、記録の更新が以後の一覧に反映される保存先にします。</summary>
+    /// <param name="startedAt">一覧に用意する記録の開始時刻。</param>
+    /// <param name="endedAt">一覧に用意する記録の終了時刻。null なら記録中として用意します。</param>
+    /// <param name="登録済み">本人の登録済みプロジェクト群。</param>
+    /// <param name="所属先">記録の現在の所属先。null なら所属未指定にします。</param>
+    /// <returns>割り当て対象として保存先に用意した記録。</returns>
+    TimeRecord Arrange割り当て対象の記録(
+        DateTimeOffset startedAt, DateTimeOffset? endedAt, Project[] 登録済み, Project? 所属先 = null)
+    {
+        var record = new TimeRecord(Guid.NewGuid(), startedAt, endedAt, 所属先);
+        List<TimeRecord> records = [record];
+        Arrange登録済みのプロジェクト(登録済み);
+        Arrange保存済みの一覧(records);
+        repository.Setup(it => it.Update(record.Id, It.IsAny<Func<TimeRecord, TimeRecord>>()))
+            .Returns((Guid _, Func<TimeRecord, TimeRecord> update) => records[0] = update(records[0]));
+        return record;
+    }
+
+    /// <summary>指定した記録が存在せず、更新要求が記録の不在として扱われる保存先を用意します。</summary>
+    /// <returns>保存先の更新要求で不在と判定する作業記録識別子。</returns>
+    Guid Arrange保存先にない記録()
+    {
+        var id = Guid.NewGuid();
+        repository.Setup(it => it.Update(id, It.IsAny<Func<TimeRecord, TimeRecord>>())).Throws<TimeRecordNotFoundException>();
+        return id;
     }
 }
 
