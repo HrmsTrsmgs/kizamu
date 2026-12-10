@@ -91,6 +91,29 @@ public sealed class TimeRecorderViewModelTests
         tested.ApportionedDurationFor(調査の重なる記録).Should().Be(TimeSpan.FromMinutes(90));
     }
 
+    /// <summary>記録中の記録を指定した場合は、実質時間がないことをnullで表します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact(Skip = "実質時間 1: 記録中の記録には実質時間がない契約の確認です。記録中の記録の扱いをテストで固定するときに解除する")]
+    public async Task 記録中の記録の実質時間はnullです()
+    {
+        var 開発の進行中記録 = Arrange進行中の記録(開発);
+        await Arrange初回一覧([開発の進行中記録]);
+
+        tested.ApportionedDurationFor(開発の進行中記録).Should().BeNull();
+    }
+
+    /// <summary>終了済みの記録の途中から記録中の記録があっても、終了済みの記録の実質時間は分割しません。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact(Skip = "実質時間 2: 記録中の記録を按分の計算に含めない契約の確認です。記録中の記録の扱いをテストで固定するときに解除する")]
+    public async Task 記録中の記録と重なる終了済みの記録の実質時間は重なりを分けずに数えます()
+    {
+        var 調査の終了済み記録 = TimeRecord.Start(開始時刻, 調査).End(開始時刻.AddHours(2));
+        var 開発の進行中記録 = TimeRecord.Start(開始時刻.AddHours(1), 開発);
+        await Arrange初回一覧([調査の終了済み記録, 開発の進行中記録]);
+
+        tested.ApportionedDurationFor(調査の終了済み記録).Should().Be(TimeSpan.FromHours(2));
+    }
+
     /// <summary>初回一覧を取得する前は記録の開始を要求できません。</summary>
     [Fact]
     public async Task 初回一覧を取得する前は記録の開始を要求できません()

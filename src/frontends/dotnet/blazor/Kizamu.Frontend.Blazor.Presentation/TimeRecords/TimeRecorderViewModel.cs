@@ -59,8 +59,8 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
                        where !it.IsRecording
                        select it
                 ])
-            .SingleOrDefault(it => it.Record.Id == record.Id)?
-            .Duration;
+            .SingleOrDefault(it => it.Record.Id == record.Id)
+                ?.Duration;
 
     /// <summary>初回一覧の取得が完了し、記録操作を受け付ける状態かどうかを取得します。</summary>
     public bool CanOperate => state == State.Ready;
