@@ -17,12 +17,20 @@ public static partial class ExcelTimeRecordExporter
     /// <param name="registeredProjects">作業記録に使われていないものも含む、本人の登録プロジェクト。</param>
     /// <param name="template">利用者が指定した、Kizamu の項目を持つ Excel ひな型。読み込み位置が先頭にあるストリームを渡します。</param>
     /// <param name="destination">完成したブックの保存先ストリーム。</param>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="template"/> がシーク可能で、読み込み位置が先頭にない場合。
+    /// </exception>
     public static void Export(
         IEnumerable<TimeRecord> records,
         IEnumerable<Project> registeredProjects,
         Stream template,
         Stream destination)
     {
+        if (template.CanSeek && template.Position != 0)
+        {
+            throw new ArgumentException("ひな型は読み込み位置を先頭にして指定してください。", nameof(template));
+        }
+
         using var workingTemplate = new MemoryStream();
         (TimeRecord[] TimeRecords, Project[] Projects) export = ([.. records], [.. registeredProjects]);
         var preparedTemplate =

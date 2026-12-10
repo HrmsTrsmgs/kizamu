@@ -408,7 +408,7 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     /// <summary>
     /// 読み込み位置が先頭でないひな型を指定すると、ひな型の引数が不正である例外になることを確認します。
     /// </summary>
-    [Fact(Skip = "[Excelひな型の読み込み位置 1] 先頭でない読み込み位置を例外にする実装に着手するときに解除します。")]
+    [Fact]
     public void 読み込み位置が先頭でないExcelひな型を指定して出力すると引数の例外になります()
     {
         using var ひな型 = ArrangeTemplate();
