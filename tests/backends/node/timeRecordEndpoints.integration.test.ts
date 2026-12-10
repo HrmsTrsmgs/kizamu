@@ -34,6 +34,7 @@ afterEach(async () => {
   }
 })
 
+/** 作り直す前に保存した本人の記録が、未終了と終了済みの状態を保って取得でき、他の利用者の記録は含まれないことを確かめます。 */
 test('二人の記録を保存してアプリを作り直すと、本人の未終了記録と終了済み記録だけを取得できます', async () => {
   const 未終了記録ID = await arrangeStartedRecord()
   const 終了済み記録ID = await arrangeStartedRecord()
@@ -50,6 +51,7 @@ test('二人の記録を保存してアプリを作り直すと、本人の未�
   ])
 })
 
+/** 作り直した後も記録の所有者が保たれ、既定の利用者の記録が別の利用者の一覧に混ざらないことを確かめます。 */
 test('二人の記録を保存してアプリを作り直すと、別の利用者の一覧にはその人の記録だけが含まれます', async () => {
   await arrangeStartedRecord()
   const 別の利用者の記録ID = await arrangeStartedRecord('other-user')
@@ -63,6 +65,7 @@ test('二人の記録を保存してアプリを作り直すと、別の利用�
   ])
 })
 
+/** 作り直した後も他の利用者の記録は終了の対象にならず、保存内容が変わらないことを確かめます。 */
 test('アプリを作り直した後に別の利用者が本人の記録の終了を要求するとHTTP Not Foundが返り、本人の記録は未終了のままです', async () => {
   const 本人の記録ID = await arrangeStartedRecord()
   await restartApp()

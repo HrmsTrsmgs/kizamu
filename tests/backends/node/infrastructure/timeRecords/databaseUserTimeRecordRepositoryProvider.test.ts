@@ -24,6 +24,7 @@ beforeEach(({ onTestFinished }) => {
   終了時刻 = Temporal.Instant.from('2026-08-01T10:00:00Z')
 })
 
+/** 保存先のSQLiteを共有していても、利用者ごとの一覧が分かれることを確かめます。 */
 test('同じSQLiteに二人分の記録を保存すると、それぞれの一覧には本人の記録だけが含まれます', async () => {
   const 別の利用者 = new User('second-user')
   const 本人の記録 = TimeRecord.start('first-record', 開始時刻)
@@ -36,6 +37,7 @@ test('同じSQLiteに二人分の記録を保存すると、それぞれの一�
   ;(await tested.for(別の利用者).all()).should.toStrictEqual([別の利用者の記録])
 })
 
+/** 他の利用者の記録は更新の対象にならず、記録がない場合と同じ失敗になることを確かめます。 */
 test('別の利用者が本人の未終了記録を終了しようとするとTimeRecordNotFoundErrorとなり、本人の記録は変わりません', async () => {
   const 別の利用者 = new User('second-user')
   const { 未終了記録: 本人の未終了記録 } = await arrangeUnfinishedRecordForOwner()
@@ -45,6 +47,7 @@ test('別の利用者が本人の未終了記録を終了しようとするとTi
   ;(await tested.for(本人).all()).should.toStrictEqual([本人の未終了記録])
 })
 
+/** 同じ識別子の利用者から取得した保存先で記録を終了でき、結果が保存されることを確かめます。 */
 test('本人が所属のない未終了記録を終了すると更新結果と本人の一覧に終了済みの同じ記録が返ります', async () => {
   const { 本人の保存先, 未終了記録 } =
     await ArrangeFor本人が所属のない未終了記録を終了すると更新結果と本人の一覧に終了済みの同じ記録が返ります()
@@ -64,6 +67,7 @@ async function ArrangeFor本人が所属のない未終了記録を終了する�
   return { 本人の保存先, 未終了記録 }
 }
 
+/** 重なった終了要求が要求順に適用され、後の要求が先の終了時刻を上書きしないことを確かめます。 */
 test('本人が同じ未終了記録の終了を、前の要求の完了を待たずに続けて要求すると、先の要求の終了時刻が保存され、後の要求はTimeRecordAlreadyEndedErrorになります', async () => {
   const { 未終了記録, 一つ目の保存先, 二つ目の保存先, 先に要求する終了時刻, 後に要求する終了時刻 } =
     await ArrangeFor本人が同じ未終了記録の終了を前の要求の完了を待たずに続けて要求すると先の要求の終了時刻が保存され後の要求はTimeRecordAlreadyEndedErrorになります()
