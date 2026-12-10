@@ -436,12 +436,12 @@ public sealed class RecordingSessionViewModelTests
     }
 
     /// <summary>ダイアログを閉じた登録結果をセッションから返します。</summary>
-    [Fact(Skip = "登録結果06 セッション経由の戻り値の直接検証時に解除します。")]
+    [Fact]
     public async Task セッションで登録してダイアログを閉じるとtrueを返します()
     {
         await Arrangeログイン後の登録フォーム("プロジェクトA");
-        var 結果 = await tested.RegisterProjectAsync(CurrentSession);
-        結果.Should().BeTrue();
+
+        (await tested.RegisterProjectAsync(CurrentSession)).Should().BeTrue();
     }
 
     /// <summary>登録失敗の結果をセッションから返します。</summary>
