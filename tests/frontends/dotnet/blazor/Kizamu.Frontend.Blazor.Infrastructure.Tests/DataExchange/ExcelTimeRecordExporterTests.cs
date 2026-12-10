@@ -383,6 +383,46 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
         (ブック.Tables["TimeRecords"].Rows.Single()["開始日時"].Value as object).Should().Be(開始日時.DateTime);
     }
     /// <summary>
+    /// 両方の表で明細が不足する場合に、各作業記録の開始日時と登録プロジェクトの名前が出力されることを確認します。
+    /// </summary>
+    [Fact(Skip = "[Excelひな型の明細追加 1] 両方の表で同時に明細が不足する場合を検証するときに解除します。")]
+    public void 両方の表で明細が不足するExcelひな型に出力すると各記録の開始日時とプロジェクト名が入ります()
+    {
+        using var 標準ひな型 = ArrangeStandardTemplate();
+        var 次の開始日時 = 終了日時.AddHours(1);
+
+        ExcelTimeRecordExporter.Export(
+            [作業記録, TimeRecord.Start(次の開始日時)],
+            registeredProjects: [new("調査", "research"), new("資料作成", "document-preparation")],
+            template: 標準ひな型,
+            destination: 出力);
+
+        using var ブック = OpenExportedWorkbook();
+        ブック.Tables["TimeRecords"].Rows.Select(it => it["開始日時"].Value as object)
+            .Should().BeEquivalentTo([開始日時.DateTime, 次の開始日時.DateTime]);
+        ブック.Tables["Projects"].Rows.Select(it => it["プロジェクト名"].Value as object)
+            .Should().BeEquivalentTo(["調査", "資料作成"]);
+    }
+
+    /// <summary>
+    /// 読み込み位置が先頭でないひな型を指定すると、ひな型の引数が不正である例外になることを確認します。
+    /// </summary>
+    [Fact(Skip = "[Excelひな型の読み込み位置 1] 先頭でない読み込み位置を例外にする実装に着手するときに解除します。")]
+    public void 読み込み位置が先頭でないExcelひな型を指定して出力すると引数の例外になります()
+    {
+        using var ひな型 = ArrangeTemplate();
+        ひな型.Position = 1;
+
+        var 出力操作 = () => ExcelTimeRecordExporter.Export(
+            [作業記録],
+            registeredProjects: [],
+            template: ひな型,
+            destination: 出力);
+
+        出力操作.Should().Throw<ArgumentException>().WithParameterName("template");
+    }
+
+    /// <summary>
     /// テストで使用した出力のストリームを閉じます。
     /// </summary>
     public void Dispose() => 出力.Dispose();

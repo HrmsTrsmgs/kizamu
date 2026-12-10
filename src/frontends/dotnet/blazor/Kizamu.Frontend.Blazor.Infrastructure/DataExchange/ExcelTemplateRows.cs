@@ -10,48 +10,73 @@ namespace Kizamu.Frontend.Blazor.Infrastructure.DataExchange;
 static class ExcelTemplateRows
 {
     /// <summary>
-    /// SpreadsheetAsData の表名の規則に従って作業記録に対応する表を探します。
+    /// 作業記録表とプロジェクト表を順に整え、出力に使うひな型を返します。
     /// </summary>
-    /// <param name="template">作業記録の出力に使うひな型の入力ストリーム。</param>
-    /// <returns>表の実際の名前と書き込める明細行数。対応する表がなければ <see langword="null"/>。</returns>
-    public static (string TableName, int WritableRows)? GetTimeRecordsCapacity(Stream template)
+    /// <param name="template">読み込み位置が先頭にあるひな型。</param>
+    /// <param name="rowCounts">書き込む作業記録と登録プロジェクトの件数。</param>
+    /// <param name="workingTemplate">入力のコピーや加工済みひな型を保存する空のストリーム。</param>
+    /// <returns>読み込み位置を整えたひな型。</returns>
+    public static Stream Prepare(Stream template, (int TimeRecords, int Projects) rowCounts, MemoryStream workingTemplate)
     {
-        using var workbook = KizamuDataBook.Open(template, allowMissingTargets: true);
-        var table =
-            workbook.Tables.SingleOrDefault(
-                it => it.Name.ToCSharpIdentifier() == nameof(KizamuDataBook.TimeRecords));
-        return table is null ? null : (table.Name, table.Rows.Count());
+        if (!template.CanSeek)
+        {
+            template.CopyTo(workingTemplate);
+            workingTemplate.Position = 0;
+            template = workingTemplate;
+        }
+
+        template = PrepareTable(template, nameof(KizamuDataBook.TimeRecords), rowCounts.TimeRecords, workingTemplate);
+        return PrepareTable(template, nameof(KizamuDataBook.Projects), rowCounts.Projects, workingTemplate);
     }
 
     /// <summary>
-    /// プロジェクト表の実際の名前と書き込める明細行数を取得します。
+    /// 指定された表の不足行を追加し、次の読み込み位置にそろえます。
     /// </summary>
-    /// <param name="template">Excel ひな型の入力ストリーム。</param>
-    /// <returns>表の名前と書き込める行数。表がなければ <see langword="null"/>。</returns>
-    public static (string TableName, int WritableRows)? GetProjectsCapacity(Stream template)
+    /// <param name="template">読み込み位置が先頭にあるひな型。</param>
+    /// <param name="targetPropertyName">対応する表を識別する生成プロパティ名。</param>
+    /// <param name="requiredRows">書き込みに必要な行数。</param>
+    /// <param name="workingTemplate">
+    /// 不足行を追加したひな型の保存先。空のストリーム、または <paramref name="template"/> 自身を渡します。
+    /// </param>
+    /// <returns>読み込み位置を整えたひな型。</returns>
+    static Stream PrepareTable(
+        Stream template,
+        string targetPropertyName,
+        int requiredRows,
+        MemoryStream workingTemplate)
     {
-        using var workbook = KizamuDataBook.Open(template, allowMissingTargets: true);
-        var table = workbook.Tables.SingleOrDefault(
-            it => it.Name.ToCSharpIdentifier() == nameof(KizamuDataBook.Projects));
-        return table is null ? null : (table.Name, table.Rows.Count());
+        if (GetCapacity(template, targetPropertyName) is not { } capacity || requiredRows <= capacity.WritableRows)
+        {
+            return template;
+        }
+
+        using (var workbook = new XLWorkbook(template))
+        {
+            workbook.Table(capacity.TableName, StringComparison.Ordinal)
+                .DataRange.LastRow().InsertRowsBelow(requiredRows - capacity.WritableRows);
+            workbook.SaveAs(workingTemplate);
+        }
+
+        workingTemplate.Position = 0;
+        return workingTemplate;
     }
 
     /// <summary>
-    /// 表の末尾に明細行を追加し、加工済みひな型を保存します。
+    /// 対応する表の名前と書き込める行数を取得し、読み込み位置を先頭に戻します。
     /// </summary>
-    /// <param name="input">入力ストリームとひな型の開始位置。</param>
-    /// <param name="tableName">明細を追加する表の名前。</param>
-    /// <param name="rowsToAdd">明細の追加件数。</param>
-    /// <param name="destination">加工済みひな型の保存先。</param>
-    public static void AddRows(
-        (Stream Stream, long Position) input,
-        string tableName,
-        int rowsToAdd,
-        MemoryStream destination)
+    /// <param name="template">読み込み位置が先頭にある、シーク可能なひな型。</param>
+    /// <param name="targetPropertyName">対応する表を識別する生成プロパティ名。</param>
+    /// <returns>ひな型に記録された表名と書き込める明細行数。対応する表がなければ <see langword="null"/>。</returns>
+    static (string TableName, int WritableRows)? GetCapacity(Stream template, string targetPropertyName)
     {
-        input.Stream.Position = input.Position;
-        using var workbook = new XLWorkbook(input.Stream);
-        workbook.Table(tableName, StringComparison.Ordinal).DataRange.LastRow().InsertRowsBelow(rowsToAdd);
-        workbook.SaveAs(destination);
+        (string TableName, int WritableRows)? capacity;
+        using (var workbook = KizamuDataBook.Open(template, allowMissingTargets: true))
+        {
+            var table = workbook.Tables.SingleOrDefault(it => it.Name.ToCSharpIdentifier() == targetPropertyName);
+            capacity = table is null ? null : (table.Name, table.Rows.Count());
+        }
+
+        template.Position = 0;
+        return capacity;
     }
 }
