@@ -719,18 +719,50 @@ function Test-FailsOutsideGitRepository {
 
 <#
 .SYNOPSIS
-ASCII以外の文字と空白を含む名前のファイルも集計することを検証します。
+スクリプトを実行した後も、呼び出し元のコンソール出力の文字コードが変わらないことを検証します。
 #>
-function Test-CountsFilesWithNonAsciiNames {
+function Test-KeepsCallerConsoleOutputEncoding {
+    $repository = Arrange-CounterRepository @{ 'src/Greeting.cs' = 'class Greeting { }' }
+
+    $encodingAfterRun = Invoke-WithConsoleOutputEncoding 'shift_jis' {
+        $null = & $repository.ScriptPath -AsObject
+        [Console]::OutputEncoding.WebName
+    }
+
+    if ($encodingAfterRun -cne 'shift_jis') { throw "呼び出し元の文字コードが変わりました: $encodingAfterRun" }
+    Write-Output '実行しても呼び出し元のコンソール出力の文字コードは変わりません。'
+}
+
+<#
+.SYNOPSIS
+呼び出し側のコンソール出力の文字コードがUTF-8の場合に、日本語と空白を含む名前のファイルを集計することを検証します。
+#>
+function Test-CountsFilesWithNonAsciiNamesUnderUtf8Console {
     $repository = Arrange-CounterRepository @{ 'tests/あいさつ Greeting.test.ts' = 'export {};' }
 
-    $actual = & $repository.ScriptPath -AsObject
+    $actual = Invoke-WithConsoleOutputEncoding 'utf-8' { & $repository.ScriptPath -AsObject }
 
     Assert-Report $actual @'
 tests,TypeScript,1,1,0,0,1
 Total,All,1,1,0,0,1
 '@
-    Write-Output '日本語と空白を含むファイル名も集計します。'
+    Write-Output 'コンソール出力がUTF-8の場合に日本語と空白を含むファイル名を集計します。'
+}
+
+<#
+.SYNOPSIS
+呼び出し側のコンソール出力の文字コードがshift_jisでも、日本語と空白を含む名前のファイルを集計することを検証します。
+#>
+function Test-CountsFilesWithNonAsciiNamesUnderShiftJisConsole {
+    $repository = Arrange-CounterRepository @{ 'tests/あいさつ Greeting.test.ts' = 'export {};' }
+
+    $actual = Invoke-WithConsoleOutputEncoding 'shift_jis' { & $repository.ScriptPath -AsObject }
+
+    Assert-Report $actual @'
+tests,TypeScript,1,1,0,0,1
+Total,All,1,1,0,0,1
+'@
+    Write-Output 'コンソール出力がshift_jisでも日本語と空白を含むファイル名を集計します。'
 }
 
 <#
@@ -852,6 +884,29 @@ function Invoke-WithoutParentGitRepository([scriptblock]$Test) {
     }
 }
 
+<#
+.SYNOPSIS
+コンソール出力の文字コードを指定した状態で検証処理を実行します。
+.PARAMETER Name
+検証処理の間だけ[Console]::OutputEncodingに設定する文字コードの名前。
+.PARAMETER Test
+指定した文字コードの状態で実行する検証処理。
+.OUTPUTS
+System.Object
+テスト処理の出力。
+.NOTES
+検証終了時は成否にかかわらず文字コードを変更前の値に戻します。
+#>
+function Invoke-WithConsoleOutputEncoding([string]$Name, [scriptblock]$Test) {
+    $previousEncoding = [Console]::OutputEncoding
+    try {
+        [Console]::OutputEncoding = [Text.Encoding]::GetEncoding($Name)
+        & $Test
+    } finally {
+        [Console]::OutputEncoding = $previousEncoding
+    }
+}
+
 $null = [IO.Directory]::CreateDirectory($testRoot)
 try {
     Test-CountsWorkingContentsOfTrackedFiles
@@ -889,7 +944,9 @@ try {
     Test-SumsFilesOfSameScopeAndLanguageIntoOneRow
     Test-DisplaysTableOnInformationStreamWithoutArguments
     Test-FailsOutsideGitRepository
-    Test-CountsFilesWithNonAsciiNames
+    Test-KeepsCallerConsoleOutputEncoding
+    Test-CountsFilesWithNonAsciiNamesUnderUtf8Console
+    Test-CountsFilesWithNonAsciiNamesUnderShiftJisConsole
 } finally {
     $repository = Get-Item -LiteralPath $testRoot
     $pathComparison = if ($IsWindows) {

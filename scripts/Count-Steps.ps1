@@ -152,9 +152,18 @@ System.String
 作業ツリーに存在しないファイルと、src/api配下の生成ファイルは含みません。
 .NOTES
 Gitから一覧を取得できない場合は例外を送出します。
+呼び出し元のコンソール出力の文字コードによらず、ASCII以外の文字を含むファイル名も列挙します。
+実行中は [Console]::OutputEncoding を一時的に変更し、失敗した場合も含めて元の値に戻します。
 #>
 function Get-SourceFiles {
-    $files = @(& git -C $repositoryRoot -c core.quotepath=false ls-files --cached --others --exclude-standard --deduplicate -- $targetDirectories)
+    $previousEncoding = [Console]::OutputEncoding
+    try {
+        # PowerShellは外部コマンドの出力をOutputEncodingで解釈するため、GitのUTF-8出力に合わせます。
+        [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+        $files = @(& git -C $repositoryRoot -c core.quotepath=false ls-files --cached --others --exclude-standard --deduplicate -- $targetDirectories)
+    } finally {
+        [Console]::OutputEncoding = $previousEncoding
+    }
     if ($LASTEXITCODE -ne 0) { throw 'Git から作業ファイル一覧を取得できませんでした。' }
     $files | Where-Object {
         -not [string]::IsNullOrWhiteSpace($_) -and $_ -notmatch '^src/api/' -and
