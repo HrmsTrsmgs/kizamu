@@ -54,6 +54,13 @@ public sealed record TimeRecord
     /// <returns>指定した所属を持つ作業記録。</returns>
     public TimeRecord AssignProject(Project? project) => this with { Project = project };
 
+    /// <summary>元の記録を変えずに、識別子と所属を保って開始・終了時刻を修正した作業記録を返します。</summary>
+    /// <param name="startedAt">修正後の開始時刻。</param>
+    /// <param name="endedAt">修正後の終了時刻。</param>
+    /// <returns>指定した開始・終了時刻を持つ作業記録。</returns>
+    public TimeRecord CorrectTimes(DateTimeOffset startedAt, DateTimeOffset endedAt) =>
+        new(Id, startedAt, endedAt, Project);
+
     /// <summary>作業記録が記録中かどうかを取得します。</summary>
     public bool IsRecording => EndedAt is null;
 

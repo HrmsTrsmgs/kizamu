@@ -115,13 +115,18 @@ public sealed class TimeRecordTests
         }
     }
 
-    /// <summary>所属を持つ完了記録の割り当て先の変更と解除を検証します。</summary>
+    /// <summary>所属を持つ完了記録の割り当て先の変更と解除、時刻の修正を検証します。</summary>
     public sealed class CompletedRecordWithProjectTests
     {
-        /// <summary>所属を変更する前の完了記録です。</summary>
-        readonly TimeRecord tested = new(記録ID, 開始時刻, 終了時刻, new Project("開発"));
+        /// <summary>変更前の完了記録の所属先です。</summary>
+        readonly Project 開発 = new("開発");
+        /// <summary>所属や時刻を変更する前の完了記録です。</summary>
+        readonly TimeRecord tested;
         /// <summary>所属の変更先となる通常のプロジェクトです。</summary>
         readonly Project 調査 = new("調査");
+
+        /// <summary>開発に属する完了記録をケースごとに復元します。</summary>
+        public CompletedRecordWithProjectTests() => tested = new(記録ID, 開始時刻, 終了時刻, 開発);
 
         /// <summary>完了記録の所属を変更しても識別子と時刻を保つことを検証します。</summary>
         [Fact]
@@ -135,6 +140,19 @@ public sealed class TimeRecordTests
         public void 完了記録の割り当てを解除すると識別子と時刻を保った未指定の記録になります()
         {
             tested.AssignProject(null).Should().Be(new TimeRecord(記録ID, 開始時刻, 終了時刻));
+        }
+
+        /// <summary>完了記録の開始・終了時刻の修正が、識別子と所属を保った別の記録を返すことを検証します。</summary>
+        [Fact]
+        public void 完了記録の時刻を修正すると同じ識別子と所属で指定した時刻の記録が返り元の記録は変わりません()
+        {
+            var 修正後の開始時刻 = 開始時刻.AddMinutes(-15);
+            var 修正後の終了時刻 = 終了時刻.AddMinutes(20);
+
+            var 修正した記録 = tested.CorrectTimes(修正後の開始時刻, 修正後の終了時刻);
+
+            修正した記録.Should().Be(new TimeRecord(記録ID, 修正後の開始時刻, 修正後の終了時刻, 開発));
+            tested.Should().Be(new TimeRecord(記録ID, 開始時刻, 終了時刻, 開発));
         }
     }
 
