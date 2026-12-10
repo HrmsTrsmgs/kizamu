@@ -56,7 +56,8 @@ public sealed class TimeRecordApiClient(HttpClient client, string token) : ITime
                 ApiJsonContext.Default.TimeRecordResponse,
                 JsonContent.Create(
                     new StartTimeRecordRequest { ProjectId = project.Id },
-                    ApiJsonContext.Default.StartTimeRecordRequest)));
+                    ApiJsonContext.Default.StartTimeRecordRequest)))
+            .AssignProject(project);
 
     /// <summary>指定した記録を終了します。</summary>
     /// <param name="record">終了する作業記録。</param>
