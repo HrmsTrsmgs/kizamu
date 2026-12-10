@@ -10,6 +10,7 @@
         <None Update="DataExchange/TestData/CustomTimeRecordTemplateWithThreeBlankRows.xlsx" CopyToOutputDirectory="PreserveNewest" />
         <None Update="DataExchange/TestData/CustomTimeRecordTemplateWithoutEndedAt.xlsx" CopyToOutputDirectory="PreserveNewest" />
         <None Update="DataExchange/TestData/CustomTimeRecordTemplateWithoutProjects.xlsx" CopyToOutputDirectory="PreserveNewest" />
+        <None Update="DataExchange/TestData/KizamuDataSampleWithEditedEndedAt.xlsx" CopyToOutputDirectory="PreserveNewest" />
         <None Update="DataExchange/TestData/CustomTimeRecordTemplate.docx" CopyToOutputDirectory="PreserveNewest" />
         <None Update="DataExchange/TestData/CustomTimeRecordTemplateWithoutEndedAt.docx" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
