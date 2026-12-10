@@ -1,6 +1,8 @@
 using System.Collections.Immutable;
+using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
+using Kizamu.Api.Contracts;
 using Kizamu.Domain;
 using Kizamu.Frontend.Blazor.Infrastructure.Authentication;
 using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
@@ -40,6 +42,26 @@ public sealed class TimeRecordApiClient(HttpClient client, string token) : ITime
             await RequestJsonAsync(
                 HttpMethod.Post, "api/time-records/start",
                 ApiJsonContext.Default.TimeRecordResponse));
+
+    /// <summary>指定したプロジェクトの記録を開始します。</summary>
+    /// <param name="project">記録先のプロジェクト。</param>
+    /// <returns>サーバーが確定した記録と開始時刻。</returns>
+    /// <exception cref="JsonException">成功応答に必須プロパティがない場合。</exception>
+    /// <exception cref="Kizamu.Frontend.Blazor.Presentation.Authentication.AuthenticationRequiredException">現在の利用者の認証情報が受け入れられず、再ログインが必要な場合。</exception>
+    /// <exception cref="HttpRequestException">通信に失敗した場合、または 401 以外の失敗ステータスが返った場合。</exception>
+    public async Task<TimeRecord> StartTimeRecordAsync(Project project)
+    {
+        using var request =
+            new HttpRequestMessage(HttpMethod.Post, "api/time-records/start")
+            {
+                Content = JsonContent.Create(
+                    new StartTimeRecordRequest { ProjectId = project.Id },
+                    ApiJsonContext.Default.StartTimeRecordRequest)
+            };
+        return TimeRecordResponseMapper.ToDomain(
+            await AuthenticatedJsonApiClient.SendAsync(
+                client, token, request, ApiJsonContext.Default.TimeRecordResponse));
+    }
 
     /// <summary>指定した記録を終了します。</summary>
     /// <param name="record">終了する作業記録。</param>

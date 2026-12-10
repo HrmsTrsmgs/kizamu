@@ -11,6 +11,7 @@ namespace Kizamu.Frontend.Blazor.Infrastructure;
 [JsonSerializable(typeof(HealthResponse))]
 [JsonSerializable(typeof(ImmutableArray<TimeRecordResponse>))]
 [JsonSerializable(typeof(TimeRecordResponse))]
+[JsonSerializable(typeof(StartTimeRecordRequest))]
 [JsonSerializable(typeof(ProjectRegistrationRequest))]
 [JsonSerializable(typeof(ProjectResponse))]
 [JsonSerializable(typeof(ImmutableArray<ProjectResponse>))]

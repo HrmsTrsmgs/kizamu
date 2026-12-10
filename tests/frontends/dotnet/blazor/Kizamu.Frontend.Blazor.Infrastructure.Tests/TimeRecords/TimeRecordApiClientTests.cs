@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using AwesomeAssertions;
@@ -95,6 +96,33 @@ public sealed class TimeRecordApiClientTests : IDisposable
         await tested.StartTimeRecordAsync();
 
         handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Post, "/api/time-records/start", "Bearer id-token", Times.Once());
+    }
+
+    /// <summary>プロジェクトを指定した開始要求にその識別子をJSONで送ります。</summary>
+    [Fact]
+    public async Task プロジェクトを指定して記録を開始すると識別子をJSONのprojectIdで送ります()
+    {
+        var request = ArrangeForプロジェクトを指定して記録を開始すると識別子をJSONのprojectIdで送ります();
+
+        await tested.StartTimeRecordAsync(new Project("開発", "development"));
+
+        handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Post, "/api/time-records/start", "Bearer id-token", Times.Once());
+        var (mediaType, body) = await request;
+        mediaType.Should().Be("application/json");
+        JsonSerializer.Deserialize<Dictionary<string, string>>(body).Should().Contain("projectId", "development");
+    }
+
+    /// <summary>開始要求のメディアタイプと本文を捕捉し、通常の開始結果を返します。</summary>
+    Task<(string? MediaType, string Body)> ArrangeForプロジェクトを指定して記録を開始すると識別子をJSONのprojectIdで送ります()
+    {
+        var captured = new TaskCompletionSource<(string?, string)>();
+        handler.RespondWith(async (request, cancellationToken) =>
+        {
+            var content = request.Content ?? throw new InvalidOperationException("Start requires request content.");
+            captured.SetResult((content.Headers.ContentType?.MediaType, await content.ReadAsStringAsync(cancellationToken)));
+            return new(HttpStatusCode.Created) { Content = JsonContent.Create(開始した記録) };
+        });
+        return captured.Task;
     }
 
     /// <summary>記録開始APIのJSON応答を作業記録へ変換します。</summary>
