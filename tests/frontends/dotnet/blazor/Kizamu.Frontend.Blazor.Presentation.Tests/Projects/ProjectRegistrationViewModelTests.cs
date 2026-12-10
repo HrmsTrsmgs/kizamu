@@ -268,15 +268,13 @@ public sealed class ProjectRegistrationViewModelTests
     }
 
     /// <summary>応答待ちの重複操作の結果を返します。</summary>
-    [Fact(Skip = "登録結果05 公開戻り値の直接検証時に解除します。")]
+    [Fact]
     public async Task 登録応答待ちの重複操作はfalseを返します()
     {
-        var 応答 = Arrange登録の応答を保留();
+        Arrange登録の応答を保留();
         var 最初の登録 = tested.RegisterAsync();
-        var 結果 = await tested.RegisterAsync();
-        応答.SetResult(プロジェクトA);
-        await 最初の登録;
-        結果.Should().BeFalse();
+
+        await tested.Awaiting(it => it.RegisterAsync()).Should().CompleteWithinAsync(TimeSpan.FromSeconds(1)).WithResult(false);
     }
 
     /// <summary>登録の応答を待っている間は重ねて登録しません。</summary>
