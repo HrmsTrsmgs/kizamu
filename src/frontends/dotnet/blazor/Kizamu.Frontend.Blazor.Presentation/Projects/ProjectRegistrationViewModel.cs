@@ -74,7 +74,7 @@ public sealed class ProjectRegistrationViewModel
         }
         catch
         {
-            result = RegistrationResult.Failed;
+            if (dialogId == requestedDialogId) result = RegistrationResult.Failed;
             return false;
         }
         finally

@@ -250,6 +250,38 @@ public sealed class ProjectRegistrationViewModelTests
         tested.ProjectName.Should().Be(新しい下書き);
     }
 
+    /// <summary>キャンセル前の登録が通常の失敗で終わった場合、開き直したダイアログには失敗を表示しません。</summary>
+    [Fact]
+    public async Task 先の登録が失敗しても開き直した追加ダイアログに失敗を表示しません()
+    {
+        var 応答 = Arrange登録の応答を保留();
+
+        tested.Open();
+        var 最初の登録 = tested.RegisterAsync();
+        tested.Cancel();
+        tested.Open();
+        応答.SetException(new InvalidOperationException());
+        await 最初の登録;
+
+        tested.IsRegistrationFailed.Should().BeFalse();
+    }
+
+    /// <summary>キャンセル前の登録が認証切れになった場合は、開き直した後も再認証が必要になります。</summary>
+    [Fact(Skip = "認証切れ応答01 キャンセル後の認証切れで再認証要求が残る現行動作を確認するテストがないため登録しました。認証切れ応答のSkipとして選んだときに解除します。")]
+    public async Task 先の登録が認証切れになると開き直した後も再認証が必要になります()
+    {
+        var 応答 = Arrange登録の応答を保留();
+
+        tested.Open();
+        var 最初の登録 = tested.RegisterAsync();
+        tested.Cancel();
+        tested.Open();
+        応答.SetException(new AuthenticationRequiredException());
+        await 最初の登録;
+
+        tested.IsAuthenticationRequired.Should().BeTrue();
+    }
+
     /// <summary>キャンセル後の旧登録の結果を返します。</summary>
     [Fact]
     public async Task キャンセル後に先の登録が成功するとfalseを返します()
