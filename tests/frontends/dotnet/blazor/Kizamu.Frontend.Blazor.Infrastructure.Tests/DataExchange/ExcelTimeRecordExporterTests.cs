@@ -382,19 +382,20 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
         ブック.Tables.Select(it => it.Name).Should().NotContain("Projects");
         (ブック.Tables["TimeRecords"].Rows.Single()["開始日時"].Value as object).Should().Be(開始日時.DateTime);
     }
+
     /// <summary>
-    /// 両方の表で明細が不足する場合に、各作業記録の開始日時と登録プロジェクトの名前が出力されることを確認します。
+    /// 作業記録表とプロジェクト表の両方で明細が不足する場合に、各作業記録の開始日時と登録プロジェクトの名前が出力されることを確認します。
     /// </summary>
-    [Fact(Skip = "[Excelひな型の明細追加 1] 両方の表で同時に明細が不足する場合を検証するときに解除します。")]
-    public void 両方の表で明細が不足するExcelひな型に出力すると各記録の開始日時とプロジェクト名が入ります()
+    [Fact]
+    public void 明細行が1行ずつのExcelひな型に作業記録と登録プロジェクトを2件ずつ出力すると各記録の開始日時とプロジェクト名が入ります()
     {
-        using var 標準ひな型 = ArrangeStandardTemplate();
+        using var ひな型 = ArrangeTemplate();
         var 次の開始日時 = 終了日時.AddHours(1);
 
         ExcelTimeRecordExporter.Export(
             [作業記録, TimeRecord.Start(次の開始日時)],
             registeredProjects: [new("調査", "research"), new("資料作成", "document-preparation")],
-            template: 標準ひな型,
+            template: ひな型,
             destination: 出力);
 
         using var ブック = OpenExportedWorkbook();
