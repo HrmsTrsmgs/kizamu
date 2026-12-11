@@ -1,5 +1,6 @@
 using Kizamu.DataExchange.Templates.Spreadsheets;
 using Kizamu.Domain;
+using TimeRecordRow = Kizamu.DataExchange.Templates.Spreadsheets.TimeRecords;
 
 namespace Kizamu.Frontend.Blazor.Infrastructure.DataExchange;
 
@@ -8,7 +9,10 @@ namespace Kizamu.Frontend.Blazor.Infrastructure.DataExchange;
 /// </summary>
 public static class ExcelTimeRecordImporter
 {
-    static readonly TimeSpan JapanOffset = TimeSpan.FromHours(9);
+    /// <summary>
+    /// Excel の日時値を解釈するときに使う日本時間の時差です。
+    /// </summary>
+    static readonly TimeSpan japanOffset = TimeSpan.FromHours(9);
 
     /// <summary>
     /// Excel ブックから作業記録を読み込みます。
@@ -19,22 +23,27 @@ public static class ExcelTimeRecordImporter
     {
         using var workbook = KizamuDataBook.Open(source);
 
-        var rows = workbook.Read().TimeRecords.Where(row => row.StartedAt is not null).ToArray();
-        var projectsByName = CreateProjectsByName(rows.Select(row => row.ProjectName));
+        TimeRecordRow[] rows =
+            [
+                .. from row in workbook.Read().TimeRecords
+                   where row.StartedAt is not null
+                   select row
+            ];
+        var projectsByName = CreateProjectsByName(from row in rows select row.ProjectName);
 
         return
-        [
-            .. from row in rows
-               select new TimeRecord(
-                   Guid.NewGuid(),
-                   ToJapanTime(row.StartedAt.GetValueOrDefault()),
-                   row.EndedAt is { } endedAt
-                       ? ToJapanTime(endedAt)
-                       : null,
-                   row.ProjectName == ""
-                       ? null
-                       : projectsByName[row.ProjectName])
-        ];
+            [
+                .. from row in rows
+                   select new TimeRecord(
+                       Guid.NewGuid(),
+                       ToJapanTime(row.StartedAt.GetValueOrDefault()),
+                       row.EndedAt is { } endedAt
+                           ? ToJapanTime(endedAt)
+                           : null,
+                       row.ProjectName == ""
+                           ? null
+                           : projectsByName[row.ProjectName])
+            ];
     }
 
     /// <summary>
@@ -50,5 +59,7 @@ public static class ExcelTimeRecordImporter
     /// <summary>
     /// Excel の日時値を日本時間として解釈します。
     /// </summary>
-    static DateTimeOffset ToJapanTime(DateTime value) => new(value, JapanOffset);
+    /// <param name="value">Excel に記録されている日本時間の日時値。</param>
+    /// <returns>日本時間の時差を持つ日時。</returns>
+    static DateTimeOffset ToJapanTime(DateTime value) => new(value, japanOffset);
 }

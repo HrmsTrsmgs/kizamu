@@ -3,11 +3,12 @@ using Kizamu.DataExchange.Templates.Spreadsheets;
 using Kizamu.Domain;
 using Kizamu.Frontend.Blazor.Infrastructure.DataExchange;
 using Marimo.SpreadsheetAsData;
+using TimeRecordRow = Kizamu.DataExchange.Templates.Spreadsheets.TimeRecords;
 
 namespace Kizamu.Frontend.Blazor.Infrastructure.Tests.DataExchange;
 
 /// <summary>
-/// 利用者が選んだ Excel ひな型への作業記録の出力を検証します。
+/// 利用者が選んだ Excel ひな型への作業記録の出力と、出力した記録の取り込みを検証します。
 /// </summary>
 public sealed class ExcelTimeRecordExporterTests : IDisposable
 {
@@ -142,7 +143,7 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
             template: 標準ひな型,
             destination: 出力);
         出力.Position = 0;
-        var 取り込んだ記録 = ExcelTimeRecordImporter.Import(出力).ToArray();
+        var 取り込んだ記録 = ExcelTimeRecordImporter.Import(出力);
 
         取り込んだ記録.Select(it => (it.StartedAt, it.EndedAt)).Should().BeEquivalentTo(
             [(開始日時, (DateTimeOffset?)終了日時), (記録中の開始日時, (DateTimeOffset?)null)]);
@@ -166,7 +167,8 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
             destination: 出力);
         出力.Position = 0;
         var 取り込んだ記録とプロジェクト名 =
-            ExcelTimeRecordImporter.Import(出力).Select(it => (it.StartedAt, it.Project?.Name));
+            from 記録 in ExcelTimeRecordImporter.Import(出力)
+            select (記録.StartedAt, 記録.Project?.Name);
 
         取り込んだ記録とプロジェクト名.Should().BeEquivalentTo(
             [(開始日時, 最初のプロジェクト.Name), (次の開始日時, 次のプロジェクト.Name)]);
@@ -209,7 +211,7 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
             template: 標準ひな型,
             destination: 出力);
         出力.Position = 0;
-        var 取り込んだ記録 = ExcelTimeRecordImporter.Import(出力).ToArray();
+        var 取り込んだ記録 = ExcelTimeRecordImporter.Import(出力);
 
         取り込んだ記録.Should().HaveCount(2);
         取り込んだ記録.First().Project.Should().NotBeNull();
@@ -232,7 +234,7 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
             template: 標準ひな型,
             destination: 出力);
         出力.Position = 0;
-        var 取り込んだ記録 = ExcelTimeRecordImporter.Import(出力).ToArray();
+        var 取り込んだ記録 = ExcelTimeRecordImporter.Import(出力);
 
         取り込んだ記録.Select(it => it.Project).Should().NotContainNulls().And.OnlyHaveUniqueItems();
     }
@@ -387,10 +389,10 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
             destination: 出力);
 
         using var ブック = OpenExportedDataBook();
-        var 明細 = ブック.TimeRecords.ToArray();
+        TimeRecordRow[] 明細 = [.. ブック.TimeRecords];
         明細.Should().HaveCount(3);
-        明細[0].StartedAt.Should().Be(開始日時.DateTime);
-        明細[0].EndedAt.Should().Be(終了日時.DateTime);
+        明細.First().StartedAt.Should().Be(開始日時.DateTime);
+        明細.First().EndedAt.Should().Be(終了日時.DateTime);
         明細.Skip(1).Should().AllSatisfy(it =>
         {
             it.StartedAt.Should().BeNull();
@@ -415,6 +417,7 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     /// <summary>
     /// 標準ひな型のプロジェクト表に既存の名前を入れます。
     /// </summary>
+    /// <returns>名前を入れたひな型を先頭から読めるストリーム。</returns>
     static MemoryStream ArrangeForプロジェクト名が入ったExcelひな型に作業記録を出力してもプロジェクト名は変わりません()
     {
         using var 元ひな型 = ArrangeTemplate();
@@ -425,6 +428,7 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
         ひな型.Position = 0;
         return ひな型;
     }
+
     /// <summary>
     /// 登録プロジェクトがあっても、プロジェクト表を省いたひな型に作業記録が出力され、プロジェクト表は追加されないことを確認します。
     /// </summary>
@@ -506,6 +510,7 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     /// <summary>
     /// 明細行が1行のひな型の内容を、位置を戻せないストリームとして用意します。
     /// </summary>
+    /// <returns>ひな型の内容を先頭から順に読むストリーム。</returns>
     static ForwardOnlyStream ArrangeFor明細行が1行の位置を戻せないExcelひな型に作業記録を2件出力すると各記録の開始日時が入ります()
     {
         using var ひな型 = ArrangeTemplate();
@@ -522,6 +527,7 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     /// <summary>
     /// 書き込まれた出力を先頭から Excel ブックとして開きます。
     /// </summary>
+    /// <returns>出力を読み込んだ Excel ブック。</returns>
     Workbook OpenExportedWorkbook()
     {
         出力.Position = 0;
@@ -531,6 +537,7 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     /// <summary>
     /// 書き込まれた出力を先頭から型付きの Excel ブックとして開きます。
     /// </summary>
+    /// <returns>出力を読み込んだ型付きの Excel ブック。</returns>
     KizamuDataBook OpenExportedDataBook()
     {
         出力.Position = 0;
@@ -540,6 +547,9 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     /// <summary>
     /// 既定と同じ長さで、指定したプロジェクトに属する終了済みの作業記録を用意します。
     /// </summary>
+    /// <param name="project">作業記録の所属先。</param>
+    /// <param name="startedAt">開始日時。省略すると既定の開始日時にします。</param>
+    /// <returns>用意した作業記録。</returns>
     TimeRecord ArrangeProjectRecord(Project project, DateTimeOffset? startedAt = null)
     {
         var 記録の開始日時 = startedAt ?? 開始日時;
@@ -549,12 +559,15 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     /// <summary>
     /// 製品が配布する標準 Excel ひな型を読み取り用に開きます。
     /// </summary>
+    /// <returns>標準ひな型を読み取るストリーム。</returns>
     static FileStream ArrangeStandardTemplate()
         => File.OpenRead(Path.Combine(AppContext.BaseDirectory, "templates", "KizamuData.xlsx"));
 
     /// <summary>
     /// テスト用ひな型を開きます。指定がなければ開始日時列と終了日時列を持つひな型を使用します。
     /// </summary>
+    /// <param name="fileName">開くテスト用ひな型のファイル名。</param>
+    /// <returns>テスト用ひな型を読み取るストリーム。</returns>
     static FileStream ArrangeTemplate(string fileName = "CustomTimeRecordTemplate.xlsx")
         => File.OpenRead(Path.Combine(AppContext.BaseDirectory, "DataExchange", "TestData", fileName));
 
