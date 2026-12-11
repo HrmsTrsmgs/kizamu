@@ -63,14 +63,14 @@ describe('projectRegistrationReducer', () => {
 
     it('入力したプロジェクトを登録すると、追加ダイアログが閉じます', () => {
       /** 登録成功を受け取り、開いていたダイアログを閉じた状態。 */
-      const tested = projectRegistrationReducer(opened, { type: 'projectRegistered', project: プロジェクトA })
+      const tested = projectRegistrationReducer(opened, { type: 'projectRegistered', dialogId: opened.dialogId, project: プロジェクトA })
 
       tested.isOpen.should.equal(false)
     })
 
     it('プロジェクトを登録して追加ダイアログを開き直すと、名前の入力欄は空です', () => {
       /** プロジェクトの登録が確定した直後の状態。 */
-      const registered = projectRegistrationReducer(opened, { type: 'projectRegistered', project: プロジェクトA })
+      const registered = projectRegistrationReducer(opened, { type: 'projectRegistered', dialogId: opened.dialogId, project: プロジェクトA })
 
       /** 登録後に新規入力として開き直したフォーム。 */
       const tested = projectRegistrationReducer(registered, { type: 'dialogOpened' })
@@ -156,7 +156,7 @@ describe('projectRegistrationReducer', () => {
         })
 
         it('登録に成功するとエラー表示を解除します', () => {
-          getProjectRegistrationView(projectRegistrationReducer(failed, { type: 'projectRegistered', project: 登録済み })).should.include({
+          getProjectRegistrationView(projectRegistrationReducer(failed, { type: 'projectRegistered', dialogId: failed.dialogId, project: 登録済み })).should.include({
             isRegistrationFailed: false, isAuthenticationRequired: false
           })
         })
