@@ -197,7 +197,7 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     /// <summary>
     /// 標準ひな型への出力と取り込みを経ても、同じプロジェクトの作業記録が同じ所属先を持つことを確認します。
     /// </summary>
-    [Fact(Skip = "[作業記録とプロジェクトの復元 9] Excelでプロジェクトを番号で対応づけるときに解除します。")]
+    [Fact]
     public void 同じプロジェクトの作業記録2件を標準Excelで往復すると両方の記録が同じプロジェクトに属します()
     {
         using var 標準ひな型 = ArrangeStandardTemplate();
@@ -211,8 +211,9 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
         出力.Position = 0;
         var 取り込んだ記録 = ExcelTimeRecordImporter.Import(出力).ToArray();
 
-        取り込んだ記録[0].Project.Should().NotBeNull();
-        取り込んだ記録[1].Project.Should().BeSameAs(取り込んだ記録[0].Project);
+        取り込んだ記録.Should().HaveCount(2);
+        取り込んだ記録.First().Project.Should().NotBeNull();
+        取り込んだ記録.Last().Project.Should().BeSameAs(取り込んだ記録.First().Project);
     }
 
     /// <summary>

@@ -14,15 +14,17 @@ public static class ExcelTimeRecordImporter
     /// Excel ブックから作業記録を読み込みます。
     /// </summary>
     /// <param name="source">Kizamu の標準項目を持つ Excel ブック。</param>
-    /// <returns>読み込んだ作業記録。開始日時が空欄の行は除外し、「プロジェクト」列が空欄の記録はプロジェクト未指定（<see langword="null"/>）にします。</returns>
+    /// <returns>読み込んだ作業記録。開始日時が空欄の行は除外し、「プロジェクト」列が空欄の記録はプロジェクト未指定（<see langword="null"/>）にします。同じ名前のプロジェクトは同じインスタンスを共有します。</returns>
     public static IEnumerable<TimeRecord> Import(Stream source)
     {
         using var workbook = KizamuDataBook.Open(source);
 
+        var rows = workbook.Read().TimeRecords.Where(row => row.StartedAt is not null).ToArray();
+        var projectsByName = CreateProjectsByName(rows.Select(row => row.ProjectName));
+
         return
         [
-            .. from row in workbook.Read().TimeRecords
-               where row.StartedAt is not null
+            .. from row in rows
                select new TimeRecord(
                    Guid.NewGuid(),
                    ToJapanTime(row.StartedAt.GetValueOrDefault()),
@@ -31,9 +33,19 @@ public static class ExcelTimeRecordImporter
                        : null,
                    row.ProjectName == ""
                        ? null
-                       : new Project(row.ProjectName))
+                       : projectsByName[row.ProjectName])
         ];
     }
+
+    /// <summary>
+    /// 指定された名前ごとに <see cref="Project"/> を1つ作成し、プロジェクト名からそのインスタンスを引ける対応表を返します。
+    /// </summary>
+    /// <param name="names">プロジェクト名の列。同じ名前が複数あっても、対応表には1つのインスタンスだけを作成します。</param>
+    /// <returns>プロジェクト名から、その名前で作成した <see cref="Project"/> への対応表。</returns>
+    static Dictionary<string, Project> CreateProjectsByName(IEnumerable<string> names) =>
+        names
+            .Distinct()
+            .ToDictionary(name => name, name => new Project(name));
 
     /// <summary>
     /// Excel の日時値を日本時間として解釈します。
