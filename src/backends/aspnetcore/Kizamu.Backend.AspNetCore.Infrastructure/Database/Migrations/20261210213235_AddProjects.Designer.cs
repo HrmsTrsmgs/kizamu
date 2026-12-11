@@ -45,14 +45,11 @@ partial class _20261210213235_AddProjects
 
         modelBuilder.Entity("Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords.StoredTimeRecord", b =>
             {
-                b.Property<long>("Sequence")
+                b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("INTEGER");
-
-                b.Property<DateTimeOffset?>("EndedAt")
                     .HasColumnType("TEXT");
 
-                b.Property<Guid>("Id")
+                b.Property<DateTimeOffset?>("EndedAt")
                     .HasColumnType("TEXT");
 
                 b.Property<DateTimeOffset>("StartedAt")
@@ -61,10 +58,7 @@ partial class _20261210213235_AddProjects
                 b.Property<string>("UserId")
                     .HasColumnType("TEXT");
 
-                b.HasKey("Sequence");
-
-                b.HasIndex("Id")
-                    .IsUnique();
+                b.HasKey("Id");
 
                 b.ToTable("TimeRecords");
             });
