@@ -11,8 +11,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Kizamu.Backend.AspNetCore.Infrastructure.Database.Migrations;
 
 [DbContext(typeof(KizamuDatabase))]
-[Migration("20261210213235_AddProjects")]
-partial class _20261210213235_AddProjects
+[Migration("20261211110906_InitialTimeRecordDatabase")]
+partial class _20261211110906_InitialTimeRecordDatabase
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -45,11 +45,14 @@ partial class _20261210213235_AddProjects
 
         modelBuilder.Entity("Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords.StoredTimeRecord", b =>
             {
-                b.Property<Guid>("Id")
+                b.Property<long>("Sequence")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("INTEGER");
 
                 b.Property<DateTimeOffset?>("EndedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("Id")
                     .HasColumnType("TEXT");
 
                 b.Property<DateTimeOffset>("StartedAt")
@@ -58,7 +61,10 @@ partial class _20261210213235_AddProjects
                 b.Property<string>("UserId")
                     .HasColumnType("TEXT");
 
-                b.HasKey("Id");
+                b.HasKey("Sequence");
+
+                b.HasIndex("Id")
+                    .IsUnique();
 
                 b.ToTable("TimeRecords");
             });

@@ -1,3 +1,4 @@
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -5,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Kizamu.Backend.AspNetCore.Infrastructure.Database.Migrations;
 
 /// <inheritdoc />
-public partial class _20261210213235_AddProjects : Migration
+public partial class _20261211110906_InitialTimeRecordDatabase : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -24,6 +25,28 @@ public partial class _20261210213235_AddProjects : Migration
             {
                 table.PrimaryKey("PK_Projects", x => x.Sequence);
             });
+
+        migrationBuilder.CreateTable(
+            name: "TimeRecords",
+            columns: table => new
+            {
+                Sequence = table.Column<long>(type: "INTEGER", nullable: false)
+                    .Annotation("Sqlite:Autoincrement", true),
+                Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                StartedAt = table.Column<DateTimeOffset>(type: "TEXT", nullable: false),
+                EndedAt = table.Column<DateTimeOffset>(type: "TEXT", nullable: true),
+                UserId = table.Column<string>(type: "TEXT", nullable: true)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("PK_TimeRecords", x => x.Sequence);
+            });
+
+        migrationBuilder.CreateIndex(
+            name: "IX_TimeRecords_Id",
+            table: "TimeRecords",
+            column: "Id",
+            unique: true);
     }
 
     /// <inheritdoc />
@@ -31,5 +54,8 @@ public partial class _20261210213235_AddProjects : Migration
     {
         migrationBuilder.DropTable(
             name: "Projects");
+
+        migrationBuilder.DropTable(
+            name: "TimeRecords");
     }
 }

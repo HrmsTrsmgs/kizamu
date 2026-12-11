@@ -106,62 +106,6 @@ public sealed class KizamuDatabaseTests : IDisposable
             """INSERT INTO "__EFMigrationsLock" ("Id", "Timestamp") VALUES (1, '2026-08-01 00:00:00+00:00')""");
     }
 
-    /// <summary>
-    /// Sequence列がなく識別子が主キーである以前のマイグレーション定義で作った保存先でも、
-    /// 保存済みの記録を保ったまま新しい記録を追加できることを確かめます。
-    /// </summary>
-    [Trait("Category", "Integration")]
-    [Fact]
-    public void 以前のマイグレーション定義で作った保存先を開いて記録を追加すると保存済みの記録を保ったまま二件読めます()
-    {
-        ArrangeFor以前のマイグレーション定義で作った保存先を開いて記録を追加すると保存済みの記録を保ったまま二件読めます();
-        var 追加する記録 =
-            new StoredTimeRecord(Guid.NewGuid(), 未終了の記録.StartedAt.AddHours(1), null) { UserId = "first-user" };
-
-        using var tested = KizamuDatabase.Open(ファイル.ConnectionString);
-        tested.TimeRecords.Add(追加する記録);
-        tested.SaveChanges();
-
-        var 読み戻した記録 =
-            from record in tested.TimeRecords.AsNoTracking().AsEnumerable()
-            select (record.Id, record.StartedAt, record.EndedAt, record.UserId);
-        読み戻した記録.Should().BeEquivalentTo<(Guid, DateTimeOffset, DateTimeOffset?, string?)>(
-            [
-                (記録ID, 未終了の記録.StartedAt, null, "first-user"),
-                (追加する記録.Id, 追加する記録.StartedAt, null, "first-user"),
-            ]);
-    }
-
-    /// <summary>
-    /// 以前の InitialTimeRecordDatabase と AddUserIdToTimeRecords が作る表と適用履歴をSQLで再現し、
-    /// 本人の未終了の記録を一件保存して閉じます。
-    /// </summary>
-    void ArrangeFor以前のマイグレーション定義で作った保存先を開いて記録を追加すると保存済みの記録を保ったまま二件読めます()
-    {
-        using var database = CreateConfiguredDatabase(ファイル.ConnectionString);
-        database.Database.ExecuteSqlRaw(
-            """
-            CREATE TABLE "__EFMigrationsHistory" (
-                "MigrationId" TEXT NOT NULL CONSTRAINT "PK___EFMigrationsHistory" PRIMARY KEY,
-                "ProductVersion" TEXT NOT NULL
-            );
-            CREATE TABLE "TimeRecords" (
-                "Id" TEXT NOT NULL CONSTRAINT "PK_TimeRecords" PRIMARY KEY,
-                "StartedAt" TEXT NOT NULL,
-                "EndedAt" TEXT NULL,
-                "UserId" TEXT NULL
-            );
-            INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion") VALUES
-                ('20261201151923_InitialTimeRecordDatabase', '11.0.0'),
-                ('20261201164016_AddUserIdToTimeRecords', '11.0.0');
-            """);
-        database.Database.ExecuteSql(
-            $"""
-            INSERT INTO "TimeRecords" ("Id", "StartedAt", "UserId")
-            VALUES ({記録ID}, {未終了の記録.StartedAt}, 'first-user')
-            """);
-    }
-
     /// <summary>指定した記録に利用者IDを設定して保存します。</summary>
     static void SaveRecord(KizamuDatabase database, Guid recordId, string userId)
     {
