@@ -26,5 +26,12 @@ public sealed class InMemoryUserProjectRepositoryProvider : IUserProjectReposito
         /// <inheritdoc />
         public void Add(Project project) =>
             ImmutableInterlocked.Update(ref projects, static (current, addedProject) => current.Add(addedProject), project);
+
+        /// <inheritdoc />
+        public void Replace(Project project) =>
+            ImmutableInterlocked.Update(
+                ref projects,
+                static (current, replacement) => current.SetItem(current.FindIndex(saved => saved.Id == replacement.Id), replacement),
+                project);
     }
 }

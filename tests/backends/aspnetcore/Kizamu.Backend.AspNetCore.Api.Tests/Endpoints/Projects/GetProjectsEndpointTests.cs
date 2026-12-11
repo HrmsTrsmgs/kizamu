@@ -2,10 +2,8 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using AwesomeAssertions;
-using Kizamu.Backend.AspNetCore.Application.Projects;
 using Kizamu.Domain;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Kizamu.Backend.AspNetCore.Api.Tests.Endpoints.Projects;
 
@@ -18,7 +16,7 @@ using static Kizamu.TestSupport.TestCancellation;
 public sealed class GetProjectsEndpointTests(
     WebApplicationFactory<Program> factory,
     AuthenticatedEndpointTestBase.SigningKeyFixture signingKey)
-    : AuthenticatedEndpointTestBase(factory, signingKey)
+    : ProjectEndpointTestBase(factory, signingKey)
 {
     /// <summary>本人の保存先に用意する通常のプロジェクトです。</summary>
     readonly Project 開発 = new("開発", "first-project");
@@ -59,10 +57,4 @@ public sealed class GetProjectsEndpointTests(
         var expected = JsonNode.Parse("""[{"id":"second-project","name":"review"},{"id":null,"name":"development"}]""");
         JsonNode.DeepEquals(json, expected).Should().BeTrue("保存順、名前、識別子の値とキーの有無が一致するため");
     }
-
-    /// <summary>指定利用者の保存済みプロジェクトを用意します。</summary>
-    /// <param name="user">用意したプロジェクトの所有者となる利用者識別子。</param>
-    /// <param name="project">保存済みとして用意するプロジェクト。</param>
-    void Arrange保存済みのプロジェクト(string user, Project project) =>
-        ConfiguredFactory.Services.GetRequiredService<IUserProjectRepositoryProvider>().For(new User(user)).Add(project);
 }

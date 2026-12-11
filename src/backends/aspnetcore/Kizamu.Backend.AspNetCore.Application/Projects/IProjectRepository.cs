@@ -11,4 +11,8 @@ public interface IProjectRepository
     /// <summary>新しいプロジェクトをこの利用者の一覧に追加します。</summary>
     /// <param name="project">この保存先に登録するプロジェクト。</param>
     void Add(Project project);
+
+    /// <summary>同じ識別子で保存済みのプロジェクトを、渡された内容で置き換えます。登録順は保たれます。</summary>
+    /// <param name="project">置き換え後のプロジェクト。識別子で置き換え対象を決めます。</param>
+    void Replace(Project project);
 }

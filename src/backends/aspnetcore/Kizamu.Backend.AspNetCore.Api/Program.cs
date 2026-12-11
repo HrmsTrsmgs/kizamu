@@ -28,6 +28,7 @@ static WebApplication CreateApplication(string[] args)
     var projectEndpoints = app.MapGroup("/api/projects").AddEndpointFilter(RequireSameOrigin);
     projectEndpoints.MapRegisterProjectEndpoint();
     projectEndpoints.MapGetProjectsEndpoint();
+    projectEndpoints.MapRenameProjectEndpoint();
 
     var timeRecordEndpoints = app.MapGroup("/api/time-records");
     var sameOriginEndpoints = timeRecordEndpoints.MapGroup("").AddEndpointFilter(RequireSameOrigin);
