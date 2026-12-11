@@ -56,5 +56,5 @@ public static partial class ExcelTimeRecordExporter
     /// <param name="timestamp">日本時間に換算するオフセット付きの日時。</param>
     /// <returns>Excel に書き込む、オフセットを含まない日本時間の日時。</returns>
     [UserMapping(Default = true)]
-    static DateTime ToExcelDateTime(DateTimeOffset timestamp) => timestamp.ToOffset(TimeSpan.FromHours(9)).DateTime;
+    static DateTime ToExcelDateTime(DateTimeOffset timestamp) => timestamp.ToOffset(JapanTime.Offset).DateTime;
 }

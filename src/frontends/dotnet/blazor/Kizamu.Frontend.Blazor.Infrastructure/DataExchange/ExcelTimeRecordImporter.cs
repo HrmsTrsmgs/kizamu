@@ -10,16 +10,11 @@ namespace Kizamu.Frontend.Blazor.Infrastructure.DataExchange;
 public static class ExcelTimeRecordImporter
 {
     /// <summary>
-    /// Excel の日時値を解釈するときに使う日本時間の時差です。
-    /// </summary>
-    static readonly TimeSpan japanOffset = TimeSpan.FromHours(9);
-
-    /// <summary>
     /// Excel ブックから作業記録を読み込みます。
     /// </summary>
     /// <param name="source">Kizamu の標準項目を持つ Excel ブック。</param>
     /// <returns>読み込んだ作業記録。開始日時が空欄の行は除外し、「プロジェクト」列が空欄の記録はプロジェクト未指定（<see langword="null"/>）にします。同じ名前のプロジェクトは同じインスタンスを共有します。</returns>
-    public static IEnumerable<TimeRecord> Import(Stream source)
+    public static IReadOnlyList<TimeRecord> Import(Stream source)
     {
         using var workbook = KizamuDataBook.Open(source);
 
@@ -61,5 +56,5 @@ public static class ExcelTimeRecordImporter
     /// </summary>
     /// <param name="value">Excel に記録されている日本時間の日時値。</param>
     /// <returns>日本時間の時差を持つ日時。</returns>
-    static DateTimeOffset ToJapanTime(DateTime value) => new(value, japanOffset);
+    static DateTimeOffset ToJapanTime(DateTime value) => new(value, JapanTime.Offset);
 }
