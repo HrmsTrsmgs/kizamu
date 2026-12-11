@@ -3,7 +3,7 @@ using Kizamu.Domain;
 
 namespace Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 
-/// <summary>記録の時刻と経過時間を画面用の文字列に整えます。</summary>
+/// <summary>記録の時刻と時間の長さを画面用の文字列に整えます。</summary>
 public static class TimeRecordTimesFormatter
 {
     /// <summary>記録の時刻を日本時間の年月日時分で表します。</summary>
@@ -19,8 +19,8 @@ public static class TimeRecordTimesFormatter
     public static string FormatDuration(TimeRecord record, TimeProvider clock) =>
         FormatDuration(record.DurationAt(record.EndedAt ?? clock.GetUtcNow()));
 
-    /// <summary>経過時間を通算の時間と分で表します。</summary>
-    /// <param name="elapsed">記録の開始から経過した時間。</param>
+    /// <summary>時間の長さを通算の時間と分で表します。</summary>
+    /// <param name="duration">表示する時間の長さ。経過時間や、重なりを按分した実質時間を指定します。</param>
     /// <returns>24 時間を超えても時間を通算し、分未満を省いた表示文字列。</returns>
-    public static string FormatDuration(TimeSpan elapsed) => $"{(long)elapsed.TotalHours}時間{elapsed.Minutes}分";
+    public static string FormatDuration(TimeSpan duration) => $"{(long)duration.TotalHours}時間{duration.Minutes}分";
 }
