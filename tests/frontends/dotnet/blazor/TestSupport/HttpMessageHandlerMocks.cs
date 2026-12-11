@@ -30,7 +30,24 @@ public static class HttpMessageHandlerMocks
         /// <param name="body">各 HTTP 応答の JSON 本文として返すデータ。</param>
         /// <param name="statusCode">指定の JSON と組み合わせて返す HTTP ステータス。省略時は正常応答。</param>
         public void RespondWithJson<T>(T body, HttpStatusCode statusCode = HttpStatusCode.OK) =>
-            self.RespondWith(() => new HttpResponseMessage(statusCode) { Content = JsonContent.Create(body) });
+            self.RespondWith(() => JsonResponse(body, statusCode));
+
+        /// <summary>指定した内容と状態のJSON応答を返すよう設定し、受け取った要求のメディアタイプと本文を確認用のタスクで返します。</summary>
+        /// <typeparam name="T">JSON 本文としてシリアライズするデータの型。</typeparam>
+        /// <param name="body">応答の JSON 本文として返すデータ。</param>
+        /// <param name="statusCode">応答の HTTP ステータス。省略時は正常応答。</param>
+        /// <returns>要求の本文が到着した時点で、そのメディアタイプと内容を返すタスク。</returns>
+        public Task<(string? MediaType, string Body)> RespondWithJsonCapturingContent<T>(T body, HttpStatusCode statusCode = HttpStatusCode.OK)
+        {
+            var captured = new TaskCompletionSource<(string?, string)>();
+            self.RespondWith(async (request, cancellationToken) =>
+            {
+                var content = request.Content ?? throw new InvalidOperationException("Capturing a request requires request content.");
+                captured.SetResult((content.Headers.ContentType?.MediaType, await content.ReadAsStringAsync(cancellationToken)));
+                return JsonResponse(body, statusCode);
+            });
+            return captured.Task;
+        }
 
         /// <summary>要求ごとに応答を生成するファクトリーを設定します。</summary>
         /// <param name="createResponse">各要求に対して新しい HTTP 応答を生成する関数。</param>
@@ -56,6 +73,14 @@ public static class HttpMessageHandlerMocks
                     && AuthorizationOf(it) == authorization,
                 times);
     }
+
+    /// <summary>指定した状態と、内容をJSONにした本文を持つ応答を作ります。</summary>
+    /// <typeparam name="T">JSON 本文としてシリアライズするデータの型。</typeparam>
+    /// <param name="body">応答の JSON 本文にするデータ。</param>
+    /// <param name="statusCode">応答の HTTP ステータス。</param>
+    /// <returns>新しい HTTP 応答。</returns>
+    static HttpResponseMessage JsonResponse<T>(T body, HttpStatusCode statusCode) =>
+        new(statusCode) { Content = JsonContent.Create(body) };
 
     /// <summary>要求の認証方式と資格情報を含むヘッダー値を取得します。認証情報がなければnullです。</summary>
     /// <param name="request">認証ヘッダーの有無と値を読み取る HTTP 要求。</param>

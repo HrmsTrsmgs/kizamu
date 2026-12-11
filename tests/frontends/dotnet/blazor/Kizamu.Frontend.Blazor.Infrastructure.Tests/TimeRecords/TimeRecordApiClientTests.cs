@@ -102,6 +102,44 @@ public sealed class TimeRecordApiClientTests : IDisposable
         handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Post, "/api/time-records/start", "Bearer id-token", Times.Once());
     }
 
+    /// <summary>プロジェクトを指定した開始要求にその識別子をJSONで送ります。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact]
+    public async Task プロジェクトを指定して記録を開始すると識別子をJSONのprojectIdで送ります()
+    {
+        var request = ArrangeForプロジェクトを指定して記録を開始すると識別子をJSONのprojectIdで送ります();
+
+        await tested.StartTimeRecordAsync(new Project("開発", "development"));
+
+        handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Post, "/api/time-records/start", "Bearer id-token", Times.Once());
+        var (mediaType, body) = await request;
+        mediaType.Should().Be("application/json");
+        JsonSerializer.Deserialize<Dictionary<string, string>>(body).Should().Contain("projectId", "development");
+    }
+
+    /// <summary>開始要求のメディアタイプと本文を捕捉し、通常の開始結果を返します。</summary>
+    /// <returns>開始要求の本文が到着した時点で、そのメディアタイプと内容を返すタスク。</returns>
+    Task<(string? MediaType, string Body)> ArrangeForプロジェクトを指定して記録を開始すると識別子をJSONのprojectIdで送ります() =>
+        handler.RespondWithJsonCapturingContent(開始した記録, HttpStatusCode.Created);
+
+    /// <summary>開始応答の識別子が指定と一致すると、返る記録は指定と同じ識別子のプロジェクトの所属を持ちます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact]
+    public async Task 指定と一致するprojectIdを持つJSON応答で開始した記録は指定と同じ識別子のプロジェクトに所属します()
+    {
+        ArrangeFor指定と一致するprojectIdを持つJSON応答で開始した記録は指定と同じ識別子のプロジェクトに所属します("development");
+
+        TimeRecord 受信した記録 = await tested.StartTimeRecordAsync(new Project("開発", "development"));
+
+        受信した記録.Project.Should().NotBeNull();
+        受信した記録.Project.Id.Should().Be("development");
+    }
+
+    /// <summary>通常の開始結果に、指定した所属先の識別子を加えた応答を返します。</summary>
+    /// <param name="projectId">開始応答に含める所属先の識別子。</param>
+    void ArrangeFor指定と一致するprojectIdを持つJSON応答で開始した記録は指定と同じ識別子のプロジェクトに所属します(string projectId) =>
+        handler.RespondWithJson(new { id = 記録ID, startedAt = 開始時刻, endedAt = (DateTimeOffset?)null, projectId }, HttpStatusCode.Created);
+
     /// <summary>記録開始APIのJSON応答を作業記録へ変換します。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
@@ -249,6 +287,18 @@ public sealed class TimeRecordApiClientTests : IDisposable
         (await 操作.Should().ThrowAsync<HttpRequestException>()).Which.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
+    /// <summary>プロジェクトを指定した開始でも、HTTPエラーはステータスコード付きの例外として呼び出し元へ伝わります。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact(Skip = "Blazorプロジェクト指定開始の失敗通知 1: 指定した開始のHTTPエラーの伝わり方を直接検証する工程に着手するときに解除する")]
+    public async Task プロジェクトを指定した記録開始APIの応答がHTTPエラーなら本文が正常でもステータスコード付きの例外が発生します()
+    {
+        Arrange開始応答(HttpStatusCode.Forbidden);
+
+        var 操作 = () => tested.StartTimeRecordAsync(new Project("開発", "development"));
+
+        (await 操作.Should().ThrowAsync<HttpRequestException>()).Which.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
     /// <summary>記録終了APIの応答がHTTPエラーなら本文が正常でもステータスコード付きの例外が発生します。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
@@ -281,6 +331,18 @@ public sealed class TimeRecordApiClientTests : IDisposable
         Arrange開始応答(HttpStatusCode.Unauthorized);
 
         var 操作 = () => tested.StartTimeRecordAsync();
+
+        await 操作.Should().ThrowAsync<AuthenticationRequiredException>();
+    }
+
+    /// <summary>プロジェクトを指定した開始でも、認証の拒否は再ログインが必要なこととして呼び出し元へ伝わります。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact(Skip = "Blazorプロジェクト指定開始の失敗通知 2: 指定した開始の認証拒否の伝わり方を直接検証する工程に着手するときに解除する")]
+    public async Task プロジェクトを指定した記録開始APIが認証を拒否すると再ログインが必要なことを呼び出し元へ通知します()
+    {
+        Arrange開始応答(HttpStatusCode.Unauthorized);
+
+        var 操作 = () => tested.StartTimeRecordAsync(new Project("開発", "development"));
 
         await 操作.Should().ThrowAsync<AuthenticationRequiredException>();
     }

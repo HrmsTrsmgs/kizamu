@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using AwesomeAssertions;
 using Kizamu.Domain;
@@ -65,17 +64,8 @@ public sealed class ProjectApiClientTests : IDisposable
 
     /// <summary>登録要求のメディアタイプと本文を捕捉し、確認用に返すタスクを用意します。</summary>
     /// <returns>登録要求の本文が到着した時点で、そのメディアタイプと内容を返すタスク。</returns>
-    Task<(string? MediaType, string Body)> ArrangeForプロジェクト登録APIへ認証付きPOSTで名前をJSONで送ります()
-    {
-        var captured = new TaskCompletionSource<(string?, string)>();
-        handler.RespondWith(async (request, cancellationToken) =>
-        {
-            var content = request.Content ?? throw new InvalidOperationException("Registration requires request content.");
-            captured.SetResult((content.Headers.ContentType?.MediaType, await content.ReadAsStringAsync(cancellationToken)));
-            return new(HttpStatusCode.Created) { Content = JsonContent.Create(new { name = "開発" }) };
-        });
-        return captured.Task;
-    }
+    Task<(string? MediaType, string Body)> ArrangeForプロジェクト登録APIへ認証付きPOSTで名前をJSONで送ります() =>
+        handler.RespondWithJsonCapturingContent(new { name = "開発" }, HttpStatusCode.Created);
 
     /// <summary>登録要求に指定した名前と応答の名前が異なる場合でも、応答の名前を持つプロジェクトが返ることを確かめます。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
