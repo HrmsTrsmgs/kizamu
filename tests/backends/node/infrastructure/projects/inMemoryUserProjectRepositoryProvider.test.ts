@@ -69,7 +69,11 @@ describe('本人のプロジェクトを保存したとき', () => {
   })
 })
 
-/** 指定した利用者の保存先にプロジェクトを追加しておきます。 */
+/**
+ * 指定した利用者の保存先にプロジェクトを追加しておきます。
+ * @param user プロジェクトを所有する利用者。
+ * @param project 本人の保存先に加えるプロジェクト。
+ */
 function arrangeSavedProjects(user: User, project: Project) {
   tested.for(user).add(project)
 }

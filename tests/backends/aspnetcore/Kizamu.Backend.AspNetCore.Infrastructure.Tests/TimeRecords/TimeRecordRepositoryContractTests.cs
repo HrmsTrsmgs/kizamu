@@ -121,6 +121,10 @@ public abstract class TimeRecordRepositoryContractTests(Func<ITimeRecordReposito
     }
 
     /// <summary>同じ記録への二つの終了更新を並行して実行し、成功と例外を収集します。</summary>
+    /// <param name="recordId">二つの終了要求が共通して指定する保存済み記録の識別子。</param>
+    /// <param name="firstEndedAt">一方の終了更新で指定する終了時刻。</param>
+    /// <param name="secondEndedAt">他方の終了更新で指定する終了時刻。</param>
+    /// <returns>成功した更新の戻り値と失敗した更新の例外の組。並行実行のため各集合の順序は保証しません。</returns>
     (IReadOnlyCollection<TimeRecord> Results, IReadOnlyCollection<Exception> Errors) 並行して終了する(
         Guid recordId, DateTimeOffset firstEndedAt, DateTimeOffset secondEndedAt)
     {
@@ -145,6 +149,7 @@ public abstract class TimeRecordRepositoryContractTests(Func<ITimeRecordReposito
     }
 
     /// <summary>指定された記録を、並び順を保って更新前の保存先へ用意します。</summary>
+    /// <param name="records">更新前の保存状態として配列の順に追加する記録群。</param>
     void Arrange保存済みの記録(params TimeRecord[] records)
     {
         foreach (var record in records)

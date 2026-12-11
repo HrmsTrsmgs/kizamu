@@ -11,7 +11,11 @@ type TimeRecordTimesViewProps = {
   labelled?: boolean
 }
 
-/** 開始・終了時刻と所要時間を表示し、進行中は終了時刻の位置に記録中と表示します。 */
+/**
+ * 開始・終了時刻と所要時間を表示し、進行中は終了時刻の位置に記録中と表示します。
+ * @param props 表示する記録と、時刻要素に個別のアクセシブルな名前を付けるかどうかの指定。
+ * @returns 開始時刻、終了状態、作業時間を表示する要素。
+ */
 export default function TimeRecordTimesView({
   record,
   labelled = false,
@@ -20,10 +24,11 @@ export default function TimeRecordTimesView({
   const times = useTimeRecordTimes(record)
 
   /**
-   * 機械可読な日時と表示文字列を同じ時刻要素に設定し、操作欄だけに個別の名前を付けます。
+   * 表示用・機械可読の日時を提供する時刻要素を返します。
    * @param instant 画面に表示する時間記録の絶対時刻。
    * @param text 時刻の表示文字列。表示値がない場合は null。
    * @param accessibleName 時刻の用途を示すアクセシブルな名前。
+   * @returns 機械可読な日時と表示文字列を持つ時刻要素。個別のアクセシブル名を表示する指定がある場合は、その名前も持ちます。
    */
   function renderTime(instant: Temporal.Instant, text: string | null, accessibleName: string) {
     return (

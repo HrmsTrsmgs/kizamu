@@ -36,18 +36,21 @@
     TimeRecordDurationRefreshTimer? refreshTimer;
 
     /// <summary>同じ日時点を表示用の時刻とHTMLの日時属性に対応付け、操作欄にだけ名前を付けます。</summary>
+    /// <param name="instant">表示およびHTMLのdatetime属性に用いる時刻。</param>
+    /// <param name="accessibleName">操作欄で開始・終了時刻を区別するアクセシブルな名前。</param>
+    /// <returns>指定の時刻を表示するtime要素の描画片。</returns>
     RenderFragment RenderTime(DateTimeOffset instant, string accessibleName) =>
         @<time aria-label="@(Labelled ? accessibleName : null)" datetime="@instant.ToHtmlDateTimeAttribute()">
             @TimeRecordTimesFormatter.FormatDateTime(instant)
         </time>;
 
-    /// <summary>更新対象の記録が変わったとき、進行中の場合だけ経過時間の定期更新を設定します。</summary>
+    /// <summary>記録の状態に応じ、記録中は経過時間の定期更新を開始し、終了済みなら定期更新を止めます。</summary>
     protected override void OnParametersSet()
     {
         refreshTimer ??= new(Clock, () => InvokeAsync(StateHasChanged));
         refreshTimer.ScheduleRefresh(Record.IsRecording);
     }
 
-    /// <summary>画面から取り除かれた際に、経過時間表示用のタイマーを解放します。</summary>
+    /// <summary>画面の経過時間の定期更新を停止し、関連するリソースを解放します。</summary>
     public void Dispose() => refreshTimer?.Dispose();
 }

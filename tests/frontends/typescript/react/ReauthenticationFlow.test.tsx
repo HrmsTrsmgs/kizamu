@@ -36,12 +36,22 @@ describe('再ログインへの画面切替', () => {
   it.each([
     {
       name: '初回一覧取得',
+      /** 初回一覧の取得を認証失敗にします。 */
       prepare: () => arrangeFailedList(new AuthenticationRequiredError()),
+      /**
+       * ログイン後の初回取得だけが検証対象なので、追加の記録操作は行いません。
+       * @returns 追加の記録操作を行わず完了するPromise。
+       */
       operate: async (): Promise<void> => undefined,
     },
     {
       name: '記録の開始',
+      /** 記録の開始要求を認証失敗にします。 */
       prepare: () => service.startTimeRecord.mockRejectedValueOnce(new AuthenticationRequiredError()),
+      /**
+       * ログイン後の記録開始ボタンから認証失敗を発生させます。
+       * @returns 記録開始ボタンが操作可能になってクリックを通知するまでの待機処理。
+       */
       operate: (): Promise<void> => 記録を操作する('記録を開始'),
     },
   ])('$nameで認証を確認できないと案内とGoogleログイン入口を表示して記録画面を閉じます', async ({ prepare, operate }) => {
@@ -96,12 +106,18 @@ describe('再ログインへの画面切替', () => {
     should.not.exist(screen.queryByRole('button', { name: 'Googleでログイン' }))
   })
 
-  /** 現在のセッションで一覧取得に指定した失敗を返します。 */
+  /**
+   * 現在のセッションの次の一覧取得が指定の例外で失敗する前提を用意します。
+   * @param error 初回一覧の取得で通知させる例外。
+   */
   function arrangeFailedList(error: Error) {
     service.getTimeRecords.mockRejectedValueOnce(error)
   }
 
-  /** 旧セッションの一覧応答を保留し、テストから到着時点を制御できるようにします。 */
+  /**
+   * 旧セッションの一覧応答を保留し、テストから到着時点を制御できるようにします。
+   * @returns 旧セッションの一覧応答を解決または拒否できる保留値。
+   */
   function arrangePendingList() {
     /** 旧セッションで保留した一覧応答。 */
     const response = Promise.withResolvers<readonly TimeRecord[]>()
@@ -109,7 +125,11 @@ describe('再ログインへの画面切替', () => {
     return response
   }
 
-  /** 記録の終了で認証が切れ、再ログインの案内が表示された状態にします。 */
+  /**
+   * 記録の終了で認証が切れ、再ログインの案内が表示された状態にします。
+   * @param record ログイン後に終了操作を行う進行中の記録。
+   * @returns 終了時の認証失敗が再ログイン案内に反映されるまでの待機処理。
+   */
   async function arrangeReauthenticationRequiredAfterEnd(record: TimeRecord) {
     service.getTimeRecords.mockResolvedValueOnce([record])
     service.endTimeRecord.mockRejectedValueOnce(new AuthenticationRequiredError())
@@ -121,6 +141,7 @@ describe('再ログインへの画面切替', () => {
   /**
    * 指定した開始または終了ボタンが有効になった後にクリックします。
    * @param name クリックする記録操作ボタンのアクセシブルな名前。
+   * @returns ボタンが有効になり、クリックを通知するまでの待機処理。
    */
   async function 記録を操作する(name: string) {
     /** 記録状態が操作可能になるまで監視するボタン。 */
@@ -129,7 +150,10 @@ describe('再ログインへの画面切替', () => {
     fireEvent.click(button)
   }
 
-  /** 既定の開始・終了応答を持つ独立した記録サービスを用意します。 */
+  /**
+   * 既定の開始・終了応答を持つ独立した記録サービスを用意します。
+   * @returns 記録一覧、開始、終了の要求と応答を互いに独立して設定できるサービス。
+   */
   function arrangeRecordingGateway() {
     return createTimeRecordGatewayMock(記録, 記録.end(記録.startedAt.add({
       /** テストで基準時刻をずらす時間数。 */

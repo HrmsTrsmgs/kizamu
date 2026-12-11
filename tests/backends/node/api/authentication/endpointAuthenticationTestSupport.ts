@@ -11,12 +11,16 @@ export const defaultUser = 'test-user'
 /**
  * 検証器に渡すテスト専用の識別値をBearer資格情報にします。
  * @param user 検証器が利用者の識別子として扱う値。省略すると共通の利用者を使います。
+ * @returns Authorizationヘッダーに設定するBearer形式の値。
  */
 export function authorization(user = defaultUser) {
   return 'Bearer ' + user
 }
 
-/** 既定では受け取ったテスト用トークンを利用者の識別子にする検証器を用意します。 */
+/**
+ * 既定では受け取ったテスト用トークンを利用者の識別子にする検証器を用意します。
+ * @returns 呼び出しの観測と認証結果の差し替えができる検証関数。
+ */
 export function createTokenVerifierMock() {
   return vi.fn<IdTokenVerifier['verify']>(
     /** @param token 代役の検証器が利用者の識別子として受け取るトークン。 */

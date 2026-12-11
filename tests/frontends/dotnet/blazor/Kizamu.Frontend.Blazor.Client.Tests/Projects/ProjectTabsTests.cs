@@ -25,6 +25,7 @@ public sealed class ProjectTabsTests : IAsyncLifetime
     int 追加の通知回数;
 
     /// <summary>同名のプロジェクトを含むタブを、後のプロジェクトAが選択された状態で表示します。</summary>
+    /// <returns>同名の二つのうち後のタブが選択され、操作の通知を検証できる画面が用意された時点で完了する非同期処理。</returns>
     public async ValueTask InitializeAsync()
     {
         var gateway = new Mock<IProjectGateway>();
@@ -92,6 +93,7 @@ public sealed class ProjectTabsTests : IAsyncLifetime
     }
 
     /// <summary>末尾のプロジェクトタブから右矢印キーで未指定タブを選択し、フォーカスも移します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 末尾のプロジェクトタブで右矢印キーを押すと先頭の未指定タブにフォーカスを移して選択します()
     {
@@ -106,6 +108,7 @@ public sealed class ProjectTabsTests : IAsyncLifetime
     }
 
     /// <summary>プロジェクトBのタブから左矢印キーで直前のプロジェクトを選択し、フォーカスも移します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task プロジェクトBのタブで左矢印キーを押すと直前のタブにフォーカスを移して選択します()
     {
@@ -119,6 +122,7 @@ public sealed class ProjectTabsTests : IAsyncLifetime
     }
 
     /// <summary>下矢印キーでは、タブの選択もフォーカスも移しません。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task プロジェクトタブで下矢印キーを押しても選択を通知せずフォーカスを移しません()
     {
@@ -148,6 +152,7 @@ public sealed class ProjectTabsTests : IAsyncLifetime
     }
 
     /// <summary>ケース内で描画したコンポーネントとその描画環境を解放します。</summary>
+    /// <returns>描画環境を解放したことを表す完了済みの ValueTask。</returns>
     public ValueTask DisposeAsync()
     {
         context.Dispose();

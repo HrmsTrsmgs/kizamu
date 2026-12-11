@@ -72,11 +72,13 @@ public sealed class InMemoryUserTimeRecordRepositoryProviderTests
     }
 
     /// <summary>並行して追加するための異なる識別子を持つ指定件数の記録を生成します。</summary>
+    /// <param name="count">並行追加の対象として用意する記録の件数。</param>
+    /// <returns>互いに異なる識別子を持ち、並行して追加できる進行中の記録群。</returns>
     static TimeRecord[] ArrangeFor同じ識別子の利用者に並行して記録を追加するとすべて同じ保存先に残ります(int count) =>
         [.. from _ in Enumerable.Range(0, count)
             select TimeRecord.Start(DateTimeOffset.UnixEpoch)];
 
-    /// <summary>所有者の異なる二つの記録を、それぞれ本人の保存先に直接追加します。</summary>
+    /// <summary>二人の利用者がそれぞれ本人の記録を保存済みである状態を用意します。</summary>
     void Arrange二人の保存済み記録()
     {
         tested.For(本人).Add(本人の記録);

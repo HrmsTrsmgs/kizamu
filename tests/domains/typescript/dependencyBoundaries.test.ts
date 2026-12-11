@@ -104,6 +104,7 @@ describe('共有Domainに適用するESLintの依存制約', () => {
 /**
  * TypeScriptの断片を検査し、各診断の規則名と文面に絞って返します。
  * @param code 依存規則の検査に渡す TypeScript のソース。
+ * @returns 対象の断片で発生した各規則の識別子と診断文の配列を返す待機処理。
  */
 async function reportedDiagnostics(code: string) {
   /** 仮想ファイル1件に対応する検査結果。ここから各規則の診断を取り出します。 */

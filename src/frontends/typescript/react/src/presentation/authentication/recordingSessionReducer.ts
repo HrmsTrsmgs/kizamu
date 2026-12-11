@@ -1,7 +1,7 @@
 import type { ProjectGateway } from '../projects/projectGateway'
 import type { TimeRecordGateway } from '../timeRecords/timeRecordGateway'
 
-/** 同じログインで作られ、ログアウト時に一緒に破棄される二つのサービス。 */
+/** 同じログインに対応し、ログアウト時にまとめて利用対象から外れる二つのサービス。 */
 export type RecordingSession = {
   /** このログインで作業記録を読み書きする接続先。再認証通知の発生元の識別にも使います。 */
   timeRecords: TimeRecordGateway
@@ -46,6 +46,7 @@ export const initialRecordingSessionState: RecordingSessionState = {
  * ログインの開始と終了、再認証の通知をセッション状態へ反映します。
  * @param state 通知を受け取る時点の状態。
  * @param action 利用者の操作または再認証の通知。
+ * @returns 通知を反映したセッション状態。以前のセッションへの認証切れ通知だけでは現在のログインを破棄しません。
  */
 export function recordingSessionReducer(state: RecordingSessionState, action: RecordingSessionAction): RecordingSessionState {
   switch (action.type) {
@@ -62,8 +63,9 @@ export function recordingSessionReducer(state: RecordingSessionState, action: Re
 }
 
 /**
- * 現在のログインがなく再認証の通知を受け取っている場合、再ログインを案内します。
+ * 再ログインの案内が必要な状態かを判定します。
  * @param state 現在のログインと再認証通知の状態。
+ * @returns ログイン中のセッションがなく、再認証を要求されている場合は true。
  */
 export function isAuthenticationRequired(state: RecordingSessionState): boolean {
   return state.session === undefined && state.authenticationRequiredFor !== undefined

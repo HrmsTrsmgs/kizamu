@@ -23,7 +23,10 @@ describe('checkHealthStatus', () => {
     ;(await tested(health)).should.equal(false)
   })
 
-  /** 指定した正常または異常の確認結果を返すようにします。 */
+  /**
+   * 指定した正常または異常の確認結果を返すようにします。
+   * @param isHealthy 正常ならtrue、異常ならfalseとして返す接続確認結果。
+   */
   function arrangeCheckResult(isHealthy: boolean) {
     health.checkHealth.mockResolvedValue(isHealthy)
   }

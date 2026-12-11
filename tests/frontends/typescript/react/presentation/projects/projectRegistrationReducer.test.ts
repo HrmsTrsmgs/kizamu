@@ -116,6 +116,7 @@ describe('projectRegistrationReducer', () => {
     }
   ] as const)('$name のとき', ({ action, flags }) => {
     describe('名前を入力済みの開いているダイアログに失敗が届くとき', () => {
+      /** 登録要求に失敗する前の、名前を入力済みで開いたダイアログの状態。 */
       let opened: typeof initialProjectRegistrationState
 
       beforeEach(() => {
@@ -169,6 +170,7 @@ describe('projectRegistrationReducer', () => {
       })
 
       describe('失敗が届いた閉じたダイアログ', () => {
+        /** ダイアログを閉じたまま登録の失敗種別を反映した状態。 */
         let failed: typeof initialProjectRegistrationState
 
         beforeEach(() => {
@@ -184,7 +186,10 @@ describe('projectRegistrationReducer', () => {
     })
   })
 
-  /** 名前を入力済みで開いている追加ダイアログを準備します。 */
+  /**
+   * 名前が入力済みで、追加ダイアログが開いている状態を用意します。
+   * @returns プロジェクト名の下書きを持ち、開いているダイアログの状態。
+   */
   function arrangeOpenedRegistration() {
     return { ...initialProjectRegistrationState, projectName: 'プロジェクトA', isOpen: true }
   }

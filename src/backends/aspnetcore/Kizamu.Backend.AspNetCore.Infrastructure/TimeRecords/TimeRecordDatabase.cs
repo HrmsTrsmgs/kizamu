@@ -8,10 +8,12 @@ internal sealed class TimeRecordDatabase : DbContext
     /// <summary>作業記録を格納するTimeRecordsテーブルに対応します。</summary>
     public DbSet<StoredTimeRecord> TimeRecords => Set<StoredTimeRecord>();
 
-    /// <summary>保存先への接続前にSQLiteのモデルを構築できるようにします。</summary>
+    /// <summary>SQLite保存先を利用するデータベースの設定を行います。</summary>
+    /// <param name="optionsBuilder">このデータベースのSQLiteプロバイダーを構成するビルダー。</param>
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) => optionsBuilder.UseSqlite();
 
-    /// <summary>読み取り専用のプロパティを作業記録の主キーと保存列に割り当てます。</summary>
+    /// <summary>作業記録の識別子を主キーとし、開始・終了時刻と任意の利用者識別子を保存できるモデルを定義します。</summary>
+    /// <param name="modelBuilder">作業記録の保存形式を構成するビルダー。</param>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         var record = modelBuilder.Entity<StoredTimeRecord>();

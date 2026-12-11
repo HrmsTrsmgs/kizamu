@@ -7,9 +7,10 @@ namespace Kizamu.Backend.AspNetCore.Api.Endpoints.Projects;
 static class GetProjectsEndpoint
 {
     /// <summary>プロジェクトの経路グループに一覧取得を追加します。</summary>
+    /// <param name="self">プロジェクト一覧取得の経路を登録するグループ。</param>
     extension(RouteGroupBuilder self)
     {
-        /// <summary>グループのルートへの GET に、本人のプロジェクト名を JSON 配列で返します。</summary>
+        /// <summary>グループのルートに、本人のプロジェクト名と保存済み識別子の一覧をJSON配列で返すGET経路を登録します。</summary>
         internal void MapGetProjectsEndpoint()
         {
             self.MapGet(

@@ -4,8 +4,9 @@ import type { TimeRecord } from 'kizamu-domain-typescript'
 import { formatTimeRecordTimes } from './formatTimeRecordTimes'
 
 /**
- * 記録の日時と作業時間の表示を返します。進行中だけ毎秒更新し、終了・取り外し時にタイマーを解除します。
+ * 記録の日時と作業時間の表示を返します。進行中だけ毎秒更新し、終了・画面の取り外し後は更新を停止します。
  * @param record 処理の対象となる一件の時間記録。
+ * @returns 現在の表示基準時刻に対応する開始・終了日時と作業時間の文字列。記録中の終了日時は null。
  */
 export function useTimeRecordTimes(record: TimeRecord) {
   /** 初期の表示基準となる終了時刻と、時刻を更新し続けるかの判定。 */

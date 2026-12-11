@@ -1,4 +1,22 @@
 #Requires -Version 7.0
+
+<#
+.SYNOPSIS
+Azure向けの配布イメージをビルドし、対象レジストリへ発行します。
+.PARAMETER ImageTag
+発行するイメージ全件に共通して付けるタグ。
+.PARAMETER GoogleClientId
+画面イメージのビルドに使用するGoogle OAuthクライアントID。必須です。
+.PARAMETER ConfigPath
+発行先のレジストリと配布先を定義するJSON構成ファイル。
+.PARAMETER Distribution
+WindowsでDockerを実行するWSLディストリビューション名。
+.OUTPUTS
+System.Object
+Docker CLIの標準出力。
+.NOTES
+この呼び出し専用の認証領域を使用し、成功・失敗のどちらでも処理後に片付けます。
+#>
 param(
     [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$')][string]$ImageTag,
     [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9_.-]+\.apps\.googleusercontent\.com$')][string]$GoogleClientId,
@@ -17,6 +35,15 @@ $parent = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd([IO.Path]::Di
 if ([IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($authDir)) -ne $parent) { throw '認証用一時パスが不正です。' }
 [void][IO.Directory]::CreateDirectory($authDir)
 
+<#
+.SYNOPSIS
+発行処理専用のDocker設定を使って指定されたCLI操作を実行します。
+.OUTPUTS
+System.Object
+Docker CLIの標準出力。
+.NOTES
+Docker CLIへは未宣言の引数列を順に渡します。CLIの終了コードが正常でなければ処理を中断します。
+#>
 function Invoke-PublishDocker {
     Invoke-DockerCommand $dockerHost (@('--config', $dockerAuthDir) + $args)
     if ($LASTEXITCODE -ne 0) { throw "Dockerが失敗しました: $($args[0])" }

@@ -110,7 +110,12 @@ test('異なる所属先と所属未指定の記録が保存済みなら一覧JS
     ])
 })
 
-/** 異なるプロジェクトに所属する二件と、所属未指定の一件を保存します。 */
+/**
+ * 異なるプロジェクトに所属する二件と、所属未指定の一件を保存します。
+ * @param developmentRecord 開発に属する記録の識別子と所属先の識別子。
+ * @param researchRecord 調査に属する記録の識別子と所属先の識別子。
+ * @param unassignedRecordId 所属先のない記録の識別子。
+ */
 function arrangeRecordsWithDifferentProjects(
   developmentRecord: { id: string; projectId: string },
   researchRecord: { id: string; projectId: string },

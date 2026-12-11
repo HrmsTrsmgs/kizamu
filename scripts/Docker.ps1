@@ -1,4 +1,16 @@
-# Docker CLIの起動先と、同じホストへパスを渡す方式を決める。
+<#
+.SYNOPSIS
+Docker CLIの起動先と、同じホストへパスを渡す方式を決めます。
+.PARAMETER Distribution
+WindowsでDockerを実行するWSLディストリビューション名。ネイティブ実行では使用しません。
+.PARAMETER IsWindowsHost
+Windows上の実行としてWSLを使用する場合はtrue。省略時は現在のOSで判定します。
+.PARAMETER RunAsRoot
+Windowsでは指定されたWSLのrootユーザーでDockerを実行する設定を使用します。ネイティブ実行では影響しません。
+.OUTPUTS
+System.Collections.Hashtable
+コマンド、Docker引数の接頭辞、パス変換の接頭辞、スラッシュ変換の指定をまとめた実行設定。
+#>
 function New-DockerHost {
     param(
         [string]$Distribution,
@@ -25,7 +37,21 @@ function New-DockerHost {
     }
 }
 
-# ネイティブではそのまま使い、WSLでは呼び出し先のパスへ変換する。
+<#
+.SYNOPSIS
+Dockerが動くホストから参照できるパスへ変換します。
+.PARAMETER DockerHost
+New-DockerHostが返したDockerホストの実行設定。
+.PARAMETER Path
+パス変換を行う前の呼び出し元のパス。
+.PARAMETER FailureMessage
+パスをDockerの実行先で参照できる形式に変換できない場合に通知する例外メッセージ。
+.PARAMETER RequirePath
+指定時は変換結果が空の場合も失敗として扱います。
+.OUTPUTS
+System.String
+ネイティブ実行では元のパス、WSL実行ではDockerの実行先で参照できるパス。RequirePathを指定しない場合は変換結果が空のこともあります。
+#>
 function Resolve-DockerPath {
     param(
         [hashtable]$DockerHost,
@@ -43,7 +69,19 @@ function Resolve-DockerPath {
     $resolvedPath
 }
 
-# 渡されたDocker引数と標準入力・標準出力・終了コードを、選んだホストへそのまま通す。
+<#
+.SYNOPSIS
+選んだホストへDocker CLIの引数と標準入力を渡します。
+.PARAMETER DockerHost
+New-DockerHostが返したDockerホストの実行設定。
+.PARAMETER DockerArguments
+Docker CLIへ順番どおりに渡す引数。
+.OUTPUTS
+System.Object
+Docker CLIの標準出力。
+.NOTES
+パイプライン入力がある場合はそのままCLIへ渡し、終了コードは呼び出し元で判定できるように保ちます。
+#>
 function Invoke-DockerCommand([hashtable]$DockerHost, [object[]]$DockerArguments) {
     $arguments = @($DockerHost.DockerPrefix) + $DockerArguments
     if ($MyInvocation.ExpectingInput) {

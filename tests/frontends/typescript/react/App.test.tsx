@@ -11,15 +11,15 @@ import type { TimeRecordGateway } from '../../../../src/frontends/typescript/rea
 import { createTimeRecordGatewayStub } from './test/createTimeRecordGatewayStub'
 
 vi.mock('../../../../src/frontends/typescript/react/src/components/authentication/GoogleSignInButton', () => ({
-  /** 画面からの利用を観測するため、既定エクスポートを差し替えるコンポーネント。 */
+  /** ログイン欄の表示とログインに使用する描画処理を観測する代役。 */
   default: vi.fn(() => <div data-testid="login-controls" />),
 }))
 vi.mock('../../../../src/frontends/typescript/react/src/components/health/HealthStatusView', () => ({
-  /** 画面からの利用を観測するため、既定エクスポートを差し替えるコンポーネント。 */
+  /** 接続状態の表示と接続確認サービスの受け渡しを観測する代役。 */
   default: vi.fn(() => <p data-testid="health-status" />),
 }))
 vi.mock('../../../../src/frontends/typescript/react/src/components/timeRecords/AuthenticatedTimeRecordsView', () => ({
-  /** 画面からの利用を観測するため、既定エクスポートを差し替えるコンポーネント。 */
+  /** 認証済み記録画面の表示と記録サービスの受け渡しを観測する代役。 */
   default: vi.fn(() => <div data-testid="authenticated-view" />),
 }))
 
@@ -100,7 +100,10 @@ describe('App', () => {
     should.not.exist(screen.queryByText(/count is/i))
   })
 
-  /** 二回のログインに対し異なる記録サービスを返すようにします。 */
+  /**
+   * 二回のログインに対し異なる記録サービスを返すようにします。
+   * @returns 初回と次回のログインに割り当てた、互いに独立した記録サービス。
+   */
   function arrangeSuccessiveServices() {
     /** 初回のログインに対応するサービス。 */
     const 最初のサービス = createTimeRecordGatewayStub()
@@ -114,6 +117,7 @@ describe('App', () => {
 /**
  * 直近に表示されたログイン欄を通して、指定した認証結果を親へ通知します。
  * @param token 認証結果として Google から受け取る ID トークン。
+ * @throws Error ログイン欄がまだ描画されていない場合。
  */
 function ログインする(token = 'google-id-token') {
   /** 現在のログイン欄が親から受け取った通知先。 */
@@ -122,7 +126,10 @@ function ログインする(token = 'google-id-token') {
   act(() => props.onCredential(token))
 }
 
-/** 最後に表示した記録画面からログアウト操作を通知します。 */
+/**
+ * 最後に表示した記録画面からログアウト操作を通知します。
+ * @throws Error ログイン後の画面がまだ描画されていない場合。
+ */
 function ログアウトする() {
   /** 記録画面に渡されたログアウトの通知先。 */
   const props = vi.mocked(AuthenticatedTimeRecordsView).mock.lastCall?.[0]
@@ -133,6 +140,7 @@ function ログアウトする() {
 /**
  * 指定した表示が main のどの子要素に含まれるかを返します。
  * @param component 画面内での位置を調べる認証関連の要素。
+ * @returns main直下の子要素の位置。指定した表示を含む要素がなければ-1。
  */
 function 認証欄の位置(component: HTMLElement) {
   return Array.from(screen.getByRole('main').children).findIndex(

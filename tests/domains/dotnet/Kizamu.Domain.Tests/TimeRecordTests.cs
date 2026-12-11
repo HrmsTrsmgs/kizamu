@@ -102,6 +102,7 @@ public sealed class TimeRecordTests
         }
 
         /// <summary>終了済みの記録を再び終了すると例外が投げられ元の終了時刻は保たれます。</summary>
+        /// <param name="終了後の分数">既存の終了時刻から再終了を要求する時刻までの分数。0 なら同時刻で再終了します。</param>
         [Theory]
         [InlineData(0)]
         [InlineData(30)]
@@ -141,6 +142,7 @@ public sealed class TimeRecordTests
     public static TheoryData<DateTimeOffset?> 復元する終了時刻 => [(DateTimeOffset?)null, 終了時刻];
 
     /// <summary>記録を復元すると識別子と開始時刻と終了時刻が指定した値のまま保たれます。</summary>
+    /// <param name="endedAt">復元する記録の終了時刻。null は進行中を表します。</param>
     [Theory]
     [MemberData(nameof(復元する終了時刻))]
     public void 記録を復元すると識別子と開始時刻と終了時刻が指定した値のまま保たれます(DateTimeOffset? endedAt)

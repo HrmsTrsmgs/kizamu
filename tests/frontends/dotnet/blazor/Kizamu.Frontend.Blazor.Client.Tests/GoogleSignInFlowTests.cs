@@ -22,7 +22,7 @@ public sealed class GoogleSignInFlowTests : IDisposable
     /// <summary>初回アクセス時に描画するアプリの画面です。</summary>
     IRenderedComponent<Client.App> Tested => field ??= context.Render<Client.App>();
 
-    /// <summary>模擬HTTPハンドラーとボタンを登録し、認証通知から実際の記録クライアントへの接続を用意します。</summary>
+    /// <summary>ログイン後の記録一覧HTTP要求を観測できる画面の前提を用意します。</summary>
     public GoogleSignInFlowTests()
     {
         handler.RespondWithJson<object[]>([]);
@@ -35,6 +35,7 @@ public sealed class GoogleSignInFlowTests : IDisposable
     }
 
     /// <summary>初回とログアウト後の再ログインのそれぞれで受け取ったIDトークンをBearer認証で送ります。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 初回とログアウト後の再ログインでそれぞれのIDトークンをBearer認証で送ります()
     {

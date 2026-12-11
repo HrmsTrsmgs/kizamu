@@ -12,7 +12,7 @@ public sealed class TimeRecordOperationsFactory(
     IUserTimeRecordRepositoryProvider repositoryProvider,
     IUserProjectRepositoryProvider projectRepositoryProvider)
 {
-    /// <summary>本人の作業記録を操作します。</summary>
+    /// <summary>指定した利用者の作業記録を操作するためのサービスを取得します。</summary>
     /// <param name="user">認証済みの利用者。</param>
     /// <returns>指定した利用者の作業記録の操作。</returns>
     public TimeRecordOperations For(User user) =>

@@ -28,7 +28,7 @@ public sealed class AuthenticationControlsTests : IDisposable
                     .Add(it => it.OnCredential, 受け取ったトークン.Add)
                     .Add(it => it.OnSignOut, () => ログアウト通知回数++));
 
-    /// <summary>テストから認証結果を返せるボタン描画の代役を登録します。</summary>
+    /// <summary>テストから認証結果を通知できる認証欄の前提を用意します。</summary>
     public AuthenticationControlsTests()
     {
         context.Services.AddSingleton(google.Object);
@@ -44,6 +44,7 @@ public sealed class AuthenticationControlsTests : IDisposable
     }
 
     /// <summary>Googleボタンから受け取った認証結果を親へ通知します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task Googleボタンから受け取った認証結果を親へ通知します()
     {
@@ -99,6 +100,7 @@ public sealed class AuthenticationControlsTests : IDisposable
     }
 
     /// <summary>初回の描画で指定の失敗が発生するようにします。</summary>
+    /// <param name="failure">Google ログインボタンの描画要求で発生させる例外。</param>
     void ArrangeForGoogleログインボタンの描画に失敗すると失敗とページ再読み込みを案内します(Exception failure) =>
         google.FailRender(failure);
 

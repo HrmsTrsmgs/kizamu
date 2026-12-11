@@ -22,11 +22,11 @@ sealed class StubTimeRecordGateway(
     public Task<TimeRecord>? StartResponse { get; set; }
     /// <summary>終了操作で返す応答です。未設定の場合は <see cref="EndedRecord"/> を返します。</summary>
     public Task<TimeRecord>? EndResponse { get; set; }
-    /// <summary>開始要求を、プロジェクト未指定の要求も含めて受け取った順に記録します。</summary>
+    /// <summary>プロジェクト未指定を含む、開始要求の受信順のプロジェクト一覧です。</summary>
     readonly List<Project?> startProjectRequests = [];
     /// <summary>開始操作を要求された回数です。</summary>
     public int StartCount => startProjectRequests.Count;
-    /// <summary>開始を要求されたプロジェクトの履歴を要求順に取得します。</summary>
+    /// <summary>開始を要求されたプロジェクトの履歴を要求順に取得します。未指定の要求はnullです。</summary>
     public IReadOnlyList<Project?> StartProjectRequests => field ??= startProjectRequests.AsReadOnly();
     /// <summary>一覧取得を要求された回数です。</summary>
     public int ListCount { get; private set; }
@@ -36,6 +36,7 @@ sealed class StubTimeRecordGateway(
     public List<TimeRecord> EndRequests { get; } = [];
 
     /// <summary>一覧の応答を、呼び出し側が完了させるまで保留します。</summary>
+    /// <returns>記録一覧の保留中の応答を成功または失敗で完了できる完了源。</returns>
     public TaskCompletionSource<ImmutableArray<TimeRecord>> DelayListResponse()
     {
         var response = new TaskCompletionSource<ImmutableArray<TimeRecord>>();
@@ -44,6 +45,7 @@ sealed class StubTimeRecordGateway(
     }
 
     /// <summary>開始の応答を、呼び出し側が成功または失敗を返すまで保留します。</summary>
+    /// <returns>記録開始の保留中の応答を成功または失敗で完了できる完了源。</returns>
     public TaskCompletionSource<TimeRecord> DelayStartResponse()
     {
         var response = new TaskCompletionSource<TimeRecord>();
@@ -52,6 +54,7 @@ sealed class StubTimeRecordGateway(
     }
 
     /// <summary>終了の応答を、呼び出し側が成功または失敗を返すまで保留します。</summary>
+    /// <returns>記録終了の保留中の応答を成功または失敗で完了できる完了源。</returns>
     public TaskCompletionSource<TimeRecord> DelayEndResponse()
     {
         var response = new TaskCompletionSource<TimeRecord>();
@@ -60,6 +63,7 @@ sealed class StubTimeRecordGateway(
     }
 
     /// <summary>一覧取得の回数を記録し、設定された応答を返します。</summary>
+    /// <returns>事前に指定した一覧応答。未指定なら通常の記録一覧を返す完了済みタスク。</returns>
     public Task<ImmutableArray<TimeRecord>> GetTimeRecordsAsync()
     {
         ListCount++;
@@ -67,10 +71,12 @@ sealed class StubTimeRecordGateway(
     }
 
     /// <summary>プロジェクト未指定の開始要求を記録し、設定された応答を返します。</summary>
+    /// <returns>プロジェクト未指定の開始要求に設定してある記録応答のタスク。</returns>
     public Task<TimeRecord> StartTimeRecordAsync() => StartTimeRecordAsync(null);
 
     /// <summary>開始を要求されたプロジェクトを保持し、設定された応答を返します。</summary>
     /// <param name="project">記録を開始するプロジェクト。未指定のときは <see langword="null"/>。</param>
+    /// <returns>指定した開始応答。未指定なら通常の開始済み記録を返す完了済みタスク。</returns>
     public Task<TimeRecord> StartTimeRecordAsync(Project? project)
     {
         startProjectRequests.Add(project);
@@ -79,6 +85,7 @@ sealed class StubTimeRecordGateway(
 
     /// <summary>終了を要求された記録を保持し、設定された応答を返します。</summary>
     /// <param name="record">終了を要求する記録。</param>
+    /// <returns>指定した終了応答。未指定なら通常の終了済み記録を返す完了済みタスク。</returns>
     public Task<TimeRecord> EndTimeRecordAsync(TimeRecord record)
     {
         EndRequests.Add(record);
