@@ -86,7 +86,7 @@ public sealed class KizamuDatabaseTests : IDisposable
     /// <summary>適用済みのファイルにロック行が残っていても、保存先が待ち続けずに開けることを確かめます。</summary>
     /// <returns>保存先を開いて閉じ終えるか、時間切れの失敗を報告すると完了します。</returns>
     [Trait("Category", "Integration")]
-    [Fact(Skip = "永続化 9: マイグレーションのロック行が残る場合を確かめる追加例の登録で、今回は有効にするテストを選ばないため。永続化 8のテストが通ったら解除します。")]
+    [Fact]
     public async Task マイグレーション適用済みのSQLiteファイルにロック行が残っていても保存先を開けます()
     {
         ArrangeForマイグレーション適用済みのSQLiteファイルにロック行が残っていても保存先を開けます();
