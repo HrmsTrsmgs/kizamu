@@ -1,6 +1,7 @@
-import { DataSource, EntitySchema } from 'typeorm'
+import { EntitySchema } from 'typeorm'
 import type { TimeRecord, User } from 'kizamu-domain-typescript'
 import { TimeRecordNotFoundError, type TimeRecordRepository } from '../../application/timeRecords/timeRecordRepository.js'
+import { LazySqliteDataSource } from '../sqlite/lazySqliteDataSource.js'
 import { toStoredTimeRecord, toTimeRecord, type StoredTimeRecord } from './storedTimeRecordMapping.js'
 
 interface StoredUserTimeRecord extends StoredTimeRecord {
@@ -19,8 +20,7 @@ const storedTimeRecordSchema = new EntitySchema<StoredUserTimeRecord>({
 
 /** 作業記録をSQLiteへ保存します。 */
 export class DatabaseTimeRecordRepository implements TimeRecordRepository {
-  private readonly database: DataSource
-  private initialization: Promise<DataSource> | undefined
+  private readonly database: LazySqliteDataSource
   /** このインスタンスで受け付けた更新の末尾。失敗した更新があっても後続を止めません。 */
   private updateQueue: Promise<void> = Promise.resolve()
 
@@ -29,12 +29,7 @@ export class DatabaseTimeRecordRepository implements TimeRecordRepository {
    * @param connectionString SQLiteデータベースの保存先。
    */
   constructor(connectionString: string) {
-    this.database = new DataSource({
-      type: 'better-sqlite3',
-      database: connectionString,
-      entities: [storedTimeRecordSchema],
-      synchronize: true,
-    })
+    this.database = new LazySqliteDataSource(connectionString, [storedTimeRecordSchema])
   }
 
   /**
@@ -45,7 +40,7 @@ export class DatabaseTimeRecordRepository implements TimeRecordRepository {
   async add(record: TimeRecord, user?: User): Promise<void> {
     if (record.project !== undefined) throw new Error('Not implemented')
 
-    const database = await this.initializeDatabase()
+    const database = await this.database.get()
     await database.getRepository(storedTimeRecordSchema).insert({ ...toStoredTimeRecord(record), userId: user?.id ?? null })
   }
 
@@ -80,7 +75,7 @@ export class DatabaseTimeRecordRepository implements TimeRecordRepository {
     update: Parameters<TimeRecordRepository['update']>[1],
     user: User | undefined,
   ): Promise<TimeRecord> {
-    const database = await this.initializeDatabase()
+    const database = await this.database.get()
     const record = await database.getRepository(storedTimeRecordSchema).findOneBy(
       user === undefined ? { id } : { id, userId: user.id },
     )
@@ -96,7 +91,7 @@ export class DatabaseTimeRecordRepository implements TimeRecordRepository {
    * @param user 指定した場合は本人の記録を取得し、省略した場合は全件を取得します。
    */
   async all(user?: User): Promise<readonly TimeRecord[]> {
-    const database = await this.initializeDatabase()
+    const database = await this.database.get()
     const records = await database.getRepository(storedTimeRecordSchema).find(
       user === undefined ? undefined : { where: { userId: user.id } },
     )
@@ -105,13 +100,7 @@ export class DatabaseTimeRecordRepository implements TimeRecordRepository {
   }
 
   /** このインスタンスのSQLite接続を閉じます。 */
-  async [Symbol.asyncDispose](): Promise<void> {
-    if (this.database.isInitialized) await this.database.destroy()
-  }
-
-  /** 保存操作で初めて接続を初期化し、拒否は呼び出し元へ返します。 */
-  private initializeDatabase(): Promise<DataSource> {
-    this.initialization ??= this.database.initialize()
-    return this.initialization
+  [Symbol.asyncDispose](): Promise<void> {
+    return this.database[Symbol.asyncDispose]()
   }
 }
