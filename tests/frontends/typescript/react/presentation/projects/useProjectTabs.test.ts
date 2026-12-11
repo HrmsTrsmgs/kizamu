@@ -103,8 +103,7 @@ describe('useProjectTabs', () => {
     gateway.registerProject.should.have.been.calledOnceWith('プロジェクトA')
   })
 
-  // 接続01: 送信時のダイアログIDをフックが結果へ付ける接続は、Reducerの契約を実装した後に確認します。接続01として選んだときに解除します。
-  it.skip('先の登録が成功しても開き直した追加ダイアログと下書きを保って一覧に追加します', async () => {
+  it('先の登録が成功しても開き直した追加ダイアログと下書きを保って一覧に追加します', async () => {
     /** 先の登録を保留し、ダイアログを開き直した後に成功させるフック。 */
     const { 応答, result: tested } = arrangePendingRegistration()
     act(() => {
@@ -124,8 +123,7 @@ describe('useProjectTabs', () => {
     tested.current.registration.should.include({ isOpen: true, projectName: 'プロジェクトB' })
   })
 
-  // 接続02: フックが送信のたびにその時点のダイアログIDを付けることを確認します。接続02として選んだときに解除します。
-  it.skip('追加ダイアログを閉じて開き直した後に送った登録が成功するとダイアログを閉じます', async () => {
+  it('追加ダイアログを閉じて開き直した後に送った登録が成功するとダイアログを閉じます', async () => {
     /** 追加ダイアログを開いているフック。 */
     const { result: tested } = arrangeOpenRegistration()
     act(() => tested.current.registration.cancel())
