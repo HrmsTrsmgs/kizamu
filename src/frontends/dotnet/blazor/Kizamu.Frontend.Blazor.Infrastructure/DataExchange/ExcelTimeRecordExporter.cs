@@ -1,6 +1,9 @@
+using System.Globalization;
 using Kizamu.DataExchange.Templates.Spreadsheets;
 using Kizamu.Domain;
 using Riok.Mapperly.Abstractions;
+using ProjectRow = Kizamu.DataExchange.Templates.Spreadsheets.Projects;
+using TimeRecordRow = Kizamu.DataExchange.Templates.Spreadsheets.TimeRecords;
 
 namespace Kizamu.Frontend.Blazor.Infrastructure.DataExchange;
 
@@ -31,24 +34,70 @@ public static partial class ExcelTimeRecordExporter
             throw new ArgumentException("ひな型は読み込み位置を先頭にして指定してください。", nameof(template));
         }
 
+        TimeRecord[] timeRecords = [.. records];
+        IEnumerable<Project> recordProjects =
+            from record in timeRecords
+            where record.Project is not null
+            select record.Project;
+        Project[] projects = [.. registeredProjects.Concat(recordProjects).Distinct()];
+
         using var workingTemplate = new MemoryStream();
-        (TimeRecord[] TimeRecords, Project[] Projects) export = ([.. records], [.. registeredProjects]);
         var preparedTemplate =
             ExcelTemplateRows.Prepare(
-                template, (export.TimeRecords.Length, export.Projects.Length), workingTemplate);
+                template, (timeRecords.Length, projects.Length), workingTemplate);
 
         using var workbook = KizamuDataBook.Open(preparedTemplate, allowMissingTargets: true);
-        workbook.Replace(ToExportData(export));
+        workbook.Replace(ToExportData(timeRecords, projects));
         workbook.SaveAs(destination);
     }
 
     /// <summary>
-    /// 作業記録と登録プロジェクトを、Excel ブックに書き込むデータへ変換します。
+    /// 作業記録と登録プロジェクトを、Excel ブックに書き込むデータへ変換します。プロジェクトには出力のたびにファイル内だけで通し番号を振り、作業記録の所属先はその番号で示します。
     /// </summary>
-    /// <param name="data">作業記録表とプロジェクト表に書き込む本人の記録と登録プロジェクト。</param>
+    /// <param name="timeRecords">作業記録表に書き込む本人の作業記録。</param>
+    /// <param name="projects">プロジェクト表に書き込む登録プロジェクトと、作業記録の所属先。</param>
     /// <returns>作業記録表とプロジェクト表に書き込む行をまとめたデータ。</returns>
-    private static partial KizamuDataData ToExportData(
-        (IEnumerable<TimeRecord> TimeRecords, IEnumerable<Project> Projects) data);
+    static KizamuDataData ToExportData(TimeRecord[] timeRecords, Project[] projects)
+    {
+        var numbersByProject =
+            projects
+                .Index()
+                .ToDictionary(
+                    it => it.Item,
+                    it => (it.Index + 1).ToString(CultureInfo.InvariantCulture));
+
+        return new()
+        {
+            TimeRecords =
+                [
+                    .. from record in timeRecords
+                       select ToTimeRecordRow(
+                           record,
+                           record.Project is { } project ? numbersByProject[project] : "")
+                ],
+            Projects =
+                [
+                    .. from project in projects
+                       select ToProjectRow(project, numbersByProject[project])
+                ],
+        };
+    }
+
+    /// <summary>
+    /// 作業記録を、所属先のファイル内の番号とともに作業記録表の行に変換します。
+    /// </summary>
+    /// <param name="record">行に変換する作業記録。</param>
+    /// <param name="projectNumber">所属先のファイル内の番号。所属がない場合は空文字列。</param>
+    /// <returns>開始日時、終了日時、所属先の番号と名前を入れた作業記録表の行。</returns>
+    private static partial TimeRecordRow ToTimeRecordRow(TimeRecord record, string projectNumber);
+
+    /// <summary>
+    /// プロジェクトを、ファイル内の番号とともにプロジェクト表の行に変換します。
+    /// </summary>
+    /// <param name="project">行に変換するプロジェクト。</param>
+    /// <param name="number">プロジェクトのファイル内の番号。</param>
+    /// <returns>番号と名前を入れたプロジェクト表の行。</returns>
+    private static partial ProjectRow ToProjectRow(Project project, string number);
 
     /// <summary>
     /// 日時を日本時間に換算し、オフセットを取り除いて Excel の日時値に変換します。

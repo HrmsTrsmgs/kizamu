@@ -221,7 +221,7 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     /// <summary>
     /// 標準ひな型への出力と取り込みを経ても、名前が同じ別々のプロジェクトが一つにまとまらないことを確認します。
     /// </summary>
-    [Fact(Skip = "[作業記録とプロジェクトの復元 10] Excelで同名のプロジェクトを区別するときに、復元 9の後で解除します。")]
+    [Fact]
     public void 同名の別々のプロジェクトの作業記録を標準Excelで往復すると別々のプロジェクトのままです()
     {
         using var 標準ひな型 = ArrangeStandardTemplate();
@@ -236,7 +236,27 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
         出力.Position = 0;
         var 取り込んだ記録 = ExcelTimeRecordImporter.Import(出力);
 
-        取り込んだ記録.Select(it => it.Project).Should().NotContainNulls().And.OnlyHaveUniqueItems();
+        取り込んだ記録.Select(it => it.Project).Should().HaveCount(2).And.NotContainNulls().And.OnlyHaveUniqueItems();
+    }
+
+    /// <summary>
+    /// 登録一覧にないプロジェクトに属する作業記録も、標準ひな型への出力と取り込みを経て所属先の名前が復元されることを確認します。
+    /// </summary>
+    [Fact]
+    public void 登録一覧にないプロジェクトの作業記録を標準Excelで往復すると所属先の名前が復元されます()
+    {
+        using var 標準ひな型 = ArrangeStandardTemplate();
+        var 登録一覧にないプロジェクト = new Project("調査", "research");
+
+        ExcelTimeRecordExporter.Export(
+            [ArrangeProjectRecord(登録一覧にないプロジェクト)],
+            registeredProjects: [],
+            template: 標準ひな型,
+            destination: 出力);
+        出力.Position = 0;
+        var 取り込んだ記録 = ExcelTimeRecordImporter.Import(出力).Single();
+
+        (取り込んだ記録.Project?.Name).Should().Be(登録一覧にないプロジェクト.Name);
     }
 
     /// <summary>
