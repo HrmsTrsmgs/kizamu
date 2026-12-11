@@ -236,7 +236,7 @@ public sealed class TimeRecordOperationsTests
     }
 
     /// <summary>本人の登録プロジェクトにない識別子への割り当てを不在として通知し、一覧の内容が変わらないことを確かめます。</summary>
-    [Fact(Skip = "記録の後分類 2: 登録されていないプロジェクトの指定をProjectNotFoundExceptionで通知していません。解除条件: この通知を実装するサイクルで解除します。")]
+    [Fact]
     public void 登録されていないプロジェクトの識別子を割り当てようとするとProjectNotFoundExceptionが投げられ記録一覧は変わりません()
     {
         var 記録 = Arrange割り当て対象の記録(早い時刻, 中間の時刻, 登録済み: [開発]);

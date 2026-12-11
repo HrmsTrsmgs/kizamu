@@ -36,15 +36,21 @@ public sealed class TimeRecordOperations(
     /// <exception cref="TimeRecordAlreadyRecordingException">指定したプロジェクトに記録中の作業記録がある場合。</exception>
     TimeRecord Start(DateTimeOffset startedAt, string projectId)
     {
-        var project =
-            projects.All.SingleOrDefault(project => project.Id == projectId)
-                ?? throw new ProjectNotFoundException();
+        var project = FindProject(projectId);
 
         if (repository.All.Any(record => record.IsRecording && record.Project?.Id == projectId))
             throw new TimeRecordAlreadyRecordingException();
 
         return TimeRecord.Start(startedAt, project);
     }
+
+    /// <summary>利用者本人が登録したプロジェクトを識別子で探します。</summary>
+    /// <param name="projectId">探すプロジェクトの識別子。</param>
+    /// <returns>一致した利用者のプロジェクト。</returns>
+    /// <exception cref="ProjectNotFoundException">この利用者のプロジェクト保存先に一致するプロジェクトがない場合。</exception>
+    Project FindProject(string? projectId) =>
+        projects.All.SingleOrDefault(project => project.Id == projectId)
+            ?? throw new ProjectNotFoundException();
 
     /// <summary>利用者が所有する記録を終了します。</summary>
     /// <param name="id">終了する記録の識別子。</param>
@@ -68,9 +74,10 @@ public sealed class TimeRecordOperations(
     /// <summary>利用者が所有する未指定の完了記録を、識別子と開始・終了時刻を保ったまま利用者の登録プロジェクトに割り当てて保存します。</summary>
     /// <param name="id">所属を割り当てる記録の識別子。</param>
     /// <param name="projectId">割り当て先となる利用者の登録プロジェクトの識別子。nullは所属の解除の指定に使いますが、解除はまだ実装していません。</param>
+    /// <exception cref="ProjectNotFoundException">この利用者のプロジェクト保存先に指定したプロジェクトがない場合。記録は変更されません。</exception>
     public void AssignProject(Guid id, string? projectId)
     {
-        var project = projects.All.Single(project => project.Id == projectId);
+        var project = FindProject(projectId);
         repository.Update(id, record => record.AssignProject(project));
     }
 
