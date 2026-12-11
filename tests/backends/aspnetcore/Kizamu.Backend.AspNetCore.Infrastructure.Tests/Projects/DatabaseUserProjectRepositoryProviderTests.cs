@@ -43,7 +43,7 @@ public sealed class DatabaseUserProjectRepositoryProviderTests : IDisposable
     }
 
     /// <summary>識別子のないプロジェクトは追加できず、何も保存されないことを確かめます。</summary>
-    [Fact(Skip = "永続化 13: 利用者別の保存先の直接の例の登録で、今回は有効にするテストを選ばないため。永続化 12のテストが通ったら解除します。")]
+    [Fact]
     public void 識別子のないプロジェクトを追加するとInvalidOperationExceptionになり何も保存されません()
     {
         var 追加する = () => tested.For(本人).Add(new("開発"));
