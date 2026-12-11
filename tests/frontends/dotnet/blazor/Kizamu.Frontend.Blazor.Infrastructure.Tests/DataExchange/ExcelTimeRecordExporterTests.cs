@@ -110,7 +110,7 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     /// <summary>
     /// 保存先が付けたプロジェクトの識別子を、利用者向けの Excel に書き出さないことを確認します。
     /// </summary>
-    [Fact(Skip = "[作業記録とプロジェクトの復元 11] Excelでプロジェクトを番号で対応づけるときに解除します。")]
+    [Fact]
     public void 識別子を持つプロジェクトを標準Excelに出力すると識別子はどの表にも入りません()
     {
         using var 標準ひな型 = ArrangeStandardTemplate();
@@ -124,12 +124,12 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
             destination: 出力);
 
         using var ブック = OpenExportedWorkbook();
-        var 表の値 =
+        (
             from 表 in ブック.Tables
             from 行 in 表.Rows
             from 列 in 表.Columns
-            select 行[列.Name].Value as object;
-        表の値.Should().NotContain(保存先の識別子);
+            select 行[列.Name].Value as object
+        ).Should().NotContain(保存先の識別子);
     }
 
     /// <summary>
