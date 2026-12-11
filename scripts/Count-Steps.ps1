@@ -116,7 +116,7 @@ function Get-LexicalSyntax([string]$Language) {
         'C#' = $slashComments + $verbatimString + $rawString
         'TypeScript' = $ecmaScript
         'JavaScript' = $ecmaScript
-        'CSS' = $slashComments
+        'CSS' = , $slashBlock
         'Razor' = $slashComments + $markupBlock + $razorBlock
         'HTML' = , $markupBlock
         'PowerShell' = $hashLine, $hashBlock

@@ -528,6 +528,25 @@ Total,All,1,2,0,2,0
 
 <#
 .SYNOPSIS
+CSSには行コメントがないため、//の後ろで始まるブロックコメントもコメントとして分類することを検証します。
+#>
+function Test-DoesNotStartLineCommentAtDoubleSlashInCss {
+    $repository = Arrange-CounterRepository @{ 'src/site.css' = @'
+.a { background: url(//example.com/a.png); } /* Background
+image */
+'@ }
+
+    $actual = & $repository.ScriptPath -AsObject
+
+    Assert-Report $actual @'
+src,CSS,1,2,0,1,1
+Total,All,1,2,0,1,1
+'@
+    Write-Output 'CSSの//は行コメントの開始ではありません。'
+}
+
+<#
+.SYNOPSIS
 HTMLの複数行コメントとマークアップの分類を検証します。
 #>
 function Test-ClassifiesHtmlCommentLines {
@@ -935,6 +954,7 @@ try {
     Test-TreatsCommentMarkersInTypeScriptTemplateAsCode
     Test-KeepsTypeScriptTemplateOpenAtEscapedBacktick
     Test-ClassifiesCssBlockCommentLines
+    Test-DoesNotStartLineCommentAtDoubleSlashInCss
     Test-ClassifiesHtmlCommentLines
     Test-ClassifiesRazorCommentLines
     Test-ClassifiesHtmlCommentLinesInRazor
