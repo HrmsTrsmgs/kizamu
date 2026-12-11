@@ -4,7 +4,8 @@
                        IsStateUnconfirmed="ViewModel.IsStateUnconfirmed"
                        ActiveRecord="SelectedProject is null ? ViewModel.ActiveRecord : ViewModel.ActiveRecordFor(SelectedProject)"
                        OnToggleRecording="ToggleRecordingAsync" />
-    <TimeRecordListView Records="ViewModel.RecordsFor(SelectedProject)" />
+    <TimeRecordListView Records="ViewModel.RecordsFor(SelectedProject)"
+                        ApportionedDurationFor="ViewModel.ApportionedDurationFor" />
 </div>
 
 @code {

@@ -21,6 +21,13 @@
         <span>作業時間</span>
         <span class="time-record-duration-value">@TimeRecordTimesFormatter.FormatDuration(Record, Clock)</span>
     </div>
+    @if (ApportionedDuration is { } apportionedDuration)
+    {
+        <div class="record-time">
+            <span>実質時間</span>
+            <span class="time-record-apportioned-value">@TimeRecordTimesFormatter.FormatDuration(apportionedDuration)</span>
+        </div>
+    }
 </div>
 
 @code {
@@ -31,6 +38,10 @@
     /// <summary>操作欄の時刻に開始時刻・終了時刻のアクセシブルな名前を付けます。</summary>
     [Parameter]
     public bool Labelled { get; set; }
+
+    /// <summary>終了済みの記録の実質時間を取得または設定します。nullの場合は実質時間の行を表示しません。</summary>
+    [Parameter]
+    public TimeSpan? ApportionedDuration { get; set; }
 
     /// <summary>記録中の表示を再描画するタイマー。パラメーター変更をまたいで使い、画面を閉じるときに破棄します。</summary>
     TimeRecordDurationRefreshTimer? refreshTimer;

@@ -122,7 +122,7 @@ h1 {
 .record-time { display: grid; gap: 0.2rem; min-width: 0; }
 .record-time > span:first-child { color: #53615a; font-size: 0.7rem; font-weight: 650; }
 
-.record-time time, .recording-label, .time-record-duration-value {
+.record-time time, .recording-label, .time-record-duration-value, .time-record-apportioned-value {
   overflow: hidden;
   color: #26312c;
   font-size: 0.85rem;

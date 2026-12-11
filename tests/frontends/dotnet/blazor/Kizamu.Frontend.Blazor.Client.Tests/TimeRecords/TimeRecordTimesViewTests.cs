@@ -7,7 +7,7 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace Kizamu.Frontend.Blazor.Client.Tests.TimeRecords;
 
-/// <summary>開始・終了時刻の表示とHTML属性、記録中の経過時間の更新・停止を検証します。</summary>
+/// <summary>開始・終了時刻の表示とHTML属性、記録中の経過時間の更新・停止、実質時間の欄の表示を検証します。</summary>
 public sealed class TimeRecordTimesViewTests : IDisposable
 {
     /// <summary>記録の開始、時刻表示、経過時間の期待値をそろえる固定の基準時刻です。</summary>
@@ -30,6 +30,11 @@ public sealed class TimeRecordTimesViewTests : IDisposable
     IRenderedComponent<TimeRecordTimesView> 記録中の表示 => field ??= Arrange表示(進行中の記録);
     /// <summary>パラメーターの初期化や描画をする前の表示です。</summary>
     TimeRecordTimesView 未初期化の表示 => field ??= ActivatorUtilities.CreateInstance<TimeRecordTimesView>(context.Services);
+
+    /// <summary>終了済みの記録の時刻表示全体を、空白を除いた文字列で取得します。</summary>
+    string 終了済みの表示の文字列 =>
+        string.Concat(
+            終了済みの表示.Find(".time-record-times").TextContent.Where(it => !char.IsWhiteSpace(it)));
 
     /// <summary>表示用の時計を差し替え、経過時間の更新をテストから進められるようにします。</summary>
     public TimeRecordTimesViewTests() => context.Services.AddSingleton<TimeProvider>(clock);
@@ -82,6 +87,20 @@ public sealed class TimeRecordTimesViewTests : IDisposable
     [Fact]
     public void 終了済みの記録の作業時間を作業時間欄に表示します() =>
         終了済みの表示.Find(".time-record-duration-value").TextContent.Should().Be("1時間30分");
+
+    /// <summary>実質時間を渡すと、その時間を「実質時間」の欄に表示します。</summary>
+    [Fact(Skip = "実質時間 6: 時刻表示の部品に実質時間を渡すと「実質時間」の欄を表示する契約の確認です。部品の表示契約をテストで固定するときに解除する")]
+    public void 実質時間を渡すと実質時間の欄にその時間を表示します()
+    {
+        終了済みの表示.Render(it => it.Add(it => it.ApportionedDuration, TimeSpan.FromMinutes(45)));
+
+        終了済みの表示の文字列.Should().Contain("実質時間0時間45分");
+    }
+
+    /// <summary>実質時間がない場合は、実質時間の欄を表示しません。</summary>
+    [Fact(Skip = "実質時間 7: 実質時間がnullなら欄を表示しない契約の確認です。実質時間がない記録の非表示をテストで固定するときに解除する")]
+    public void 実質時間がnullなら実質時間の欄を表示しません() =>
+        終了済みの表示の文字列.Should().NotContain("実質時間");
 
     /// <summary>記録を終了すると定期的な再描画を停止します。</summary>
     [Fact]

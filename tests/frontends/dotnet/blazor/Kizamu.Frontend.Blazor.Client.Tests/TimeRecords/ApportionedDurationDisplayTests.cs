@@ -43,7 +43,7 @@ public sealed class ApportionedDurationDisplayTests : IDisposable
     }
 
     /// <summary>開発の記録の行には、重なりを均等に分けた実質時間を表示します。</summary>
-    [Fact(Skip = "実質時間 3: 記録一覧への実質時間の表示です。画面表示のRedに着手するときに解除する")]
+    [Fact]
     public void 別々のプロジェクトで1時間重なる2時間の記録は開発の行に実質時間1時間30分と表示します() =>
         一覧の行の表示.Should().Contain("実質時間1時間30分");
 
