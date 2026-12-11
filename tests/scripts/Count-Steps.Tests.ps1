@@ -568,6 +568,66 @@ Total,All,1,4,0,3,1
 
 <#
 .SYNOPSIS
+HTMLのタグの外にある引用符は文字列の開始ではないため、同じ行の後ろで始まるコメントも続く行までコメントとして分類することを検証します。
+#>
+function Test-DoesNotStartStringAtQuoteInHtmlText {
+    $repository = Arrange-CounterRepository @{ 'src/Page.html' = @'
+<p>It's here</p> <!-- note
+for editors -->
+'@ }
+
+    $actual = & $repository.ScriptPath -AsObject
+
+    Assert-Report $actual @'
+src,HTML,1,2,0,1,1
+Total,All,1,2,0,1,1
+'@
+    Write-Output 'HTMLの本文にある引用符は文字列の開始ではありません。'
+}
+
+<#
+.SYNOPSIS
+HTMLのタグ内の属性値にあるコメント開始記号はコードであり、続く行をコメントにしないことを検証します。
+#>
+function Test-TreatsCommentMarkerInHtmlAttributeValueAsCode {
+    $repository = Arrange-CounterRepository @{ 'src/Page.html' = @'
+<a title="<!-- x">link</a>
+<p>next</p>
+'@ }
+
+    $actual = & $repository.ScriptPath -AsObject
+
+    Assert-Report $actual @'
+src,HTML,1,2,0,0,2
+Total,All,1,2,0,0,2
+'@
+    Write-Output 'HTMLの属性値内のコメント開始記号は文字列の一部です。'
+}
+
+<#
+.SYNOPSIS
+複数行にまたがるHTMLのタグの途中にある空白だけの行も、空行であることを検証します。
+#>
+function Test-CountsWhitespaceOnlyLineInsideHtmlTagAsBlank {
+    $repository = Arrange-CounterRepository @{
+        'src/Page.html' = @(
+            '<a'
+            '   '
+            'href="x">link</a>'
+        ) -join "`n"
+    }
+
+    $actual = & $repository.ScriptPath -AsObject
+
+    Assert-Report $actual @'
+src,HTML,1,3,1,0,2
+Total,All,1,3,1,0,2
+'@
+    Write-Output 'HTMLのタグの途中にある空白だけの行は空行です。'
+}
+
+<#
+.SYNOPSIS
 Razorの@*コメントとマークアップの分類を検証します。
 #>
 function Test-ClassifiesRazorCommentLines {
@@ -956,6 +1016,9 @@ try {
     Test-ClassifiesCssBlockCommentLines
     Test-DoesNotStartLineCommentAtDoubleSlashInCss
     Test-ClassifiesHtmlCommentLines
+    Test-DoesNotStartStringAtQuoteInHtmlText
+    Test-TreatsCommentMarkerInHtmlAttributeValueAsCode
+    Test-CountsWhitespaceOnlyLineInsideHtmlTagAsBlank
     Test-ClassifiesRazorCommentLines
     Test-ClassifiesHtmlCommentLinesInRazor
     Test-ClassifiesPowerShellCommentAndCodeLines

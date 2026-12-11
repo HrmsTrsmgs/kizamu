@@ -46,12 +46,32 @@ function Get-LineKinds([string[]]$Lines, [string]$Language) {
     # 継続中のブロックコメントまたは文字列の構文と、その終了の文字列。どちらの中でもなければ$openはnull。
     $open = $null
     $end = $null
+    # HTMLのタグ内で開いている属性値の引用符。タグ外や属性値の外ではnull。
+    $quote = $null
     $kinds = [Collections.Generic.List[string]]::new()
 
     foreach ($line in $Lines) {
         $hasCode = $false
         $i = 0
         while ($i -lt $line.Length) {
+            if ($null -ne $open -and $open.Kind -eq 'Tag') {
+                if ($null -ne $quote) {
+                    $hasCode = $true
+                    $close = $line.IndexOf($quote, $i)
+                    if ($close -lt 0) { break }
+                    $quote = $null
+                    $i = $close + 1
+                } else {
+                    $delimiter = $line.IndexOfAny([char[]]('>', '"', "'"), $i)
+                    $textEnd = if ($delimiter -lt 0) { $line.Length } else { $delimiter }
+                    if (-not [string]::IsNullOrWhiteSpace($line.Substring($i, $textEnd - $i))) { $hasCode = $true }
+                    if ($delimiter -lt 0) { break }
+                    $hasCode = $true
+                    if ($line[$delimiter] -eq '>') { $open = $null } else { $quote = $line[$delimiter] }
+                    $i = $delimiter + 1
+                }
+                continue
+            }
             if ($null -ne $open) {
                 if ($open.Kind -eq 'String') { $hasCode = $true }
                 $close = $line.IndexOf($end, $i, [StringComparison]::Ordinal)
@@ -73,7 +93,7 @@ function Get-LineKinds([string[]]$Lines, [string]$Language) {
             if (-not $match.Success) { break }
             $rule = Find-MatchedRule $match $syntax.Rules
             if ($rule.Kind -eq 'LineComment') { break }
-            if ($rule.Kind -eq 'String') { $hasCode = $true }
+            if ($rule.Kind -in 'String', 'Tag') { $hasCode = $true }
             $open = $rule
             $end = $rule.End ?? $match.Value
             $i = $match.Index + $match.Length
@@ -92,7 +112,7 @@ function Get-LineKinds([string[]]$Lines, [string]$Language) {
 .OUTPUTS
 System.Collections.Hashtable
 Rulesは構文の一覧で、同じ位置で複数が当てはまる場合は先の構文を優先します。
-各構文は種類(Kind: LineComment、BlockCommentまたはString)と開始の正規表現(Start)を持ちます。
+各構文は種類(Kind: LineComment、BlockComment、String、またはHTMLのタグのTag)と開始の正規表現(Start)を持ちます。
 ブロックコメントと文字列は、終了の文字列(End。nullは開始に一致した文字列と同じ)、
 逆斜線のエスケープの有無(AllowsEscape)と複数行の可否(Multiline)も持ちます。
 Openingは構文の開始に一致する正規表現です。
@@ -107,8 +127,10 @@ function Get-LexicalSyntax([string]$Language) {
     $verbatimString = @{ Kind = 'String'; Start = '@"'; End = '"'; AllowsEscape = $false; Multiline = $false }
     $rawString = @{ Kind = 'String'; Start = '"{3,}'; AllowsEscape = $false; Multiline = $true }
     $templateString = @{ Kind = 'String'; Start = '`'; AllowsEscape = $true; Multiline = $true }
-    # 引用符の文字列は全言語に共通です。
+    # 引用符の文字列は、HTML以外の言語に共通です。HTMLではタグの内側の属性値だけを文字列にします。
     $quotedString = @{ Kind = 'String'; Start = '["'']'; AllowsEscape = $true; Multiline = $false }
+    # HTMLのタグ。タグの内側だけで引用符を文字列として扱い、タグの外の引用符は文字列の開始ではありません。
+    $markupTag = @{ Kind = 'Tag'; Start = '<[/!]?[A-Za-z]'; End = '>'; Multiline = $true }
 
     $slashComments = $slashLine, $slashBlock
     $ecmaScript = $slashComments + $templateString
@@ -118,10 +140,11 @@ function Get-LexicalSyntax([string]$Language) {
         'JavaScript' = $ecmaScript
         'CSS' = , $slashBlock
         'Razor' = $slashComments + $markupBlock + $razorBlock
-        'HTML' = , $markupBlock
+        'HTML' = $markupBlock, $markupTag
         'PowerShell' = $hashLine, $hashBlock
     }
-    $rules = @($languageRules[$Language] + $quotedString)
+    $rules = @($languageRules[$Language])
+    if ($Language -ne 'HTML') { $rules += $quotedString }
     $alternatives = for ($index = 0; $index -lt $rules.Count; $index++) { "(?<rule$index>$($rules[$index].Start))" }
     @{ Rules = $rules; Opening = [regex]::new($alternatives -join '|') }
 }
