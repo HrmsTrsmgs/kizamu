@@ -65,7 +65,7 @@ export function registerTimeRecordEndpoints(app: FastifyInstance, timeRecords: T
           /** 本人の保存先で識別子が一致したプロジェクト。 */
           const project = projectId === undefined
             ? undefined
-            : projects.for(user).getProjects().find(candidate => candidate.id === projectId)
+            : (await projects.for(user).getProjects()).find(candidate => candidate.id === projectId)
           if (projectId !== undefined && project === undefined) return reply.code(HttpStatus.HTTP_STATUS_NOT_FOUND).send()
           /** 指定された所属を含めて保存した記録。 */
           let startedRecord

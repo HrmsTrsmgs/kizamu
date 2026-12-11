@@ -24,7 +24,7 @@ function createProjectRepository(): ProjectRepository {
   return {
     add:
       /** @param project 保存先に追加するプロジェクト。 */
-      (project) => { projects.push(project) },
-    all: () => [...projects],
+      async (project) => { projects.push(project) },
+    all: async () => [...projects],
   }
 }

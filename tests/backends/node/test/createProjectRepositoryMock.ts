@@ -7,6 +7,6 @@ export function createProjectRepositoryMock() {
     /** 保存先への追加要求を記録する代役。 */
     add: vi.fn<ProjectRepository['add']>(),
     /** 保存先から返す一覧を用意する代役。 */
-    all: vi.fn<ProjectRepository['all']>().mockReturnValue([]),
+    all: vi.fn<ProjectRepository['all']>().mockResolvedValue([]),
   }
 }
