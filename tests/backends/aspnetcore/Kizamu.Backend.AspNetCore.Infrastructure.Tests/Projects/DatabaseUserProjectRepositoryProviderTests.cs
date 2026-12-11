@@ -33,7 +33,7 @@ public sealed class DatabaseUserProjectRepositoryProviderTests : IDisposable
     public void Dispose() => database.Dispose();
 
     /// <summary>同じSQLiteに二人分のプロジェクトがあるとき、本人の一覧には本人の分だけが含まれることを確かめます。</summary>
-    [Fact(Skip = "永続化 12: 利用者別の保存先の直接の例の登録で、今回は有効にするテストを選ばないため。永続化 10のテストが通ったら解除します。")]
+    [Fact]
     public void SQLiteに二人分のプロジェクトがあるとき指定した利用者の一覧には本人のプロジェクトだけが含まれます()
     {
         tested.For(本人).Add(開発);
