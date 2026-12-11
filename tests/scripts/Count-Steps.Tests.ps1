@@ -606,6 +606,45 @@ Total,All,1,2,0,0,2
 
 <#
 .SYNOPSIS
+引用符で囲んだHTMLの属性値が複数行にまたがる場合は、後の行にあるコメント開始記号も属性値の一部であり、続く行をコメントにしないことを検証します。
+#>
+function Test-TreatsCommentMarkerOnLaterLineOfMultilineHtmlAttributeValueAsCode {
+    $repository = Arrange-CounterRepository @{ 'src/Page.html' = @'
+<a title="first
+second <!-- x">link</a>
+<p>next</p>
+'@ }
+
+    $actual = & $repository.ScriptPath -AsObject
+
+    Assert-Report $actual @'
+src,HTML,1,3,0,0,3
+Total,All,1,3,0,0,3
+'@
+    Write-Output 'HTMLの複数行の属性値は、後の行のコメント開始記号も文字列の一部です。'
+}
+
+<#
+.SYNOPSIS
+HTMLの属性値の中にある>はタグを閉じないため、その後ろのコメント開始記号も属性値の一部であることを検証します。
+#>
+function Test-DoesNotCloseHtmlTagAtGreaterThanInAttributeValue {
+    $repository = Arrange-CounterRepository @{ 'src/Page.html' = @'
+<a title="a> <!-- x">link</a>
+<p>next</p>
+'@ }
+
+    $actual = & $repository.ScriptPath -AsObject
+
+    Assert-Report $actual @'
+src,HTML,1,2,0,0,2
+Total,All,1,2,0,0,2
+'@
+    Write-Output 'HTMLの属性値内の>ではタグは閉じません。'
+}
+
+<#
+.SYNOPSIS
 複数行にまたがるHTMLのタグの途中にある空白だけの行も、空行であることを検証します。
 #>
 function Test-CountsWhitespaceOnlyLineInsideHtmlTagAsBlank {
@@ -1018,6 +1057,8 @@ try {
     Test-ClassifiesHtmlCommentLines
     Test-DoesNotStartStringAtQuoteInHtmlText
     Test-TreatsCommentMarkerInHtmlAttributeValueAsCode
+    Test-TreatsCommentMarkerOnLaterLineOfMultilineHtmlAttributeValueAsCode
+    Test-DoesNotCloseHtmlTagAtGreaterThanInAttributeValue
     Test-CountsWhitespaceOnlyLineInsideHtmlTagAsBlank
     Test-ClassifiesRazorCommentLines
     Test-ClassifiesHtmlCommentLinesInRazor
