@@ -3,7 +3,7 @@ using Kizamu.Domain;
 
 namespace Kizamu.Domain.Tests;
 
-/// <summary>記録の復元、等価性、開始・終了の状態遷移と経過時間の計算を検証します。</summary>
+/// <summary>記録の復元、等価性、開始・終了の状態遷移、所属の変更、時刻の修正と経過時間の計算を検証します。</summary>
 public sealed class TimeRecordTests
 {
     /// <summary>開始時と終了時の応答が同じ作業を指すか比較するための固定識別子です。</summary>

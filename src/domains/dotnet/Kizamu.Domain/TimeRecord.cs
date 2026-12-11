@@ -39,7 +39,7 @@ public sealed record TimeRecord
     /// <summary>
     /// 作業記録を開始した時刻を取得します。
     /// </summary>
-    public DateTimeOffset StartedAt { get; }
+    public DateTimeOffset StartedAt { get; private init; }
 
     /// <summary>
     /// 終了時刻を取得します。記録中は <see langword="null"/> です。
@@ -59,7 +59,7 @@ public sealed record TimeRecord
     /// <param name="endedAt">修正後の終了時刻。</param>
     /// <returns>指定した開始・終了時刻を持つ作業記録。</returns>
     public TimeRecord CorrectTimes(DateTimeOffset startedAt, DateTimeOffset endedAt) =>
-        new(Id, startedAt, endedAt, Project);
+        this with { StartedAt = startedAt, EndedAt = endedAt };
 
     /// <summary>作業記録が記録中かどうかを取得します。</summary>
     public bool IsRecording => EndedAt is null;
