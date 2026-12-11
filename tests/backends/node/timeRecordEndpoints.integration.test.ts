@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import type { Temporal } from 'temporal-polyfill'
 import { afterEach, beforeEach, test, vi } from 'vitest'
 import { createApp } from '../../../src/backends/node/app.js'
-import { createTokenVerifierMock } from './api/authentication/endpointAuthenticationTestSupport.js'
+import { authorization, createTokenVerifierMock } from './api/authentication/endpointAuthenticationTestSupport.js'
 import {
   getTimeRecordsResponse, postFromSameOrigin, 開始時刻, 開始時刻のJSON, 終了時刻, 終了時刻のJSON, type TimeRecordResponse,
 } from './api/timeRecords/timeRecordEndpointTestSupport.js'
@@ -38,7 +38,7 @@ afterEach(async () => {
 test('二人の記録を保存してアプリを作り直すと、本人の未終了記録と終了済み記録だけを取得できます', async () => {
   const 未終了記録ID = await arrangeStartedRecord()
   const 終了済み記録ID = await arrangeStartedRecord()
-  await arrangeStartedRecord('other-user')
+  await arrangeStartedRecord({ user: 'other-user' })
   await arrangeEndedRecord(終了済み記録ID, 終了時刻)
 
   await restartApp()
@@ -54,7 +54,7 @@ test('二人の記録を保存してアプリを作り直すと、本人の未�
 /** 作り直した後も記録の所有者が保たれ、既定の利用者の記録が別の利用者の一覧に混ざらないことを確かめます。 */
 test('二人の記録を保存してアプリを作り直すと、別の利用者の一覧にはその人の記録だけが含まれます', async () => {
   await arrangeStartedRecord()
-  const 別の利用者の記録ID = await arrangeStartedRecord('other-user')
+  const 別の利用者の記録ID = await arrangeStartedRecord({ user: 'other-user' })
 
   await restartApp()
 
@@ -80,12 +80,58 @@ test('アプリを作り直した後に別の利用者が本人の記録の終�
   ])
 })
 
+// 永続化 21: 保存先を指定したNodeのアプリがプロジェクトを保存しないため。
+// 永続化 13のテストが通ったら解除します。
+/** 作り直す前に登録したプロジェクトを、作り直したアプリの本人の一覧から取得できることを確かめます。 */
+test.skip('保存先を指定したアプリで登録したプロジェクトは、アプリを作り直しても本人の一覧から取得できます', async () => {
+  const name = '開発'
+  const projectId = await arrangeRegisteredProject(name)
+
+  await restartApp()
+
+  const response = await getProjectsResponse()
+  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
+  response.json().should.deep.equal([{ id: projectId, name }])
+})
+
+// 永続化 18: 保存先を指定したNodeのアプリがプロジェクトを指定した開始に未対応で、記録の所属を保存しないため。
+// 永続化 21のテストが通ったら解除します。
+/** 作り直す前にプロジェクトを指定して開始した記録が、所属を保ったまま取得できることを確かめます。 */
+test.skip('プロジェクトを指定して開始した記録は、アプリを作り直しても所属を保って取得できます', async () => {
+  const projectId = await arrangeRegisteredProject()
+  const 記録ID = await arrangeStartedRecord({ projectId })
+
+  await restartApp()
+
+  const response = await getTimeRecordsResponse(tested)
+  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
+  response.json().should.deep.equal([{ id: 記録ID, startedAt: 開始時刻のJSON, endedAt: null, projectId }])
+})
+
+// 永続化 23: 保存先を指定したNodeのアプリが記録の所属を保存しないため。
+// 永続化 22のテストが通ったら解除します。
+/** 作り直す前にプロジェクトを指定して開始し終了した記録が、所属と終了時刻を保ったまま取得できることを確かめます。 */
+test.skip('プロジェクトを指定して開始し終了した記録は、アプリを作り直しても所属と終了時刻を保って取得できます', async () => {
+  const projectId = await arrangeRegisteredProject()
+  const 記録ID = await arrangeStartedRecord({ projectId })
+  await arrangeEndedRecord(記録ID, 終了時刻)
+
+  await restartApp()
+
+  const response = await getTimeRecordsResponse(tested)
+  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
+  response.json().should.deep.equal([{ id: 記録ID, startedAt: 開始時刻のJSON, endedAt: 終了時刻のJSON, projectId }])
+})
+
 /**
- * 開始APIで利用者の未終了記録を作り、発行されたIDを返します。
- * @param user 省略時は既定の利用者。
+ * 開始APIで利用者の未終了記録を作り、発行されたIDを返します。開始できなければテストを失敗させます。
+ * @param options 開始の指定。省略すると、既定の利用者がプロジェクトを指定せずに開始します。
+ * @param options.user 開始する利用者。省略時は既定の利用者。
+ * @param options.projectId 記録先にする、現在のアプリに登録済みのプロジェクトの識別子。省略時は指定しません。
  */
-async function arrangeStartedRecord(user?: string) {
-  const response = await postFromSameOrigin(tested, '/api/time-records/start', user)
+async function arrangeStartedRecord({ user, projectId }: { user?: string, projectId?: string } = {}) {
+  const response = await postFromSameOrigin(
+    tested, '/api/time-records/start', user, projectId === undefined ? undefined : { projectId })
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_CREATED)
   return response.json<TimeRecordResponse>().id
 }
@@ -99,6 +145,28 @@ async function arrangeEndedRecord(id: string, endedAt: Temporal.Instant) {
   vi.setSystemTime(endedAt.epochMilliseconds)
   const response = await postFromSameOrigin(tested, '/api/time-records/' + id + '/end')
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
+}
+
+/**
+ * 現在のアプリに、既定の利用者のプロジェクトを登録しておきます。登録できなければテストを失敗させます。
+ * @param name 登録するプロジェクトの名前。
+ * @returns 登録APIが発行したプロジェクトの識別子で解決します。
+ */
+async function arrangeRegisteredProject(name = '開発') {
+  const response = await postFromSameOrigin(tested, '/api/projects', undefined, { name })
+  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_CREATED)
+  return response.json<{ id: string }>().id
+}
+
+/**
+ * 既定の利用者として、現在のアプリのプロジェクト一覧を要求します。
+ * @returns 成否を確認していない一覧APIの応答で解決します。
+ */
+function getProjectsResponse() {
+  return tested.inject({
+    method: 'GET', url: '/api/projects',
+    headers: { authorization: authorization(), 'sec-fetch-site': 'same-origin' },
+  })
 }
 
 /** 現在のアプリを閉じ終えてから、同じSQLiteファイルを保存先にしたアプリを `tested` に設定して戻ります。 */
