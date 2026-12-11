@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <ItemGroup>
+        <Using Include="Kizamu.DataExchange.Templates.Spreadsheets.Projects" Alias="ProjectRow" />
+        <Using Include="Kizamu.DataExchange.Templates.Spreadsheets.TimeRecords" Alias="TimeRecordRow" />
+    </ItemGroup>
+    <ItemGroup>
         <PackageReference Include="ClosedXML" />
         <PackageReference Include="Riok.Mapperly" ExcludeAssets="runtime" PrivateAssets="all" />
         <ProjectReference Include="../Kizamu.Frontend.Blazor.Presentation/Kizamu.Frontend.Blazor.Presentation.csproj" />

@@ -1,5 +1,4 @@
 using AwesomeAssertions;
-using Kizamu.Domain;
 using Kizamu.Frontend.Blazor.Infrastructure.DataExchange;
 using Marimo.SpreadsheetAsData;
 
@@ -122,44 +121,12 @@ public sealed class ExcelTimeRecordImporterTests
     [Fact]
     public void プロジェクト表に空の行が2行あるExcelからも作業記録を取り込めます()
     {
-        var 開始日時 = new DateTimeOffset(2026, 11, 30, 9, 15, 20, TimeSpan.FromHours(9));
-        using var 空行のあるブック = ArrangeForプロジェクト表に空の行が2行あるExcelからも作業記録を取り込めます(開始日時);
+        using var 空行のあるブック = ArrangeSample("KizamuDataWithBlankProjectRows.xlsx");
 
         var 取り込んだ記録 = ExcelTimeRecordImporter.Import(空行のあるブック);
 
-        取り込んだ記録.Should().ContainSingle(it => it.StartedAt == 開始日時);
-    }
-
-    /// <summary>
-    /// 作業記録が1件で、プロジェクト表の2行がどちらも空欄の標準 Excel ブックを用意します。
-    /// </summary>
-    /// <param name="startedAt">作業記録の開始日時。</param>
-    /// <returns>用意したブックを先頭から読めるストリーム。</returns>
-    static MemoryStream ArrangeForプロジェクト表に空の行が2行あるExcelからも作業記録を取り込めます(DateTimeOffset startedAt)
-    {
-        using var 標準ひな型 = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "templates", "KizamuData.xlsx"));
-        using var 出力 = new MemoryStream();
-        // プロジェクトを2件出力してプロジェクト表を2行に増やしてから、その2行を空欄にします。
-        ExcelTimeRecordExporter.Export(
-            [TimeRecord.Start(startedAt)],
-            registeredProjects: [new("調査"), new("資料作成")],
-            template: 標準ひな型,
-            destination: 出力);
-        出力.Position = 0;
-        using var ブック = Workbook.Open(出力);
-        var プロジェクト表 = ブック.Tables["Projects"];
-        foreach (var セル in
-            from 行 in プロジェクト表.Rows
-            from 列 in プロジェクト表.Columns
-            select 行[列.Name])
-        {
-            セル.Value = null;
-        }
-
-        var 空行のあるブック = new MemoryStream();
-        ブック.SaveAs(空行のあるブック);
-        空行のあるブック.Position = 0;
-        return 空行のあるブック;
+        取り込んだ記録.Should().ContainSingle(
+            it => it.StartedAt == new DateTimeOffset(2026, 11, 30, 9, 15, 20, TimeSpan.FromHours(9)));
     }
 
     /// <summary>

@@ -1,7 +1,5 @@
 using Kizamu.DataExchange.Templates.Spreadsheets;
 using Kizamu.Domain;
-using ProjectRow = Kizamu.DataExchange.Templates.Spreadsheets.Projects;
-using TimeRecordRow = Kizamu.DataExchange.Templates.Spreadsheets.TimeRecords;
 
 namespace Kizamu.Frontend.Blazor.Infrastructure.DataExchange;
 
@@ -49,9 +47,11 @@ public static class ExcelTimeRecordImporter
     /// <param name="rows">プロジェクト表の行。番号が空欄の行は対応表に含めません。</param>
     /// <returns>プロジェクト表の番号から、その行の名前で作成した <see cref="Project"/> への対応表。</returns>
     static Dictionary<string, Project> CreateProjectsByNumber(IEnumerable<ProjectRow> rows) =>
-        rows
-            .Where(row => row.Number != "")
-            .ToDictionary(row => row.Number, row => new Project(row.Name));
+        (
+            from row in rows
+            where row.Number != ""
+            select row
+        ).ToDictionary(row => row.Number, row => new Project(row.Name));
 
     /// <summary>
     /// Excel の日時値を日本時間として解釈します。

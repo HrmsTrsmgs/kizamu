@@ -2,8 +2,6 @@ using System.Globalization;
 using Kizamu.DataExchange.Templates.Spreadsheets;
 using Kizamu.Domain;
 using Riok.Mapperly.Abstractions;
-using ProjectRow = Kizamu.DataExchange.Templates.Spreadsheets.Projects;
-using TimeRecordRow = Kizamu.DataExchange.Templates.Spreadsheets.TimeRecords;
 
 namespace Kizamu.Frontend.Blazor.Infrastructure.DataExchange;
 
@@ -14,10 +12,10 @@ namespace Kizamu.Frontend.Blazor.Infrastructure.DataExchange;
 public static partial class ExcelTimeRecordExporter
 {
     /// <summary>
-    /// 本人の作業記録と登録プロジェクトを、指定された Excel ひな型に書き込みます。
+    /// 本人の作業記録と登録プロジェクトを、指定された Excel ひな型に書き込みます。プロジェクト表には、登録プロジェクトと作業記録の所属先を、同じインスタンスなら1行にして書き込みます。
     /// </summary>
     /// <param name="records">出力する本人の作業記録。</param>
-    /// <param name="registeredProjects">作業記録に使われていないものも含む、本人の登録プロジェクト。</param>
+    /// <param name="registeredProjects">作業記録に使われていないものも含む、本人の登録プロジェクト。作業記録の所属先と同じプロジェクトは、同じインスタンスを渡します。</param>
     /// <param name="template">利用者が指定した、Kizamu の項目を持つ Excel ひな型。読み込み位置が先頭にあるストリームを渡します。</param>
     /// <param name="destination">完成したブックの保存先ストリーム。</param>
     /// <exception cref="ArgumentException">
@@ -47,57 +45,63 @@ public static partial class ExcelTimeRecordExporter
                 template, (timeRecords.Length, projects.Length), workingTemplate);
 
         using var workbook = KizamuDataBook.Open(preparedTemplate, allowMissingTargets: true);
-        workbook.Replace(ToExportData(timeRecords, projects));
+        workbook.Replace(ToExportData(NumberProjects(timeRecords, projects)));
         workbook.SaveAs(destination);
     }
 
     /// <summary>
-    /// 作業記録と登録プロジェクトを、Excel ブックに書き込むデータへ変換します。プロジェクトには出力のたびにファイル内だけで通し番号を振り、作業記録の所属先はその番号で示します。
+    /// プロジェクトにファイル内だけで通用する通し番号を振り、作業記録には所属先の番号を付けます。番号は出力のたびに先頭から振り直します。
     /// </summary>
-    /// <param name="timeRecords">作業記録表に書き込む本人の作業記録。</param>
-    /// <param name="projects">プロジェクト表に書き込む登録プロジェクトと、作業記録の所属先。</param>
-    /// <returns>作業記録表とプロジェクト表に書き込む行をまとめたデータ。</returns>
-    static KizamuDataData ToExportData(TimeRecord[] timeRecords, Project[] projects)
+    /// <param name="timeRecords">番号を付ける作業記録。</param>
+    /// <param name="projects">番号を振るプロジェクト。同じインスタンスは1回だけ含めます。</param>
+    /// <returns>番号を振ったプロジェクトと、所属先の番号を付けた作業記録。</returns>
+    static (NumberedTimeRecord[] TimeRecords, NumberedProject[] Projects) NumberProjects(
+        TimeRecord[] timeRecords,
+        Project[] projects)
     {
-        var numbersByProject =
-            projects
-                .Index()
-                .ToDictionary(
-                    it => it.Item,
-                    it => (it.Index + 1).ToString(CultureInfo.InvariantCulture));
+        NumberedProject[] numberedProjects =
+            [
+                .. from item in projects.Index()
+                   select new NumberedProject((item.Index + 1).ToString(CultureInfo.InvariantCulture), item.Item)
+            ];
+        var numbersByProject = numberedProjects.ToDictionary(it => it.Project, it => it.Number);
 
-        return new()
-        {
-            TimeRecords =
-                [
-                    .. from record in timeRecords
-                       select ToTimeRecordRow(
-                           record,
-                           record.Project is { } project ? numbersByProject[project] : "")
-                ],
-            Projects =
-                [
-                    .. from project in projects
-                       select ToProjectRow(project, numbersByProject[project])
-                ],
-        };
+        return (
+            [
+                .. from record in timeRecords
+                   select new NumberedTimeRecord(
+                       record,
+                       record.Project is { } project
+                           ? numbersByProject[project]
+                           : "")
+            ],
+            numberedProjects);
     }
 
     /// <summary>
-    /// 作業記録を、所属先のファイル内の番号とともに作業記録表の行に変換します。
+    /// 番号を付けた作業記録とプロジェクトを、Excel ブックに書き込むデータへ変換します。
     /// </summary>
-    /// <param name="record">行に変換する作業記録。</param>
-    /// <param name="projectNumber">所属先のファイル内の番号。所属がない場合は空文字列。</param>
-    /// <returns>開始日時、終了日時、所属先の番号と名前を入れた作業記録表の行。</returns>
-    private static partial TimeRecordRow ToTimeRecordRow(TimeRecord record, string projectNumber);
+    /// <param name="data">作業記録表とプロジェクト表に書き込む、番号を付けた作業記録とプロジェクト。</param>
+    /// <returns>作業記録表とプロジェクト表に書き込む行をまとめたデータ。</returns>
+    private static partial KizamuDataData ToExportData(
+        (IEnumerable<NumberedTimeRecord> TimeRecords, IEnumerable<NumberedProject> Projects) data);
 
     /// <summary>
-    /// プロジェクトを、ファイル内の番号とともにプロジェクト表の行に変換します。
+    /// 番号を付けた作業記録を、作業記録表の行に変換します。
     /// </summary>
-    /// <param name="project">行に変換するプロジェクト。</param>
-    /// <param name="number">プロジェクトのファイル内の番号。</param>
+    /// <param name="record">行に変換する、所属先の番号を付けた作業記録。</param>
+    /// <returns>開始日時、終了日時、所属先の番号と名前を入れた作業記録表の行。</returns>
+    [MapNestedProperties(nameof(NumberedTimeRecord.Record))]
+    [MapProperty($"{nameof(NumberedTimeRecord.Record)}.{nameof(TimeRecord.Project)}.{nameof(Project.Name)}", nameof(TimeRecordRow.ProjectName))]
+    private static partial TimeRecordRow ToTimeRecordRow(NumberedTimeRecord record);
+
+    /// <summary>
+    /// 番号を振ったプロジェクトを、プロジェクト表の行に変換します。
+    /// </summary>
+    /// <param name="project">行に変換する、番号を振ったプロジェクト。</param>
     /// <returns>番号と名前を入れたプロジェクト表の行。</returns>
-    private static partial ProjectRow ToProjectRow(Project project, string number);
+    [MapNestedProperties(nameof(NumberedProject.Project))]
+    private static partial ProjectRow ToProjectRow(NumberedProject project);
 
     /// <summary>
     /// 日時を日本時間に換算し、オフセットを取り除いて Excel の日時値に変換します。
@@ -106,4 +110,18 @@ public static partial class ExcelTimeRecordExporter
     /// <returns>Excel に書き込む、オフセットを含まない日本時間の日時。</returns>
     [UserMapping(Default = true)]
     static DateTime ToExcelDateTime(DateTimeOffset timestamp) => timestamp.ToOffset(JapanTime.Offset).DateTime;
+
+    /// <summary>
+    /// ファイル内の番号を振ったプロジェクトです。
+    /// </summary>
+    /// <param name="Number">プロジェクトのファイル内の番号。</param>
+    /// <param name="Project">番号を振ったプロジェクト。</param>
+    private sealed record NumberedProject(string Number, Project Project);
+
+    /// <summary>
+    /// 所属先のファイル内の番号を付けた作業記録です。
+    /// </summary>
+    /// <param name="Record">作業記録。</param>
+    /// <param name="ProjectNumber">所属先のファイル内の番号。所属がない場合は空文字列。</param>
+    private sealed record NumberedTimeRecord(TimeRecord Record, string ProjectNumber);
 }
