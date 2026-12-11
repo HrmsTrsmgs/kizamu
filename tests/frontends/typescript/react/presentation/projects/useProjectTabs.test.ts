@@ -137,8 +137,7 @@ describe('useProjectTabs', () => {
     tested.current.registration.should.include({ isOpen: false })
   })
 
-  // 接続03: フックが失敗にも送信時点のダイアログIDを付けることを確認します。接続03として選んだときに解除します。
-  it.skip('追加ダイアログを閉じて開き直した後に送った登録が失敗すると失敗を表示します', async () => {
+  it('追加ダイアログを閉じて開き直した後に送った登録が失敗すると失敗を表示します', async () => {
     /** 登録要求が通常の失敗になるフック。 */
     const { result: tested } = arrangeTabsWithFailedRegistration(new Error('登録失敗'))
     act(() => tested.current.registration.open())
