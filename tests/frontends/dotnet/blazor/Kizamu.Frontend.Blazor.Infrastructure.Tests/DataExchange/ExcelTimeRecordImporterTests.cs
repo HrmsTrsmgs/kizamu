@@ -132,10 +132,15 @@ public sealed class ExcelTimeRecordImporterTests
     /// <summary>
     /// 作業記録の行のプロジェクト番号と名前が別のプロジェクトを指すファイルは、取り込みのエラーになることを確認します。
     /// </summary>
-    [Fact(Skip = "[作業記録とプロジェクトの復元 12] Excelでプロジェクトの番号と名前の整合を検査するときに、番号の列とテストデータを用意し、例外の型と行の通知を決めて本体を書いてから解除します。")]
-    public void プロジェクトの番号と名前が食い違う行を含むExcelを取り込むと取り込みのエラーになります() =>
-        Assert.Fail(
-            "作業記録の行のプロジェクト番号が、プロジェクト表で別の名前を持つプロジェクトを指す Excel を取り込み、取り込みのエラーになることを確認します。");
+    [Fact]
+    public void プロジェクトの番号と名前が食い違う行を含むExcelを取り込むと取り込みのエラーになります()
+    {
+        using var ブック = ArrangeSample("KizamuDataWithProjectNumberNameMismatch.xlsx");
+
+        var 取り込み = () => ExcelTimeRecordImporter.Import(ブック);
+
+        取り込み.Should().Throw<InvalidDataException>().WithMessage("*作業記録表*1行目*「1」*「調査」*「資料作成」*");
+    }
 
     /// <summary>
     /// 作業記録の行がプロジェクト表にない番号を指定するファイルは、取り込みのエラーになることを確認します。
