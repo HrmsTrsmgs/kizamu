@@ -18,7 +18,7 @@ public sealed class DatabaseUserProjectRepositoryProviderTests
     readonly Project 調査 = new("調査", "research");
 
     /// <summary>順序未指定の取得が逆順になる設定でも、一覧が登録した順に並ぶことを確かめます。</summary>
-    [Fact(Skip = "永続化 8: プロジェクトの登録順を確かめる追加例の登録で、今回は有効にするテストを選ばないため。永続化 7のテストが通ったら解除します。")]
+    [Fact]
     public void SQLiteで順序未指定の取得を反転する設定でも本人のプロジェクト一覧は登録順に返ります()
     {
         var (tested, database) = ArrangeForSQLiteで順序未指定の取得を反転する設定でも本人のプロジェクト一覧は登録順に返ります();
