@@ -48,7 +48,7 @@ public sealed class ApportionedDurationDisplayTests : IDisposable
         一覧の行の表示.Should().Contain("実質時間1時間30分");
 
     /// <summary>終了済みの記録の行では、作業時間の表示を実時間の表示へ置き換え、按分する前の2時間を示します。</summary>
-    [Fact(Skip = "実質時間 4: 終了済みの記録の作業時間を、小さく表示する実時間へ置き換えます。実質時間の画面表示（実質時間 3）ができ、実時間への置き換えを扱うときに解除する")]
+    [Fact]
     public void 終了済みの記録の行には作業時間の代わりに実時間を表示します() =>
         一覧の行の表示.Should().Contain("実時間2時間0分").And.NotContain("作業時間");
 

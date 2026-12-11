@@ -18,8 +18,16 @@
         }
     </div>
     <div class="record-time">
-        <span>作業時間</span>
-        <span class="time-record-duration-value">@TimeRecordTimesFormatter.FormatDuration(Record, Clock)</span>
+        @if (ApportionedDuration is null)
+        {
+            <span>作業時間</span>
+            <span class="time-record-duration-value">@TimeRecordTimesFormatter.FormatDuration(Record, Clock)</span>
+        }
+        else
+        {
+            <span>実時間</span>
+            <span class="time-record-actual-value">@TimeRecordTimesFormatter.FormatDuration(Record, Clock)</span>
+        }
     </div>
     @if (ApportionedDuration is { } apportionedDuration)
     {
@@ -39,7 +47,7 @@
     [Parameter]
     public bool Labelled { get; set; }
 
-    /// <summary>終了済みの記録の実質時間を取得または設定します。nullの場合は実質時間の行を表示しません。</summary>
+    /// <summary>終了済みの記録の実質時間を取得または設定します。値を渡すと作業時間の欄を実時間の欄に置き換え、実質時間の欄を表示します。nullの場合は作業時間の欄を表示し、実質時間の欄は表示しません。</summary>
     [Parameter]
     public TimeSpan? ApportionedDuration { get; set; }
 
