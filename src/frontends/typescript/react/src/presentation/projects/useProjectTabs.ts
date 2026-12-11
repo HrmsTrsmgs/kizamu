@@ -59,10 +59,10 @@ export function useProjectTabs(gateway: ProjectGateway) {
       cancel: () => dispatch({ type: 'dialogCancelled' }),
       /** 入力した名前で登録を要求し、その結果を画面に反映する。 */
       register: () => {
-        /** 送信した時点のダイアログの識別子。閉じた後に届く成功を照合するため、送信時の値を使う。 */
+        /** 送信した時点のダイアログの識別子。閉じた後に届く成功や通常の失敗を照合するため、送信時の値を使う。 */
         const dialogId = state.registration.dialogId
         return registerProject(state.registration.projectName, gateway, result => dispatch(
-          result.type === 'projectRegistered' ? { ...result, dialogId } : result))
+          result.type === 'projectAuthenticationRequired' ? result : { ...result, dialogId }))
       },
     },
   }

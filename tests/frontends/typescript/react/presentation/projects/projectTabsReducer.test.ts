@@ -101,17 +101,6 @@ describe('projectTabsReducer', () => {
     tested.registration.should.include({ isOpen: true, projectName: 'プロジェクトB' })
   })
 
-  // 認証01: 古い応答でも再認証を求める現行の動作を確認します。認証01として選んだときに解除します。
-  it.skip('閉じる前に送った登録が認証切れになると開き直した追加ダイアログでも再認証が必要です', () => {
-    /** 登録を送信した後に閉じて開き直し、次の名前を入力した状態。 */
-    const 開き直し後 = arrangeReopenedRegistration(arrangeOpenRegistration(プロジェクトA.name), 'プロジェクトB')
-
-    /** 閉じる前に送った登録の認証切れを反映した状態。 */
-    const tested = projectTabsReducer(開き直し後, { type: 'projectAuthenticationRequired' })
-
-    tested.registration.should.include({ error: 'authenticationRequired' })
-  })
-
   it('一覧にあるプロジェクトと同じIDの登録応答が届いてもタブを重複させません', () => {
     /** 初回一覧に表示済みのプロジェクト。 */
     const 一覧の項目 = arrangeDevelopmentProject('A')
@@ -179,23 +168,27 @@ describe('projectTabsReducer', () => {
   })
   describe.each([
     {
-      /** 登録要求の通常失敗を表す通知。 */
-      type: 'projectRegistrationFailed'
+      /** このケースの失敗種別。 */
+      name: '通常の登録失敗',
+      /** 登録要求の通常失敗を表す通知を、対象のダイアログIDから作ります。 */
+      action: (dialogId: number) => ({ type: 'projectRegistrationFailed', dialogId }) as const
     },
     {
-      /** 再認証を要求する通知。 */
-      type: 'projectAuthenticationRequired'
+      /** このケースの失敗種別。 */
+      name: '認証切れ',
+      /** 再認証を要求する通知を作ります。 */
+      action: () => ({ type: 'projectAuthenticationRequired' }) as const
     }
-  ] as const)('登録の失敗 ($type)', /** @param action ケースごとに一覧の状態へ反映する登録失敗通知。 */ action => {
+  ])('登録の失敗 ($name)', /** @param testCase ケースごとの失敗通知の作り方。 */ ({ action }) => {
     it('空の一覧にプロジェクトを追加しません', () => {
-      projectTabsReducer(initialProjectTabsViewState, action).tabs.should.toStrictEqual([null])
+      projectTabsReducer(initialProjectTabsViewState, action(initialProjectTabsViewState.registration.dialogId)).tabs.should.toStrictEqual([null])
     })
 
     it('既存の一覧にプロジェクトを追加しません', () => {
       /** 登録要求の失敗前に表示していた既存の一覧。 */
       const state = arrangeTabState({ tabs: [null, 開発] })
 
-      projectTabsReducer(state, action).tabs.should.toStrictEqual([null, new Project('開発')])
+      projectTabsReducer(state, action(state.registration.dialogId)).tabs.should.toStrictEqual([null, new Project('開発')])
     })
   })
 

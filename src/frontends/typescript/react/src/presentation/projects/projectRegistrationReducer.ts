@@ -45,15 +45,13 @@ export type ProjectRegistrationViewAction =
     /** 変更後の入力欄に表示する文字列。 */
     name: string
   }
-  | {
-    /** サーバーで登録が確定したことを示す識別子。 */
-    type: 'projectRegistered',
+  // 登録の成功と通常失敗は、送信したダイアログと照合してから反映します。
+  | (Exclude<ProjectRegistrationResult, { type: 'projectAuthenticationRequired' }> & {
     /** 登録を送信した時点のダイアログの識別子。 */
-    dialogId: number,
-    /** サーバーが登録結果として返したプロジェクト。 */
-    project: Project
-  }
-  | Exclude<ProjectRegistrationResult, { type: 'projectRegistered' }>
+    dialogId: number
+  })
+  // 認証切れは、送信したダイアログを閉じた後も反映します。
+  | Extract<ProjectRegistrationResult, { type: 'projectAuthenticationRequired' }>
 
 /** 登録ダイアログを閉じ、下書きとエラーを解除した状態。 */
 export const initialProjectRegistrationState: ProjectRegistrationState = {
@@ -78,7 +76,7 @@ export function projectRegistrationReducer(
     case 'projectNameChanged':
       return { ...state, projectName: action.name }
     case 'projectRegistrationFailed':
-      return { ...state, error: 'registrationFailed' }
+      return action.dialogId === state.dialogId ? { ...state, error: 'registrationFailed' } : state
     case 'projectAuthenticationRequired':
       return { ...state, error: 'authenticationRequired' }
     case 'dialogCancelled':
