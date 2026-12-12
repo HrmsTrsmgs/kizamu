@@ -5,6 +5,13 @@ namespace Kizamu.Domain;
 /// <param name="Duration">按分後の計上時間。</param>
 public sealed record TimeRecordApportionmentResult(TimeRecord Record, TimeSpan Duration);
 
+/// <summary>按分で、ある時間帯に記録が受け持つ割合を表します。</summary>
+/// <param name="StartedAt">時間帯の開始時刻。</param>
+/// <param name="EndedAt">時間帯の終了時刻。</param>
+/// <param name="Ratio">時間帯に並行して進行した記録数の逆数。単独なら1、二件が並行なら0.5。</param>
+/// <remarks>実装前のテストをコンパイルするための仮宣言です。型の名前と形は未確定です。</remarks>
+public sealed record TimeRecordApportionmentShare(DateTimeOffset StartedAt, DateTimeOffset EndedAt, double Ratio);
+
 /// <summary>作業記録の重複時間を按分します。</summary>
 public static class TimeRecordApportionment
 {
@@ -60,6 +67,17 @@ public static class TimeRecordApportionment
             from index in activeRecordIndexes
             select (index, (intervalEnd - intervalStart) / activeRecordIndexes.Length);
     }
+
+    /// <summary>指定した記録が受け持つ割合を、並行数が変わる時間帯ごとに時系列で取得します。</summary>
+    /// <param name="records">開始時刻と終了時刻が確定した作業記録。</param>
+    /// <param name="record">割合を取得する、<paramref name="records"/> に含まれる記録。</param>
+    /// <returns>時間帯ごとの割合を開始時刻の順に並べたもの。</returns>
+    /// <remarks>実装前のテストをコンパイルするための仮宣言です。メソッドの名前・引数・戻り値の型を含む公開APIの形は未確定です。</remarks>
+    /// <exception cref="NotImplementedException">時間帯ごとの割合を実装するまでは常にスローされます。</exception>
+    public static IReadOnlyList<TimeRecordApportionmentShare> CalculateShares(
+        IReadOnlyList<TimeRecord> records,
+        TimeRecord record) =>
+        throw new NotImplementedException();
 
     /// <summary>重複時間のうち指定した時間帯内で参加記録IDの組が一致する区間だけに指定の口数比を適用します。その他の重複時間は均等に按分し、単独の時間は全てその記録に計上します。</summary>
     /// <param name="records">開始時刻と終了時刻が確定した作業記録。</param>

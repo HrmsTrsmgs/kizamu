@@ -23,6 +23,18 @@ public sealed class TimeRecordApportionmentTests
         按分結果.Should().ContainSingle(it => it.Record == 設計の記録).Which.Duration.Should().Be(TimeSpan.FromMinutes(90));
     }
 
+    /// <summary>重なり方が途中で変わる二件の記録について、各記録が受け持つ割合（1÷並行数）を時間帯ごとに時系列で取り出せます。</summary>
+    [Fact(Skip = "実質時間 5: 各記録の並行数が変わる時間帯ごとの割合（1÷並行数）を時系列で取り出す契約の確認です。取得する操作（名前・引数・戻り値の型）は仮の形であり、解除する前に形を確定します。同じ並行数が続く時間帯をまとめるかは固定しません。時間帯ごとの割合の取得に着手するときに解除する")]
+    public void 重なり方が途中で変わる記録の時間帯ごとの割合を時系列で取得できます()
+    {
+        TimeRecordApportionment.CalculateShares([開発の記録, 設計の記録], 開発の記録).Should().Equal(
+            new TimeRecordApportionmentShare(Arrange時刻(9), Arrange時刻(10), 1.0),
+            new TimeRecordApportionmentShare(Arrange時刻(10), Arrange時刻(11), 0.5));
+        TimeRecordApportionment.CalculateShares([開発の記録, 設計の記録], 設計の記録).Should().Equal(
+            new TimeRecordApportionmentShare(Arrange時刻(10), Arrange時刻(11), 0.5),
+            new TimeRecordApportionmentShare(Arrange時刻(11), Arrange時刻(12), 1.0));
+    }
+
     /// <summary>三件の記録をまとめて計算し、二件が重なる区間は二等分、三件が重なる区間は三等分した各記録の合計時間を検証します。</summary>
     [Fact]
     public void 部分的に重なる三件の記録をまとめて計算すると各区間を重なった記録で均等に按分します()
