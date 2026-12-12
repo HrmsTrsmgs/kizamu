@@ -139,7 +139,7 @@ public sealed class ExcelTimeRecordImporterTests
 
         var 取り込み = () => ExcelTimeRecordImporter.Import(ブック);
 
-        取り込み.Should().Throw<InvalidDataException>().WithMessage("*作業記録表*1行目*「1」*「調査」*「資料作成」*");
+        取り込み.Should().Throw<InvalidDataException>().WithMessage("*作業記録表*「1」*「調査」*「資料作成」*");
     }
 
     /// <summary>

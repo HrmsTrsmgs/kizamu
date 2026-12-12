@@ -19,54 +19,47 @@ public static class ExcelTimeRecordImporter
         using var workbook = KizamuDataBook.Open(source);
         var data = workbook.Read();
 
-        (int LineNumber, TimeRecordRow Row)[] rows =
+        TimeRecordRow[] rows =
             [
-                .. from indexed in data.TimeRecords.Index()
-                   where indexed.Item.StartedAt is not null
-                   select (LineNumber: indexed.Index + 1, Row: indexed.Item)
+                .. from row in data.TimeRecords
+                   where row.StartedAt is not null
+                   select row
             ];
         var projectsByNumber = CreateProjectsByNumber(data.Projects);
-        VerifyProjectNames(rows, projectsByNumber);
 
         return
             [
-                .. from numbered in rows
+                .. from row in rows
                    select new TimeRecord(
                        Guid.NewGuid(),
-                       ToJapanTime(numbered.Row.StartedAt.GetValueOrDefault()),
-                       numbered.Row.EndedAt is { } endedAt
+                       ToJapanTime(row.StartedAt.GetValueOrDefault()),
+                       row.EndedAt is { } endedAt
                            ? ToJapanTime(endedAt)
                            : null,
-                       numbered.Row.ProjectNumber == ""
-                           ? null
-                           : projectsByNumber[numbered.Row.ProjectNumber])
+                       ToProject(row, projectsByNumber))
             ];
     }
 
     /// <summary>
-    /// 作業記録表の行が指すプロジェクト番号のプロジェクト名と、その行の「プロジェクト」列の名前が一致することを確認します。
+    /// 作業記録表の1行が所属するプロジェクトを、プロジェクト番号から決めます。
     /// </summary>
-    /// <param name="rows">取り込む作業記録表の行と、作業記録表のデータ行での1始まりの行番号。</param>
+    /// <param name="row">所属先を決める作業記録表の行。</param>
     /// <param name="projectsByNumber">プロジェクト表の番号から作成したプロジェクトの対応表。</param>
+    /// <returns>行のプロジェクト番号が指すプロジェクト。番号が空欄の場合は <see langword="null"/>。</returns>
     /// <exception cref="InvalidDataException">プロジェクト番号が指すプロジェクト名と、行の「プロジェクト」列の名前が異なるとき。</exception>
-    static void VerifyProjectNames(
-        IEnumerable<(int LineNumber, TimeRecordRow Row)> rows,
-        IReadOnlyDictionary<string, Project> projectsByNumber)
+    static Project? ToProject(TimeRecordRow row, IReadOnlyDictionary<string, Project> projectsByNumber)
     {
-        foreach (var (lineNumber, row) in rows)
+        if (row.ProjectNumber == "")
         {
-            if (row.ProjectNumber == "")
-            {
-                continue;
-            }
-
-            var projectName = projectsByNumber[row.ProjectNumber].Name;
-            if (projectName != row.ProjectName)
-            {
-                throw new InvalidDataException(
-                    $"作業記録表の{lineNumber}行目のプロジェクト番号「{row.ProjectNumber}」はプロジェクト表では「{projectName}」ですが、作業記録表では「{row.ProjectName}」になっています。");
-            }
+            return null;
         }
+
+        var project = projectsByNumber[row.ProjectNumber];
+        return
+            project.Name == row.ProjectName
+                ? project
+                : throw new InvalidDataException(
+                    $"作業記録表のプロジェクト番号「{row.ProjectNumber}」はプロジェクト表では「{project.Name}」ですが、作業記録表では「{row.ProjectName}」になっています。");
     }
 
     /// <summary>
