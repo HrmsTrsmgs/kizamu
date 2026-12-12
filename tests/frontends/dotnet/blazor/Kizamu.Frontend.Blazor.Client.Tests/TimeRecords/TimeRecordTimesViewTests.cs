@@ -98,7 +98,7 @@ public sealed class TimeRecordTimesViewTests : IDisposable
     }
 
     /// <summary>実質時間がない場合は、実質時間の欄を表示しません。</summary>
-    [Fact(Skip = "実質時間 7: 実質時間がnullなら欄を表示しない契約の確認です。実質時間がない記録の非表示をテストで固定するときに解除する")]
+    [Fact]
     public void 実質時間がnullなら実質時間の欄を表示しません() =>
         終了済みの表示の文字列.Should().NotContain("実質時間");
 
