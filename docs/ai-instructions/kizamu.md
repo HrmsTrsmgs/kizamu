@@ -9,8 +9,8 @@ Kizamuを第三者がビルド、テスト、利用、レビューできるア�
 ## GitHub Projectの検索用一覧
 
 * KizamuのProject項目を探すときは、開発用フォルダーの `_ai-work-files/kizamu/project-items/` にある検索用一覧を利用してよい。各項目のタイトル、状態、Issue番号または下書きの識別子と取得日時を記録する。必要な本文は該当項目から確認する。
-* Projectの項目を作成・変更したチャットは、気づいたときに一覧を更新する。更新漏れは許容し、一覧の更新日時を参考にする。GitHub Projectを正本とし、項目の変更や完了判断の前にGitHub上の現在値を確認する。
-* 一覧はPowerShell 7と認証済みの `gh` を使い、`./scripts/ai/Update-ProjectItems.ps1 -OutputPath <一覧ファイルのパス>` で更新する。保存先は呼び出し側が指定し、親ディレクトリを事前に用意する。全項目を取得できた場合に一覧を置き換え、同時更新は保存先ごとに排他する。
+* GitHub Projectを正本とし、変更・完了判断の前にGitHub上の現在値を確認する。Projectの変更に成功した担当は、共通指示の一覧更新スクリプトを実行して結果を確認する。一連の操作は一部だけ成功した場合も最後に一度更新する。
+* 共通スクリプトがない環境では、保存先の親ディレクトリを用意し、PowerShell 7と認証済みの `gh` で `./scripts/ai/Update-ProjectItems.ps1 -OutputPath <一覧ファイルのパス>` を実行してKizamuの一覧を更新する。
 
 ## 製品設計
 
