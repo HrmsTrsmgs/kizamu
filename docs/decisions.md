@@ -67,10 +67,11 @@
 
 ## D004：Clockifyへは終了済み記録だけを送る
 
-* 状態：MVPの送信対象として確定。利用者側の条件は[Issue #38](https://github.com/HrmsTrsmgs/kizamu/issues/38)を参照します。
+* 状態：Clockify連携はMVPの必須範囲外とし、MVP後に検討します。連携対象は終了済み記録とします。詳細は[Issue #38](https://github.com/HrmsTrsmgs/kizamu/issues/38)を参照します。
 * 理由：実行中の記録を送ると、Clockify側でも終了操作を求める使い方になり得るためです。Kizamu側の操作で完結できる範囲から始めます。
-* 採らなかった案：実行中記録の送信とClockifyからの取り込みはMVP外です。当初は時間按分も後回しにし、重なった記録を元の時刻のまま送る予定でした。
-* 変更：2026-11-29、[Issue #53](https://github.com/HrmsTrsmgs/kizamu/issues/53)で按分をMVPに追加。2026-11-30の確認で、元の記録と「重複時間をどの作業に計上するか」を分け、Kizamuには割合を保存し、送信時に時間に読み替えることにしました。操作と具体例は[Issue #53](https://github.com/HrmsTrsmgs/kizamu/issues/53)を参照してください。
+* 採らなかった案：実行中記録の送信とClockifyからの取り込みは、Issue #38で扱う連携の対象外です。当初は時間按分も後回しにし、重なった記録を元の時刻のまま送る予定でした。
+* 判断の経緯：2026-11-29、[Issue #53](https://github.com/HrmsTrsmgs/kizamu/issues/53)で按分をMVPに追加しました。2026-11-30の確認では、元の記録と「重複時間をどの作業に計上するか」を分け、Kizamuに割合を保存して送信時に時間に読み替える方針でした。
+* 現在の範囲（2026-12-12確認）：MVPでは元の開始・終了時刻を保持し、重複時間を均等に按分します。割合の入力・保存・再表示・変更はMVP後に扱い、履歴で選んだ重なりの時間配分の調整を最初の目標とします。Clockify連携はMVP後に検討します。[Issue #38](https://github.com/HrmsTrsmgs/kizamu/issues/38)・[Issue #53](https://github.com/HrmsTrsmgs/kizamu/issues/53)・[コミット e4b6dba](https://github.com/HrmsTrsmgs/kizamu/commit/e4b6dba)
 
 ## D005：MVPの作業種別はプロジェクトの違いで区別する
 
@@ -250,7 +251,8 @@
 
 ## D023：公開ベータとMVPの到達条件を分ける
 
-* 2026-11-25の決定：Googleログインと本人のプロジェクト別記録を公開ベータの条件とする。API再起動によるデータ消失を事前に明示すれば、メモリ保存で公開できる。MVPは利用者別の永続化、記録の手動追加と修正、プロジェクト管理、所定書式でのWord・Excel入出力、任意のClockify連携までを含む。[GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1)
+* 2026-11-25の当初の決定：Googleログインと本人のプロジェクト別記録を公開ベータの条件とする。API再起動によるデータ消失を事前に明示すれば、メモリ保存で公開できる。当初のMVPは利用者別の永続化、記録の手動追加と修正、プロジェクト管理、所定書式でのWord・Excel入出力、任意のClockify連携までを含んでいた。[GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1)
 * 2026-11-29の補足：必須機能の進行に影響せず独立して進められる機能には、MVP完成前から着手できる。時間按分をMVPに追加した判断はD004を参照する。
 * 2026-11-30の変更：プロジェクトを改名・削除する当初の計画から、改名・アーカイブへ切り替えた。アーカイブすると新規記録の候補から外れ、過去の記録とその所属が残る。誤った時間記録自体は削除できる。関連する作業は[Issue #36](https://github.com/HrmsTrsmgs/kizamu/issues/36)を参照する。
-* 採らなかった案：未指定の記録だけで公開ベータを始める案、Word・Excel入出力をMVPの範囲から外す案は採用しなかった。任意の文書や表を推測で取り込む案は範囲が広いため採用せず、Kizamu所定の書式を扱う。
+* 現在の範囲（2026-12-12確認）：所定のExcel形式での入出力と、元の開始・終了時刻を保持する重複時間の均等按分はMVP必須とする。均等按分は公開ベータの必須条件には含めない。割合の入力・保存・再表示・変更はMVP対象外とし、履歴で選んだ重なりの時間配分を調整する機能をMVP後の最初の目標とする。所定のWord形式での入出力はMVP後に予定し、Clockifyへの終了済み記録の送信はMVP後に検討する。[Issue #39](https://github.com/HrmsTrsmgs/kizamu/issues/39)・[Issue #40](https://github.com/HrmsTrsmgs/kizamu/issues/40)・[Issue #53](https://github.com/HrmsTrsmgs/kizamu/issues/53)・[Issue #38](https://github.com/HrmsTrsmgs/kizamu/issues/38)
+* 採らなかった案：未指定の記録だけで公開ベータを始める案は採用しなかった。当初はWord・Excel入出力をMVPの範囲から外す案も採用しなかったが、その後WordをMVP後へ変更し、ExcelはMVP必須を維持した。任意の文書や表を推測で取り込む案は範囲が広いため採用せず、Kizamu所定の書式を扱う。
