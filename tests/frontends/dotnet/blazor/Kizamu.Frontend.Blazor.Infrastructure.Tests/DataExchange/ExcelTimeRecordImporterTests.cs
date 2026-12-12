@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Kizamu.DataExchange.Templates.Spreadsheets;
 using Kizamu.Frontend.Blazor.Infrastructure.DataExchange;
 using Marimo.SpreadsheetAsData;
 
@@ -109,6 +110,32 @@ public sealed class ExcelTimeRecordImporterTests
     }
 
     /// <summary>
+    /// プロジェクト表を省いた場合も、所属先を指定していない作業記録を読み取れることを確認します。
+    /// </summary>
+    [Fact]
+    public void プロジェクト表がないExcelを取り込むと登録プロジェクトは0件で所属なしの作業記録を読み取れます()
+    {
+        using var 記入例 = ArrangeForプロジェクト表がないExcelを取り込むと登録プロジェクトは0件で所属なしの作業記録を読み取れます();
+
+        var 取り込み結果 = ExcelTimeRecordImporter.Import(記入例);
+
+        取り込み結果.Projects.Should().BeEmpty();
+        取り込み結果.TimeRecords.Should().ContainSingle().Which.Project.Should().BeNull();
+    }
+
+    /// <summary>
+    /// プロジェクト表がないひな型の作業記録表に開始日時だけを記入します。
+    /// </summary>
+    /// <returns>所属先のない作業記録が1件入ったブック。</returns>
+    static MemoryStream ArrangeForプロジェクト表がないExcelを取り込むと登録プロジェクトは0件で所属なしの作業記録を読み取れます()
+    {
+        using var ひな型 = ArrangeSample("CustomTimeRecordTemplateWithoutProjects.xlsx");
+        using var ブック = KizamuDataBook.Open(ひな型, allowMissingTargets: true);
+        ブック.Replace(new() { TimeRecords = [new() { StartedAt = new(2026, 11, 30, 9, 15, 20) }] });
+        return ArrangeImportStream(ブック);
+    }
+
+    /// <summary>
     /// 開始日時が空欄で終了日時が入力された行は作業記録として取り込まないことを確認します。
     /// </summary>
     [Fact]
@@ -127,10 +154,7 @@ public sealed class ExcelTimeRecordImporterTests
         using var 元ひな型 = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "templates", "KizamuData.xlsx"));
         using var ブック = Workbook.Open(元ひな型);
         ブック.Tables["TimeRecords"].Rows.Single()["終了日時"].Value = new DateTime(2026, 11, 30, 10, 45, 31);
-        var ひな型 = new MemoryStream();
-        ブック.SaveAs(ひな型);
-        ひな型.Position = 0;
-        return ひな型;
+        return ArrangeImportStream(ブック);
     }
 
     /// <summary>
@@ -234,7 +258,20 @@ public sealed class ExcelTimeRecordImporterTests
     }
 
     /// <summary>
-    /// テストデータの記入済み Excel ブックを開きます。
+    /// 編集したブックをメモリに保存し、取り込み用に先頭へ戻します。
+    /// </summary>
+    /// <param name="book">取り込みの入力にするブック。</param>
+    /// <returns>呼び出し側で破棄する読み取り用のストリーム。</returns>
+    static MemoryStream ArrangeImportStream(Workbook book)
+    {
+        var stream = new MemoryStream();
+        book.SaveAs(stream);
+        stream.Position = 0;
+        return stream;
+    }
+
+    /// <summary>
+    /// テストデータの Excel ブックを開きます。
     /// </summary>
     /// <param name="fileName">開くファイルの名前。省略すると記入例を開きます。</param>
     static FileStream ArrangeSample(string fileName = "KizamuDataSample.xlsx")
