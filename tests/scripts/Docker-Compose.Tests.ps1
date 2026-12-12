@@ -6,6 +6,15 @@ if (-not $IsWindows) {
 
 $calls = [System.Collections.Generic.List[object]]::new()
 $state = @{ FailPath = $false; FailDocker = $false }
+<#
+.SYNOPSIS
+WSLの呼び出し引数を記録し、パス変換またはCompose操作の結果を再現します。
+.OUTPUTS
+System.String
+パス変換時はテスト用のComposeパス、それ以外は固定の標準出力。
+.NOTES
+終了コードにはArrange-ComposeResultで指定した失敗条件を反映します。
+#>
 function Invoke-FakeWsl {
     $calls.Add(@($args))
     if ($args -contains 'wslpath') {
@@ -18,7 +27,14 @@ function Invoke-FakeWsl {
 }
 Set-Alias -Name wsl.exe -Value Invoke-FakeWsl -Scope Local -Force
 
-# 直前の呼び出し履歴に依存せず、パス変換・Composeの終了状態を指定する。
+<#
+.SYNOPSIS
+次のCompose検証用に直前の呼び出し履歴を初期化し、二つの操作の終了状態を指定します。
+.PARAMETER FailPath
+パス変換を異常終了させる場合はtrue。
+.PARAMETER FailDocker
+Compose操作を異常終了させる場合はtrue。
+#>
 function Arrange-ComposeResult([bool]$FailPath = $false, [bool]$FailDocker = $false) {
     $calls.Clear()
     $state.FailPath = $FailPath

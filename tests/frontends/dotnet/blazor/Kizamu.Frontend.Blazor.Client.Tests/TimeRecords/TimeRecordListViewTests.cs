@@ -18,7 +18,7 @@ public sealed class TimeRecordListViewTests : IDisposable
     /// <summary>早い記録と開始時刻が異なる、進行中の記録です。</summary>
     readonly TimeRecord 遅い記録 = TimeRecord.Start(開始時刻.AddHours(1));
 
-    /// <summary>時刻表示をスタブにして、行ごとに渡された作業記録を調べられるようにします。</summary>
+    /// <summary>一覧から各行の時刻表示へ渡った作業記録を観測できる前提を用意します。</summary>
     public TimeRecordListViewTests()
     {
         context.ComponentFactories.AddStub<TimeRecordTimesView>();
@@ -52,6 +52,8 @@ public sealed class TimeRecordListViewTests : IDisposable
     public void Dispose() => context.Dispose();
 
     /// <summary>指定の記録順で一覧を描画し、各行への受け渡しを検査できるようにします。</summary>
+    /// <param name="records">一覧へ渡し、表示順や記録の状態を照合する作業記録群。</param>
+    /// <returns>指定された順序の記録を受け取った一覧表示の描画結果。</returns>
     IRenderedComponent<TimeRecordListView> Arrange一覧(IReadOnlyList<TimeRecord> records) =>
         context.Render<TimeRecordListView>(parameters => parameters.Add(it => it.Records, records));
 }

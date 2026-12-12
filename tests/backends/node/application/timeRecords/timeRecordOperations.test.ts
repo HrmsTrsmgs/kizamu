@@ -179,13 +179,16 @@ test('一覧を取得するたびに保存先のallを呼び出しその回の�
   repository.all.should.have.callCount(2)
 })
 
-/** 一覧取得のたびに引数の順で異なる応答を返します。 */
+/**
+ * 一覧取得の結果が要求ごとに指定順で変化する前提を用意します。
+ * @param lists 各回の一覧取得で返す記録の配列。指定順で一回ずつ使います。
+ */
 function arrangeSuccessiveRecordLists(...lists: TimeRecord[][]) {
   for (const records of lists) repository.all.mockReturnValueOnce(records)
 }
 
 /**
- * 保存先へ渡された更新関数を指定の記録に適用し、Domainの終了規則の結果を返すようにします。
+ * 指定の記録を更新対象とし、指定時刻での終了結果が記録本来の規則に従う条件を用意します。
  * @param record 保存済みとしてテストの前提にする時間記録。
  * @param endTime 操作が現在時刻として受け取る終了時点。
  * @returns 終了要求で使う保存済みの記録。
@@ -201,24 +204,37 @@ function arrangeSavedRecordForEnd(record: TimeRecord, endTime: Temporal.Instant)
   return record
 }
 
-/** 更新時に指定した障害を発生させ、同一性の照合で使えるように返します。 */
+/**
+ * 保存済み記録の更新が指定した例外で失敗する状態を用意します。
+ * @param failure 保存先から送出させる例外。
+ * @returns 同一性を照合するための指定した例外。
+ */
 function arrangeUpdateFailure(failure: Error) {
   repository.update.mockImplementation(() => { throw failure })
   return failure
 }
 
-/** 一覧取得で指定した保存済みの記録を返します。 */
+/**
+ * 指定した記録が保存済み一覧として取得できる前提を用意します。
+ * @param records 保存先の一覧応答に含める記録。
+ */
 function arrangeListedRecords(records: TimeRecord[]) {
   repository.all.mockReturnValue(records)
 }
 
-/** 既存記録を保存済みとし、終了済み記録にも使う基準の終了時刻より後に開始要求を受けます。 */
+/**
+ * 指定の記録が保存済みで、基準の終了時刻より30分後に新しい記録の開始を試せる前提を用意します。
+ * @param record 開始要求の時点で保存済みとして扱う記録。
+ */
 function arrangeStartWithSavedRecord(record: TimeRecord) {
   arrangeListedRecords([record])
   now = 終了時刻.add({ minutes: 30 })
 }
 
-/** 保存先へ追加された記録の所属先と記録中かどうかを、追加された順で取得します。 */
+/**
+ * 保存先へ追加された記録の所属先と記録中かどうかを、追加された順で取得します。
+ * @returns 追加要求ごとの所属先と記録中の状態を要求順に並べた配列。
+ */
 function addedRecordStates() {
   return repository.add.mock.calls.map(([record]) => ({
     project: record.project,

@@ -10,10 +10,10 @@ public sealed class DatabaseTimeRecordRepository : ITimeRecordRepository, IDispo
     /// <summary>リポジトリと同じ期間、SQLite への接続と変更の追跡を保持します。</summary>
     readonly TimeRecordDatabase database = new();
 
-    /// <summary>同じインスタンスへの更新要求を直列化し、変更元を読み取ってから保存するまでを一つの操作にします。</summary>
+    /// <summary>同じリポジトリでの記録更新を一つずつ完了させるための排他制御です。</summary>
     readonly Lock sync = new();
 
-    /// <summary>保存先を指定します。</summary>
+    /// <summary>指定したSQLite保存先を読み書きできる状態でリポジトリを作成します。保存先が未作成なら作成します。</summary>
     /// <param name="connectionString">保存先の接続情報。</param>
     public DatabaseTimeRecordRepository(string connectionString)
     {
@@ -55,6 +55,8 @@ public sealed class DatabaseTimeRecordRepository : ITimeRecordRepository, IDispo
         }
     }
 
-    /// <summary>保存した識別子と開始・終了時刻から、更新や列挙に渡す作業記録を復元します。</summary>
+    /// <summary>保存した識別子と開始・終了時刻をもつ所属未指定の作業記録を復元します。</summary>
+    /// <param name="record">SQLiteに保存した作業記録の一行。</param>
+    /// <returns>保存された識別子と時刻を持つ、所属未指定のDomain記録。</returns>
     static TimeRecord ToTimeRecord(StoredTimeRecord record) => new(record.Id, record.StartedAt, record.EndedAt);
 }

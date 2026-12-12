@@ -52,7 +52,7 @@
 </main>
 
 @code {
-    /// <summary>この画面のログイン状態とセッションの終了を管理するモデルです。</summary>
+    /// <summary>この画面のログイン状態とセッションを管理するモデルを取得します。画面の存続中は同じモデルです。</summary>
     RecordingSessionViewModel Sessions => field ??= new(CreateAuthenticatedTimeRecords, CreateAuthenticatedProjects);
     /// <summary>登録成功後にモーダル終了を待っているセッションです。</summary>
     RecordingViewSession? projectRegistrationClosingSession;

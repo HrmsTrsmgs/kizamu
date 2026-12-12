@@ -18,11 +18,16 @@ public abstract class TimeRecordEndpointTestBase : AuthenticatedEndpointTestBase
     /// <summary>開始・終了要求時のサーバー時刻をケースごとに指定する時計です。</summary>
     protected FakeTimeProvider TimeProvider { get; }
 
-    /// <summary>各ケース専用の時計を用意し、認証済みのホストへ接続します。</summary>
+    /// <summary>記録の現在時刻が既定の早い時刻で、認証付き要求を送れるテストホストを用意します。</summary>
+    /// <param name="factory">業務 API のテストホストを生成する共有ファクトリー。</param>
+    /// <param name="signingKey">認証付き要求のテストに用いる署名鍵と公開鍵取得先を提供する共有フィクスチャ。</param>
     protected TimeRecordEndpointTestBase(WebApplicationFactory<Program> factory, SigningKeyFixture signingKey)
         : this(factory, signingKey, new FakeTimeProvider(早い時刻)) { }
 
-    /// <summary>HTTP ホストが使用する時計と、テストで操作する時計を同じインスタンスにそろえます。</summary>
+    /// <summary>指定した時計でサーバーの記録時刻を制御できるテスト環境を用意します。</summary>
+    /// <param name="factory">業務 API のテストホストを生成する共有ファクトリー。</param>
+    /// <param name="signingKey">認証付き要求のテストに用いる署名鍵と公開鍵取得先を提供する共有フィクスチャ。</param>
+    /// <param name="timeProvider">開始・終了要求時のサーバーの現在時刻を制御する時計。</param>
     TimeRecordEndpointTestBase(WebApplicationFactory<Program> factory, SigningKeyFixture signingKey, FakeTimeProvider timeProvider)
         : base(factory, signingKey, services => services.AddSingleton<TimeProvider>(timeProvider))
     {
@@ -30,10 +35,14 @@ public abstract class TimeRecordEndpointTestBase : AuthenticatedEndpointTestBase
     }
 
     /// <summary>テストホストが指定利用者に割り当てた保存先を取得します。</summary>
+    /// <param name="user">取得する保存先に対応する利用者識別子。省略時は既定の利用者。</param>
+    /// <returns>指定利用者の作業記録を格納する保存先。</returns>
     protected ITimeRecordRepository 保存先(string user = 既定の利用者) =>
         ConfiguredFactory.Services.GetRequiredService<IUserTimeRecordRepositoryProvider>().For(new(user));
 
     /// <summary>指定した利用者のトークンで一覧取得を要求します。</summary>
+    /// <param name="user">一覧を取得する本人として認証する利用者識別子。省略時は既定の利用者。</param>
+    /// <returns>HTTP 応答を返すタスク。応答の破棄は呼び出し側が行います。</returns>
     protected Task<HttpResponseMessage> 認証済みの一覧要求を送る(string user = 既定の利用者) =>
         HTTP要求を送る(HttpMethod.Get, "/api/time-records", 認証情報を用意する(user));
 
@@ -46,7 +55,11 @@ public abstract class TimeRecordEndpointTestBase : AuthenticatedEndpointTestBase
         [property: JsonRequired] DateTimeOffset StartedAt,
         [property: JsonRequired] DateTimeOffset? EndedAt);
 
-    /// <summary>指定した利用者の保存先に新しい識別子の記録を直接追加し、追加した記録を返します。</summary>
+    /// <summary>指定した利用者が新しい識別子と指定の時刻を持つ記録を保存済みである状態を用意します。</summary>
+    /// <param name="startedAt">保存済みとして用意する記録の開始時刻。</param>
+    /// <param name="endedAt">記録の終了時刻。null なら進行中の記録として用意します。</param>
+    /// <param name="user">追加先の利用者識別子。省略時は既定の利用者。</param>
+    /// <returns>保存済みとして用意した記録。識別子を要求先や期待値に使えます。</returns>
     protected TimeRecord Arrange保存済みの記録(
         DateTimeOffset startedAt, DateTimeOffset? endedAt = null, string user = 既定の利用者)
     {

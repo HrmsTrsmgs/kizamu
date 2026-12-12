@@ -28,6 +28,7 @@ public sealed class ProjectTabPanelTests : IDisposable
     readonly BunitContext context = new();
 
     /// <summary>選択中の未指定タブが記録画面を含む表示領域を参照することを確かめます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 選択中の未指定タブは記録画面を含む表示領域を参照します()
     {
@@ -43,6 +44,7 @@ public sealed class ProjectTabPanelTests : IDisposable
     }
 
     /// <summary>プロジェクトタブを切り替えた前後で、パネルが選択中のタブを名前として参照することを確かめます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 登録済みのプロジェクトタブを選ぶとパネルの名前がそのプロジェクト名に切り替わります()
     {
@@ -67,7 +69,9 @@ public sealed class ProjectTabPanelTests : IDisposable
     /// <summary>このケースの描画環境を解放します。</summary>
     public void Dispose() => context.Dispose();
 
-    /// <summary>指定されたプロジェクトを持つ利用者でログインし、代役の要素で記録画面を識別できるようにします。</summary>
+    /// <summary>指定されたプロジェクトを持つ利用者がログイン済みで、記録画面の配置を確認できる画面を用意します。</summary>
+    /// <param name="projects">ログイン時の一覧応答に含め、タブとして表示する登録済みプロジェクト群。</param>
+    /// <returns>未指定タブを初期選択し、記録画面の配置を確認できるログイン済み画面を返すタスク。</returns>
     async Task<IRenderedComponent<Client.App>> Arrangeログインした記録画面(params ImmutableArray<Project> projects)
     {
         context.ComponentFactories.AddStub<AuthenticationControls>();

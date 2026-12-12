@@ -5,6 +5,7 @@ import type { RenderGoogleButton } from '../../../../../src/frontends/typescript
 /**
  * GoogleのSDKを起動せずログイン入口を描画し、その時点の通知先へ認証結果を届けられるようにします。
  * @param clickToken ボタンクリックで通知する場合のトークン。通知先を直接呼ぶケースでは指定しません。
+ * @returns SDKの描画処理の代役と、直近の描画先に認証結果を通知する操作。
  */
 export function createGoogleSignInButtonMock(clickToken?: string) {
   /** ログインボタンの描画と、その時点で渡された認証通知先を記録する代役。 */
@@ -24,6 +25,7 @@ export function createGoogleSignInButtonMock(clickToken?: string) {
   /**
    * 直近に描画されたログイン入口へ、指定の資格情報を通知します。
    * @param token 認証結果として渡す ID トークン。
+   * @throws Error Googleログイン入口の描画が済んでおらず、通知先が登録されていない場合。
    */
   function notifyCredential(token: string) {
     /** 最後に描画したログイン入口の通知先。 */

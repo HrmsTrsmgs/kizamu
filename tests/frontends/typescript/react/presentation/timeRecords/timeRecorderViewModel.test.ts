@@ -36,7 +36,9 @@ describe('TimeRecorderViewModel', () => {
   })
 
   describe('プロジェクト所属のある記録', () => {
+    /** 複数のプロジェクトが存在するとき、最初の記録の所属先として使う既定のプロジェクト。 */
     let 開発: Project
+    /** 開発とは識別子が異なる、記録の所属や操作対象の区別に使うプロジェクト。 */
     let 調査: Project
 
     beforeEach(() => {
@@ -72,7 +74,9 @@ describe('TimeRecorderViewModel', () => {
     })
 
     describe('進行中の記録', () => {
+      /** 開発のプロジェクトに属し、まだ終了していない作業記録。 */
       let 開発の記録: TimeRecord
+      /** 別のプロジェクトである調査に属し、個別の終了要求を検証する進行中の記録。 */
       let 調査の記録: TimeRecord
 
       beforeEach(() => {
@@ -391,7 +395,10 @@ describe('TimeRecorderViewModel', () => {
     継続する通知先.should.have.callCount(4)
   })
 
-  /** 初回一覧の応答をテスト側から完了できるようにします。 */
+  /**
+   * 初回一覧の応答をテスト側から完了できるようにします。
+   * @returns 初回一覧取得の結果と到着時点を制御する保留応答。
+   */
   function arrangePendingList() {
     /** 保留中の記録一覧応答。 */
     const response = Promise.withResolvers<readonly TimeRecord[]>()
@@ -400,20 +407,27 @@ describe('TimeRecorderViewModel', () => {
   }
 
   /**
-   * 指定した記録を初回の取得結果として返し、画面状態への反映まで待ちます.
+   * 指定の記録一覧を取得済みで画面に反映した状態を用意します。
    * @param records 表示に反映する時間記録の一覧。
+   * @returns 指定された初回一覧が画面状態へ反映されるまでの待機処理。
    */
   async function arrangeLoadedRecords(records: TimeRecord[]) {
     arrangeListResponse(records)
     await tested.loadTimeRecords()
   }
 
-  /** 次の一覧取得で指定した記録を返します。 */
+  /**
+   * 次の一覧取得が指定の記録を返す前提を用意します。
+   * @param records 次の一覧応答に含める保存済みの作業記録。
+   */
   function arrangeListResponse(records: TimeRecord[]) {
     service.getTimeRecords.mockResolvedValueOnce(records)
   }
 
-  /** 次の一覧取得で指定した例外が起きるようにします。 */
+  /**
+   * 次の一覧取得が指定の例外で失敗する前提を用意します。
+   * @param error 次の一覧要求に通知させる例外。
+   */
   function arrangeListFailure(error: Error) {
     service.getTimeRecords.mockRejectedValueOnce(error)
   }
@@ -421,17 +435,29 @@ describe('TimeRecorderViewModel', () => {
   /** 記録の開始・終了のいずれかをテストから選ぶ操作名。 */
   type RecordingOperation = 'startTimeRecord' | 'endTimeRecord'
 
-  /** 指定した操作の次の応答として記録を返します。 */
+  /**
+   * 指定の操作の次の応答で記録が確定する前提を用意します。
+   * @param operation 次の応答を指定する記録操作。
+   * @param record 指定した操作の確定した応答。
+   */
   function arrangeOperationResponse(operation: RecordingOperation, record: TimeRecord) {
     service[operation].mockResolvedValueOnce(record)
   }
 
-  /** 指定した操作の次の要求で例外を発生させます。 */
+  /**
+   * 指定した操作の次の要求が例外で失敗する前提を用意します。
+   * @param operation 失敗する記録操作。
+   * @param error 次の操作要求の失敗を表す例外。
+   */
   function arrangeOperationFailure(operation: RecordingOperation, error: Error) {
     service[operation].mockRejectedValueOnce(error)
   }
 
-  /** 指定した記録操作を保留し、任意の時点で応答できるようにします。 */
+  /**
+   * 指定した記録操作を保留し、任意の時点で応答できるようにします。
+   * @param operation 次回の通信応答を保留する開始または終了操作。
+   * @returns 保留した操作の確定結果または失敗の到着を制御する応答。
+   */
   function arrangePendingOperation(operation: RecordingOperation) {
     /** 保留した記録操作の応答。 */
     const response = Promise.withResolvers<TimeRecord>()
@@ -439,7 +465,11 @@ describe('TimeRecorderViewModel', () => {
     return response
   }
 
-  /** 初回一覧応答を指定し、購読者に届く状態を順に記録します。 */
+  /**
+   * 初回一覧応答を指定し、購読者に届く状態を順に記録します。
+   * @param records 初回取得の応答に指定する記録一覧。
+   * @returns 購読の通知を受けるたびに、その時点の公開状態を順に蓄積する配列。
+   */
   function arrangeSnapshotSubscription(records: TimeRecord[]) {
     /** 購読者が受け取った状態の履歴。 */
     const snapshots: ReturnType<TimeRecorderViewModel['getSnapshot']>[] = []
@@ -448,7 +478,10 @@ describe('TimeRecorderViewModel', () => {
     return snapshots
   }
 
-  /** 二つの独立した通知先を購読し、一方だけ解除できるようにします。 */
+  /**
+   * 二つの独立した通知先を購読し、一方だけ解除できるようにします。
+   * @returns 解除する購読先と継続する購読先のモック、最初の購読を解除する操作。
+   */
   function arrangeTwoSubscribers() {
     /** 途中で購読を解除する通知先。 */
     const 解除する通知先 = vi.fn()

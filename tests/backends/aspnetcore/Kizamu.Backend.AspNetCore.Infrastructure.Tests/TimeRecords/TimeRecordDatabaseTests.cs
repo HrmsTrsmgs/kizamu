@@ -31,7 +31,8 @@ public sealed class TimeRecordDatabaseTests
         ReadUserId(tested, 記録ID).Should().Be("first-user");
     }
 
-    /// <summary>インメモリの接続を開いてスキーマを作り、コンテキストの寿命まで保存先を保持します。</summary>
+    /// <summary>記録を読み書きでき、コンテキストを破棄するまで保持されるインメモリ保存先を用意します。</summary>
+    /// <param name="database">記録を読み書きできる状態にするテスト用コンテキスト。</param>
     static void ArrangeFor作業記録に保存した利用者IDをSQLiteから読み戻せます(TimeRecordDatabase database)
     {
         database.Database.OpenConnection();
@@ -69,7 +70,9 @@ public sealed class TimeRecordDatabaseTests
         tested.SaveChanges().Should().Be(1);
     }
 
-    /// <summary>空のファイルを作り、そのファイルを接続先に指定します（マイグレーションはまだ適用しません）。</summary>
+    /// <summary>マイグレーション適用前の空のSQLiteファイルを保存先とするコンテキストを用意します。</summary>
+    /// <param name="file">データベースの接続先として新しく用意する一時ファイル。</param>
+    /// <returns>マイグレーション適用前のファイルを接続先に設定したコンテキスト。</returns>
     static TimeRecordDatabase ArrangeFor空のSQLiteファイルに現行のマイグレーションを適用すると未終了の作業記録を保存できます(
         TemporarySqliteDatabaseFile file)
     {
@@ -77,7 +80,10 @@ public sealed class TimeRecordDatabaseTests
         return CreateConfiguredDatabase(file.ConnectionString);
     }
 
-    /// <summary>指定した記録に利用者IDを設定して保存します。</summary>
+    /// <summary>指定した記録IDと利用者IDを持つ進行中の記録を保存します。</summary>
+    /// <param name="database">作業記録を追加し、変更を確定するコンテキスト。</param>
+    /// <param name="recordId">保存する進行中の記録の識別子。</param>
+    /// <param name="userId">記録の所有者として保存する利用者識別子。</param>
     static void SaveRecord(TimeRecordDatabase database, Guid recordId, string userId)
     {
         var record = database.TimeRecords.Add(new(recordId, DateTimeOffset.UnixEpoch, null));
@@ -85,7 +91,11 @@ public sealed class TimeRecordDatabaseTests
         database.SaveChanges();
     }
 
-    /// <summary>記録IDで保存済みの行を特定し、利用者IDだけを問い合わせます。</summary>
+    /// <summary>指定の作業記録に保存されている利用者識別子を取得します。</summary>
+    /// <param name="database">保存済みの作業記録を問い合わせるコンテキスト。</param>
+    /// <param name="recordId">利用者識別子の読み取り対象となる記録の識別子。</param>
+    /// <returns>指定の記録に対応する行の利用者識別子。</returns>
+    /// <exception cref="InvalidOperationException">指定した識別子に対応する保存済み記録がちょうど一件ではない場合。</exception>
     static string ReadUserId(TimeRecordDatabase database, Guid recordId) =>
         (from record in database.TimeRecords
          where record.Id == recordId

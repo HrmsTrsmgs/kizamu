@@ -36,7 +36,11 @@ it('Googleログインボタンの描画に失敗すると失敗とページ再�
   screen.getByRole('alert').should.toHaveTextContent('Googleのログインが利用できません。ページを再読み込みしてください。')
 })
 
-/** 各描画で登録された認証結果の通知先を順に保存します。 */
+/**
+ * 描画ごとの認証通知先とその順序を照合できるログインボタンを用意します。
+ * @param reactStrictMode 再取り付けを含むStrictModeで描画する場合はtrue。
+ * @returns SDKに渡った通知先の履歴と、画面で認証結果を観測するモック。
+ */
 function arrangeButtonWithTrackedCallbacks(reactStrictMode: boolean) {
   /** 描画ごとに受け取った認証結果の通知先。 */
   const callbacks: Array<(token: string) => void> = []
@@ -45,7 +49,10 @@ function arrangeButtonWithTrackedCallbacks(reactStrictMode: boolean) {
   return { callbacks, onCredential }
 }
 
-/** 描画先に子要素を追加したログインボタンと取り外し操作を用意します。 */
+/**
+ * 描画先に子要素を追加したログインボタンと取り外し操作を用意します。
+ * @returns SDKが子要素を追加した描画先と、ボタンを取り外す操作。
+ */
 function arrangeButtonWithRenderedElement() {
   /** Google SDKによる子要素の追加を再現する描画処理。 */
   const renderGoogleButton = vi.fn<RenderGoogleButton>(/** @param container Googleのボタンを取り付ける要素。 */ container => {
@@ -61,7 +68,12 @@ function arrangeFailedGoogleSignInButton() {
   arrangeGoogleSignInButton(() => { throw new Error('Google SDK unavailable') })
 }
 
-/** 指定された描画処理と通知先を渡してGoogleログインボタンを表示します。 */
+/**
+ * 指定の描画処理を利用し、認証結果の通知を観測できるログインボタンを用意します。
+ * @param renderGoogleButton ボタンの描画と認証通知先の登録に使う代役。
+ * @param reactStrictMode 再取り付けを含むStrictModeで描画する場合はtrue。
+ * @returns 描画済みコンポーネントの操作と、描画に使ったProps。
+ */
 function arrangeGoogleSignInButton(renderGoogleButton: RenderGoogleButton = vi.fn<RenderGoogleButton>(), reactStrictMode = false) {
   /** 同じ画面の描画・再描画で共有するProps。 */
   const props = {

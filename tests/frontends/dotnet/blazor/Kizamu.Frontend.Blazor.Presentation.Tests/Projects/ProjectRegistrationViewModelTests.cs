@@ -28,6 +28,7 @@ public sealed class ProjectRegistrationViewModelTests
     public ProjectRegistrationViewModelTests() => tested = new(gateway, 登録されたプロジェクト.Add);
 
     /// <summary>サーバーが登録したプロジェクトを登録先へ渡します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task サーバーが登録したプロジェクトを登録先へ渡します()
     {
@@ -38,7 +39,9 @@ public sealed class ProjectRegistrationViewModelTests
         登録されたプロジェクト.Should().ContainSingle().Which.Should().BeSameAs(登録済み);
     }
 
-    /// <summary>指定の名前を下書きに入力し、同じ登録要求に対する確定済みプロジェクトを設定します。</summary>
+    /// <summary>指定の名前が入力済みで、その名前の登録に対して指定の確定結果が返る状態を用意します。</summary>
+    /// <param name="name">登録フォームの下書きおよびサービスへ渡す登録要求の名前。</param>
+    /// <param name="registered">サーバーから返す確定済みのプロジェクト。</param>
     void ArrangeForサーバーが登録したプロジェクトを登録先へ渡します(string name, Project registered)
     {
         gateway.RespondWithRegistration(name, registered);
@@ -62,7 +65,7 @@ public sealed class ProjectRegistrationViewModelTests
         /// <summary>名前を入力したダイアログの下書きと登録先への通知を確認する対象です。</summary>
         readonly ProjectRegistrationViewModel tested;
 
-        /// <summary>登録先を用意してフォームを開き、プロジェクト名の下書きを入力します。</summary>
+        /// <summary>普通の名前を入力済みで、登録結果が保持されるダイアログを用意します。</summary>
         public 名前入力済みのダイアログTests()
         {
             tested = Arrange名前入力済みのダイアログ(ProjectGatewayMocks.Create(), 登録されたプロジェクト.Add);
@@ -104,6 +107,7 @@ public sealed class ProjectRegistrationViewModelTests
         }
 
         /// <summary>プロジェクトを登録すると入力した名前のプロジェクトを登録先へ渡します。</summary>
+        /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
         [Fact]
         public async Task プロジェクトを登録すると入力した名前のプロジェクトを登録先へ渡します()
         {
@@ -113,6 +117,7 @@ public sealed class ProjectRegistrationViewModelTests
         }
 
         /// <summary>追加ダイアログでプロジェクトを登録するとダイアログが閉じます。</summary>
+        /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
         [Fact]
         public async Task 追加ダイアログでプロジェクトを登録するとダイアログが閉じます()
         {
@@ -122,6 +127,7 @@ public sealed class ProjectRegistrationViewModelTests
         }
 
         /// <summary>プロジェクトの登録後に追加ダイアログを開き直すと名前の入力欄は空です。</summary>
+        /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
         [Fact]
         public async Task プロジェクトの登録後に追加ダイアログを開き直すと名前の入力欄は空です()
         {
@@ -141,7 +147,7 @@ public sealed class ProjectRegistrationViewModelTests
         /// <summary>通常の登録失敗を返す入力済みのダイアログです。</summary>
         readonly ProjectRegistrationViewModel tested;
 
-        /// <summary>登録に失敗するサービスを設定し、名前の入力までを準備します。</summary>
+        /// <summary>名前を入力済みで、登録に失敗するダイアログを用意します。</summary>
         public 登録に失敗するダイアログTests()
         {
             tested = Arrange登録に失敗する名前入力済みのダイアログ(new InvalidOperationException(), 登録されたプロジェクト.Add);
@@ -155,6 +161,7 @@ public sealed class ProjectRegistrationViewModelTests
         }
 
         /// <summary>登録に失敗すると入力した名前を保持します。</summary>
+        /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
         [Fact]
         public async Task 登録に失敗すると入力した名前を保持します()
         {
@@ -164,6 +171,7 @@ public sealed class ProjectRegistrationViewModelTests
         }
 
         /// <summary>登録に失敗すると追加ダイアログが開いたままになります。</summary>
+        /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
         [Fact]
         public async Task 登録に失敗すると追加ダイアログが開いたままになります()
         {
@@ -173,6 +181,7 @@ public sealed class ProjectRegistrationViewModelTests
         }
 
         /// <summary>登録に失敗すると登録先へプロジェクトを渡しません。</summary>
+        /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
         [Fact]
         public async Task 登録に失敗すると登録先へプロジェクトを渡しません()
         {
@@ -182,6 +191,7 @@ public sealed class ProjectRegistrationViewModelTests
         }
 
         /// <summary>登録に失敗すると失敗状態になります。</summary>
+        /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
         [Fact]
         public async Task 登録に失敗すると失敗状態になります()
         {
@@ -197,7 +207,7 @@ public sealed class ProjectRegistrationViewModelTests
         /// <summary>認証切れの失敗を返す入力済みのダイアログです。</summary>
         readonly ProjectRegistrationViewModel tested;
 
-        /// <summary>認証切れになるサービスを設定し、名前の入力までを準備します。</summary>
+        /// <summary>名前を入力済みで、登録時に認証切れになるダイアログを用意します。</summary>
         public 認証切れのダイアログTests()
         {
             tested = Arrange登録に失敗する名前入力済みのダイアログ(new AuthenticationRequiredException(), _ => { });
@@ -211,6 +221,7 @@ public sealed class ProjectRegistrationViewModelTests
         }
 
         /// <summary>登録時に認証を確認できないと再認証が必要になります。</summary>
+        /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
         [Fact]
         public async Task 登録時に認証を確認できないと再認証が必要になります()
         {
@@ -220,6 +231,7 @@ public sealed class ProjectRegistrationViewModelTests
         }
 
         /// <summary>認証切れは通常の登録失敗として扱いません。</summary>
+        /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
         [Fact]
         public async Task 認証切れは通常の登録失敗として扱いません()
         {
@@ -230,6 +242,7 @@ public sealed class ProjectRegistrationViewModelTests
     }
 
     /// <summary>キャンセル前の登録が成功した場合も、新しい下書きと開いた状態を保ち、登録結果を一覧へ渡します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 先の登録が成功しても開き直した追加ダイアログと下書きを保持します()
     {
@@ -251,6 +264,7 @@ public sealed class ProjectRegistrationViewModelTests
     }
 
     /// <summary>キャンセル前の登録が通常の失敗で終わった場合、開き直したダイアログには失敗を表示しません。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 先の登録が失敗しても開き直した追加ダイアログに失敗を表示しません()
     {
@@ -267,6 +281,7 @@ public sealed class ProjectRegistrationViewModelTests
     }
 
     /// <summary>キャンセル前の登録が認証切れになった場合は、開き直した後も再認証が必要になります。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 先の登録が認証切れになると開き直した後も再認証が必要になります()
     {
@@ -283,6 +298,7 @@ public sealed class ProjectRegistrationViewModelTests
     }
 
     /// <summary>キャンセル後の旧登録の結果を返します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task キャンセル後に先の登録が成功するとfalseを返します()
     {
@@ -296,6 +312,7 @@ public sealed class ProjectRegistrationViewModelTests
     }
 
     /// <summary>応答待ちの重複操作の結果を返します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 登録応答待ちの重複操作はfalseを返します()
     {
@@ -306,6 +323,7 @@ public sealed class ProjectRegistrationViewModelTests
     }
 
     /// <summary>登録の応答を待っている間は重ねて登録しません。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 登録の応答を待っている間は重ねて登録しません()
     {
@@ -320,6 +338,7 @@ public sealed class ProjectRegistrationViewModelTests
     }
 
     /// <summary>登録の失敗後は再度登録できます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 登録の失敗後は再度登録できます()
     {
@@ -331,7 +350,8 @@ public sealed class ProjectRegistrationViewModelTests
         gateway.ShouldHaveReceivedRegistrationRequest("", Times.Exactly(2));
     }
 
-    /// <summary>最初の登録だけが失敗し、次の登録で通常のプロジェクトを返すようにします。</summary>
+    /// <summary>最初の登録には失敗済みで、再試行時に通常のプロジェクトが返る状態を用意します。</summary>
+    /// <returns>初回の登録が失敗し、再試行できる時点で完了するタスク。</returns>
     async Task ArrangeFor登録の失敗後は再度登録できます()
     {
         gateway.RespondAfterRegistrationFailure(new InvalidOperationException(), プロジェクトA);
@@ -339,6 +359,9 @@ public sealed class ProjectRegistrationViewModelTests
     }
 
     /// <summary>登録で指定した失敗を返す、名前入力済みのフォームを用意します。</summary>
+    /// <param name="error">名前入力済みのフォームに対する登録操作で返す例外。</param>
+    /// <param name="addProject">登録に成功したプロジェクトを登録先へ通知する処理。</param>
+    /// <returns>名前入力済みで、指定の例外により登録が失敗するフォームの ViewModel。</returns>
     static ProjectRegistrationViewModel Arrange登録に失敗する名前入力済みのダイアログ(
         Exception error, Action<Project> addProject)
     {
@@ -347,7 +370,10 @@ public sealed class ProjectRegistrationViewModelTests
         return Arrange名前入力済みのダイアログ(gateway, addProject);
     }
 
-    /// <summary>フォームを開き、プロジェクト名を入力した状態を用意します。</summary>
+    /// <summary>開いた状態でプロジェクト名が入力済みのフォームを用意します。</summary>
+    /// <param name="gateway">フォームから登録を要求するテスト用のプロジェクトサービス。</param>
+    /// <param name="addProject">登録成功後にプロジェクトを登録先へ通知する処理。</param>
+    /// <returns>指定のサービスと登録先を使い、開いた状態で名前を入力済みのフォームの ViewModel。</returns>
     static ProjectRegistrationViewModel Arrange名前入力済みのダイアログ(IProjectGateway gateway, Action<Project> addProject)
     {
         var registration = new ProjectRegistrationViewModel(gateway, addProject);
@@ -357,6 +383,7 @@ public sealed class ProjectRegistrationViewModelTests
     }
 
     /// <summary>プロジェクト登録の応答を保留し、後から確定したプロジェクトを返せるようにします。</summary>
+    /// <returns>プロジェクトの登録応答を後から完了させるための完了源。</returns>
     TaskCompletionSource<Project> Arrange登録の応答を保留()
     {
         var response = new TaskCompletionSource<Project>();

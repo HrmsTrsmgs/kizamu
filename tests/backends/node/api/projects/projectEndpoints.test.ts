@@ -135,8 +135,9 @@ function arrangeSavedProjects(user: string, ...projects: Project[]) {
 }
 
 /**
- * プロジェクト登録を要求し、本文と経路の共通準備を引き受けます。
+ * 指定された認証・要求元の条件で既定のプロジェクト名の登録を要求します。
  * @param headers 認証と要求元の条件をケースごとに指定するHTTPヘッダー。
+ * @returns 既定のプロジェクト名を登録した要求へのHTTP応答の待機処理。
  */
 function 登録要求を送る(headers: Record<string, string>) {
   return tested.inject({ method: 'POST', url: '/api/projects', headers, payload: { name: '開発' } })
@@ -145,6 +146,7 @@ function 登録要求を送る(headers: Record<string, string>) {
 /**
  * プロジェクト一覧を要求します。
  * @param headers 認証と要求元の条件をケースごとに指定するHTTPヘッダー。
+ * @returns 指定した要求条件に対する一覧APIのHTTP応答の待機処理。
  */
 function 一覧要求を送る(headers: Record<string, string>) {
   return tested.inject({ method: 'GET', url: '/api/projects', headers })

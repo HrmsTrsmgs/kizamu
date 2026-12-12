@@ -19,7 +19,7 @@ public sealed class ProjectRegistrationViewModel
 
     /// <summary>直前の登録結果。通常の失敗と再認証要求を区別して画面に伝えます。</summary>
     RegistrationResult result;
-    /// <summary>応答待ちの間に同じ登録要求を重ねて送ることを防ぎます。</summary>
+    /// <summary>登録要求への応答を待っているかどうかを表します。</summary>
     bool isRegistering;
     /// <summary>ダイアログを閉じた後に完了した登録が新しい表示を閉じないよう識別します。</summary>
     Guid dialogId = Guid.NewGuid();
@@ -52,10 +52,10 @@ public sealed class ProjectRegistrationViewModel
     /// <summary>下書きを保ったまま追加ダイアログを開きます。</summary>
     public void Open() => IsOpen = true;
 
-    /// <summary>下書きを空にして追加ダイアログを閉じます。</summary>
+    /// <summary>追加ダイアログを閉じ、下書きを空にして登録失敗と再認証の通知を解除します。</summary>
     public void Cancel() => Close();
 
-    /// <summary>登録の重複送信を抑止し、成功したプロジェクトを一覧へ反映します。登録を始めたダイアログが有効な場合は閉じて下書きを初期化します。</summary>
+    /// <summary>入力した名前でプロジェクトを登録します。登録中の重複操作は無視し、成功時は結果を一覧へ通知します。登録を始めたダイアログが有効な場合は、成功時に入力を消して閉じ、失敗時は入力を保持します。</summary>
     /// <returns>登録を開始したダイアログを閉じた場合はtrue。それ以外はfalse。</returns>
     public async Task<bool> RegisterAsync()
     {
@@ -87,7 +87,7 @@ public sealed class ProjectRegistrationViewModel
         return true;
     }
 
-    /// <summary>ダイアログを閉じ、次回に備えて下書きと登録結果を初期化します。</summary>
+    /// <summary>ダイアログを閉じ、下書きを空にして登録失敗と再認証の通知を解除します。</summary>
     void Close()
     {
         dialogId = Guid.NewGuid();

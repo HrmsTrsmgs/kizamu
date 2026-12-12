@@ -12,8 +12,9 @@ import { timeProvider } from './infrastructure/timeRecords/timeProvider.js'
 import { InMemoryUserTimeRecordRepositoryProvider } from './infrastructure/timeRecords/inMemoryUserTimeRecordRepositoryProvider.js'
 
 /**
- * 認証と利用者別のメモリ保存先を接続し、待ち受け開始前の API サーバーを返します。
- * @param verifier Bearer トークンから利用者を特定する検証器。
+ * 利用者ごとの作業記録とプロジェクトを扱う業務 API サーバーを生成します。保存領域はサーバーごとに独立し、そのサーバーの存続期間に限られます。
+ * @param verifier Bearer トークンから利用者を特定する検証器。省略時は設定された Google クライアント ID に対応する検証器を使います。
+ * @returns 業務 API の経路を備えた、待ち受け開始前のサーバー。
  */
 export function createApp(verifier: IdTokenVerifier = new GoogleIdTokenVerifier(process.env.GOOGLE_CLIENT_ID ?? '')): FastifyInstance {
   /** この呼び出しで経路を登録するサーバー。 */

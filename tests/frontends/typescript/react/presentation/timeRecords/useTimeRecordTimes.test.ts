@@ -95,7 +95,11 @@ describe('useTimeRecordTimes', () => {
   })
 })
 
-/** 指定した記録を表示し、現在時刻の参照を観測できるようにします。 */
+/**
+ * 指定した記録を表示し、現在時刻の参照を観測できるようにします。
+ * @param record 時刻と経過時間を表示する作業記録。
+ * @returns 現在時刻の取得を観測するスパイ。
+ */
 function arrangeTimesWithObservedClock(record: TimeRecord) {
   /** 現在時刻の取得を観測するテスト用の時計。 */
   const clock = vi.spyOn(Temporal.Now, 'instant')
@@ -103,12 +107,19 @@ function arrangeTimesWithObservedClock(record: TimeRecord) {
   return clock
 }
 
-/** 記録中の作業を初期値に、時刻表示を購読したフックを用意します。 */
+/**
+ * 記録中の作業を初期値に、時刻表示を購読したフックを用意します。
+ * @returns 進行中の記録の時刻表示を購読するフックの描画結果。
+ */
 function arrangeRecordingTimes() {
   return renderHook(useTimeRecordTimes, { initialProps: 記録 })
 }
 
-/** 指定時刻から記録中の時刻表示を購読します。 */
+/**
+ * 指定の現在時刻で、記録中の作業の時刻表示を観測できる状態を用意します。
+ * @param instant フックが現在時刻として参照する基準時点。
+ * @returns 指定された時計の時点から時刻表示を取得するフックの描画結果。
+ */
 function arrangeRecordingTimesAt(instant: Temporal.Instant) {
   vi.setSystemTime(instant.epochMilliseconds)
   return arrangeRecordingTimes()

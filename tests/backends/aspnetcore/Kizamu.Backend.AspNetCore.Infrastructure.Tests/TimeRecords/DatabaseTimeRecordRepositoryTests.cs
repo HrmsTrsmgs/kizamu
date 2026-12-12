@@ -42,6 +42,7 @@ public sealed class DatabaseTimeRecordRepositoryTests
     public sealed class IntegrationContractTests() : TimeRecordRepositoryContractTests(CreateRepository)
     {
         /// <summary>統合用の保存領域を分離・破棄できる構成が整うまで、この接続を使う契約ケースを保留します。</summary>
+        /// <returns>統合用の保存先。現時点では Skip によって作成前にテストを保留します。</returns>
         static ITimeRecordRepository CreateRepository()
         {
             Assert.Skip("DB保存契約 1: 保存先の接続方法とテスト領域の隔離・破棄を整え、DB実装のRedに着手するときに解除する");

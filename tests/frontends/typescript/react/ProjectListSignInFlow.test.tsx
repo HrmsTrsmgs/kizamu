@@ -69,6 +69,7 @@ it('ログアウトした利用者の遅い一覧応答は再ログイン後の�
  * 指定トークンの場合だけ指定した一覧を取得できる画面を用意します。
  * @param token 認証結果として Google から受け取る ID トークン。
  * @param projects 対象の利用者に属するプロジェクトの一覧。
+ * @returns 画面へ指定した認証結果を通知するログイン操作。描画済みのログイン入口で使用し、省略時は既定のテスト用資格情報を通知します。
  */
 function arrangeAppWithProjects(token: string, projects: readonly Project[]) {
   return arrangeSignInApp(/** @param 認証結果 ログイン操作から渡された ID トークン。 */ 認証結果 =>
@@ -77,9 +78,10 @@ function arrangeAppWithProjects(token: string, projects: readonly Project[]) {
 }
 
 /**
- * 最初のログインへの応答を保留し、別のログインには直ちに一覧を返す画面を用意します。
+ * 指定の資格情報に対する一覧応答が保留され、他の資格情報には一覧がすぐ返るログイン画面を用意します。
  * @param token 認証結果として Google から受け取る ID トークン。
  * @param nextProjects 後からログインした利用者の要求に返すプロジェクト一覧。
+ * @returns ログイン操作、古い一覧要求の到着確認、保留応答を完了する操作。
  */
 function arrangeAppWithPendingList(token: string, nextProjects: readonly Project[]) {
   /** 前の利用者に返す一覧と、その到着時点を制御する Promise。 */
@@ -93,11 +95,13 @@ function arrangeAppWithPendingList(token: string, nextProjects: readonly Project
   /**
    * 前の資格情報で指定回数だけ一覧が要求されるまで待ちます。
    * @param 回数 待ち合わせる一覧取得の呼び出し回数。
+   * @returns 指定回数の要求が観測されるまでの待機処理。
    */
   const 前の一覧要求を待つ = (回数: number) => waitFor(() => 一覧を取得する.should.have.callCount(回数))
   /**
-   * 前のセッションに遅れて到着する一覧を React の更新内で返します。
+   * 前のセッションへの保留応答を指定の一覧で完了させます。
    * @param 一覧 保留していた要求への応答として返すプロジェクト一覧。
+   * @returns 応答に伴うReactの更新を含む待機処理。
    */
   const 前の応答を返す = (一覧: readonly Project[]) => act(async () => 応答.resolve(一覧))
   return {
@@ -113,14 +117,16 @@ function arrangeAppWithPendingList(token: string, nextProjects: readonly Project
 /**
  * 一覧取得が指定した例外で失敗するログイン画面を用意します。
  * @param error プロジェクト操作が失敗したときに受け取る例外。
+ * @returns 一覧取得に失敗するセッションを開始するログイン操作。
  */
 function arrangeAppWithFailedList(error: Error) {
   return arrangeSignInApp(() => createProjectGatewayStubWith({ getProjects: vi.fn().mockRejectedValue(error) }))
 }
 
 /**
- * プロジェクト取得先を差し替えた画面を描画し、ログイン欄へトークンを渡す操作を返します。
+ * 指定のプロジェクトサービスを利用する、ログイン前の画面を用意します。
  * @param createProjects 受け取った ID トークンに対応するプロジェクトサービスを作る関数。
+ * @returns 描画済みのログイン入口へ認証結果を通知する操作。トークンを省略した場合は既定のテスト用資格情報を通知します。
  */
 function arrangeSignInApp(createProjects: (/** 認証結果として Google から受け取る ID トークン。 */ token: string) => ProjectGateway) {
   /** ログイン入口の描画と認証結果の通知に使う代役。 */

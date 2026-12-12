@@ -2,6 +2,15 @@
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '../../scripts/azure/Common.ps1')
 
+<#
+.SYNOPSIS
+JSON変換の深度差を確認するため、階層が深いデータを作成します。
+.PARAMETER Levels
+テストデータのchildの階層数。
+.OUTPUTS
+System.Collections.Hashtable
+最深部に日本語のlabelを保持するネストされたデータ。
+#>
 function New-NestedJsonData([int]$Levels) {
     $data = @{ label = '日本語の値' }
     for ($level = 0; $level -lt $Levels; $level++) {
@@ -10,7 +19,13 @@ function New-NestedJsonData([int]$Levels) {
     $data
 }
 
-# 正常なJSONデータと、一時ファイルの置き場所・UTF-8表現を照合する前提を用意する。
+<#
+.SYNOPSIS
+正常なJSON、深度の境界を確認するデータ、照合条件をまとめて用意します。
+.OUTPUTS
+System.Collections.Hashtable
+利用するデータ・変換深度・BOMなしのUTF-8エンコーディングと一時ディレクトリ。
+#>
 function New-TemporaryJsonFixture {
     @{
         SampleData = @{ label = 'sample' }
@@ -21,11 +36,30 @@ function New-TemporaryJsonFixture {
     }
 }
 
+<#
+.SYNOPSIS
+一時JSONを利用した処理の観測結果を独立して保持する領域を作ります。
+.OUTPUTS
+System.Collections.Hashtable
+まだパスが記録されていない観測結果。
+#>
 function New-TemporaryJsonObservation {
     @{ Path = $null }
 }
 
-# 呼び出し元に届いた例外そのものを記録する。処理の出力はそのまま渡す。
+<#
+.SYNOPSIS
+指定された処理を実行し、呼び出し元に届いた例外そのものを観測します。
+.PARAMETER Observed
+今回の例外をFailureに記録する変更可能な観測領域。
+.PARAMETER Action
+実行中の例外を観測するテスト対象の処理。
+.OUTPUTS
+System.Object
+Actionの出力をそのまま返します。
+.NOTES
+処理完了後のFailureには今回の例外が入り、例外がなければnullになります。
+#>
 function Invoke-CapturingFailure([hashtable]$Observed, [scriptblock]$Action) {
     $Observed.Failure = $null
     try {
@@ -35,15 +69,41 @@ function Invoke-CapturingFailure([hashtable]$Observed, [scriptblock]$Action) {
     }
 }
 
+<#
+.SYNOPSIS
+処理中の一時ファイルが使用後に残っていないことを確認します。
+.PARAMETER FilePath
+処理中に実際に取得した一時ファイルパス。
+.NOTES
+パスの観測がない、またはファイルが存在する場合は例外とします。
+#>
 function Assert-TemporaryFileRemoved([string]$FilePath) {
     if (-not $FilePath -or (Test-Path -LiteralPath $FilePath)) { throw '生成した一時JSONが使用後も残っています。' }
 }
 
-# JSON書き込みの途中までファイルを作り、同じ例外を返す代役で実行する。
+<#
+.SYNOPSIS
+一時JSONの書き込み時に例外が発生する状態を作り、検証処理を実行します。
+.PARAMETER Test
+書き込み先の観測領域と発生予定の例外を受け取るテスト処理。
+.OUTPUTS
+System.Object
+テスト処理から返された出力。
+.NOTES
+検証処理の間だけ、書き込みが途中まで進んだ一時ファイルと指定済みの例外を再現します。他のケースのファイル書き込みには影響しません。
+#>
 function Invoke-WithFailingJsonWrite([scriptblock]$Test) {
     $observed = New-TemporaryJsonObservation
     $observed.ActionCalled = $false
     $expectedFailure = [IO.IOException]::new('fixture write failure')
+    <#
+    .SYNOPSIS
+    失敗したJSON書き込みの代役として一時ファイルを途中まで作り、指定した例外を発生させます。
+    .PARAMETER LiteralPath
+    書き込み先として渡された一時ファイルパス。
+    .PARAMETER Encoding
+    JSONの書き込み時に指定された文字コード。書き込み失敗の再現には影響しません。
+    #>
     function Invoke-FailingSetContent {
         param([string]$LiteralPath, [string]$Encoding)
         $observed.Path = $LiteralPath
@@ -54,6 +114,14 @@ function Invoke-WithFailingJsonWrite([scriptblock]$Test) {
     & $Test $observed $expectedFailure
 }
 
+<#
+.SYNOPSIS
+JSON書き込みが失敗した場合の例外の保持、後続処理の抑制とファイルの削除を検証します。
+.PARAMETER Fixture
+正常なJSONデータと変換深度を保持するテスト前提。
+.NOTES
+検証結果が期待と異なる場合は例外とします。
+#>
 function Test-WriteFailure([hashtable]$Fixture) {
     Invoke-WithFailingJsonWrite {
         param($Observed, [IO.IOException]$ExpectedFailure)
@@ -68,7 +136,21 @@ function Test-WriteFailure([hashtable]$Fixture) {
     }
 }
 
-# 深度の境界を確認するデータの場合も、JSONの深度警告で他の観測を妨げないようにする。
+<#
+.SYNOPSIS
+深度検証用のデータを指定の深度でJSON化し、その一時ファイルを使う処理を実行します。
+.PARAMETER Fixture
+変換深度の比較に使う階層の深いテストデータを保持する前提。
+.PARAMETER Depth
+確認するJSONの変換深度。
+.PARAMETER Action
+一時ファイルのパスを受け取る検証処理。
+.OUTPUTS
+System.Object
+Actionから返された出力。
+.NOTES
+深度警告による他の観測への影響を抑え、成功・失敗後に元の警告設定を復元します。
+#>
 function Invoke-WithJsonAtDepth([hashtable]$Fixture, [int]$Depth, [scriptblock]$Action) {
     $previousWarningPreference = $WarningPreference
     try {
@@ -79,6 +161,16 @@ function Invoke-WithJsonAtDepth([hashtable]$Fixture, [int]$Depth, [scriptblock]$
     }
 }
 
+<#
+.SYNOPSIS
+処理へ渡された一時パスが、指定の一時ディレクトリにあるJSONファイルを表すことを検証します。
+.PARAMETER Fixture
+深度検証用データと期待する一時ディレクトリを保持するテスト前提。
+.PARAMETER Depth
+一時JSONの変換深度。
+.NOTES
+一時パスの通知や位置・拡張子が期待と異なる場合は例外とします。
+#>
 function Test-TemporaryJsonPath([hashtable]$Fixture, [int]$Depth) {
     $observed = New-TemporaryJsonObservation
     Invoke-WithJsonAtDepth $Fixture $Depth {
@@ -92,6 +184,16 @@ function Test-TemporaryJsonPath([hashtable]$Fixture, [int]$Depth) {
     if (-not $observed.Path) { throw '一時JSONのパスが処理に渡されませんでした。' }
 }
 
+<#
+.SYNOPSIS
+指定の変換深度で作成したJSONがBOMなしのUTF-8の期待バイト列になっていることを検証します。
+.PARAMETER Fixture
+照合するデータとエンコーディングを保持するテスト前提。
+.PARAMETER Depth
+データと期待JSONの両方に使う変換深度。
+.NOTES
+JSONの内容・文字コード・読み取りの実行が期待と異なる場合は例外とします。
+#>
 function Test-JsonContentsAtDepth([hashtable]$Fixture, [int]$Depth) {
     $expectedText = ($Fixture.NestedData | ConvertTo-Json -Depth $Depth -WarningAction SilentlyContinue) + [Environment]::NewLine
     $observed = New-TemporaryJsonObservation
@@ -108,6 +210,16 @@ function Test-JsonContentsAtDepth([hashtable]$Fixture, [int]$Depth) {
     if (-not $observed.Path) { throw '一時JSONの内容を読み取る処理が呼ばれませんでした。' }
 }
 
+<#
+.SYNOPSIS
+一時JSONを利用する処理の複数の出力が順番どおりに呼び出し元へ返ることを検証します。
+.PARAMETER Fixture
+深度検証用のデータを保持するテスト前提。
+.PARAMETER Depth
+一時JSONの変換深度。
+.NOTES
+出力が期待と異なる場合は例外とします。
+#>
 function Test-TemporaryJsonActionOutput([hashtable]$Fixture, [int]$Depth) {
     $output = @(Invoke-WithJsonAtDepth $Fixture $Depth {
         'first output'
@@ -116,6 +228,16 @@ function Test-TemporaryJsonActionOutput([hashtable]$Fixture, [int]$Depth) {
     if (($output -join ',') -cne 'first output,second output') { throw '処理の標準出力を保持していません。' }
 }
 
+<#
+.SYNOPSIS
+利用中に存在した一時JSONが処理の完了後に削除されることを検証します。
+.PARAMETER Fixture
+深度検証用のデータを保持するテスト前提。
+.PARAMETER Depth
+一時JSONの変換深度。
+.NOTES
+ファイルの生成・削除が期待と異なる場合は例外とします。
+#>
 function Test-TemporaryJsonRemovedAfterAction([hashtable]$Fixture, [int]$Depth) {
     $observed = New-TemporaryJsonObservation
     Invoke-WithJsonAtDepth $Fixture $Depth {
@@ -126,6 +248,14 @@ function Test-TemporaryJsonRemovedAfterAction([hashtable]$Fixture, [int]$Depth) 
     Assert-TemporaryFileRemoved $observed.Path
 }
 
+<#
+.SYNOPSIS
+JSON利用処理の失敗時も、元の例外を保持して一時ファイルを削除することを検証します。
+.PARAMETER Fixture
+正常なJSONデータと変換深度を保持するテスト前提。
+.NOTES
+例外と片付けが期待と異なる場合は例外とします。
+#>
 function Test-ActionFailure([hashtable]$Fixture) {
     $observed = New-TemporaryJsonObservation
     $expectedFailure = [InvalidOperationException]::new('fixture action failure')
@@ -141,6 +271,16 @@ function Test-ActionFailure([hashtable]$Fixture) {
     Assert-TemporaryFileRemoved $observed.Path
 }
 
+<#
+.SYNOPSIS
+利用側が一時JSONを先に削除しても例外なく完了し、別のファイルを変更しないことを検証します。
+.PARAMETER Fixture
+正常なJSONデータと変換深度を保持するテスト前提。
+.PARAMETER Sentinel
+変更されないことを確認する別のテスト用ファイルパス。
+.NOTES
+処理後のファイルの状態が期待と異なる場合は例外とします。
+#>
 function Test-AlreadyRemovedJson([hashtable]$Fixture, [string]$Sentinel) {
     $observed = New-TemporaryJsonObservation
     Invoke-WithTemporaryJson -Data $Fixture.SampleData -Depth $Fixture.SampleDepth -Action {

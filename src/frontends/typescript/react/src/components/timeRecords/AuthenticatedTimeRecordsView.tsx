@@ -18,11 +18,18 @@ type AuthenticatedTimeRecordsViewProps = {
   projectGateway: ProjectGateway
   /** ログアウトボタンが押されたときに呼びます。 */
   onSignOut: () => void
-  /** 操作に再認証が必要になったとき、そのセッションの記録サービスを親へ渡します。 */
-  onAuthenticationRequired: (/** 再認証が必要になった記録サービス。現在のセッションとの照合に使う。 */ expiredSession: TimeRecordGateway) => void
+  /**
+   * 操作に再認証が必要になったとき、そのセッションの記録サービスを親へ渡します。
+   * @param expiredSession 再認証が必要になったセッションの記録サービス。現在のセッションとの照合に使います。
+   */
+  onAuthenticationRequired: (expiredSession: TimeRecordGateway) => void
 }
 
-/** ログイン後のタブと登録ダイアログを管理し、選択状態に応じた記録操作欄と一覧を表示します。 */
+/**
+ * ログイン中の利用者に、プロジェクト選択・登録、記録操作欄と一覧を提供します。再認証が必要になると親へ通知します。
+ * @param props ログイン中の各サービスと、ログアウト・再認証を親へ通知する操作。
+ * @returns 現在のタブやダイアログの状態に応じた記録画面。再認証が必要なら null。
+ */
 export default function AuthenticatedTimeRecordsView({ timeRecords, projectGateway, onSignOut, onAuthenticationRequired }: AuthenticatedTimeRecordsViewProps) {
   /** タブの一覧と選択操作、および登録ダイアログが使う状態と操作。 */
   const { tabs, isListUnconfirmed, selectedProject, selectProject, getAdjacentTabIndex, registration } = useProjectTabs(projectGateway)

@@ -8,7 +8,7 @@ namespace Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords;
 /// </summary>
 public sealed class InMemoryTimeRecordRepository : ITimeRecordRepository
 {
-    /// <summary>保存順に保持し、更新時は同じ一覧位置の要素を置き換えます。</summary>
+    /// <summary>保存順を保つ作業記録の一覧です。更新によって記録の位置は変わりません。</summary>
     readonly List<TimeRecord> timeRecords = [];
     /// <summary>同じリストへの追加と更新が同時に走らないようにします。</summary>
     readonly Lock sync = new();
