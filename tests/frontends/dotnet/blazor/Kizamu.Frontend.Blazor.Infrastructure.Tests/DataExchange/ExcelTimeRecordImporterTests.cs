@@ -158,9 +158,15 @@ public sealed class ExcelTimeRecordImporterTests
     /// <summary>
     /// 作業記録の行がプロジェクト名だけを指定するファイルは、取り込みのエラーになることを確認します。
     /// </summary>
-    [Fact(Skip = "[作業記録とプロジェクトの復元 14] Excelで番号のないプロジェクト指定を検査するときに、番号の列とテストデータを用意し、例外の型と行の通知を決めて本体を書いてから解除します。")]
-    public void プロジェクト番号が空欄で名前がある行を含むExcelを取り込むと取り込みのエラーになります() =>
-        Assert.Fail("作業記録の行のプロジェクト番号が空欄で名前が記入された Excel を取り込み、取り込みのエラーになることを確認します。");
+    [Fact]
+    public void プロジェクト番号が空欄で名前がある行を含むExcelを取り込むと取り込みのエラーになります()
+    {
+        using var ブック = ArrangeSample("KizamuDataWithProjectNameWithoutNumber.xlsx");
+
+        var 取り込み = () => ExcelTimeRecordImporter.Import(ブック);
+
+        取り込み.Should().Throw<InvalidDataException>().WithMessage("*作業記録表*番号*空欄*「調査」*");
+    }
 
     /// <summary>
     /// プロジェクト表で番号が重複するファイルは、取り込みのエラーになることを確認します。
