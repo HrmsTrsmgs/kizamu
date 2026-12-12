@@ -43,7 +43,7 @@ public sealed class ExcelTimeRecordRoundTripTests : IDisposable
             registeredProjects: [],
             template: 標準ひな型,
             destination: 出力);
-        var 取り込んだ記録 = ImportExported().Single();
+        var 取り込んだ記録 = ImportExported().TimeRecords.Single();
 
         取り込んだ記録.StartedAt.Should().Be(開始時点);
         取り込んだ記録.EndedAt.Should().Be(終了時点);
@@ -63,7 +63,7 @@ public sealed class ExcelTimeRecordRoundTripTests : IDisposable
             registeredProjects: [],
             template: 標準ひな型,
             destination: 出力);
-        var 取り込んだ記録 = ImportExported();
+        var 取り込んだ記録 = ImportExported().TimeRecords;
 
         取り込んだ記録.Select(it => (it.StartedAt, it.EndedAt)).Should().BeEquivalentTo(
             [(開始日時, (DateTimeOffset?)終了日時), (記録中の開始日時, (DateTimeOffset?)null)]);
@@ -86,11 +86,31 @@ public sealed class ExcelTimeRecordRoundTripTests : IDisposable
             template: 標準ひな型,
             destination: 出力);
         var 取り込んだ記録とプロジェクト名 =
-            from 記録 in ImportExported()
+            from 記録 in ImportExported().TimeRecords
             select (記録.StartedAt, 記録.Project?.Name);
 
         取り込んだ記録とプロジェクト名.Should().BeEquivalentTo(
             [(開始日時, 最初のプロジェクト.Name), (次の開始日時, 次のプロジェクト.Name)]);
+    }
+
+    /// <summary>
+    /// 標準ひな型への出力と取り込みを経ても、作業記録のないプロジェクトが登録一覧に残ることを確認します。
+    /// </summary>
+    [Fact]
+    public void 標準Excelで往復すると作業記録が属していない登録プロジェクトも復元されます()
+    {
+        using var 標準ひな型 = ArrangeStandardTemplate();
+        var 記録のあるプロジェクト = new Project("調査", "research");
+        var 記録のないプロジェクト = new Project("資料作成", "document-preparation");
+
+        ExcelTimeRecordExporter.Export(
+            [ArrangeProjectRecord(記録のあるプロジェクト, 開始日時)],
+            registeredProjects: [記録のあるプロジェクト, 記録のないプロジェクト],
+            template: 標準ひな型,
+            destination: 出力);
+        var 登録プロジェクト = ImportExported().Projects;
+
+        登録プロジェクト.Should().Contain(it => it.Name == 記録のないプロジェクト.Name);
     }
 
     /// <summary>
@@ -108,7 +128,7 @@ public sealed class ExcelTimeRecordRoundTripTests : IDisposable
             registeredProjects: [登録プロジェクト],
             template: 標準ひな型,
             destination: 出力);
-        var 未指定の記録 = ImportExported().Single(it => it.StartedAt == 未指定の記録の開始日時);
+        var 未指定の記録 = ImportExported().TimeRecords.Single(it => it.StartedAt == 未指定の記録の開始日時);
 
         未指定の記録.Project.Should().BeNull();
     }
@@ -127,7 +147,7 @@ public sealed class ExcelTimeRecordRoundTripTests : IDisposable
             registeredProjects: [登録プロジェクト],
             template: 標準ひな型,
             destination: 出力);
-        var 取り込んだ記録 = ImportExported();
+        var 取り込んだ記録 = ImportExported().TimeRecords;
 
         取り込んだ記録.Should().HaveCount(2);
         取り込んだ記録.First().Project.Should().NotBeNull();
@@ -149,7 +169,7 @@ public sealed class ExcelTimeRecordRoundTripTests : IDisposable
             registeredProjects: [最初のプロジェクト, 次のプロジェクト],
             template: 標準ひな型,
             destination: 出力);
-        var 取り込んだ記録 = ImportExported();
+        var 取り込んだ記録 = ImportExported().TimeRecords;
 
         取り込んだ記録.Select(it => it.Project).Should().HaveCount(2).And.NotContainNulls().And.OnlyHaveUniqueItems();
     }
@@ -168,7 +188,7 @@ public sealed class ExcelTimeRecordRoundTripTests : IDisposable
             registeredProjects: [],
             template: 標準ひな型,
             destination: 出力);
-        var 取り込んだ記録 = ImportExported().Single();
+        var 取り込んだ記録 = ImportExported().TimeRecords.Single();
 
         (取り込んだ記録.Project?.Name).Should().Be(登録一覧にないプロジェクト.Name);
     }
@@ -181,8 +201,8 @@ public sealed class ExcelTimeRecordRoundTripTests : IDisposable
     /// <summary>
     /// 書き込まれた出力を先頭から取り込みます。
     /// </summary>
-    /// <returns>出力から取り込んだ作業記録。</returns>
-    IReadOnlyList<TimeRecord> ImportExported()
+    /// <returns>出力から取り込んだ作業記録と登録プロジェクト。</returns>
+    (IReadOnlyList<TimeRecord> TimeRecords, IReadOnlyList<Project> Projects) ImportExported()
     {
         出力.Position = 0;
         return ExcelTimeRecordImporter.Import(出力);

@@ -17,7 +17,7 @@ public sealed class ExcelTimeRecordImporterTests
     {
         using var 記入例 = ArrangeSample();
 
-        var 記録 = ExcelTimeRecordImporter.Import(記入例).First();
+        var 記録 = ExcelTimeRecordImporter.Import(記入例).TimeRecords.First();
 
         記録.StartedAt.DateTime.Should().Be(new DateTime(2026, 11, 30, 9, 15, 20));
         記録.StartedAt.Offset.Should().Be(TimeSpan.FromHours(9));
@@ -31,7 +31,7 @@ public sealed class ExcelTimeRecordImporterTests
     {
         using var 記入例 = ArrangeSample();
 
-        var 記録 = ExcelTimeRecordImporter.Import(記入例).First();
+        var 記録 = ExcelTimeRecordImporter.Import(記入例).TimeRecords.First();
 
         記録.EndedAt.Should().Be(new DateTimeOffset(2026, 11, 30, 10, 45, 31, TimeSpan.FromHours(9)));
         記録.EndedAt.Value.Offset.Should().Be(TimeSpan.FromHours(9));
@@ -45,7 +45,7 @@ public sealed class ExcelTimeRecordImporterTests
     {
         using var 記入例 = ArrangeSample();
 
-        var 記録 = ExcelTimeRecordImporter.Import(記入例).Skip(1).First();
+        var 記録 = ExcelTimeRecordImporter.Import(記入例).TimeRecords.Skip(1).First();
 
         記録.StartedAt.DateTime.Should().Be(new DateTime(2026, 11, 30, 13, 0, 0));
         記録.StartedAt.Offset.Should().Be(TimeSpan.FromHours(9));
@@ -60,7 +60,7 @@ public sealed class ExcelTimeRecordImporterTests
     {
         using var 標準ひな型 = ArrangeFor空の標準Excelひな型を取り込むと作業記録は0件です();
 
-        ExcelTimeRecordImporter.Import(標準ひな型).Should().BeEmpty();
+        ExcelTimeRecordImporter.Import(標準ひな型).TimeRecords.Should().BeEmpty();
     }
 
     /// <summary>
@@ -77,7 +77,7 @@ public sealed class ExcelTimeRecordImporterTests
     {
         using var ひな型 = ArrangeFor開始日時が空欄で終了日時が入力された行は取り込みません();
 
-        ExcelTimeRecordImporter.Import(ひな型).Should().BeEmpty();
+        ExcelTimeRecordImporter.Import(ひな型).TimeRecords.Should().BeEmpty();
     }
 
     /// <summary>
@@ -104,7 +104,7 @@ public sealed class ExcelTimeRecordImporterTests
         var 変更後の終了日時 = new DateTimeOffset(2026, 11, 30, 11, 15, 20, TimeSpan.FromHours(9));
         using var 編集済みの記入例 = ArrangeForExcelで終了日時を変更してから取り込むと変更後の日時になります();
 
-        var 取り込んだ記録 = ExcelTimeRecordImporter.Import(編集済みの記入例).Single(it => it.StartedAt == 最初の開始日時);
+        var 取り込んだ記録 = ExcelTimeRecordImporter.Import(編集済みの記入例).TimeRecords.Single(it => it.StartedAt == 最初の開始日時);
 
         取り込んだ記録.EndedAt.Should().Be(変更後の終了日時);
     }
@@ -123,7 +123,7 @@ public sealed class ExcelTimeRecordImporterTests
     {
         using var ブック = ArrangeSample("KizamuDataWithNumericProjectNumbers.xlsx");
 
-        var 記録 = ExcelTimeRecordImporter.Import(ブック).First();
+        var 記録 = ExcelTimeRecordImporter.Import(ブック).TimeRecords.First();
 
         (記録.Project?.Name).Should().Be("調査");
     }
@@ -136,7 +136,7 @@ public sealed class ExcelTimeRecordImporterTests
     {
         using var 空行のあるブック = ArrangeSample("KizamuDataWithBlankProjectRows.xlsx");
 
-        var 取り込んだ記録 = ExcelTimeRecordImporter.Import(空行のあるブック);
+        var 取り込んだ記録 = ExcelTimeRecordImporter.Import(空行のあるブック).TimeRecords;
 
         取り込んだ記録.Should().ContainSingle(
             it => it.StartedAt == new DateTimeOffset(2026, 11, 30, 9, 15, 20, TimeSpan.FromHours(9)));

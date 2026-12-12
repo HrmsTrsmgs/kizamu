@@ -4,17 +4,17 @@ using Kizamu.Domain;
 namespace Kizamu.Frontend.Blazor.Infrastructure.DataExchange;
 
 /// <summary>
-/// Kizamu の標準項目を持つ記入済みの Excel ブックから、利用者の作業記録を日時と所属先のプロジェクトとともに読み込みます。
+/// Kizamu の標準項目を持つ記入済みの Excel ブックから、利用者の作業記録と登録プロジェクトを読み込みます。
 /// </summary>
 public static class ExcelTimeRecordImporter
 {
     /// <summary>
-    /// Excel ブックから作業記録を読み込みます。
+    /// Excel ブックから作業記録と登録プロジェクトを読み込みます。
     /// </summary>
     /// <param name="source">Kizamu の標準項目を持つ Excel ブック。</param>
-    /// <returns>読み込んだ作業記録。開始日時が空欄の行は除外し、「プロジェクト番号」列と「プロジェクト」列が空欄の記録はプロジェクト未指定（<see langword="null"/>）にします。同じ番号のプロジェクトは同じインスタンスを共有します。</returns>
+    /// <returns>読み込んだ作業記録と、作業記録のないものも含む登録プロジェクトの一覧。開始日時が空欄の行は除外し、「プロジェクト番号」列と「プロジェクト」列が空欄の記録はプロジェクト未指定（<see langword="null"/>）にします。同じ番号のプロジェクトは同じインスタンスを共有します。</returns>
     /// <exception cref="InvalidDataException">作業記録表の行が指すプロジェクト番号がプロジェクト表にないとき。その番号のプロジェクト名と、その行の「プロジェクト」列の名前が異なるとき。プロジェクト番号が空欄で「プロジェクト」列に名前があるとき。または、プロジェクト表の番号が重複しているとき。</exception>
-    public static IReadOnlyList<TimeRecord> Import(Stream source)
+    public static (IReadOnlyList<TimeRecord> TimeRecords, IReadOnlyList<Project> Projects) Import(Stream source)
     {
         using var workbook = KizamuDataBook.Open(source);
         var data = workbook.Read();
@@ -27,7 +27,7 @@ public static class ExcelTimeRecordImporter
             ];
         var projectsByNumber = CreateProjectsByNumber(data.Projects);
 
-        return
+        IReadOnlyList<TimeRecord> timeRecords =
             [
                 .. from row in rows
                    select new TimeRecord(
@@ -38,6 +38,7 @@ public static class ExcelTimeRecordImporter
                            : null,
                        ToProject(row, projectsByNumber))
             ];
+        return (timeRecords, projectsByNumber.Values.ToArray());
     }
 
     /// <summary>

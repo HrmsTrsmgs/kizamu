@@ -9,7 +9,6 @@ public sealed class DataExchangeFileTests
     /// <param name="形式">出力して取り込むファイルの形式。</param>
     [Theory]
     [InlineData("Word", Skip = "[作業記録とプロジェクトの復元 1] MVP後。Wordで登録プロジェクト自体の出力と取り込みを扱うときに解除します。")]
-    [InlineData("Excel", Skip = "[作業記録とプロジェクトの復元 2] Excelで登録プロジェクト自体の出力と取り込みを扱うときに解除します。")]
     public void 作業記録が属していない登録プロジェクトも出力して取り込むと復元されます(string 形式) =>
         Assert.Fail(
             $"あるプロジェクトに属する作業記録と、作業記録のない別の登録プロジェクトを標準の{形式}に出力し、取り込み後も後者を登録プロジェクトとして取得できることを確認します。");
