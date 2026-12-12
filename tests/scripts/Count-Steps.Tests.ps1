@@ -509,6 +509,25 @@ Total,All,1,3,0,0,3
 
 <#
 .SYNOPSIS
+TypeScriptの正規表現リテラルの文字クラスにあるコメント開始記号はコードであり、続く行をコメントにしないことを検証します。
+#>
+function Test-TreatsCommentMarkerInTypeScriptRegexLiteralAsCode {
+    $repository = Arrange-CounterRepository @{ 'src/separators.ts' = @'
+const separators = /[/*]/;
+const next = 1;
+'@ }
+
+    $actual = & $repository.ScriptPath -AsObject
+
+    Assert-Report $actual @'
+src,TypeScript,1,2,0,0,2
+Total,All,1,2,0,0,2
+'@
+    Write-Output '正規表現リテラル内のコメント記号は正規表現の一部です。'
+}
+
+<#
+.SYNOPSIS
 CSSの複数行のブロックコメントはコメント行であることを検証します。
 #>
 function Test-ClassifiesCssBlockCommentLines {
@@ -1052,6 +1071,7 @@ try {
     Test-TreatsCommentMarkerInTypeScriptSingleQuotedStringAsCode
     Test-TreatsCommentMarkersInTypeScriptTemplateAsCode
     Test-KeepsTypeScriptTemplateOpenAtEscapedBacktick
+    Test-TreatsCommentMarkerInTypeScriptRegexLiteralAsCode
     Test-ClassifiesCssBlockCommentLines
     Test-DoesNotStartLineCommentAtDoubleSlashInCss
     Test-ClassifiesHtmlCommentLines
