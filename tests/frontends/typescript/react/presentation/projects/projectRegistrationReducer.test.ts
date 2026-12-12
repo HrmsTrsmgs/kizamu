@@ -88,8 +88,7 @@ describe('projectRegistrationReducer', () => {
       getProjectRegistrationView(tested).should.include({ isRegistrationFailed: false })
     })
 
-    // 認証01: 古い応答でも再認証を求める現行の動作を確認します。認証01として選んだときに解除します。
-    it.skip('閉じる前に送った登録が認証切れになると開き直した追加ダイアログでも再認証が必要です', () => {
+    it('閉じる前に送った登録が認証切れになると開き直した追加ダイアログでも再認証が必要です', () => {
       /** 登録を送信した後に閉じて開き直した状態。 */
       const 開き直し後 = arrangeReopenedRegistration(opened)
 
