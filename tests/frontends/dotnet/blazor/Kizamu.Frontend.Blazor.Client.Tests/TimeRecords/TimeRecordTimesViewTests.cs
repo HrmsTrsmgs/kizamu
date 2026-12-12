@@ -103,7 +103,7 @@ public sealed class TimeRecordTimesViewTests : IDisposable
         終了済みの表示の文字列.Should().NotContain("実質時間");
 
     /// <summary>実質時間を渡すと、作業時間の欄に代えて、按分前の時間を「実時間」の欄に表示します。</summary>
-    [Fact(Skip = "実質時間 9: 時刻表示の部品に実質時間を渡すと「作業時間」の欄を「実時間」の欄に置き換える契約の確認です。部品の表示契約をテストで固定するときに解除する")]
+    [Fact]
     public void 実質時間を渡すと作業時間の欄の代わりに実時間の欄を表示します()
     {
         終了済みの表示.Render(it => it.Add(it => it.ApportionedDuration, TimeSpan.FromMinutes(45)));
