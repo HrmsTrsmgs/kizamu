@@ -248,7 +248,7 @@
 * 現在はテスト用SQLiteインメモリを先行する。公開デモの再起動時の保持、保存先と両API間のデータ共有は後続で決める。現在のContainer Apps定義に永続ボリュームはなく、ネットワーク共有上のSQLiteを動作確認だけで採用しない。選定・依存了承だけでクラウドリソース作成や公開構成変更を行わない。作業状況とSQL Server移行予定は[GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1)で管理する。
 
 * 移行前の保存契約の確認：.NETはInMemoryとSQLiteインメモリで保存契約を共用し、ファイルを閉じて開き直したときの復元は別の結合テストで確認する。SQLiteの取得に並べ替え指定がなく、追加順の保証は未解決。[共通契約](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure.Tests/TimeRecords/TimeRecordRepositoryContractTests.cs)・[ファイル復元](../tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure.Tests/TimeRecords/DatabaseTimeRecordRepositoryTests.cs)
-* 2026-12-11の確定：実運用のデータをリセットする時点では、EFのマイグレーションを削除して初期の1件を作り直してよい。経過はコミット履歴に残す。公開前の現時点で一度作り直した。以前の定義で作ったSQLiteファイルは引き継がず、新しいファイルを使う。
+* 2026-12-11の確定：実運用のデータをリセットする時点では、EFのマイグレーションを削除して初期の1件を作り直してよい。経過はコミット履歴に残す。公開前で実運用のデータがない間は、スキーマを変えるたびにマイグレーションを増やさず、初期の1件を作り直す。以前の定義で作ったSQLiteファイルは引き継がず、新しいファイルを使う。
 
 ## D023：公開ベータとMVPの到達条件を分ける
 

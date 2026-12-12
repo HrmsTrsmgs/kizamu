@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Kizamu.Backend.AspNetCore.Infrastructure.Database.Migrations;
 
 /// <inheritdoc />
-public partial class _20261211110906_InitialTimeRecordDatabase : Migration
+public partial class _20261212042138_InitialTimeRecordDatabase : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -35,7 +35,9 @@ public partial class _20261211110906_InitialTimeRecordDatabase : Migration
                 Id = table.Column<Guid>(type: "TEXT", nullable: false),
                 StartedAt = table.Column<DateTimeOffset>(type: "TEXT", nullable: false),
                 EndedAt = table.Column<DateTimeOffset>(type: "TEXT", nullable: true),
-                UserId = table.Column<string>(type: "TEXT", nullable: true)
+                UserId = table.Column<string>(type: "TEXT", nullable: true),
+                ProjectId = table.Column<string>(type: "TEXT", nullable: true),
+                ProjectName = table.Column<string>(type: "TEXT", nullable: true)
             },
             constraints: table =>
             {

@@ -11,8 +11,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Kizamu.Backend.AspNetCore.Infrastructure.Database.Migrations;
 
 [DbContext(typeof(KizamuDatabase))]
-[Migration("20261212040431_AddTimeRecordProject")]
-partial class _20261212040431_AddTimeRecordProject
+[Migration("20261212042138_InitialTimeRecordDatabase")]
+partial class _20261212042138_InitialTimeRecordDatabase
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
