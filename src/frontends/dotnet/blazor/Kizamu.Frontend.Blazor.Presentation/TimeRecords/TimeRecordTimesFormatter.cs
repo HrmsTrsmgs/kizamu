@@ -23,4 +23,11 @@ public static class TimeRecordTimesFormatter
     /// <param name="duration">表示する時間の長さ。経過時間や、重なりを按分した実質時間を指定します。</param>
     /// <returns>24 時間を超えても時間を通算し、分未満を省いた表示文字列。</returns>
     public static string FormatDuration(TimeSpan duration) => $"{(long)duration.TotalHours}時間{duration.Minutes}分";
+
+    /// <summary>並行数の逆数を百分率に直し、四捨五入した整数の割合として表します。</summary>
+    /// <param name="concurrentCount">同じ時間帯に進行していた記録の数。1以上。</param>
+    /// <returns>並行数の逆数の百分率を四捨五入した整数に「%」を付けた文字列。単独なら「100%」、二件の並行なら「50%」。</returns>
+    /// <remarks>実装前のテストをコンパイルするための仮宣言で、名前と形は未確定です。</remarks>
+    /// <exception cref="NotImplementedException">実装するまでは常にスローされます。</exception>
+    public static string FormatApportionedPercentage(int concurrentCount) => throw new NotImplementedException();
 }

@@ -5,7 +5,7 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace Kizamu.Frontend.Blazor.Presentation.Tests.TimeRecords;
 
-/// <summary>記録の時刻を日本時間で、経過時間を通算の時間と分で表示する書式を検証します。</summary>
+/// <summary>記録の時刻を日本時間で、経過時間を通算の時間と分で、並行数の逆数を四捨五入した整数の百分率で表示する書式を検証します。</summary>
 public sealed class TimeRecordTimesFormatterTests
 {
     /// <summary>記録の開始、時刻表示、経過時間の期待値をそろえる固定の基準時刻です。</summary>
@@ -62,5 +62,17 @@ public sealed class TimeRecordTimesFormatterTests
 
         clock.AutoAdvanceAmount = TimeSpan.Zero;
         clock.GetUtcNow().Should().Be(clock.Start);
+    }
+
+    /// <summary>並行数の逆数を百分率に直し、四捨五入した整数の割合として表示します。</summary>
+    [Theory(Skip = "実質時間 13: 並行数の逆数を百分率に直し、四捨五入した整数の割合の文字列にする整形の契約です（100/6=16.67が17%、100/8=12.5が13%で、切り上げ・切り捨てと四捨五入を区別します）。公開APIの名前と形は未確定のため仮宣言のメソッドで確認します。割合の表示を扱うときに解除する")]
+    [InlineData(1, "100%")]
+    [InlineData(2, "50%")]
+    [InlineData(3, "33%")]
+    [InlineData(6, "17%")]
+    [InlineData(8, "13%")]
+    public void 並行数の逆数を四捨五入した整数の百分率で表示します(int 並行数, string 表示)
+    {
+        TimeRecordTimesFormatter.FormatApportionedPercentage(並行数).Should().Be(表示);
     }
 }

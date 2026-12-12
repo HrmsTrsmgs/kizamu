@@ -6,7 +6,7 @@ using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 
 namespace Kizamu.Frontend.Blazor.Presentation.Tests.TimeRecords;
 
-/// <summary>初回一覧・開始・終了の応答に応じた記録の並びと実質時間、操作可否、再認証の状態を検証します。</summary>
+/// <summary>初回一覧・開始・終了の応答に応じた記録の並びと実質時間・時間帯ごとの並行数、操作可否、再認証の状態を検証します。</summary>
 public sealed class TimeRecorderViewModelTests
 {
     /// <summary>開始時と終了時の応答が同じ作業を指すか比較するための固定識別子です。</summary>
@@ -112,6 +112,44 @@ public sealed class TimeRecorderViewModelTests
         await Arrange初回一覧([調査の終了済み記録, 開発の進行中記録]);
 
         tested.ApportionedDurationFor(調査の終了済み記録).Should().Be(TimeSpan.FromHours(2));
+    }
+
+    /// <summary>重なり方が途中で変わる記録について、画面へ渡す時間帯ごとの並行数を時系列で取得できます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact(Skip = "実質時間 14: 重なり方が途中で変わる記録は、時間帯ごとの並行数を時系列で画面へ渡す契約です（開発9〜11時と調査10〜12時なら、開発は9〜10時が並行数1、10〜11時が並行数2）。割合の文字列への整形は実質時間 13 で確認します。公開APIの名前と形は未確定のため仮宣言のメソッドで確認します。Domainの時間帯ごとの並行数の取得（実質時間 5）ができ、画面へ時間帯を渡す部分を扱うときに解除する")]
+    public async Task 重なり方が途中で変わる記録の時間帯ごとの並行数を時系列で取得できます()
+    {
+        var 開発の重なる記録 = TimeRecord.Start(開始時刻, 開発).End(開始時刻.AddHours(2));
+        var 調査の重なる記録 = TimeRecord.Start(開始時刻.AddHours(1), 調査).End(開始時刻.AddHours(3));
+        await Arrange初回一覧([開発の重なる記録, 調査の重なる記録]);
+
+        tested.ApportionedPeriodsFor(開発の重なる記録).Should().Equal(
+            new TimeRecordApportionmentPeriod(開始時刻, 開始時刻.AddHours(1), 1),
+            new TimeRecordApportionmentPeriod(開始時刻.AddHours(1), 開始時刻.AddHours(2), 2));
+    }
+
+    /// <summary>記録中の記録を指定した場合は、時間帯がないことをnullで表します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact(Skip = "実質時間 15: 記録中の記録には時間帯ごとの並行数を出さない契約です（実質時間と同じくnullで表す）。公開APIの名前と形は未確定のため仮宣言のメソッドで確認します。実質時間 14 の時間帯ごとの並行数を渡す部分ができ、記録中の記録の扱いを固定するときに解除する")]
+    public async Task 記録中の記録の時間帯ごとの並行数はnullです()
+    {
+        var 開発の進行中記録 = Arrange進行中の記録(開発);
+        await Arrange初回一覧([開発の進行中記録]);
+
+        tested.ApportionedPeriodsFor(開発の進行中記録).Should().BeNull();
+    }
+
+    /// <summary>記録中の記録は按分の対象に含めないため、途中から記録中の記録があっても終了済みの記録の並行数は分かれません。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact(Skip = "実質時間 16: 記録中の記録を按分の対象に含めないため、終了済みの記録の時間帯を並行数で分けない契約です（調査9〜11時と、10時から記録中の開発なら、調査は全体で並行数1の一つの時間帯）。公開APIの名前と形は未確定のため仮宣言のメソッドで確認します。実質時間 14 の時間帯ごとの並行数を渡す部分ができ、記録中の記録の扱いを固定するときに解除する")]
+    public async Task 記録中の記録と重なる終了済みの記録の時間帯は重なりで分けず並行数1の一つです()
+    {
+        var 調査の終了済み記録 = TimeRecord.Start(開始時刻, 調査).End(開始時刻.AddHours(2));
+        var 開発の進行中記録 = TimeRecord.Start(開始時刻.AddHours(1), 開発);
+        await Arrange初回一覧([調査の終了済み記録, 開発の進行中記録]);
+
+        tested.ApportionedPeriodsFor(調査の終了済み記録).Should().Equal(
+            new TimeRecordApportionmentPeriod(開始時刻, 開始時刻.AddHours(2), 1));
     }
 
     /// <summary>初回一覧を取得する前は記録の開始を要求できません。</summary>

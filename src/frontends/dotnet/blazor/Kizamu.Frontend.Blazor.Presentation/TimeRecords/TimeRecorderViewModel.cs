@@ -62,6 +62,17 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
             .SingleOrDefault(it => it.Record.Id == record.Id)
                 ?.Duration;
 
+    /// <summary>終了済みの記録について、記録が進行していた時間帯ごとの並行数を時系列で取得します。</summary>
+    /// <param name="record">時間帯を取得する、一覧に含まれる記録。</param>
+    /// <returns>
+    /// 終了済みの全記録との重なりで分けた、並行数付きの時間帯。
+    /// 記録中の記録は按分の対象に含めず、一覧上で記録中の記録を指定した場合はnull。
+    /// </returns>
+    /// <remarks>実装前のテストをコンパイルするための仮宣言で、名前と形は未確定です。</remarks>
+    /// <exception cref="NotImplementedException">実装するまでは常にスローされます。</exception>
+    public IReadOnlyList<TimeRecordApportionmentPeriod>? ApportionedPeriodsFor(TimeRecord record) =>
+        throw new NotImplementedException();
+
     /// <summary>初回一覧の取得が完了し、記録操作を受け付ける状態かどうかを取得します。</summary>
     public bool CanOperate => state == State.Ready;
 
