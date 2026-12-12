@@ -47,7 +47,7 @@ public sealed class GoogleSignInButtonRendererTests
 
         await tested.RenderButtonAsync(default, 既定の通知先);
 
-        module.Invocations[ログインボタンを表示するJS関数][0].Arguments[1].Should().Be("google-client");
+        module.Invocations[ログインボタンを表示するJS関数].First().Arguments[1].Should().Be("google-client");
     }
 
     /// <summary>指定されたクライアントIDで描画するレンダラーを用意します。</summary>
