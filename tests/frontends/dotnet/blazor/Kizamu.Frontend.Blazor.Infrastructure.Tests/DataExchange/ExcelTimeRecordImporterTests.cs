@@ -179,6 +179,41 @@ public sealed class ExcelTimeRecordImporterTests
         => ArrangeSample("KizamuDataSampleWithEditedEndedAt.xlsx");
 
     /// <summary>
+    /// 同じファイル内の完了済み明細は、日時と所属が一致しても行ごとに別の記録になることを確認します。
+    /// </summary>
+    [Fact]
+    public void 開始日時と終了日時と所属が同じExcelの明細2行を取り込むとIDの異なる作業記録2件になります()
+    {
+        using var 記入例 = ArrangeFor開始日時と終了日時と所属が同じExcelの明細2行を取り込むとIDの異なる作業記録2件になります();
+
+        var 取り込み結果 = ExcelTimeRecordImporter.Import(記入例);
+
+        var 資料作成 = 取り込み結果.Projects.Single(it => it.Name == "資料作成");
+        取り込み結果.TimeRecords.Select(it => it.Id).Should().HaveCount(2).And.OnlyHaveUniqueItems();
+        取り込み結果.TimeRecords.Should().AllSatisfy(it =>
+        {
+            it.StartedAt.Should().Be(new DateTimeOffset(2026, 11, 30, 9, 15, 20, TimeSpan.FromHours(9)));
+            it.EndedAt.Should().Be(new DateTimeOffset(2026, 11, 30, 10, 45, 31, TimeSpan.FromHours(9)));
+            it.Project.Should().BeSameAs(資料作成);
+        });
+    }
+
+    /// <summary>
+    /// 記入例の作業記録表を、先頭の完了済み明細を2行並べた表に置き換えます。
+    /// </summary>
+    /// <returns>同じプロジェクトに属する同内容の明細が2行入ったブック。</returns>
+    static MemoryStream ArrangeFor開始日時と終了日時と所属が同じExcelの明細2行を取り込むとIDの異なる作業記録2件になります()
+    {
+        using var 記入例 = ArrangeSample();
+        using var ブック = KizamuDataBook.Open(記入例);
+        var データ = ブック.Read();
+        var 完了済み明細 = データ.TimeRecords.First();
+        データ.TimeRecords = [完了済み明細, 完了済み明細];
+        ブック.Replace(データ);
+        return ArrangeImportStream(ブック);
+    }
+
+    /// <summary>
     /// プロジェクト番号を数値のセルで記入しても、所属先が読み取れることを確認します。
     /// </summary>
     [Fact]
