@@ -99,9 +99,9 @@ function Get-LineKinds([string[]]$Lines, [string]$Language) {
             if (-not $match.Success) { break }
             $rule = Find-MatchedRule $match $syntax.Rules
             if ($rule.Kind -eq 'LineComment') { break }
-            if ($rule.Kind -in 'String', 'Tag') { $hasCode = $true }
-            $open = $rule
-            $end = $rule.End ?? $match.Value
+            if ($rule.Kind -in 'String', 'Tag', 'Literal') { $hasCode = $true }
+            # 正規表現リテラルは一致した範囲で完結し、継続中の構文にはならない。
+            if ($rule.Kind -ne 'Literal') { $open = $rule; $end = $rule.End ?? $match.Value }
             $i = $match.Index + $match.Length
         }
         if ($null -ne $open -and -not $open.Multiline) { $open = $null }
@@ -118,7 +118,7 @@ function Get-LineKinds([string[]]$Lines, [string]$Language) {
 .OUTPUTS
 System.Collections.Hashtable
 Rulesは構文の一覧で、同じ位置で複数が当てはまる場合は先の構文を優先します。
-各構文は種類(Kind: LineComment、BlockComment、String、またはHTMLのタグのTag)と開始の正規表現(Start)を持ちます。
+各構文は種類(Kind: LineComment、BlockComment、String、HTMLのタグのTag、または一つの字句として扱う正規表現リテラルのLiteral)と開始の正規表現(Start)を持ちます。
 ブロックコメント、文字列、タグは、複数行の可否(Multiline)も持ちます。
 ブロックコメントと文字列は、終了の文字列(End。nullは開始に一致した文字列と同じ)と
 逆斜線のエスケープの有無(AllowsEscape)も持ちます。タグは終了の文字列を持ちません。
@@ -138,9 +138,14 @@ function Get-LexicalSyntax([string]$Language) {
     $quotedString = @{ Kind = 'String'; Start = '["'']'; AllowsEscape = $true; Multiline = $false }
     # HTMLのタグ。タグの内側だけで引用符を文字列として扱い、タグの外の引用符は文字列の開始ではありません。
     $markupTag = @{ Kind = 'Tag'; Start = '<[/!]?[A-Za-z]'; Multiline = $true }
+    # TypeScript/JavaScriptの正規表現リテラルを、一つの字句として扱う近似です。
+    # 対象は直前が=（空白を挟んでもよい）の位置だけです。他の文脈（(、,、return、行頭など）は未対応で、
+    # 正規表現リテラルと認識しないため、中の/*や引用符は通常のコメントや文字列の開始として解釈します。
+    # 閉じる/とフラグまでを字句にし、文字クラス[...]の中の/は終端にしません。同じ行に閉じる/がなければ字句にしません。
+    $regexLiteral = @{ Kind = 'Literal'; Start = '(?<==\s*)/(?![/*])(?:[^\\/\[\r\n]|\\.|\[(?:[^\\\]\r\n]|\\.)*\])+/[A-Za-z]*' }
 
     $slashComments = $slashLine, $slashBlock
-    $ecmaScript = $slashComments + $templateString
+    $ecmaScript = $slashComments + $templateString + $regexLiteral
     $languageRules = @{
         'C#' = $slashComments + $verbatimString + $rawString
         'TypeScript' = $ecmaScript
