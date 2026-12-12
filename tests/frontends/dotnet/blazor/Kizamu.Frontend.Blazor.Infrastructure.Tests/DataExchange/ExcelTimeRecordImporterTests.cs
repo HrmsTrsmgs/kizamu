@@ -53,6 +53,21 @@ public sealed class ExcelTimeRecordImporterTests
     }
 
     /// <summary>
+    /// 終了日時列の欠落を、終了日時が空欄の記録と区別して取り込みエラーにすることを確認します。
+    /// </summary>
+    [Fact]
+    public void 作業記録表に終了日時列がないExcelを取り込むと終了日時列のエラーになります()
+    {
+        using var 記入例 = ArrangeSample("KizamuDataSampleWithoutEndedAt.xlsx");
+
+        var 取り込み = () => ExcelTimeRecordImporter.Import(記入例);
+
+        var エラー = 取り込み.Should().Throw<TableMappingException>();
+        エラー.Which.TableName.Should().Be("TimeRecords");
+        エラー.Which.ColumnName.Should().Be("終了日時");
+    }
+
+    /// <summary>
     /// 空の標準 Excel ひな型からは作業記録が生成されないことを確認します。
     /// </summary>
     [Fact]

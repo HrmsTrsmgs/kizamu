@@ -17,7 +17,6 @@ public sealed class DataImportValidationTests
     /// <param name="形式">取り込むファイルの形式。</param>
     [Theory]
     [InlineData("Word", Skip = "[取り込みファイルの検証 3] MVP後。Wordで終了日時欄がないファイルの扱いを決めたら解除します。")]
-    [InlineData("Excel", Skip = "[取り込みファイルの検証 4] Excelで終了日時列がないファイルの扱いを決めたら解除します。")]
     public void 終了日時欄がない明細を空欄の明細と同じ記録中とは扱いません(string 形式) =>
         Assert.Fail(
             $"同じ開始日時を持つ{形式}で、終了日時欄が空欄の例と欄を削除した例を用意します。欄を削除した例を、終了日時が空欄という扱いだけで記録中にしないことを確認します。");
