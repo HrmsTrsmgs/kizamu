@@ -72,7 +72,7 @@ public static partial class ExcelTimeRecordExporter
                        record,
                        record.Project is { } project
                            ? numbersByProject[project]
-                           : default(int?))
+                           : null)
             ],
             numberedProjects);
     }
