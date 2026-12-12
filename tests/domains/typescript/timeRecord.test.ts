@@ -89,6 +89,29 @@ describe('TimeRecord', () => {
     tested.should.have.property('endedAt').that.deep.equal(終了時刻)
   })
 
+  describe('プロジェクト付きの完了記録', () => {
+    /** 時刻を修正しても所属が保たれることを確かめる、完了記録の所属先。 */
+    let 開発: Project
+    /** 開発に属する完了記録。時刻の修正前の状態を保つかも確認します。 */
+    let tested: TimeRecord
+
+    beforeEach(() => {
+      開発 = new Project('開発')
+      tested = new TimeRecord(記録ID, 開始時刻, 終了時刻, 開発)
+    })
+
+    it('完了記録の時刻を修正すると同じ識別子と所属で指定した時刻の記録が返り元の記録は変わりません', () => {
+      /** 開始を15分早める修正後の開始時刻。 */
+      const 修正後の開始時刻 = 開始時刻.subtract({ minutes: 15 })
+      /** 終了を20分遅らせる修正後の終了時刻。 */
+      const 修正後の終了時刻 = 終了時刻.add({ minutes: 20 })
+
+      tested.correctTimes(修正後の開始時刻, 修正後の終了時刻)
+        .should.toStrictEqual(new TimeRecord(記録ID, 修正後の開始時刻, 修正後の終了時刻, 開発))
+      tested.should.toStrictEqual(new TimeRecord(記録ID, 開始時刻, 終了時刻, 開発))
+    })
+  })
+
   describe('復元した終了済みの記録', () => {
     /** 開始と終了の両方の時刻から復元し、終了後の操作を試す記録。 */
     let tested: TimeRecord

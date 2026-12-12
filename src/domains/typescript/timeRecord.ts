@@ -13,6 +13,16 @@ export class TimeRecord {
   }
 
   /**
+   * 識別子と所属を維持したまま、開始時刻と終了時刻を指定した値に修正します。元の記録は変更しません。
+   * @param startedAt 修正後の開始時刻。
+   * @param endedAt 修正後の終了時刻。
+   * @returns 指定した開始・終了時刻を持ち、元の識別子と所属を維持した新しい記録。
+   */
+  correctTimes(startedAt: Temporal.Instant, endedAt: Temporal.Instant): TimeRecord {
+    return new TimeRecord(this.id, startedAt, endedAt, this.project)
+  }
+
+  /**
    * 指定された識別子・時刻・所属を持つ記録を復元します。
    * @param id 開始時から終了後まで同じ記録を指す識別子。
    * @param startedAt 作業を開始した時点。
