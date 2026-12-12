@@ -16,6 +16,7 @@
         <None Update="DataExchange/TestData/KizamuDataWithUnknownProjectNumber.xlsx" CopyToOutputDirectory="PreserveNewest" />
         <None Update="DataExchange/TestData/KizamuDataWithProjectNameWithoutNumber.xlsx" CopyToOutputDirectory="PreserveNewest" />
         <None Update="DataExchange/TestData/KizamuDataWithNumericProjectNumbers.xlsx" CopyToOutputDirectory="PreserveNewest" />
+        <None Update="DataExchange/TestData/KizamuDataWithoutTimeRecords.xlsx" CopyToOutputDirectory="PreserveNewest" />
         <None Update="DataExchange/TestData/KizamuDataWithDuplicateProjectNumbers.xlsx" CopyToOutputDirectory="PreserveNewest" />
         <None Update="DataExchange/TestData/TimeRecordsInPlainCells.xlsx" CopyToOutputDirectory="PreserveNewest" />
         <None Update="DataExchange/TestData/CustomTimeRecordTemplate.docx" CopyToOutputDirectory="PreserveNewest" />

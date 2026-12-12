@@ -4,14 +4,19 @@ using Kizamu.Domain;
 namespace Kizamu.Frontend.Blazor.Infrastructure.DataExchange;
 
 /// <summary>
-/// Kizamu の標準項目を持つ記入済みの Excel ブックから、利用者の作業記録と登録プロジェクトを読み込みます。
+/// Excel ブックの Kizamu 所定の表から、利用者の作業記録と登録プロジェクトを読み込みます。
+/// 通常のセルにある見出しや値から作業記録を推測しません。
 /// </summary>
 public static class ExcelTimeRecordImporter
 {
     /// <summary>
     /// Excel ブックから作業記録と登録プロジェクトを読み込みます。
     /// </summary>
-    /// <param name="source">Kizamu の標準項目を持つ Excel ブック。</param>
+    /// <param name="source">取り込む Excel ブック。</param>
+    /// <remarks>
+    /// 作業記録表とプロジェクト表のうち、取得できない表だけを0件として扱います。
+    /// 取得後の行の列挙や変換で発生した例外は呼び出し元へ伝えます。
+    /// </remarks>
     /// <returns>読み込んだ作業記録と、作業記録のないものも含む登録プロジェクトの一覧。開始日時が空欄の行は除外し、「プロジェクト番号」列と「プロジェクト」列が空欄の記録はプロジェクト未指定（<see langword="null"/>）にします。同じ番号のプロジェクトは同じインスタンスを共有します。</returns>
     /// <exception cref="InvalidDataException">作業記録表の行が指すプロジェクト番号がプロジェクト表にないとき。その番号のプロジェクト名と、その行の「プロジェクト」列の名前が異なるとき。プロジェクト番号が空欄で「プロジェクト」列に名前があるとき。または、プロジェクト表の番号が重複しているとき。</exception>
     public static (IReadOnlyList<TimeRecord> TimeRecords, IReadOnlyCollection<Project> Projects) Import(Stream source)

@@ -81,6 +81,19 @@ public sealed class ExcelTimeRecordImporterTests
     }
 
     /// <summary>
+    /// 作業記録表を取得できない場合も、プロジェクト表を独立して読み取れることを確認します。
+    /// </summary>
+    [Fact(Skip = "[取り込みファイルの検証 19] 今回は作業記録が0件になることまでを扱います。次のサイクルでプロジェクト表単独の復元を検証するときに解除します。")]
+    public void 作業記録表がないExcelを取り込んでもプロジェクト表の登録プロジェクトを読み取れます()
+    {
+        using var 記入例 = ArrangeSample("KizamuDataWithoutTimeRecords.xlsx");
+
+        var 登録プロジェクト = ExcelTimeRecordImporter.Import(記入例).Projects;
+
+        登録プロジェクト.Select(it => it.Name).Should().Equal("調査");
+    }
+
+    /// <summary>
     /// 開始日時が空欄で終了日時が入力された行は作業記録として取り込まないことを確認します。
     /// </summary>
     [Fact]
