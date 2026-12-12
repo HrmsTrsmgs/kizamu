@@ -2,7 +2,7 @@ using Kizamu.Domain;
 
 namespace Kizamu.Backend.AspNetCore.Application.Projects;
 
-/// <summary>一人の利用者のプロジェクトを追加し、保存した内容を取り出すための保存先です。</summary>
+/// <summary>一人の利用者のプロジェクトを追加し、保存した内容の取り出しと置き換えを行うための保存先です。</summary>
 public interface IProjectRepository
 {
     /// <summary>登録済みのプロジェクトを登録順に列挙します。登録がなければ空です。</summary>

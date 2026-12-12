@@ -7,7 +7,7 @@ namespace Kizamu.Backend.AspNetCore.Application.Projects;
 public sealed class ProjectOperationsFactory(IUserProjectRepositoryProvider repositoryProvider)
 {
     /// <summary>指定した利用者のプロジェクトを操作するための窓口を取得します。</summary>
-    /// <param name="user">登録または一覧取得を行う利用者。</param>
+    /// <param name="user">プロジェクトを操作する利用者。</param>
     /// <returns>本人のプロジェクトの保存先を使う操作。</returns>
     public ProjectOperations For(User user) => new(repositoryProvider.For(user));
 }
