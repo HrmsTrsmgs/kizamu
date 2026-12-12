@@ -4,7 +4,7 @@ using Kizamu.Domain;
 
 namespace Kizamu.Backend.AspNetCore.Infrastructure.Tests.Projects;
 
-/// <summary>プロジェクトのメモリ保存先が、所有者の識別子ごとに共有・分離されることを検証します。</summary>
+/// <summary>プロジェクトのメモリ保存先が、所有者の識別子ごとに共有・分離されることと、同じ識別子の要素だけを置き換えて登録順を保つことを検証します。</summary>
 public sealed class InMemoryUserProjectRepositoryProviderTests
 {
     /// <summary>利用者ごとに保存先を要求し、その同一性と保存データを確認するためのプロバイダーです。</summary>
@@ -16,7 +16,7 @@ public sealed class InMemoryUserProjectRepositoryProviderTests
 
     /// <summary>本人が登録する既定のプロジェクトです。</summary>
     readonly Project 開発 = new("開発", "development");
-    /// <summary>別の利用者が登録する既定のプロジェクトです。</summary>
+    /// <summary>開発と区別して登録する既定のプロジェクトです。</summary>
     readonly Project 調査 = new("調査", "research");
 
     /// <summary>識別子が同じ別の利用者オブジェクトで要求しても、同一の保存先が返ることを確かめます。</summary>
@@ -51,5 +51,25 @@ public sealed class InMemoryUserProjectRepositoryProviderTests
 
         tested.For(本人).All.Should().ContainSingle().Which.Should().BeEquivalentTo(new Project("開発", "development"));
         tested.For(別の利用者).All.Should().ContainSingle().Which.Should().BeEquivalentTo(new Project("調査", "research"));
+    }
+
+    /// <summary>二件保存済みの保存先で一件を置き換えても、同じ識別子の要素だけが変わり登録順が保たれることを確かめます。</summary>
+    [Fact(Skip = "06-保存-01: メモリ保存先の置き換えを確認するテストがなかったため登録した。06-保存のグループを解除対象に選んだときに解除する")]
+    public void 保存済みの二件のうち一件を置き換えると同じ識別子の要素だけが変わり登録順は保たれます()
+    {
+        ArrangeFor保存済みの二件のうち一件を置き換えると同じ識別子の要素だけが変わり登録順は保たれます();
+
+        tested.For(本人).Replace(new("製品開発", 開発.Id!));
+
+        tested.For(本人).All.Should().BeEquivalentTo(
+            [new Project("製品開発", "development"), new Project("調査", "research")],
+            options => options.WithStrictOrdering());
+    }
+
+    /// <summary>本人の保存先に開発と調査を、この順で登録した前提を用意します。</summary>
+    void ArrangeFor保存済みの二件のうち一件を置き換えると同じ識別子の要素だけが変わり登録順は保たれます()
+    {
+        tested.For(本人).Add(開発);
+        tested.For(本人).Add(調査);
     }
 }

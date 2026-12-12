@@ -5,13 +5,13 @@ using Moq;
 
 namespace Kizamu.Backend.AspNetCore.Application.Tests.Projects;
 
-/// <summary>プロジェクト登録・一覧取得の結果と、保存先に渡される名前を検証します。</summary>
+/// <summary>プロジェクトの登録・一覧取得・名前変更の結果と、保存先への追加・置き換え要求を検証します。</summary>
 public sealed class ProjectOperationsTests
 {
-    /// <summary>登録されたプロジェクトを観測し、一覧の元となるプロジェクトを指定できる保存先です。</summary>
+    /// <summary>追加・置き換えの要求を観測でき、登録済みのプロジェクトを一覧の元として返す保存先です。</summary>
     readonly Mock<IProjectRepository> repository = new();
 
-    /// <summary>ケースごとのテスト用保存先に対するプロジェクト操作です。</summary>
+    /// <summary>ケースごとのテスト用保存先に対する、登録・一覧取得・名前変更の操作です。</summary>
     readonly ProjectOperations tested;
 
     /// <summary>保存済みの一覧に使う開発プロジェクトです。</summary>
@@ -20,7 +20,7 @@ public sealed class ProjectOperationsTests
     /// <summary>保存済みの一覧に使う調査プロジェクトです。</summary>
     readonly Project 調査 = new("調査");
 
-    /// <summary>登録と一覧取得に使う操作を用意します。</summary>
+    /// <summary>登録・一覧取得・名前変更に使う操作を用意します。</summary>
     public ProjectOperationsTests()
     {
         Arrange登録を保持する保存先();
@@ -78,6 +78,15 @@ public sealed class ProjectOperationsTests
 
         開発の登録結果.Id.Should().NotBeNullOrWhiteSpace();
         調査の登録結果.Id.Should().NotBeNullOrWhiteSpace().And.NotBe(開発の登録結果.Id);
+    }
+
+    /// <summary>名前変更が、指定した識別子を保った新しい名前のプロジェクトによる置き換えとして保存先へ要求されることを確かめます。</summary>
+    [Fact(Skip = "06-業務-01: 名前変更の置き換え要求（コミット 9795e8b2 で実装済み）を確認するテストがなかったため登録した。06-業務のグループを解除対象に選んだときに解除する")]
+    public void 名前を変更すると指定した識別子と新しい名前のプロジェクトで置き換えられます()
+    {
+        tested.Rename("development", "製品開発");
+
+        repository.ShouldHaveReplacedProject("製品開発", "development", Times.Once());
     }
 
     /// <summary>登録したプロジェクトが後の一覧取得にも含まれる保存先を用意します。</summary>
