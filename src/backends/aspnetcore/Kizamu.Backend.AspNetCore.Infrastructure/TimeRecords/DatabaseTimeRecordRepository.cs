@@ -39,7 +39,13 @@ public sealed class DatabaseTimeRecordRepository(string connectionString, Lock s
     /// <summary>利用者IDを含む作業記録を保存します。</summary>
     void Add(TimeRecord timeRecord, string? userId)
     {
-        database.TimeRecords.Add(new(timeRecord.Id, timeRecord.StartedAt, timeRecord.EndedAt) { UserId = userId });
+        database.TimeRecords.Add(
+            new(timeRecord.Id, timeRecord.StartedAt, timeRecord.EndedAt)
+            {
+                UserId = userId,
+                ProjectId = timeRecord.Project?.Id,
+                ProjectName = timeRecord.Project?.Name
+            });
         database.SaveChanges();
     }
 
@@ -94,6 +100,11 @@ public sealed class DatabaseTimeRecordRepository(string connectionString, Lock s
     internal TimeRecord UpdateFor(User user, Guid id, Func<TimeRecord, TimeRecord> update) =>
         Update(RecordsFor(user), id, update);
 
-    /// <summary>保存した識別子と開始・終了時刻から、更新や列挙に渡す作業記録を復元します。</summary>
-    static TimeRecord ToTimeRecord(StoredTimeRecord record) => new(record.Id, record.StartedAt, record.EndedAt);
+    /// <summary>保存した識別子・開始・終了時刻と所属プロジェクトから、更新や列挙に渡す作業記録を復元します。</summary>
+    static TimeRecord ToTimeRecord(StoredTimeRecord record) =>
+        new(
+            record.Id,
+            record.StartedAt,
+            record.EndedAt,
+            record.ProjectId is null ? null : new Project(record.ProjectName!, record.ProjectId));
 }

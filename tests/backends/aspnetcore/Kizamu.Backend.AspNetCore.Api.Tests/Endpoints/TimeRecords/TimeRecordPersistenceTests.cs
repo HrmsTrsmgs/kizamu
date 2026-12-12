@@ -52,7 +52,7 @@ public sealed class TimeRecordPersistenceTests(
     /// <summary>最初のホストでプロジェクトを指定して開始した記録が、新しいホストの一覧でも同じ所属を持つことを確かめます。</summary>
     /// <returns>登録と開始、ホストの作り直し、所属の照合を終えると完了します。</returns>
     [Trait("Category", "Integration")]
-    [Fact(Skip = "永続化 19: SQLiteを指定したASP.NET Coreは記録の所属先を保存しません。永続化 18のテストが通ったら解除します。")]
+    [Fact]
     public async Task プロジェクトを指定して開始した記録はアプリを作り直しても所属を保って取得できます()
     {
         var (recordId, projectId) =
@@ -64,10 +64,9 @@ public sealed class TimeRecordPersistenceTests(
         listResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         var records = await listResponse.Content.ReadFromJsonAsync<JsonArray>(CancellationToken);
         records.Should().NotBeNull();
-        var recordProjects =
-            from record in records
-            select (Id: record["id"]?.GetValue<Guid>(), ProjectId: record["projectId"]?.GetValue<string>());
-        recordProjects.Should().Equal((recordId, projectId));
+        (from record in records
+         select (Id: record["id"]?.GetValue<Guid>(), ProjectId: record["projectId"]?.GetValue<string>()))
+            .Should().Equal((recordId, projectId));
     }
 
     /// <summary>専用のホストで本人のプロジェクト「開発」の記録を開始し、そのホストを破棄しておきます。</summary>
@@ -93,13 +92,12 @@ public sealed class TimeRecordPersistenceTests(
         listResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         var records = await listResponse.Content.ReadFromJsonAsync<JsonArray>(CancellationToken);
         records.Should().NotBeNull();
-        var recordStates =
-            from record in records
-            select (
-                Id: record["id"]?.GetValue<Guid>(),
-                ProjectId: record["projectId"]?.GetValue<string>(),
-                EndedAt: record["endedAt"]?.GetValue<DateTimeOffset>());
-        recordStates.Should().Equal((recordId, projectId, endedAt));
+        (from record in records
+         select (
+             Id: record["id"]?.GetValue<Guid>(),
+             ProjectId: record["projectId"]?.GetValue<string>(),
+             EndedAt: record["endedAt"]?.GetValue<DateTimeOffset>()))
+            .Should().Equal((recordId, projectId, endedAt));
     }
 
     /// <summary>専用のホストで本人のプロジェクト「開発」の記録を開始して終了し、そのホストを破棄しておきます。</summary>

@@ -26,4 +26,10 @@ internal sealed class StoredTimeRecord(
 
     /// <summary>作業記録の利用者IDを取得します。利用者が関連付けられていないときはnullです。</summary>
     public string? UserId { get; init; }
+
+    /// <summary>作業記録が属するプロジェクトの識別子を取得します。所属先がないときはnullです。</summary>
+    public string? ProjectId { get; init; }
+
+    /// <summary>作業記録が属するプロジェクトの名前を取得します。所属先がないときはnullです。プロジェクトの復元に名前が必要なため保持します。</summary>
+    public string? ProjectName { get; init; }
 }
