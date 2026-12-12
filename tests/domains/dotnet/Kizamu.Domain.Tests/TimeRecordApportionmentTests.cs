@@ -23,16 +23,40 @@ public sealed class TimeRecordApportionmentTests
         按分結果.Should().ContainSingle(it => it.Record == 設計の記録).Which.Duration.Should().Be(TimeSpan.FromMinutes(90));
     }
 
-    /// <summary>重なり方が途中で変わる二件の記録について、各記録が受け持つ割合（1÷並行数）を時間帯ごとに時系列で取り出せます。</summary>
-    [Fact(Skip = "実質時間 5: 各記録の並行数が変わる時間帯ごとの割合（1÷並行数）を時系列で取り出す契約の確認です。取得する操作（名前・引数・戻り値の型）は仮の形であり、解除する前に形を確定します。同じ並行数が続く時間帯をまとめるかは固定しません。時間帯ごとの割合の取得に着手するときに解除する")]
-    public void 重なり方が途中で変わる記録の時間帯ごとの割合を時系列で取得できます()
+    /// <summary>重なり方が途中で変わる二件の記録について、各記録が進行していた時間帯とその間に並行した記録の数を、時系列で取り出せます。</summary>
+    [Fact]
+    public void 重なり方が途中で変わる記録の時間帯ごとの並行数を時系列で取得できます()
     {
-        TimeRecordApportionment.CalculateShares([開発の記録, 設計の記録], 開発の記録).Should().Equal(
-            new TimeRecordApportionmentShare(Arrange時刻(9), Arrange時刻(10), 1.0),
-            new TimeRecordApportionmentShare(Arrange時刻(10), Arrange時刻(11), 0.5));
-        TimeRecordApportionment.CalculateShares([開発の記録, 設計の記録], 設計の記録).Should().Equal(
-            new TimeRecordApportionmentShare(Arrange時刻(10), Arrange時刻(11), 0.5),
-            new TimeRecordApportionmentShare(Arrange時刻(11), Arrange時刻(12), 1.0));
+        var 按分結果 = TimeRecordApportionment.Calculate([開発の記録, 設計の記録]);
+
+        按分結果.Should().ContainSingle(it => it.Record == 開発の記録).Which.Periods.Should().Equal(
+            new TimeRecordApportionmentPeriod(Arrange時刻(9), Arrange時刻(10), 1),
+            new TimeRecordApportionmentPeriod(Arrange時刻(10), Arrange時刻(11), 2));
+        按分結果.Should().ContainSingle(it => it.Record == 設計の記録).Which.Periods.Should().Equal(
+            new TimeRecordApportionmentPeriod(Arrange時刻(10), Arrange時刻(11), 2),
+            new TimeRecordApportionmentPeriod(Arrange時刻(11), Arrange時刻(12), 1));
+    }
+
+    /// <summary>三件の記録が同時に進行していた時間帯の並行数が、三件分の3になることを検証します。</summary>
+    [Fact(Skip = "実質時間 11: 三件が重なる時間帯の並行数を時間帯の一覧で確認する契約です。時間帯ごとの並行数の取得（実質時間 5）ができ、三件以上の重なりを扱うときに解除する")]
+    public void 三件の記録が重なる時間帯の並行数は3になります()
+    {
+        var 確認の記録 = Arrange記録("確認", Arrange時刻(10, 15), Arrange時刻(10, 45));
+
+        var 按分結果 = TimeRecordApportionment.Calculate([開発の記録, 設計の記録, 確認の記録]);
+
+        按分結果.Should().ContainSingle(it => it.Record == 確認の記録).Which.Periods.Should().Equal(
+            new TimeRecordApportionmentPeriod(Arrange時刻(10, 15), Arrange時刻(10, 45), 3));
+    }
+
+    /// <summary>他の記録と重ならない単独の記録の時間帯が、記録全体の一件で並行数1になることを検証します。</summary>
+    [Fact(Skip = "実質時間 12: 単独の記録は記録全体が一つの時間帯で並行数1になる契約です。時間帯ごとの並行数の取得（実質時間 5）ができ、重ならない記録の時間帯を扱うときに解除する")]
+    public void 単独の記録は記録全体を並行数1の一つの時間帯として取得できます()
+    {
+        var 按分結果 = TimeRecordApportionment.Calculate([開発の記録]);
+
+        按分結果.Should().ContainSingle().Which.Periods.Should().Equal(
+            new TimeRecordApportionmentPeriod(Arrange時刻(9), Arrange時刻(11), 1));
     }
 
     /// <summary>三件の記録をまとめて計算し、二件が重なる区間は二等分、三件が重なる区間は三等分した各記録の合計時間を検証します。</summary>
