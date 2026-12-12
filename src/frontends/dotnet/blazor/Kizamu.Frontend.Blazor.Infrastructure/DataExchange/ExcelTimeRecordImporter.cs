@@ -16,16 +16,17 @@ public static class ExcelTimeRecordImporter
     /// <exception cref="InvalidDataException">作業記録表の行が指すプロジェクト番号がプロジェクト表にないとき。その番号のプロジェクト名と、その行の「プロジェクト」列の名前が異なるとき。プロジェクト番号が空欄で「プロジェクト」列に名前があるとき。または、プロジェクト表の番号が重複しているとき。</exception>
     public static (IReadOnlyList<TimeRecord> TimeRecords, IReadOnlyCollection<Project> Projects) Import(Stream source)
     {
-        using var workbook = KizamuDataBook.Open(source);
-        var data = workbook.Read();
+        using var workbook = KizamuDataBook.Open(source, allowMissingTargets: true);
+        var timeRecordRows = GetRowsOrEmpty(() => workbook.TimeRecords);
+        var projectRows = GetRowsOrEmpty(() => workbook.Projects);
 
         TimeRecordRow[] rows =
             [
-                .. from row in data.TimeRecords
+                .. from row in timeRecordRows
                    where row.StartedAt is not null
                    select row
             ];
-        var projectsByNumber = CreateProjectsByNumber(data.Projects);
+        var projectsByNumber = CreateProjectsByNumber(projectRows);
 
         IReadOnlyList<TimeRecord> timeRecords =
             [
@@ -39,6 +40,28 @@ public static class ExcelTimeRecordImporter
                        ToProject(row, projectsByNumber))
             ];
         return (timeRecords, projectsByNumber.Values);
+    }
+
+    /// <summary>
+    /// 生成されたテーブルプロパティから行を取得し、プロパティ取得時に例外が発生した場合は0件として扱います。
+    /// </summary>
+    /// <typeparam name="TRow">テーブルの行型。</typeparam>
+    /// <param name="getGeneratedRows">生成されたテーブルプロパティを取得する関数。</param>
+    /// <returns>テーブルの行。生成プロパティの取得時に例外が発生した場合は空のシーケンス。</returns>
+    /// <remarks>
+    /// 表がない場合に生成プロパティが送出する例外の型は未規定です（SpreadsheetAsData Issue #49）。
+    /// そのため例外型を限定せず、生成プロパティの取得だけを捕捉します。取得後の行列挙や変換で発生した例外は呼び出し元へ伝えます。
+    /// </remarks>
+    static IEnumerable<TRow> GetRowsOrEmpty<TRow>(Func<IEnumerable<TRow>> getGeneratedRows)
+    {
+        try
+        {
+            return getGeneratedRows();
+        }
+        catch (Exception)
+        {
+            return [];
+        }
     }
 
     /// <summary>

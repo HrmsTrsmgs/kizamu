@@ -9,7 +9,6 @@ public sealed class DataImportValidationTests
     /// <param name="形式">取り込みに指定するファイルの形式。</param>
     [Theory]
     [InlineData("Word", Skip = "[取り込みファイルの検証 1] MVP後。Wordで所定の書式を識別する条件を決めたら解除します。")]
-    [InlineData("Excel", Skip = "[取り込みファイルの検証 2] Excelで所定の書式を識別する条件を決めたら解除します。")]
     public void 所定外のファイルに日時の見出しと値があっても作業記録として推測しません(string 形式) =>
         Assert.Fail(
             $"「開始日時」「終了日時」の見出しと有効な日時の値だけを持つ所定外の{形式}ファイルを指定し、見出しを根拠に作業記録が作られないことを確認します。");

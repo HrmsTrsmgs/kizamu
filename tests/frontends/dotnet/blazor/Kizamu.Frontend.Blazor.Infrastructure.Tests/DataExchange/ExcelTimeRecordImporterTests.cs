@@ -70,6 +70,17 @@ public sealed class ExcelTimeRecordImporterTests
         => File.OpenRead(Path.Combine(AppContext.BaseDirectory, "templates", "KizamuData.xlsx"));
 
     /// <summary>
+    /// Excel テーブルがなく、通常のセルに「開始日時」「終了日時」の見出しと日時がある場合を確認します。
+    /// </summary>
+    [Fact]
+    public void 通常のセルだけに日時の見出しと値があるExcelを取り込むと作業記録は0件です()
+    {
+        using var テーブルのないブック = ArrangeSample("TimeRecordsInPlainCells.xlsx");
+
+        ExcelTimeRecordImporter.Import(テーブルのないブック).TimeRecords.Should().BeEmpty();
+    }
+
+    /// <summary>
     /// 開始日時が空欄で終了日時が入力された行は作業記録として取り込まないことを確認します。
     /// </summary>
     [Fact]
