@@ -156,6 +156,55 @@ public sealed class TimeRecordTests
         }
     }
 
+    /// <summary>プロジェクトを指定して開始した記録の開始時刻、所属、記録中の状態と識別子を検証します。</summary>
+    public sealed class StartedRecordWithProjectTests
+    {
+        /// <summary>記録の開始時に指定し、所属の期待値にも使うプロジェクトです。</summary>
+        readonly Project 開発 = new("開発");
+        /// <summary>開発を指定して固定の時刻に開始した記録です。</summary>
+        readonly TimeRecord tested;
+
+        /// <summary>指定したプロジェクトの記録をケースごとに開始します。</summary>
+        public StartedRecordWithProjectTests() => tested = TimeRecord.Start(開始時刻, 開発);
+
+        /// <summary>プロジェクトを指定して記録を開始すると指定した時刻が開始時刻になります。</summary>
+        [Fact(Skip = "01-記録開始-01 プロジェクトを指定する開始の開始時刻を検証する直接テストを登録した段階です。この一件を対象にするテスト準備で解除します。")]
+        public void プロジェクトを指定して記録を開始すると指定した時刻が開始時刻になります()
+        {
+            tested.StartedAt.Should().Be(開始時刻);
+        }
+
+        /// <summary>プロジェクトを指定して記録を開始すると指定したプロジェクトに属します。</summary>
+        [Fact(Skip = "01-記録開始-02 プロジェクトを指定する開始の所属を検証する直接テストを登録した段階です。この一件を対象にするテスト準備で解除します。")]
+        public void プロジェクトを指定して記録を開始すると指定したプロジェクトに属します()
+        {
+            tested.Project.Should().Be(開発);
+        }
+
+        /// <summary>プロジェクトを指定して開始した記録は記録中です。</summary>
+        [Fact(Skip = "01-記録開始-03 プロジェクトを指定する開始の記録中の状態を検証する直接テストを登録した段階です。この一件を対象にするテスト準備で解除します。")]
+        public void プロジェクトを指定して開始した記録は記録中です()
+        {
+            tested.IsRecording.Should().BeTrue();
+        }
+
+        /// <summary>プロジェクトを指定して記録を開始すると空でない識別子が割り当てられます。</summary>
+        [Fact(Skip = "01-記録開始-04 プロジェクトを指定する開始で識別子が空でないことを検証する直接テストを登録した段階です。この一件を対象にするテスト準備で解除します。")]
+        public void プロジェクトを指定して記録を開始すると空でない識別子が割り当てられます()
+        {
+            tested.Id.Should().NotBeEmpty();
+        }
+
+        /// <summary>同じ時刻に同じプロジェクトで開始した二つの記録には異なる識別子が割り当てられます。</summary>
+        [Fact(Skip = "01-記録開始-05 プロジェクトを指定する開始で記録ごとの識別子を検証する直接テストを登録した段階です。この一件を対象にするテスト準備で解除します。")]
+        public void 同じ時刻に同じプロジェクトで開始した二つの記録には異なる識別子が割り当てられます()
+        {
+            var 二つ目の記録 = TimeRecord.Start(開始時刻, 開発);
+
+            二つ目の記録.Id.Should().NotBe(tested.Id);
+        }
+    }
+
     /// <summary>記録中を表すnullと終了済みの時刻の両方で復元を検証します。</summary>
     public static TheoryData<DateTimeOffset?> 復元する終了時刻 => [(DateTimeOffset?)null, 終了時刻];
 
