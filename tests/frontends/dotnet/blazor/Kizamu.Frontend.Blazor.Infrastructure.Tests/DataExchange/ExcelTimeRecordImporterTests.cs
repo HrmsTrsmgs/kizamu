@@ -184,9 +184,15 @@ public sealed class ExcelTimeRecordImporterTests
     /// <summary>
     /// プロジェクト表で番号が重複するファイルは、取り込みのエラーになることを確認します。
     /// </summary>
-    [Fact(Skip = "[作業記録とプロジェクトの復元 15] Excelでプロジェクト番号の重複を検査するときに、番号の列とテストデータを用意し、例外の型と行の通知を決めて本体を書いてから解除します。")]
-    public void プロジェクト表の番号が重複したExcelを取り込むと取り込みのエラーになります() =>
-        Assert.Fail("プロジェクト表の二つの行が同じ番号を持つ Excel を取り込み、取り込みのエラーになることを確認します。");
+    [Fact]
+    public void プロジェクト表の番号が重複したExcelを取り込むと取り込みのエラーになります()
+    {
+        using var ブック = ArrangeSample("KizamuDataWithDuplicateProjectNumbers.xlsx");
+
+        var 取り込み = () => ExcelTimeRecordImporter.Import(ブック);
+
+        取り込み.Should().Throw<InvalidDataException>().WithMessage("*プロジェクト表*「1」*重複*");
+    }
 
     /// <summary>
     /// テストデータの記入済み Excel ブックを開きます。

@@ -13,7 +13,7 @@ public static class ExcelTimeRecordImporter
     /// </summary>
     /// <param name="source">Kizamu の標準項目を持つ Excel ブック。</param>
     /// <returns>読み込んだ作業記録。開始日時が空欄の行は除外し、「プロジェクト番号」列と「プロジェクト」列が空欄の記録はプロジェクト未指定（<see langword="null"/>）にします。同じ番号のプロジェクトは同じインスタンスを共有します。</returns>
-    /// <exception cref="InvalidDataException">作業記録表の行が指すプロジェクト番号がプロジェクト表にないとき。その番号のプロジェクト名と、その行の「プロジェクト」列の名前が異なるとき。または、プロジェクト番号が空欄で「プロジェクト」列に名前があるとき。</exception>
+    /// <exception cref="InvalidDataException">作業記録表の行が指すプロジェクト番号がプロジェクト表にないとき。その番号のプロジェクト名と、その行の「プロジェクト」列の名前が異なるとき。プロジェクト番号が空欄で「プロジェクト」列に名前があるとき。または、プロジェクト表の番号が重複しているとき。</exception>
     public static IReadOnlyList<TimeRecord> Import(Stream source)
     {
         using var workbook = KizamuDataBook.Open(source);
@@ -80,12 +80,19 @@ public static class ExcelTimeRecordImporter
     /// </summary>
     /// <param name="rows">プロジェクト表の行。番号が空欄の行は対応表に含めません。</param>
     /// <returns>プロジェクト表の番号から、その行の名前で作成した <see cref="Project"/> への対応表。</returns>
+    /// <exception cref="InvalidDataException">プロジェクト表の番号が重複しているとき。</exception>
     static Dictionary<int, Project> CreateProjectsByNumber(IEnumerable<ProjectRow> rows) =>
         (
             from row in rows
             where row.Number is not null
-            select row
-        ).ToDictionary(row => row.Number.GetValueOrDefault(), row => new Project(row.Name));
+            group row by row.Number.GetValueOrDefault()
+        ).ToDictionary(
+            rowsOfNumber => rowsOfNumber.Key,
+            rowsOfNumber =>
+                rowsOfNumber.Skip(1).Any()
+                    ? throw new InvalidDataException(
+                        $"プロジェクト表の番号「{rowsOfNumber.Key}」が重複しています。")
+                    : new Project(rowsOfNumber.First().Name));
 
     /// <summary>
     /// Excel の日時値を日本時間として解釈します。
