@@ -248,7 +248,7 @@ public sealed class TimeRecordOperationsTests
     }
 
     /// <summary>割り当て対象の識別子が見つからない場合、記録の不在を示す例外が呼び出し側へ届くことを確かめます。</summary>
-    [Fact(Skip = "記録の後分類 3: 保存先にない記録への割り当ての扱いは後続の対象です。解除条件: この扱いを検証対象にするサイクルで解除します。")]
+    [Fact]
     public void 保存先にない記録にプロジェクトを割り当てようとするとTimeRecordNotFoundExceptionが投げられます()
     {
         var id =
