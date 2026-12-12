@@ -47,29 +47,29 @@ public static class ExcelTimeRecordImporter
     /// <param name="projectsByNumber">プロジェクト表の番号から作成したプロジェクトの対応表。</param>
     /// <returns>行のプロジェクト番号が指すプロジェクト。番号と名前が空欄の場合は <see langword="null"/>。</returns>
     /// <exception cref="InvalidDataException">プロジェクト番号が空欄で「プロジェクト」列に名前があるとき。プロジェクト番号がプロジェクト表にないとき。または、プロジェクト番号が指すプロジェクト名と、行の「プロジェクト」列の名前が異なるとき。</exception>
-    static Project? ToProject(TimeRecordRow row, IReadOnlyDictionary<string, Project> projectsByNumber)
+    static Project? ToProject(TimeRecordRow row, IReadOnlyDictionary<int, Project> projectsByNumber)
     {
-        if (row.ProjectNumber == "" && row.ProjectName != "")
+        if (row.ProjectNumber is not { } number)
         {
-            throw new InvalidDataException(
-                $"作業記録表のプロジェクト番号が空欄ですが、プロジェクト「{row.ProjectName}」が記入されています。");
-        }
+            if (row.ProjectName != "")
+            {
+                throw new InvalidDataException(
+                    $"作業記録表のプロジェクト番号が空欄ですが、プロジェクト「{row.ProjectName}」が記入されています。");
+            }
 
-        if (row.ProjectNumber == "")
-        {
             return null;
         }
 
-        if (!projectsByNumber.TryGetValue(row.ProjectNumber, out var project))
+        if (!projectsByNumber.TryGetValue(number, out var project))
         {
             throw new InvalidDataException(
-                $"作業記録表のプロジェクト番号「{row.ProjectNumber}」はプロジェクト表にありません。");
+                $"作業記録表のプロジェクト番号「{number}」はプロジェクト表にありません。");
         }
 
         if (project.Name != row.ProjectName)
         {
             throw new InvalidDataException(
-                $"作業記録表のプロジェクト番号「{row.ProjectNumber}」はプロジェクト表では「{project.Name}」ですが、作業記録表では「{row.ProjectName}」になっています。");
+                $"作業記録表のプロジェクト番号「{number}」はプロジェクト表では「{project.Name}」ですが、作業記録表では「{row.ProjectName}」になっています。");
         }
 
         return project;
@@ -80,12 +80,12 @@ public static class ExcelTimeRecordImporter
     /// </summary>
     /// <param name="rows">プロジェクト表の行。番号が空欄の行は対応表に含めません。</param>
     /// <returns>プロジェクト表の番号から、その行の名前で作成した <see cref="Project"/> への対応表。</returns>
-    static Dictionary<string, Project> CreateProjectsByNumber(IEnumerable<ProjectRow> rows) =>
+    static Dictionary<int, Project> CreateProjectsByNumber(IEnumerable<ProjectRow> rows) =>
         (
             from row in rows
-            where row.Number != ""
+            where row.Number is not null
             select row
-        ).ToDictionary(row => row.Number, row => new Project(row.Name));
+        ).ToDictionary(row => row.Number.GetValueOrDefault(), row => new Project(row.Name));
 
     /// <summary>
     /// Excel の日時値を日本時間として解釈します。

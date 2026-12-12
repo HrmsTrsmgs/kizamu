@@ -116,6 +116,19 @@ public sealed class ExcelTimeRecordImporterTests
         => ArrangeSample("KizamuDataSampleWithEditedEndedAt.xlsx");
 
     /// <summary>
+    /// プロジェクト番号を数値のセルで記入しても、所属先が読み取れることを確認します。
+    /// </summary>
+    [Fact]
+    public void 番号を数値で記入したExcelを取り込むと所属先のプロジェクトが読み取れます()
+    {
+        using var ブック = ArrangeSample("KizamuDataWithNumericProjectNumbers.xlsx");
+
+        var 記録 = ExcelTimeRecordImporter.Import(ブック).First();
+
+        (記録.Project?.Name).Should().Be("調査");
+    }
+
+    /// <summary>
     /// プロジェクト表に空の行が複数あっても、作業記録を取り込めることを確認します。
     /// </summary>
     [Fact]

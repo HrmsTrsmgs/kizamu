@@ -1,4 +1,3 @@
-using System.Globalization;
 using Kizamu.DataExchange.Templates.Spreadsheets;
 using Kizamu.Domain;
 using Riok.Mapperly.Abstractions;
@@ -62,7 +61,7 @@ public static partial class ExcelTimeRecordExporter
         NumberedProject[] numberedProjects =
             [
                 .. from item in projects.Index()
-                   select new NumberedProject((item.Index + 1).ToString(CultureInfo.InvariantCulture), item.Item)
+                   select new NumberedProject(item.Index + 1, item.Item)
             ];
         var numbersByProject = numberedProjects.ToDictionary(it => it.Project, it => it.Number);
 
@@ -73,7 +72,7 @@ public static partial class ExcelTimeRecordExporter
                        record,
                        record.Project is { } project
                            ? numbersByProject[project]
-                           : "")
+                           : default(int?))
             ],
             numberedProjects);
     }
@@ -116,12 +115,12 @@ public static partial class ExcelTimeRecordExporter
     /// </summary>
     /// <param name="Number">プロジェクトのファイル内の番号。</param>
     /// <param name="Project">番号を振ったプロジェクト。</param>
-    private sealed record NumberedProject(string Number, Project Project);
+    private sealed record NumberedProject(int Number, Project Project);
 
     /// <summary>
     /// 所属先のファイル内の番号を付けた作業記録です。
     /// </summary>
     /// <param name="Record">作業記録。</param>
-    /// <param name="ProjectNumber">所属先のファイル内の番号。所属がない場合は空文字列。</param>
-    private sealed record NumberedTimeRecord(TimeRecord Record, string ProjectNumber);
+    /// <param name="ProjectNumber">所属先のファイル内の番号。所属がない場合は <see langword="null"/>。</param>
+    private sealed record NumberedTimeRecord(TimeRecord Record, int? ProjectNumber);
 }
