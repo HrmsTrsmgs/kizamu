@@ -1,6 +1,6 @@
 namespace Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords;
 
-/// <summary>作業記録の識別子と開始・終了時刻をSQLiteの一行に対応付けます。</summary>
+/// <summary>作業記録の識別子・開始・終了時刻・利用者・所属プロジェクトをSQLiteの一行に対応付けます。</summary>
 /// <param name="id">作業記録の識別子。</param>
 /// <param name="startedAt">記録を開始した時刻。</param>
 /// <param name="endedAt">記録を終了した時刻。未終了のときはnull。</param>
