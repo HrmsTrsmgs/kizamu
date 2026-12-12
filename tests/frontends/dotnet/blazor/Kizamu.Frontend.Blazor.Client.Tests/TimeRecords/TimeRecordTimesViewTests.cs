@@ -89,7 +89,7 @@ public sealed class TimeRecordTimesViewTests : IDisposable
         終了済みの表示.Find(".time-record-duration-value").TextContent.Should().Be("1時間30分");
 
     /// <summary>実質時間を渡すと、その時間を「実質時間」の欄に表示します。</summary>
-    [Fact(Skip = "実質時間 6: 時刻表示の部品に実質時間を渡すと「実質時間」の欄を表示する契約の確認です。部品の表示契約をテストで固定するときに解除する")]
+    [Fact]
     public void 実質時間を渡すと実質時間の欄にその時間を表示します()
     {
         終了済みの表示.Render(it => it.Add(it => it.ApportionedDuration, TimeSpan.FromMinutes(45)));
