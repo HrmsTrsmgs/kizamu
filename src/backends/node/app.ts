@@ -19,7 +19,7 @@ import { InMemoryUserTimeRecordRepositoryProvider } from './infrastructure/timeR
  * 認証と利用者別の保存先を接続し、待ち受け開始前の API サーバーを返します。
  * @param verifier Bearer トークンから利用者を特定する検証器。
  * @param databasePath 作業記録とプロジェクトを保存するSQLiteファイルの場所。省略時はメモリに保存します。
- * 指定した場合、プロジェクトを指定した作業の開始には未対応で、SQLite接続は返したサーバーを閉じるときに解放します。
+ * 指定した場合、SQLite接続は返したサーバーを閉じるときに解放します。
  * @returns 呼び出し側が待ち受けを開始し、利用後に閉じるサーバー。
  */
 export function createApp(verifier: IdTokenVerifier = new GoogleIdTokenVerifier(process.env.GOOGLE_CLIENT_ID ?? ''), databasePath?: string): FastifyInstance {

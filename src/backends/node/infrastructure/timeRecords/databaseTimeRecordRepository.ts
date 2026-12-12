@@ -14,6 +14,8 @@ const storedTimeRecordSchema = new EntitySchema<StoredUserTimeRecord>({
     id: { type: 'text', primary: true },
     startedAt: { type: 'text' },
     endedAt: { type: 'text', nullable: true },
+    projectId: { type: 'text', nullable: true },
+    projectName: { type: 'text', nullable: true },
     userId: { type: 'text', nullable: true },
   },
 })
@@ -33,13 +35,11 @@ export class DatabaseTimeRecordRepository implements TimeRecordRepository {
   }
 
   /**
-   * 今回保存対象外の情報を捨てず、作業記録を新規保存します。
+   * 作業記録を所属するプロジェクトとともに新規保存します。
    * @param record 保存する作業記録。
    * @param user 省略時は利用者を指定せずに保存します。
    */
   async add(record: TimeRecord, user?: User): Promise<void> {
-    if (record.project !== undefined) throw new Error('Not implemented')
-
     const database = await this.database.get()
     await database.getRepository(storedTimeRecordSchema).insert({ ...toStoredTimeRecord(record), userId: user?.id ?? null })
   }

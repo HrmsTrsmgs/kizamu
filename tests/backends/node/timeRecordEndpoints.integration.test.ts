@@ -92,10 +92,8 @@ test('保存先を指定したアプリで登録したプロジェクトは、�
   response.json().should.deep.equal([{ id: projectId, name }])
 })
 
-// 永続化 18: 保存先を指定したNodeのアプリがプロジェクトを指定した開始に未対応で、記録の所属を保存しないため。
-// 永続化 21のテストが通ったら解除します。
 /** 作り直す前にプロジェクトを指定して開始した記録が、所属を保ったまま取得できることを確かめます。 */
-test.skip('プロジェクトを指定して開始した記録は、アプリを作り直しても所属を保って取得できます', async () => {
+test('プロジェクトを指定して開始した記録は、アプリを作り直しても所属を保って取得できます', async () => {
   const projectId = await arrangeRegisteredProject()
   const 記録ID = await arrangeStartedRecord({ projectId })
 
