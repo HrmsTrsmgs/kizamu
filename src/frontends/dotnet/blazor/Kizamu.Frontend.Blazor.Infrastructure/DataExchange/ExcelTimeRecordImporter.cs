@@ -60,11 +60,13 @@ public static class ExcelTimeRecordImporter
                 $"作業記録表のプロジェクト番号「{row.ProjectNumber}」はプロジェクト表にありません。");
         }
 
-        return
-            project.Name == row.ProjectName
-                ? project
-                : throw new InvalidDataException(
-                    $"作業記録表のプロジェクト番号「{row.ProjectNumber}」はプロジェクト表では「{project.Name}」ですが、作業記録表では「{row.ProjectName}」になっています。");
+        if (project.Name != row.ProjectName)
+        {
+            throw new InvalidDataException(
+                $"作業記録表のプロジェクト番号「{row.ProjectNumber}」はプロジェクト表では「{project.Name}」ですが、作業記録表では「{row.ProjectName}」になっています。");
+        }
+
+        return project;
     }
 
     /// <summary>
