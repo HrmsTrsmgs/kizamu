@@ -83,7 +83,7 @@ public sealed class ExcelTimeRecordImporterTests
     /// <summary>
     /// 作業記録表を取得できない場合も、プロジェクト表を独立して読み取れることを確認します。
     /// </summary>
-    [Fact(Skip = "[取り込みファイルの検証 19] 今回は作業記録が0件になることまでを扱います。次のサイクルでプロジェクト表単独の復元を検証するときに解除します。")]
+    [Fact]
     public void 作業記録表がないExcelを取り込んでもプロジェクト表の登録プロジェクトを読み取れます()
     {
         using var 記入例 = ArrangeSample("KizamuDataWithoutTimeRecords.xlsx");
