@@ -13,7 +13,7 @@ public static class ExcelTimeRecordImporter
     /// </summary>
     /// <param name="source">Kizamu の標準項目を持つ Excel ブック。</param>
     /// <returns>読み込んだ作業記録。開始日時が空欄の行は除外し、「プロジェクト番号」列が空欄の記録はプロジェクト未指定（<see langword="null"/>）にします。同じ番号のプロジェクトは同じインスタンスを共有します。</returns>
-    /// <exception cref="InvalidDataException">作業記録表の行が指すプロジェクト番号のプロジェクト名と、その行の「プロジェクト」列の名前が異なるとき。</exception>
+    /// <exception cref="InvalidDataException">作業記録表の行が指すプロジェクト番号がプロジェクト表にないとき。または、その番号のプロジェクト名と、その行の「プロジェクト」列の名前が異なるとき。</exception>
     public static IReadOnlyList<TimeRecord> Import(Stream source)
     {
         using var workbook = KizamuDataBook.Open(source);
@@ -46,7 +46,7 @@ public static class ExcelTimeRecordImporter
     /// <param name="row">所属先を決める作業記録表の行。</param>
     /// <param name="projectsByNumber">プロジェクト表の番号から作成したプロジェクトの対応表。</param>
     /// <returns>行のプロジェクト番号が指すプロジェクト。番号が空欄の場合は <see langword="null"/>。</returns>
-    /// <exception cref="InvalidDataException">プロジェクト番号が指すプロジェクト名と、行の「プロジェクト」列の名前が異なるとき。</exception>
+    /// <exception cref="InvalidDataException">プロジェクト番号がプロジェクト表にないとき。または、プロジェクト番号が指すプロジェクト名と、行の「プロジェクト」列の名前が異なるとき。</exception>
     static Project? ToProject(TimeRecordRow row, IReadOnlyDictionary<string, Project> projectsByNumber)
     {
         if (row.ProjectNumber == "")
@@ -54,7 +54,12 @@ public static class ExcelTimeRecordImporter
             return null;
         }
 
-        var project = projectsByNumber[row.ProjectNumber];
+        if (!projectsByNumber.TryGetValue(row.ProjectNumber, out var project))
+        {
+            throw new InvalidDataException(
+                $"作業記録表のプロジェクト番号「{row.ProjectNumber}」はプロジェクト表にありません。");
+        }
+
         return
             project.Name == row.ProjectName
                 ? project
