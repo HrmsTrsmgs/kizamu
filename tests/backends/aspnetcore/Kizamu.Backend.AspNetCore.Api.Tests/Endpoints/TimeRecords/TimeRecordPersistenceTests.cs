@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Text.Json.Nodes;
 using AwesomeAssertions;
 using Kizamu.Backend.AspNetCore.Application.Projects;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -29,8 +28,8 @@ public sealed class TimeRecordPersistenceTests(
         using var restartedHost = CreateHost();
         using var listResponse = await restartedHost.GetRecordsAsync();
         listResponse.StatusCode.Should().Be(HttpStatusCode.OK);
-        var records = await listResponse.Content.ReadFromJsonAsync<TimeRecordResponse[]>(CancellationToken);
-        records.Should().Equal(startedRecord);
+        (await listResponse.Content.ReadFromJsonAsync<TimeRecordResponse[]>(CancellationToken))
+            .Should().Equal(startedRecord);
     }
 
     /// <summary>専用のホストで本人の記録を開始し、そのホストを破棄しておきます。</summary>
@@ -62,11 +61,8 @@ public sealed class TimeRecordPersistenceTests(
         using var listResponse = await restartedHost.GetRecordsAsync();
 
         listResponse.StatusCode.Should().Be(HttpStatusCode.OK);
-        var records = await listResponse.Content.ReadFromJsonAsync<JsonArray>(CancellationToken);
-        records.Should().NotBeNull();
-        (from record in records
-         select (Id: record["id"]?.GetValue<Guid>(), ProjectId: record["projectId"]?.GetValue<string>()))
-            .Should().Equal((recordId, projectId));
+        (await listResponse.Content.ReadFromJsonAsync<TimeRecordResponse[]>(CancellationToken))
+            .Should().BeEquivalentTo([new { Id = recordId, ProjectId = projectId }]);
     }
 
     /// <summary>専用のホストで本人のプロジェクト「開発」の記録を開始し、そのホストを破棄しておきます。</summary>
@@ -80,7 +76,7 @@ public sealed class TimeRecordPersistenceTests(
     /// <summary>最初のホストでプロジェクトを指定して開始し終了した記録が、新しいホストの一覧でも同じ所属と終了時刻を持つことを確かめます。</summary>
     /// <returns>登録と開始と終了、ホストの作り直し、所属と終了時刻の照合を終えると完了します。</returns>
     [Trait("Category", "Integration")]
-    [Fact(Skip = "永続化 22: SQLiteを指定したASP.NET Coreは記録の所属先を保存しません。永続化 19のテストが通ったら解除します。")]
+    [Fact]
     public async Task プロジェクトを指定して開始し終了した記録はアプリを作り直しても所属と終了時刻を保って取得できます()
     {
         var (recordId, projectId, endedAt) =
@@ -90,14 +86,8 @@ public sealed class TimeRecordPersistenceTests(
         using var listResponse = await restartedHost.GetRecordsAsync();
 
         listResponse.StatusCode.Should().Be(HttpStatusCode.OK);
-        var records = await listResponse.Content.ReadFromJsonAsync<JsonArray>(CancellationToken);
-        records.Should().NotBeNull();
-        (from record in records
-         select (
-             Id: record["id"]?.GetValue<Guid>(),
-             ProjectId: record["projectId"]?.GetValue<string>(),
-             EndedAt: record["endedAt"]?.GetValue<DateTimeOffset>()))
-            .Should().Equal((recordId, projectId, endedAt));
+        (await listResponse.Content.ReadFromJsonAsync<TimeRecordResponse[]>(CancellationToken))
+            .Should().BeEquivalentTo([new { Id = recordId, ProjectId = projectId, EndedAt = endedAt }]);
     }
 
     /// <summary>専用のホストで本人のプロジェクト「開発」の記録を開始して終了し、そのホストを破棄しておきます。</summary>

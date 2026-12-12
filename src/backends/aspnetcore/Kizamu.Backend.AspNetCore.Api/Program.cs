@@ -7,8 +7,7 @@ using Kizamu.Backend.AspNetCore.Api.Endpoints.Health;
 using Kizamu.Backend.AspNetCore.Api.Endpoints.TimeRecords;
 using Kizamu.Backend.AspNetCore.Api.Endpoints.Projects;
 
-var app = CreateApplication(args);
-app.Run();
+CreateApplication(args).Run();
 
 static WebApplication CreateApplication(string[] args)
 {
