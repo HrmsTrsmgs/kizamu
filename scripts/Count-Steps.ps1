@@ -99,15 +99,9 @@ function Get-LineKinds([string[]]$Lines, [string]$Language) {
             if (-not $match.Success) { break }
             $rule = Find-MatchedRule $match $syntax.Rules
             if ($rule.Kind -eq 'LineComment') { break }
-            if ($rule.Kind -eq 'Literal') {
-                # 正規表現リテラルは一致した全体がコードで、継続中の構文にはならない。
-                $hasCode = $true
-                $i = $match.Index + $match.Length
-                continue
-            }
-            if ($rule.Kind -in 'String', 'Tag') { $hasCode = $true }
-            $open = $rule
-            $end = $rule.End ?? $match.Value
+            if ($rule.Kind -in 'String', 'Tag', 'Literal') { $hasCode = $true }
+            # 正規表現リテラルは一致した範囲で完結し、継続中の構文にはならない。
+            if ($rule.Kind -ne 'Literal') { $open = $rule; $end = $rule.End ?? $match.Value }
             $i = $match.Index + $match.Length
         }
         if ($null -ne $open -and -not $open.Multiline) { $open = $null }
@@ -145,7 +139,8 @@ function Get-LexicalSyntax([string]$Language) {
     # HTMLのタグ。タグの内側だけで引用符を文字列として扱い、タグの外の引用符は文字列の開始ではありません。
     $markupTag = @{ Kind = 'Tag'; Start = '<[/!]?[A-Za-z]'; Multiline = $true }
     # TypeScript/JavaScriptの正規表現リテラルを、一つの字句として扱う近似です。
-    # 対象は直前が=（空白を挟んでもよい）の位置だけで、他の文脈（(、,、return、行頭など）は未対応のため除算として扱います。
+    # 対象は直前が=（空白を挟んでもよい）の位置だけです。他の文脈（(、,、return、行頭など）は未対応で、
+    # 正規表現リテラルと認識しないため、中の/*や引用符は通常のコメントや文字列の開始として解釈します。
     # 閉じる/とフラグまでを字句にし、文字クラス[...]の中の/は終端にしません。同じ行に閉じる/がなければ字句にしません。
     $regexLiteral = @{ Kind = 'Literal'; Start = '(?<==\s*)/(?![/*])(?:[^\\/\[\r\n]|\\.|\[(?:[^\\\]\r\n]|\\.)*\])+/[A-Za-z]*' }
 
