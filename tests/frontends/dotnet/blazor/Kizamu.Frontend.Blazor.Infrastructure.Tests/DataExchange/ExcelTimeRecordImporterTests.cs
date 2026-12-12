@@ -45,7 +45,7 @@ public sealed class ExcelTimeRecordImporterTests
     {
         using var 記入例 = ArrangeSample();
 
-        var 記録 = ExcelTimeRecordImporter.Import(記入例).TimeRecords.Skip(1).First();
+        var 記録 = ExcelTimeRecordImporter.Import(記入例).TimeRecords.Last();
 
         記録.StartedAt.DateTime.Should().Be(new DateTime(2026, 11, 30, 13, 0, 0));
         記録.StartedAt.Offset.Should().Be(TimeSpan.FromHours(9));

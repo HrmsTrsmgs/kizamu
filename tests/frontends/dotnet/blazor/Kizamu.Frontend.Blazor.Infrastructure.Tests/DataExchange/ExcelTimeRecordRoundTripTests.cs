@@ -134,6 +134,25 @@ public sealed class ExcelTimeRecordRoundTripTests : IDisposable
     }
 
     /// <summary>
+    /// 同じプロジェクト番号から復元した作業記録の所属先と登録一覧の項目が同じインスタンスであることを確認します。
+    /// </summary>
+    [Fact(Skip = "[作業記録とプロジェクトの復元 9] 既存のテストは記録同士の所属先だけを比較しています。登録一覧との参照同一性を検証するサイクルで解除します。")]
+    public void 標準Excelで往復すると作業記録の所属先と登録一覧のプロジェクトは同じインスタンスです()
+    {
+        using var 標準ひな型 = ArrangeStandardTemplate();
+        var 登録プロジェクト = new Project("調査", "research");
+
+        ExcelTimeRecordExporter.Export(
+            [ArrangeProjectRecord(登録プロジェクト, 開始日時)],
+            registeredProjects: [登録プロジェクト],
+            template: 標準ひな型,
+            destination: 出力);
+        var 取り込み結果 = ImportExported();
+
+        取り込み結果.TimeRecords.Single().Project.Should().NotBeNull().And.BeSameAs(取り込み結果.Projects.Single());
+    }
+
+    /// <summary>
     /// 標準ひな型への出力と取り込みを経ても、同じプロジェクトの作業記録が同じ所属先を持つことを確認します。
     /// </summary>
     [Fact]
@@ -202,7 +221,7 @@ public sealed class ExcelTimeRecordRoundTripTests : IDisposable
     /// 書き込まれた出力を先頭から取り込みます。
     /// </summary>
     /// <returns>出力から取り込んだ作業記録と登録プロジェクト。</returns>
-    (IReadOnlyList<TimeRecord> TimeRecords, IReadOnlyList<Project> Projects) ImportExported()
+    (IReadOnlyList<TimeRecord> TimeRecords, IReadOnlyCollection<Project> Projects) ImportExported()
     {
         出力.Position = 0;
         return ExcelTimeRecordImporter.Import(出力);
