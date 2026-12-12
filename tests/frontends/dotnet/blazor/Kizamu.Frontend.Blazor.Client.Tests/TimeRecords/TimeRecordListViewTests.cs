@@ -37,7 +37,7 @@ public sealed class TimeRecordListViewTests : IDisposable
     }
 
     /// <summary>各行の時刻表示には、その行の記録に対して取得した実質時間を、値がないことも含めて渡します。</summary>
-    [Fact(Skip = "実質時間 8: 一覧が各記録の実質時間を対応する行へ渡す契約の確認です。一覧の部品の受け渡しをテストで固定するときに解除する")]
+    [Fact]
     public void 各行の時刻表示にはその行の記録の実質時間を渡します()
     {
         var tested = Arrange一覧(
