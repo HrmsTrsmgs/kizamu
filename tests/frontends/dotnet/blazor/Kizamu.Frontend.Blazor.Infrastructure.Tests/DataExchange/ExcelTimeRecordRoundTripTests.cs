@@ -136,7 +136,7 @@ public sealed class ExcelTimeRecordRoundTripTests : IDisposable
     /// <summary>
     /// 同じプロジェクト番号から復元した作業記録の所属先と登録一覧の項目が同じインスタンスであることを確認します。
     /// </summary>
-    [Fact(Skip = "[作業記録とプロジェクトの復元 9] 既存のテストは記録同士の所属先だけを比較しています。登録一覧との参照同一性を検証するサイクルで解除します。")]
+    [Fact]
     public void 標準Excelで往復すると作業記録の所属先と登録一覧のプロジェクトは同じインスタンスです()
     {
         using var 標準ひな型 = ArrangeStandardTemplate();
