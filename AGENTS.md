@@ -2,7 +2,7 @@
 
 ## 今回の共通版
 
-個人共通AGENTS 2026-12-06.1 と tdd-workflow 2026-12-06.2 を、それぞれ版が一致する場合に使う。未導入・版違い・版不明の場合は [共通指示](docs/ai-instructions/common-2026-12-06.1.md) または [TDD進行手順](docs/ai-instructions/tdd-2026-12-06.2/run.md) を使う。この節の版と参照先を、以下の旧い共通版・共通カバレッジ・工程指示より優先する。固有の制約は引き続き適用する。出典は codex-workflows のコミット cdb264819471f598b99677ee82bc6d3879ec6d61。
+個人共通AGENTS 2026-12-06.1 と tdd-workflow 2026-12-14.1 を、それぞれ版が一致する場合に使う。未導入・版違い・版不明の場合は [共通指示](docs/ai-instructions/common-2026-12-06.1.md) または [TDD進行手順](docs/ai-instructions/tdd-context/run.md) を使う。この節の版と参照先を、以下の旧い共通版・共通カバレッジ・工程指示より優先する。固有の制約は引き続き適用する。共通AGENTSの出典は codex-workflows のコミット cdb264819471f598b99677ee82bc6d3879ec6d61。TDDの出典は `codex-workflows` のコミット `f45b7db0afba2e06196f5e121b5af96edaa2173f`。
 
 ## 読むべき指示
 
@@ -27,13 +27,13 @@
 
 サブエージェントの原則委任・継続利用は、導入済み共通AGENTSを使う場合も [開発環境とセキュリティ](docs/ai-instructions/common.md#開発環境とセキュリティ) の該当規則を適用する。
 
-共通AGENTSの対応版は `2026-12-05.2`、TDDの対応版は `2026-12-05.1`。正本 `codex-workflows` の出典コミットは `f60ef0ea435942915c6d530ed907ac5f41ce8dbf`。
+共通AGENTSの対応版は `2026-12-05.2`、TDDの対応版は `2026-12-14.1`。共通AGENTSの正本 `codex-workflows` の出典コミットは `f60ef0ea435942915c6d530ed907ac5f41ce8dbf`。
 
 共通AGENTSのファイル名固定の規則は `2026-12-03.4` の差分を適用する。出典は `codex-workflows` の `ebfa4f1ce4a90e863210f459b7fd599325672eb4`。導入済み共通AGENTSを使う場合も [指示の解釈](docs/ai-instructions/common.md#指示の解釈) の該当規則を適用する。
 
 共通AGENTSの参照版の「テストの設計と準備」は、共通正本 `43b33d6d32ef1a2f02487a0cbd8176b891809608`（版 `2026-12-03.3`）に同期している。この節の規則は導入済みの共通AGENTSを使う場合にも優先して適用する。
 
-個人共通AGENTSと `tdd-workflow` は、それぞれ入口に記載された版が一致する場合に使う。未導入・版違い・版不明の場合は、その用途を [同梱の共通指示](docs/ai-instructions/common.md) または [同梱のTDD手順](docs/ai-instructions/tdd-2026-12-06.2/run.md) で完結させる。私用の共通リポジトリへのアクセスは不要。
+個人共通AGENTSと `tdd-workflow` は、それぞれ入口に記載された版が一致する場合に使う。未導入・版違い・版不明の場合は、その用途を [同梱の共通指示](docs/ai-instructions/common.md) または [同梱のTDD手順](docs/ai-instructions/tdd-context/run.md) で完結させる。私用の共通リポジトリへのアクセスは不要。
 
 進行役は選んだ側の進行手順とモデル方針を使い、担当には同じ側の工程共通と担当工程だけを渡す。再開時に担当の入口を再実行しない。モデルの指定、技術・製品の補足、IDE、作業管理先はこのプロジェクトの指示に従う。
 
