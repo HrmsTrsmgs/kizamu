@@ -69,6 +69,35 @@ public sealed class ExcelTimeRecordImporterTests
     }
 
     /// <summary>
+    /// 先頭の明細が正しくても、次の明細の開始日時を変換できない場合は取り込み全体が失敗することを確認します。
+    /// </summary>
+    [Fact]
+    public void 正しい明細の次に開始日時を変換できない明細があるExcelは取り込み全体がエラーになります()
+    {
+        using var 記入例 = ArrangeFor正しい明細の次に開始日時を変換できない明細があるExcelは取り込み全体がエラーになります("不明");
+
+        var 取り込み = () => ExcelTimeRecordImporter.Import(記入例);
+
+        var エラー = 取り込み.Should().Throw<TableMappingException>();
+        エラー.Which.TableName.Should().Be("TimeRecords");
+        エラー.Which.ColumnName.Should().Be("開始日時");
+        エラー.Which.SourceValue.Should().Be("不明");
+    }
+
+    /// <summary>
+    /// 記入例の先頭の明細を残し、2件目の開始日時だけを文字列に書き換えます。
+    /// </summary>
+    /// <param name="開始日時">日時に変換できない文字列。</param>
+    /// <returns>正常な明細と不正な明細がこの順に入ったブック。</returns>
+    static MemoryStream ArrangeFor正しい明細の次に開始日時を変換できない明細があるExcelは取り込み全体がエラーになります(string 開始日時)
+    {
+        using var 記入例 = ArrangeSample();
+        using var ブック = KizamuDataBook.Open(記入例);
+        ブック.TimeRecords.Rows.ElementAt(1)["開始日時"].Value = 開始日時;
+        return ArrangeImportStream(ブック);
+    }
+
+    /// <summary>
     /// 空の標準 Excel ひな型からは作業記録が生成されないことを確認します。
     /// </summary>
     [Fact]
