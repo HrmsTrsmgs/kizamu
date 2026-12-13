@@ -30,6 +30,19 @@ public sealed class StandardTemplateTests
             it => it["プロジェクト名"].Value is BlankValue);
     }
 
+    /// <summary>
+    /// 配布用のひな型では、プロジェクトのアーカイブ状態を入力でき、未使用行には初期値が入っていないことを確認します。
+    /// </summary>
+    [Fact]
+    public void 配布用の標準Excelひな型のプロジェクト表にはアーカイブ済み列があり未使用行は空欄です()
+    {
+        using var tested = KizamuDataBook.Open(Path.Combine(AppContext.BaseDirectory, "templates", "KizamuData.xlsx"));
+
+        var projects = tested.Projects;
+        projects.Columns.Select(it => it.Name).Should().Contain("アーカイブ済み");
+        projects.Rows.Should().NotBeEmpty().And.OnlyContain(it => it["アーカイブ済み"].Value is BlankValue);
+    }
+
     [Fact]
     public void Wordの記入例から作業記録の開始日時と終了日時を明細ごとに読み取れます()
     {
