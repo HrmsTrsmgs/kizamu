@@ -104,7 +104,7 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
             destination: 出力);
 
         using var ブック = OpenExportedDataBook();
-        (ブック.Projects.Rows.Single()["アーカイブ済み"].Value as object).Should().Be(false);
+        ブック.Projects.Single().IsArchived.Should().BeFalse();
     }
 
     /// <summary>

@@ -98,7 +98,7 @@ public static partial class ExcelTimeRecordExporter
     /// 番号を振ったプロジェクトを、プロジェクト表の行に変換します。
     /// </summary>
     /// <param name="project">行に変換する、番号を振ったプロジェクト。</param>
-    /// <returns>番号と名前を入れたプロジェクト表の行。</returns>
+    /// <returns>番号と名前を入れ、アーカイブ済みを <c>false</c> に設定したプロジェクト表の行。</returns>
     [MapNestedProperties(nameof(NumberedProject.Project))]
     [MapValue(nameof(ProjectRow.IsArchived), false)]
     private static partial ProjectRow ToProjectRow(NumberedProject project);
