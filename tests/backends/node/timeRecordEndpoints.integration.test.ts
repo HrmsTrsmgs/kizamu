@@ -104,10 +104,8 @@ test('プロジェクトを指定して開始した記録は、アプリを作�
   response.json().should.deep.equal([{ id: 記録ID, startedAt: 開始時刻のJSON, endedAt: null, projectId }])
 })
 
-// 永続化 23: 保存先を指定したNodeのアプリが記録の所属を保存しないため。
-// 永続化 22のテストが通ったら解除します。
 /** 作り直す前にプロジェクトを指定して開始し終了した記録が、所属と終了時刻を保ったまま取得できることを確かめます。 */
-test.skip('プロジェクトを指定して開始し終了した記録は、アプリを作り直しても所属と終了時刻を保って取得できます', async () => {
+test('プロジェクトを指定して開始し終了した記録は、アプリを作り直しても所属と終了時刻を保って取得できます', async () => {
   const projectId = await arrangeRegisteredProject()
   const 記録ID = await arrangeStartedRecord({ projectId })
   await arrangeEndedRecord(記録ID, 終了時刻)
