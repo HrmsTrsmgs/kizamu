@@ -6,5 +6,6 @@
   "TimeRecords.プロジェクト番号": "ProjectNumber",
   "TimeRecords.プロジェクト": "ProjectName",
   "Projects.番号": "Number",
-  "Projects.プロジェクト名": "Name"
+  "Projects.プロジェクト名": "Name",
+  "Projects.アーカイブ済み": "IsArchived"
 }

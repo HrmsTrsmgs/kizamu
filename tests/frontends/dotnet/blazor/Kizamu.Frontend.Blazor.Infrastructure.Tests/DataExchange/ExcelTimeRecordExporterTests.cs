@@ -90,6 +90,24 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     }
 
     /// <summary>
+    /// アーカイブしていない登録プロジェクトの状態を、未使用行の空欄と区別できる Excel の真偽値で読み戻せることを確認します。
+    /// </summary>
+    [Fact]
+    public void 通常の登録プロジェクトを標準Excelに出力するとプロジェクト表のアーカイブ済み欄に真偽値のFALSEが入ります()
+    {
+        using var 標準ひな型 = ArrangeStandardTemplate();
+
+        ExcelTimeRecordExporter.Export(
+            [作業記録],
+            registeredProjects: [new("調査", "research")],
+            template: 標準ひな型,
+            destination: 出力);
+
+        using var ブック = OpenExportedDataBook();
+        (ブック.Projects.Rows.Single()["アーカイブ済み"].Value as object).Should().Be(false);
+    }
+
+    /// <summary>
     /// 配布する標準ひな型に登録プロジェクトを2件出力すると、プロジェクト表に両方の名前が入ることを確認します。
     /// </summary>
     [Fact]

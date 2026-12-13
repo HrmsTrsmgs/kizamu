@@ -100,6 +100,7 @@ public static partial class ExcelTimeRecordExporter
     /// <param name="project">行に変換する、番号を振ったプロジェクト。</param>
     /// <returns>番号と名前を入れたプロジェクト表の行。</returns>
     [MapNestedProperties(nameof(NumberedProject.Project))]
+    [MapValue(nameof(ProjectRow.IsArchived), false)]
     private static partial ProjectRow ToProjectRow(NumberedProject project);
 
     /// <summary>
