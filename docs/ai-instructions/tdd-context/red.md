@@ -1,13 +1,11 @@
 # Red: run the prepared case and verify its failure
 
-Bundled TDD reference from `codex-workflows/skills/tdd-workflow/references/red.md`.
-
 Read the shared stage rules and this file. Receive the completed test-writing revision, including any necessary test refactoring.
 
 **Check the diff immediately before execution.** If examples are newly active, only this one may be enabled. Later examples added to the suite must be Skips with reasons and enabling conditions. Report discrepancies before running the target.
 
-Before changing the implementation, run the test with the selected input. Compare its expected and actual result. Distinguish failure from a missing API, stub, target behavior or broken environment. If it is unintended, return the test, data or contract that needs reconsideration.
+Before changing the implementation, run the final test with the specified input. Compare the actual sequence of operations, results and whether the expectation was reached with the supplied observation criteria. Locate any failure and distinguish a missing API, a stub, the target behavior and environment or setup issues.
 
-If the test passes before implementation, verify that it exercised the actual behavior with the intended input and operation and reached the expectation for the confirmed contract. If the success meets that purpose, return its basis; Green adds no product implementation. If setup or doubles bypass the real path, the assertion is weak, or the test cannot distinguish the contract, return it through the coordinator to test writing. Rerun the final test with the revised assumptions and input. Preserve working behavior.
+Return the revision, test location and ID, input, command, expected and observed results, failure location if any, and the comparison including operation order and supporting evidence. The coordinator sends only the one verified intended failure to Green. If the test exercises the target behavior and passes under the observation criteria, leave production code unchanged.
 
-Return revision, test location and ID, input, command, expected and observed results. For a pre-implementation pass, include whether it was intended and why. The coordinator hands Green the one case with its intended failure verified on that revision.
+Never break working behavior to force a failure. Rerun once execution prerequisites are restored. Route clear test defects such as setup or doubles bypassing the operation or a weak expectation through the coordinator to test writing. If the criteria or validity of a pass or failure are unclear, send observations and questions through the coordinator to the test refactoring assessor for independent reassessment. Rerun the final version after revising the test or its assumptions.

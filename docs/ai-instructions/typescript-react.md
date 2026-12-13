@@ -15,6 +15,10 @@ Use this section with the installed `typescript-react-conventions` skill. If una
 
 These transferable conventions come from Kizamu. Check project decisions on display language, state management, packages and startup integration.
 
+## Green
+
+For Green, read the implementation rules and prohibitions needed for this failure, including documentation and verification. Defer optimization and design improvements. During refactoring and assessment, including reassessment and skipped tests, apply all relevant conventions.
+
 ## Code and tests
 
 - Follow strict settings, existing lint rules and conventional English names. Keep uncertain state visible instead of silencing it with `any`, type assertions or non-null assertions.

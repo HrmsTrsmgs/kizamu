@@ -21,6 +21,10 @@ These conventions come from Kizamu, the two AsData projects and Kotowari. Check 
 
 See [test style](../testing-style.md#csharp-conventions) for tests, [rationale](#rationale) for the reasoning, and [verification](#verification) for code checks. During TDD design within the assigned stage.
 
+## Green
+
+For Green, read the implementation rules and prohibitions needed for this failure, including documentation and verification. Defer optimization and design improvements. During refactoring and assessment, including reassessment and skipped tests, apply all relevant conventions.
+
 ## Style and naming
 
 - Omit facts already clear from inference or language rules. Be explicit when it clarifies intent or a boundary.

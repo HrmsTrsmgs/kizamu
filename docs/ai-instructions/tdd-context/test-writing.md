@@ -1,8 +1,8 @@
 # Test writing
 
-Bundled TDD reference from `codex-workflows/skills/tdd-workflow/references/test-writing.md`.
-
 Read the common phase rules and this guide. Activate one example by writing a new unskipped test or unskipping a registered test. Reuse an active test that demonstrates the same failure. Count each independently passable or failable data case in a parameterized test as one example.
+
+For new, reused, newly skipped and unskipped tests, the test writer defines observation criteria that distinguish compliance with the contract from a violation. Specify which operation’s result to check, when and against what expectation. Give the coordinator these criteria with the test.
 
 ## Write a test
 

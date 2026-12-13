@@ -1,8 +1,6 @@
 # Coordinate the TDD cycle
 
-Bundled TDD reference from `codex-workflows/skills/tdd-workflow/references/run.md`.
-
-Launch workers, pass work products one way, request human review and share progress and resumption details. Check each worker's decision against its observations before handoff. Identify the task's [token usage log](usage.md) at the start. Append a row after each phase or subphase, including reassessments and runs after handback.
+The lead coordinates the cycle directly. Handle user communication, track goals and decisions, launch phase workers, pass work products one way, request human review and share progress and resumption details. When delegating, reconcile revision, diff, decision, evidence and observations before handoff. Return gaps and contradictions to the responsible worker without repeating their technical assessment. Identify the task's [token usage log](usage.md) at the start. Append a row after each phase or subphase, including reassessments and runs after handback.
 
 ## Start and establish context
 
@@ -24,14 +22,14 @@ For a feature spanning responsibilities, prefer checking inner contracts and beh
 
 ## Normal cycle
 
-1. In [test writing](test-writing.md), write one case or activate one existing Skip. Within this phase, assess the written test for refactoring, make necessary improvements, and [reassess](#reassess-refactoring). Assessment and implementation require different workers. Reuse the prior assessment for an unchanged test already in order. Hand Red the final version.
-2. In [Red](red.md), run that one final case. Pass only a case with an observed intended failure to Green. If the intended check already passes before implementation, follow the [test-only path](#when-the-test-passes-before-green). Return needed changes to tests, assumptions or expectations through the coordinator to the test writer.
+1. In [test writing](test-writing.md), write one case or activate one existing Skip. The writer specifies which action's result to check, when and against what (the observation criteria). Within this phase, assess the written test for refactoring, make necessary improvements, and [reassess](#reassess-refactoring). Assessment and implementation require different workers. The assessor validates both the criteria and the test. Reuse confirmed results for a cleaned test with unchanged content and criteria. Hand Red the final version.
+2. In [Red](red.md), run that one final case and compare observations with the criteria. Rerun after resolving setup problems. If the result's bearing on the contract is unclear, return the final version, criteria and execution record to the test refactoring assessor for reevaluation before routing. Insufficient evidence precludes both Green and accepting a pass. Pass only a case with an observed intended failure to Green. If the intended check already passes before implementation, follow the [test-only path](#when-the-test-passes-before-green). Return needed changes to tests, assumptions or expectations to the test writer and repeat Red on the final cleaned version.
 3. Green implements. A separate worker [checks Green](green-check.md). The user reviews the uncommitted diff. Make the G commit after approval.
 4. Assess refactoring after Green. Only if needed, have a separate worker refactor and repeat [reassessment](#reassess-refactoring). Once no improvement remains, have the user review any actual uncommitted changes. Make the F commit after approval, then proceed to the next Red.
 
-Make only one concrete example newly executable per cycle. Before starting Green, verify the newly active case is the final test after assessment, necessary cleanup and reassessment, and that this exact version failed as intended before implementation. If multiple examples became active, return to preparation and select just one. Run existing contract regression tests according to impact. If execution stops at the first failure, mark later cases unexecuted. The same gates apply when the coordinator runs the phases.
+Make only one concrete example newly executable per cycle. Before starting Green, verify the newly active case is the final test after assessment, necessary cleanup and reassessment, and that this exact version failed as intended before implementation. If multiple examples became active, return to preparation and select just one. Follow the [shared rules](common.md) for regression checks. If execution stops at the first failure, mark later cases unexecuted. The same gates apply when the coordinator runs the phases.
 
-Once Red is confirmed, report the test, input, expected result and observed failure in chat. In Green, report the change and success for that same case, separately from overall regression results. For Refactor, report the outcome or stopping point, such as pending review. Route further change ideas to [test registration](#register-additional-tests) when found. Implement them in a separate cycle. If an additional failure is observed, [switch to a new Red](#switch-to-a-new-red).
+Once Red is confirmed, report the test, input, expected result and observed failure in chat. In Green, report the change and success for that same case, separately from overall regression results. For Refactor, report the outcome or stopping point, such as pending review. Route further change ideas to [test registration](#register-additional-tests) when found. Implement them in a separate cycle. If a separate confirmed contract violation independent of this change is observed, [switch to a new Red](#switch-to-a-new-red).
 
 For a user limit of `Redまで`, run the one final test and stop after reporting the observed result. For `Greenまで`, implement Green, check for excess implementation, resolve findings, recheck and stop after reporting results. Neither limit authorizes a commit or later phase. If an assessment finds no improvement, omit the implementation worker. If it identifies a gap with no confirming test, return that finding separately from the refactoring decision and [register the test](#register-additional-tests). Never create empty commits. Finish when no further work was requested.
 
@@ -41,7 +39,7 @@ Push, create pull requests and publish as directed by the user. Follow the commo
 
 ## Switch to a new Red
 
-If Red, Green, assessment, checking or refactoring reveals a separate violation of a settled contract on the target revision, record the revision, diff, input, expected and actual result at discovery. The same rule applies to findings observed by the coordinator. The discovering worker finishes its assigned work and verification, then returns its phase result and discovery record. After that phase, make the new case the next Red, beginning with test preparation. Report any remaining failures and what verification they prevented. For multiple new failures, select and confirm just one for Red. Record the rest for resumption. Never hide an active failing test by skipping it.
+Return regressions to the phase that introduced them. If any phase reveals an independent violation of a settled contract on the target revision, record the revision, diff, input, expected and actual result at discovery. The same rule applies to findings observed by the coordinator. The discovering worker finishes its assigned work and verification, then returns its phase result and discovery record. After that phase, make the new case the next Red, beginning with test preparation. Report any remaining failures and what verification they prevented. For multiple new failures, select and confirm just one for Red. Record the rest for resumption. Never hide an active failing test by skipping it.
 
 Reuse a matching active test, write one minimal test or unskip one. Red reproduces the failure after necessary test cleanup. If it cannot reproduce, return the conditions and actual result. Before returning to the original cycle, reconcile the next phase, diff and verification results. Do not commit a revision while existing active tests still fail.
 
@@ -55,7 +53,7 @@ If a required change cannot be made, a finding repeats without progress, or beha
 
 ## Return findings from the Green check
 
-Reconcile the target revision with the verification record. Return unnecessary or insufficiently justified changes to the same Green worker. That worker corrects them and tests the final revision. The Green checker rechecks the changes and their justification. Request human review only after every new or changed decision is supported and the target and necessary regression tests pass on that revision.
+Reconcile the target revision with the verification record. Return unnecessary changes, missing justifications and regressions caused by Green to the same Green worker. That worker corrects them and tests the final revision. The Green checker rechecks the changes and their justification. Request human review only after every new or changed decision and newly available independent operation is justified and the target and necessary regression tests pass on that revision.
 
 ## Hand off only the required information
 
@@ -65,22 +63,22 @@ Give each worker the actual paths to this directory's `common.md` and its own ph
 | --- | --- |
 | [Write or unskip a test](test-writing.md) | One behavior and its use case, necessary settled contracts, known compatibility constraints, and references for finding existing APIs and tests. The coordinator leaves undecided APIs and the finished implementation open. |
 | [Register a Skip](test-writing.md#register-a-skipped-test) | Example lacking a confirming test, basis for its expectation, and ID of the case selected for activation, if any. Keep newly registered cases skipped. |
-| Test-writing or post-Green assessment (`refactor-assessment.md`) | Specify test or product side, baseline, pre-existing diff at cycle start, target revision, code added or changed in preparation or Green, contracts to preserve and relevant tests. For reassessment, include previous findings, cleanup diff and verification. For standalone work, use the scope in the request. All assessments are read-only. |
-| Refactor tests during test writing (`red-refactor.md`) | Target revision after writing the test body, test, input, expectation, assessor's change scope and verification method. |
-| [Red](red.md) | Final cleaned revision, one test's location, ID, input, command, expectation and settled contract. |
-| [Green](green.md) | One test with Red confirmed on the final revision after test refactoring (revision, location, identifier and command), input, expected result, observed failure, and the existing contracts and tests needed to preserve them. |
+| Test-writing or post-Green assessment (`refactor-assessment.md`) | Specify test or product side, baseline, pre-existing diff at cycle start, target revision, code added or changed in preparation or Green, contracts to preserve and relevant tests. Include observation criteria for test assessments. For reassessment, include previous findings, cleanup diff and verification. For standalone work, use the scope in the request. All assessments are read-only. |
+| Refactor tests during test writing (`red-refactor.md`) | Target revision after writing the test body, test, input, expectation, observation criteria, assessor's change scope and verification method. |
+| [Red](red.md) | Final cleaned revision, one test's location, ID, input, command, expectation, settled contract and verified observation criteria. |
+| [Green](green.md) | One test with Red confirmed on the final revision after test refactoring (revision, location, identifier and command), input, expected result, observed failure, and the existing contracts and tests needed to preserve them. Include how to run the standard regression suite. |
 | Green check (`green-check.md`) | Baseline and diff at cycle start, one Red case and existing contracts, submitted Green diff and verification results. |
 | Refactor (`refactor.md`) | G SHA, or starting SHA and diff for standalone work, design scope, current code, tests and contracts, design and quality rules, assessor's change scope and verification method. For a continuing worker, include the last synchronized SHA. |
 
 Assignment to the Green implementer
 
-> Use the specified test unchanged. Change only the production code needed to resolve this failure. Stop when the target test and affected existing tests pass, and return the diff and execution results.
+> Use the specified test unchanged. Change only the production code needed to resolve this failure. Stop when the target test and standard regression suite pass, and return the diff and execution results.
 
 Withhold later examples and other public boundaries from Green, even if agreed. Omit implementation suggestions, future candidates, rejected options, Red's deliberations and Refactor plans. Withhold Green's reasoning, defenses and the unimplemented backlog from Refactor. Never relay long reasoning summaries or compliance declarations between phases.
 
 ## When the test passes before Green
 
-From Red's record, verify the test exercised the intended input, action and expectation on its final cleaned version. With no product diff, record `実装前に意図どおり成功・製品差分なし` and send the test diff directly for human review, bypassing Green and its excess-implementation check. Obtain commit approval. Return the work to the test writer if success did not establish the intended behavior or evidence is insufficient.
+Confirm that Red's record matches the final observation criteria and the pass was judged intentional. With no product diff, record `実装前に意図どおり成功・製品差分なし` and send the test diff directly for human review, bypassing Green and its excess-implementation check. Obtain commit approval. Return missing execution evidence to Red and inadequate test content to the test writer.
 
 If implementation already preceded the test, state that order. Never report later test results as a past Red. If an undecided external contract is indispensable, present only that decision to the user. Leave new specifications to the user and handle a contract change in a new Red and Green.
 
