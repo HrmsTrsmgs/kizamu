@@ -2,6 +2,10 @@
 
 Bundled TDD reference from `codex-workflows/skills/tdd-workflow/references/refactor.md`.
 
+AIの判定担当が必要性と範囲を決め、実施担当がその範囲内で方法・抽出箇所・移動先・名前を選ぶ。Refactorで機械変換が必要なときだけ[操作資料](refactoring-tools.md)を参照し、検証済みの条件では専用ツールを優先する。利用のために変更を増やさず、他工程の許可・担当・モデル・過剰実装の確認・再判定・人間レビュー・テスト方針は変えない。未対応・利用不可なら通常の編集で進める。
+
+同じ作業ツリーへの書き込みは一人に限り、既存差分を保全してプレビューする。成否にかかわらず部分変更と範囲外の差分を確認し、成功表示に頼らずビルド・テストと差分で振る舞いを検証する。失敗時は今回の変更だけを切り分け、理由なく再試行しない。解決が難しければ安全に復旧して通常の編集へ戻る。
+
 Read only `common.md` and this guide for phase instructions. Inspect the G commit SHA (for standalone Refactor, the starting SHA and diff), target design area, current code, tests, contracts, quality standards, relevant callers and callees, and the assessor's change scope and verification method. Exclude Green's reasoning and the backlog of unimplemented requests.
 
 Use the diff to locate current code and reread it. When continuing prior work, check from the last synchronized SHA through the target revision. Reconstruct context from current sources if the revision or contract is uncertain.
