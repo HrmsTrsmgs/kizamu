@@ -1,21 +1,24 @@
-import type { Temporal } from 'temporal-polyfill'
+import { Temporal } from 'temporal-polyfill'
 import type { Project } from './project.js'
 import type { TimeRecord } from './timeRecord.js'
 
 /**
  * 作業記録を期間とプロジェクトで探すための条件です。指定していない項目では絞り込みません。
- * 条件を加える操作は新しい検索条件を返します。現在は条件を加える操作が未実装で、エラーを送出します。
+ * 条件を加える操作は新しい検索条件を返します。現在は期間の終わりと所属の条件を加える操作が未実装で、エラーを送出します。
  */
 export class TimeRecordSearchCriteria {
+  /** 期間の始まり。指定していない場合は undefined です。 */
+  private periodStart?: Temporal.Instant
+
   /**
-   * 指定した時刻以降に開始した記録だけに絞る条件を加えます。現在は未実装エラーを送出します。
-   * @param _instant 期間の始まり。ちょうどこの時刻に開始した記録を含みます。
-   * @returns 契約上は、この条件を加えた新しい検索条件。
-   * @throws {Error} 現在は未実装のため、常に送出します。
+   * 指定した時刻以降に開始した記録だけに絞る条件を加えます。
+   * @param instant 期間の始まり。ちょうどこの時刻に開始した記録を含みます。
+   * @returns この条件を加えた新しい検索条件。
    */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  startedFrom(_instant: Temporal.Instant): TimeRecordSearchCriteria {
-    throw new Error('Not implemented')
+  startedFrom(instant: Temporal.Instant): TimeRecordSearchCriteria {
+    const criteria = new TimeRecordSearchCriteria()
+    criteria.periodStart = instant
+    return criteria
   }
 
   /**
@@ -42,11 +45,10 @@ export class TimeRecordSearchCriteria {
 
   /**
    * 記録が指定済みの条件をすべて満たすかどうかを調べます。
-   * @param _record 条件と照合する作業記録。
+   * @param record 条件と照合する作業記録。
    * @returns すべての条件を満たす場合に true。
    */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  matches(_record: TimeRecord): boolean {
-    return true
+  matches(record: TimeRecord): boolean {
+    return this.periodStart === undefined || Temporal.Instant.compare(record.startedAt, this.periodStart) >= 0
   }
 }

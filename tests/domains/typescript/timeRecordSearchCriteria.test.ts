@@ -28,8 +28,7 @@ describe('TimeRecordSearchCriteria', () => {
   })
 
   describe('期間の条件', () => {
-    // 記録検索・TypeScriptのDomain 2: このグループのRGRで、この番号のRedに着手するときに解除する。
-    it.skip('期間の始まりより前に開始した記録は検索に一致しません', () => {
+    it('期間の始まりより前に開始した記録は検索に一致しません', () => {
       const 直前の記録 = arrangeRecord({ startedAt: 期間の始まり.subtract({ nanoseconds: 1 }) })
 
       tested.startedFrom(期間の始まり).matches(直前の記録).should.equal(false)

@@ -32,7 +32,7 @@ public sealed class TimeRecordSearchCriteriaTests
     }
 
     /// <summary>期間の始まりより前に開始した記録は検索に一致しません。</summary>
-    [Fact(Skip = "記録検索・C#のDomain 2: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void 期間の始まりより前に開始した記録は検索に一致しません()
     {
         var 直前の記録 = Arrange記録(期間の始まり.AddTicks(-1));
