@@ -25,7 +25,7 @@ public sealed class TimeRecordSearchCriteriaTests
         tested.StartedFrom(期間の始まり).StartedBefore(期間の終わり).BelongingTo(開発);
 
     /// <summary>条件を指定しない検索は記録に一致します。</summary>
-    [Fact(Skip = "記録検索・C#のDomain 1: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void 条件を指定しない検索は記録に一致します()
     {
         tested.Matches(Arrange記録(期間内の時刻)).Should().BeTrue();

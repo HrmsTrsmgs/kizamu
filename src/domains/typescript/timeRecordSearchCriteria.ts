@@ -4,7 +4,7 @@ import type { TimeRecord } from './timeRecord.js'
 
 /**
  * 作業記録を期間とプロジェクトで探すための条件です。指定していない項目では絞り込みません。
- * 条件を加える操作は新しい検索条件を返します。現在は各操作が未実装エラーを送出します。
+ * 条件を加える操作は新しい検索条件を返します。現在は条件を加える操作が未実装で、エラーを送出します。
  */
 export class TimeRecordSearchCriteria {
   /**
@@ -41,13 +41,12 @@ export class TimeRecordSearchCriteria {
   }
 
   /**
-   * 記録が指定済みの条件をすべて満たすかどうかを調べます。現在は未実装エラーを送出します。
+   * 記録が指定済みの条件をすべて満たすかどうかを調べます。
    * @param _record 条件と照合する作業記録。
-   * @returns 契約上は、すべての条件を満たす場合に true。
-   * @throws {Error} 現在は未実装のため、常に送出します。
+   * @returns すべての条件を満たす場合に true。
    */
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   matches(_record: TimeRecord): boolean {
-    throw new Error('Not implemented')
+    return true
   }
 }

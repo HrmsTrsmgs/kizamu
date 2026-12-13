@@ -23,8 +23,7 @@ describe('TimeRecordSearchCriteria', () => {
     tested = new TimeRecordSearchCriteria()
   })
 
-  // 記録検索・TypeScriptのDomain 1: このグループのRGRで、この番号のRedに着手するときに解除する。
-  it.skip('条件を指定しない検索は記録に一致します', () => {
+  it('条件を指定しない検索は記録に一致します', () => {
     tested.matches(arrangeRecord()).should.equal(true)
   })
 
