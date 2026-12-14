@@ -9,7 +9,6 @@ public sealed class DataExchangeScreenTests
     /// <param name="形式">ダウンロードするファイルの形式。</param>
     [Theory]
     [InlineData("Word", Skip = "[ひな型と本人データのダウンロード 1] MVP後。標準Wordひな型のダウンロードを画面に接続するときに解除します。")]
-    [InlineData("Excel", Skip = "[ひな型と本人データのダウンロード 2] 標準Excelひな型のダウンロードを画面に接続するときに解除します。")]
     public void 形式を選んで標準ひな型をダウンロードすると未記入のファイルを取得できます(string 形式) =>
         Assert.Fail($"{形式}を選んで標準ひな型をダウンロードし、作業記録とプロジェクトの欄があることと、すべて未記入であることを確認します。");
 

@@ -35,6 +35,7 @@
                               OnLoad="() => Sessions.LoadRecordsAsync(currentSession)"
                               OnToggleRecording="() => Sessions.ToggleRecordingAsync(currentSession)" />
         </div>
+        <a href="/templates/KizamuData.xlsx" download>Excelひな型をダウンロード</a>
         @if (tabs.Registration.IsOpen)
         {
             <ProjectRegistrationDialog @bind-ProjectName="tabs.Registration.ProjectName"
