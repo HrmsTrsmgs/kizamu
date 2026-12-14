@@ -11,7 +11,7 @@ static class RenameProjectEndpoint
     /// <param name="self">プロジェクト名変更の経路を追加するグループ。</param>
     extension(RouteGroupBuilder self)
     {
-        /// <summary>認証済みの利用者が保存済みプロジェクトの名前を変更し、HTTP 204で応答するPATCH経路を追加します。</summary>
+        /// <summary>認証済みの利用者が保存済みプロジェクトの名前を変更し、未登録ならHTTP 404で応答するPATCH経路を追加します。</summary>
         internal void MapRenameProjectEndpoint()
         {
             self.MapPatch(
@@ -21,6 +21,11 @@ static class RenameProjectEndpoint
                         httpRequest, authentication.ForTokenAsync,
                         operations =>
                         {
+                            if (!operations.GetProjects().Any(project => project.Id == id))
+                            {
+                                return Results.NotFound();
+                            }
+
                             operations.Rename(id, request.Name);
                             return Results.NoContent();
                         }));

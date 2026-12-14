@@ -44,10 +44,10 @@ public sealed class RenameProjectEndpointTests : ProjectEndpointTestBase
         (project?["name"]?.GetValue<string>()).Should().Be("製品開発");
     }
 
-    /// <summary>他の利用者の要求を拒否した後も、本人の一覧JSONに元の識別子と名前が残ることを確かめます。</summary>
+    /// <summary>他の利用者の名前変更要求には404を返し、本人の一覧JSONの識別子と名前は変わらず、続いて本人が同じ要求を送ると2xxを返すことを確かめます。</summary>
     /// <returns>両利用者の応答を確認するまでのタスク。</returns>
-    [Fact(Skip = "06-HTTP-19 名前変更の所有者確認は未検証です。本人以外の要求を拒否するRedで解除します。")]
-    public async Task 他の利用者の名前変更要求にはHTTPNotFoundを返し本人の一覧JSONの識別子と名前は変わりません()
+    [Fact]
+    public async Task 他の利用者の名前変更要求にはHTTPNotFoundを返し本人の一覧JSONの識別子と名前は変わらず続く本人の同じ要求は成功します()
     {
         using var 他の利用者の応答 = await 名前変更を要求する(認証情報を用意する("another-user"));
 
