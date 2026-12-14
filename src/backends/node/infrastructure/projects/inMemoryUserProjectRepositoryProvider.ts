@@ -33,6 +33,17 @@ function createProjectRepository(): ProjectRepository {
     add:
       (project) => { projects.push(project) },
     /**
+     * 同じ識別子のプロジェクトを保存済み一覧内で置き換えます。
+     * @param project 保存済みの値と置き換えるプロジェクト。
+     * @returns 同じ識別子のプロジェクトが置き換わった場合は true。
+     */
+    replace: (project) => {
+      const index = projects.findIndex(saved => saved.id === project.id)
+      if (index < 0) return false
+      projects[index] = project
+      return true
+    },
+    /**
      * 呼び出し時点のプロジェクト一覧を取得します。
      * @returns 取得時点のプロジェクトを登録順に並べた一覧。後から追加したプロジェクトは反映されません。
      */

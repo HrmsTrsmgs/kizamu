@@ -145,8 +145,7 @@ describe('本人が開発プロジェクトを登録済みのとき', () => {
     本人のヘッダー = { authorization: authorization(), 'sec-fetch-site': 'same-origin' }
   })
 
-  // 06-HTTP-02 名前変更APIは未実装です。識別子を維持した名前変更を確認するRedで解除します。
-  test.skip('本人がプロジェクト名を変更すると一覧JSONでは同じ識別子の名前が変わります', async () => {
+  test('本人がプロジェクト名を変更すると一覧JSONでは同じ識別子の名前が変わります', async () => {
     const renamed = await 名前変更を要求する(本人のヘッダー, '製品開発')
     renamed.statusCode.should.be.within(200, 299)
 

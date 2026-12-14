@@ -29,4 +29,14 @@ export class ProjectOperations {
   getProjects(): readonly Project[] {
     return this.repository.all()
   }
+
+  /**
+   * 保存済みプロジェクトの名前を変更します。
+   * @param id 名前を変更するプロジェクトの識別子。
+   * @param name 変更後の名前。
+   * @returns 対象が保存済みで置き換わった場合は true。
+   */
+  rename(id: string, name: string): boolean {
+    return this.repository.replace(new Project(name, id))
+  }
 }

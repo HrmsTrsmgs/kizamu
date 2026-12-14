@@ -38,4 +38,22 @@ export function registerProjectEndpoints(app: FastifyInstance, projects: Project
       /** @param user プロジェクトの登録先を決める認証済みの利用者。 */
       user => reply.code(HttpStatus.HTTP_STATUS_CREATED).send(toProjectResponse(projects.for(user).register(request.body.name)))),
   )
+
+  app.patch<{
+    /** 名前を変更する保存済みプロジェクトの識別子。 */
+    Params: { id: string },
+    /** 変更後のプロジェクト名。 */
+    Body: ProjectRegistrationRequest
+  }>('/api/projects/:id', { preHandler: requireSameOrigin }, async (
+    /** 名前を変更するプロジェクトの識別子と変更後の名前を含む要求。 */
+    request,
+    /** 認証後の操作結果に応じてHTTPステータスを返す応答。 */
+    reply
+  ) =>
+    withAuthenticatedUser(request.headers.authorization, reply, verifier, /** @param user 保存先を決める認証済み利用者。 */ user => {
+      const wasRenamed = projects.for(user).rename(request.params.id, request.body.name)
+      if (!wasRenamed) return reply.code(HttpStatus.HTTP_STATUS_NOT_FOUND).send()
+      return reply.code(HttpStatus.HTTP_STATUS_NO_CONTENT).send()
+    }),
+  )
 }
