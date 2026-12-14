@@ -3,8 +3,12 @@ import { Project } from 'kizamu-domain-typescript'
 import { beforeEach, describe, it, vi, type Mock } from 'vitest'
 import { AuthenticationRequiredError } from '../../../../../../src/frontends/typescript/react/src/presentation/authentication/authenticationRequiredError'
 import type { ProjectGateway } from '../../../../../../src/frontends/typescript/react/src/presentation/projects/projectGateway'
-import { createProjectRegistrationOperation } from '../../../../../../src/frontends/typescript/react/src/presentation/projects/projectRegistrationOperation'
-import type { ProjectRegistrationResult } from '../../../../../../src/frontends/typescript/react/src/presentation/projects/projectRegistrationReducer'
+import { createProjectRegistrationOperation, registerProjectFromDialog } from '../../../../../../src/frontends/typescript/react/src/presentation/projects/projectRegistrationOperation'
+import {
+  initialProjectRegistrationState,
+  type ProjectRegistrationResult,
+  type ProjectRegistrationViewAction,
+} from '../../../../../../src/frontends/typescript/react/src/presentation/projects/projectRegistrationReducer'
 import { createProjectGatewayStub } from '../../test/createProjectGatewayStub'
 
 describe('createProjectRegistrationOperation', () => {
@@ -83,7 +87,7 @@ describe('createProjectRegistrationOperation', () => {
     }
   ])('$name の場合', ({ error, expected }) => {
     beforeEach(() => {
-      registerProject.mockRejectedValueOnce(error)
+      arrangeRegistrationFailure(error)
     })
 
     it('失敗の種別を通知します', async () => {
@@ -111,6 +115,51 @@ describe('createProjectRegistrationOperation', () => {
     registerProject.mock.calls.should.toStrictEqual([['プロジェクトA'], ['プロジェクトB']])
     notify.should.have.been.lastCalledWith({ type: 'projectRegistered', project: 次の登録結果 })
   })
+
+  describe('registerProjectFromDialog', () => {
+    /** プロジェクト名を入力して送信した時点のダイアログ。 */
+    let 送信時: typeof initialProjectRegistrationState
+    /** 登録結果を反映するために画面へ送られたイベントを観測する通知先。 */
+    let dispatch: Mock<(/** 画面に反映する登録イベント。 */ action: ProjectRegistrationViewAction) => void>
+
+    beforeEach(() => {
+      送信時 = { ...initialProjectRegistrationState, isOpen: true, projectName: 'プロジェクトA', dialogId: 7 }
+      dispatch = vi.fn()
+    })
+
+    // プロジェクト登録 02 成功通知の内容は直接検証していないため、Issue #73 で成功通知を検証するときに解除する。
+    it.skip('登録に成功すると確定したプロジェクトと送信時のダイアログIDを通知します', async () => {
+      await registerProjectFromDialog(送信時, gateway, tested, dispatch)
+
+      dispatch.mock.calls.should.toStrictEqual([[{ type: 'projectRegistered', project: 通常の登録結果, dialogId: 送信時.dialogId }]])
+    })
+
+    // プロジェクト登録 03 通常失敗の通知内容は直接検証していないため、Issue #73 で通常失敗の通知を検証するときに解除する。
+    it.skip('登録が通常の失敗で終わると送信時のダイアログIDを付けて失敗を通知します', async () => {
+      arrangeRegistrationFailure(new Error('登録失敗'))
+
+      await registerProjectFromDialog(送信時, gateway, tested, dispatch)
+
+      dispatch.mock.calls.should.toStrictEqual([[{ type: 'projectRegistrationFailed', dialogId: 送信時.dialogId }]])
+    })
+
+    // プロジェクト登録 04 認証切れの通知内容は直接検証していないため、Issue #73 で認証切れの通知を検証するときに解除する。
+    it.skip('登録時に認証が切れるとダイアログIDを付けずに再認証が必要なことを通知します', async () => {
+      arrangeRegistrationFailure(new AuthenticationRequiredError())
+
+      await registerProjectFromDialog(送信時, gateway, tested, dispatch)
+
+      dispatch.mock.calls.should.toStrictEqual([[{ type: 'projectAuthenticationRequired' }]])
+    })
+  })
+
+  /**
+   * 次の登録要求が指定した例外で失敗するようにします。
+   * @param error 登録要求が失敗した原因を表す例外。
+   */
+  function arrangeRegistrationFailure(error: Error) {
+    registerProject.mockRejectedValueOnce(error)
+  }
 
   /**
    * 次の登録要求が指定したプロジェクトで成功するようにします。

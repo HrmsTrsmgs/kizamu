@@ -8,7 +8,7 @@ export type ProjectRegistrationState = Readonly<{
   isOpen: boolean
   /** 登録の通常失敗と認証切れを同時には持たないエラー状態。 */
   error: 'none' | 'registrationFailed' | 'authenticationRequired'
-  /** ダイアログを閉じるたびに増える識別子。送信時の値と照合して、閉じる前の登録の成功を区別する。 */
+  /** ダイアログを閉じるたびに増える識別子。送信時の値と照合して、閉じる前の登録の成功と通常の失敗を区別する。 */
   dialogId: number
 }>
 
@@ -65,7 +65,8 @@ export const initialProjectRegistrationState: ProjectRegistrationState = {
  * 操作後のプロジェクト登録ダイアログの状態を返します。
  * @param state 操作を反映する前の画面状態。
  * @param action 画面で起きた操作または通信結果を表すイベント。
- * @returns イベントを適用した登録状態。登録成功や取消では下書きとエラーを解除して閉じます。
+ * @returns イベントを適用した登録状態。現在のダイアログでの登録成功や取消では下書きとエラーを解除して閉じます。
+ * 閉じる前に送った登録の成功と通常の失敗は無視し、認証切れは常に反映します。
  */
 export function projectRegistrationReducer(
   state: ProjectRegistrationState,

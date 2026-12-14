@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useReducer, useState } from 'react'
 import type { Project } from 'kizamu-domain-typescript'
 import { AuthenticationRequiredError } from '../authentication/authenticationRequiredError'
 import type { ProjectGateway } from './projectGateway'
-import { createProjectRegistrationOperation } from './projectRegistrationOperation'
+import { createProjectRegistrationOperation, registerProjectFromDialog } from './projectRegistrationOperation'
 import { getProjectRegistrationView } from './projectRegistrationReducer'
 import { getAdjacentProjectTabIndex, initialProjectTabsViewState, projectTabsReducer, type ProjectTabDirection } from './projectTabsReducer'
 
@@ -71,12 +71,7 @@ export function useProjectTabs(gateway: ProjectGateway) {
        * 入力した名前で登録を要求し、その結果を画面に反映します。
        * @returns 登録と結果の通知が完了する Promise。登録要求中の場合は新しい要求を送らずに完了します。
        */
-      register: () => {
-        /** 送信した時点のダイアログの識別子。閉じた後に届く成功や通常の失敗を照合するため、送信時の値を使う。 */
-        const dialogId = state.registration.dialogId
-        return registerProject(state.registration.projectName, gateway, result => dispatch(
-          result.type === 'projectAuthenticationRequired' ? result : { ...result, dialogId }))
-      },
+      register: () => registerProjectFromDialog(state.registration, gateway, registerProject, dispatch),
     },
   }
 }
