@@ -331,7 +331,7 @@ public sealed class RecordingSessionViewModelTests
 
     /// <summary>初回一覧の取得中に登録が成功しても、一覧の認証切れを受けた時点で再ログインが必要になります。</summary>
     /// <returns>一覧の認証切れ後にセッションと再ログイン案内を確認するまでのタスク。</returns>
-    [Fact(Skip = "Blazor一覧の認証切れと登録 1: 登録成功後に一覧の認証が切れる順序は未検証のため、この順序の検証に着手するときに解除する")]
+    [Fact]
     public async Task 登録成功後に一覧の認証が切れるとセッションを閉じ再ログインを案内します()
     {
         var (一覧取得, 一覧応答, 登録, 登録応答) = Arrange一覧取得と登録の応答待ち();
