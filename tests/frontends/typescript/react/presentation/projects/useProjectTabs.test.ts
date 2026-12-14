@@ -121,8 +121,7 @@ describe('useProjectTabs', () => {
       gateway.registerProject.should.have.been.calledOnceWith('プロジェクトA')
     })
 
-    // プロジェクト再認証 01 登録成功が先の場合は未検証のため、Issue #71 でこの順序を検証するときに解除する。
-    it.skip('登録に成功した後に一覧取得で認証が切れると再認証が必要です', async () => {
+    it('登録に成功した後に一覧取得で認証が切れると再認証が必要です', async () => {
       await act(async () => {
         登録応答.resolve(登録結果)
         一覧の認証を拒否する()
