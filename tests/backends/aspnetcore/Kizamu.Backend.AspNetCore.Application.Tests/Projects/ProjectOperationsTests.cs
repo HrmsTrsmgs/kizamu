@@ -80,9 +80,9 @@ public sealed class ProjectOperationsTests
         調査の登録結果.Id.Should().NotBeNullOrWhiteSpace().And.NotBe(開発の登録結果.Id);
     }
 
-    /// <summary>名前変更が、指定した識別子を保った新しい名前のプロジェクトによる置き換えとして保存先へ要求されることを確かめます。</summary>
-    [Fact(Skip = "06-業務-01: 名前変更の置き換え要求（コミット 9795e8b2 で実装済み）を確認するテストがなかったため登録した。06-業務のグループを解除対象に選んだときに解除する")]
-    public void 名前を変更すると指定した識別子と新しい名前のプロジェクトで置き換えられます()
+    /// <summary>名前変更時に、指定した識別子と新しい名前の両方に一致する置き換え要求を保存先が1回受け取ることを確かめます。</summary>
+    [Fact]
+    public void 名前を変更すると保存先は指定した識別子と新しい名前に一致する置き換え要求を1回受け取ります()
     {
         tested.Rename("development", "製品開発");
 
