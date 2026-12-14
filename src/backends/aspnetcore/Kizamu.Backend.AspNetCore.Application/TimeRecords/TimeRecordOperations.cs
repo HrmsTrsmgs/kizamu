@@ -75,8 +75,7 @@ public sealed class TimeRecordOperations(
     {
         repository.Update(id, record =>
         {
-            if (repository.All.Any(existingRecord =>
-                    existingRecord.Id != record.Id))
+            if (repository.All.Any(existingRecord => existingRecord.Id != record.Id))
                 throw new TimeRecordOverlapException();
 
             return record.CorrectTimes(startedAt, endedAt);
