@@ -88,8 +88,7 @@ describe('projectRegistrationReducer', () => {
       getProjectRegistrationView(tested).should.include({ isRegistrationFailed: false })
     })
 
-    // プロジェクト登録 01 通常失敗後の下書き保持は未検証のため、Issue #73 でこのケースを検証するときに解除する。
-    it.skip('閉じる前に送った登録が失敗しても開き直した追加ダイアログと再入力した名前を保持します', () => {
+    it('閉じる前に送った登録が失敗しても開き直した追加ダイアログと再入力した名前を保持します', () => {
       /** プロジェクトAの登録結果を待つ間に、追加ダイアログを閉じて開き直した状態。 */
       const 開き直し後 = arrangeReopenedRegistration(opened)
       /** 開き直したダイアログに次のプロジェクト名を入力した状態。 */
