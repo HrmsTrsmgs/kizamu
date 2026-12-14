@@ -109,7 +109,7 @@ public static class ExcelTimeRecordImporter
     /// </summary>
     /// <param name="rows">プロジェクト表の行。番号が空欄の行は対応表に含めません。</param>
     /// <returns>プロジェクト表の番号から、その行の名前で作成した <see cref="Project"/> への対応表。</returns>
-    /// <exception cref="InvalidDataException">プロジェクト表の番号が重複しているとき。</exception>
+    /// <exception cref="InvalidDataException">プロジェクト表の番号が重複しているか、番号のある行のアーカイブ済み欄が空欄のとき。</exception>
     static Dictionary<int, Project> CreateProjectsByNumber(IEnumerable<ProjectRow> rows) =>
         (
             from row in rows
@@ -118,13 +118,22 @@ public static class ExcelTimeRecordImporter
         ).ToDictionary(
             rowsOfNumber => rowsOfNumber.Key,
             rowsOfNumber =>
-                rowsOfNumber.Skip(1).Any()
-                    ? throw new InvalidDataException(
-                        $"プロジェクト表の番号「{rowsOfNumber.Key}」が重複しています。")
-                    : rowsOfNumber.First().IsArchived is null
-                        ? throw new InvalidDataException(
-                            $"プロジェクト表の番号「{rowsOfNumber.Key}」のアーカイブ済み欄が空欄です。")
-                        : new Project(rowsOfNumber.First().Name));
+            {
+                if (rowsOfNumber.Skip(1).Any())
+                {
+                    throw new InvalidDataException(
+                        $"プロジェクト表の番号「{rowsOfNumber.Key}」が重複しています。");
+                }
+
+                var row = rowsOfNumber.First();
+                if (row.IsArchived is null)
+                {
+                    throw new InvalidDataException(
+                        $"プロジェクト表の番号「{rowsOfNumber.Key}」のアーカイブ済み欄が空欄です。");
+                }
+
+                return new Project(row.Name);
+            });
 
     /// <summary>
     /// Excel の日時値を日本時間として解釈します。

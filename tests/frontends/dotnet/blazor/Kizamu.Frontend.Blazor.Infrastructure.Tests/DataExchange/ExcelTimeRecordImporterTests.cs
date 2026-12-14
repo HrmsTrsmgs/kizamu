@@ -323,8 +323,8 @@ public sealed class ExcelTimeRecordImporterTests
     public void プロジェクト表のアーカイブ済み欄だけが空欄のExcelを取り込むと取り込みのエラーになります()
     {
         using var ブック =
-            ArrangeForプロジェクト表のアーカイブ済み欄だけが空欄のExcelを取り込むと取り込みのエラーになります(
-                new() { Number = 1, Name = "調査", IsArchived = null });
+            ArrangeBookWithProjects(
+                [new() { Number = 1, Name = "調査", IsArchived = null }]);
 
         var 取り込み = () => ExcelTimeRecordImporter.Import(ブック);
 
@@ -332,15 +332,33 @@ public sealed class ExcelTimeRecordImporterTests
     }
 
     /// <summary>
-    /// 標準ひな型のプロジェクト表に指定した1行だけを記入します。
+    /// 同じ行で番号の重複とアーカイブ済み欄の空欄が見つかった場合の通知を確認します。
     /// </summary>
-    /// <param name="行">取り込むプロジェクトの明細。</param>
-    /// <returns>プロジェクトを1件記入した取り込み用のブック。</returns>
-    static MemoryStream ArrangeForプロジェクト表のアーカイブ済み欄だけが空欄のExcelを取り込むと取り込みのエラーになります(ProjectRow 行)
+    [Fact(Skip = "[取り込みファイルの検証 19] 番号の重複とアーカイブ済み欄の空欄のどちらを先に通知するかを決め、期待値に反映したら解除します。")]
+    public void プロジェクト番号が重複した行のアーカイブ済み欄も空欄のExcelを取り込むと入力エラーを通知します()
+    {
+        using var ブック =
+            ArrangeBookWithProjects(
+                [
+                    new() { Number = 1, Name = "調査", IsArchived = null },
+                    new() { Number = 1, Name = "資料作成", IsArchived = false },
+                ]);
+
+        var 取り込み = () => ExcelTimeRecordImporter.Import(ブック);
+
+        取り込み.Should().Throw<InvalidDataException>().Which.Message.Should().MatchRegex("重複|空欄");
+    }
+
+    /// <summary>
+    /// 標準ひな型のプロジェクト表に指定した行を記入します。
+    /// </summary>
+    /// <param name="rows">取り込むプロジェクトの明細。</param>
+    /// <returns>指定したプロジェクトを記入した取り込み用のブック。</returns>
+    static MemoryStream ArrangeBookWithProjects(ProjectRow[] rows)
     {
         using var ひな型 = ArrangeStandardTemplate();
         using var ブック = KizamuDataBook.Open(ひな型);
-        ブック.Replace(new() { Projects = [行] });
+        ブック.Replace(new() { Projects = rows });
         return ArrangeImportStream(ブック);
     }
 
