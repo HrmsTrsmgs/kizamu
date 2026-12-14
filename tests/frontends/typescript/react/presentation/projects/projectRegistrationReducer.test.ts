@@ -51,6 +51,17 @@ describe('projectRegistrationReducer', () => {
       tested.isOpen.should.equal(false)
     })
 
+    it('登録の応答を待つ間にキャンセルすると、成功応答が届いても追加ダイアログは閉じたままです', () => {
+      /** プロジェクトAの登録を送信した後に、追加ダイアログをキャンセルした状態。 */
+      const cancelled = projectRegistrationReducer(opened, { type: 'dialogCancelled' })
+      cancelled.isOpen.should.equal(false)
+
+      /** キャンセル前に送ったプロジェクトAの登録成功を受け取った状態。 */
+      const tested = projectRegistrationReducer(cancelled, { type: 'projectRegistered', dialogId: opened.dialogId, project: プロジェクトA })
+
+      tested.isOpen.should.equal(false)
+    })
+
     it('プロジェクトの追加をキャンセルして開き直すと、名前の入力欄は空です', () => {
       /** 下書きのあるダイアログをキャンセルして閉じた時点の状態。 */
       const cancelled = projectRegistrationReducer(opened, { type: 'dialogCancelled' })
