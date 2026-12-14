@@ -65,6 +65,15 @@ public sealed class TimeRecordOperations(
         }
     }
 
+    /// <summary>本人の保存済みの完了記録の識別子と所属を保ち、開始時刻と終了時刻を修正します。</summary>
+    /// <param name="id">修正する記録の識別子。</param>
+    /// <param name="startedAt">修正後の開始時刻。</param>
+    /// <param name="endedAt">修正後の終了時刻。</param>
+    public void CorrectTimes(Guid id, DateTimeOffset startedAt, DateTimeOffset endedAt)
+    {
+        repository.Update(id, record => record.CorrectTimes(startedAt, endedAt));
+    }
+
     /// <summary>取得時点で利用者が所有する記録を保存順に取得します。</summary>
     /// <returns>利用者の記録一覧。記録がなければ空です。記録中の終了時刻はnullです。</returns>
     public GetTimeRecordResult[] GetRecords() =>

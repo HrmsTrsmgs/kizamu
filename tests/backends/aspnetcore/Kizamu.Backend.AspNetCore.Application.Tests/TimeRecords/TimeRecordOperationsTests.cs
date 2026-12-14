@@ -7,7 +7,7 @@ using Moq;
 
 namespace Kizamu.Backend.AspNetCore.Application.Tests.TimeRecords;
 
-/// <summary>開始・終了・一覧取得に伴う保存操作と、結果に含まれる識別子・時刻・失敗理由を検証します。</summary>
+/// <summary>開始・終了・時刻修正・一覧取得に伴う保存操作と、結果に含まれる識別子・時刻・失敗理由を検証します。</summary>
 public sealed class TimeRecordOperationsTests
 {
     /// <summary>最も早い記録の開始に使用する基準時刻です。</summary>
@@ -221,6 +221,19 @@ public sealed class TimeRecordOperationsTests
         return id;
     }
 
+    /// <summary>本人の保存先で指定した完了記録の識別子と所属を保ち、開始・終了時刻を両方更新することを確かめます。</summary>
+    [Fact]
+    public void 完了記録の時刻を修正すると同じ識別子と所属で指定した開始時刻と終了時刻を保存します()
+    {
+        var 記録 = Arrange更新対象の記録(早い時刻, 中間の時刻, 開発);
+        var 修正後の開始時刻 = 早い時刻.AddMinutes(-15);
+        var 修正後の終了時刻 = 中間の時刻.AddMinutes(20);
+
+        tested.CorrectTimes(記録.Id, 修正後の開始時刻, 修正後の終了時刻);
+
+        更新後の記録.Should().Equal(new TimeRecord(記録.Id, 修正後の開始時刻, 修正後の終了時刻, 開発));
+    }
+
     /// <summary>保存先の一覧が空なら、取得結果も空になることを確かめます。</summary>
     [Fact]
     public void 保存した記録がなければ記録一覧は空です()
@@ -327,6 +340,18 @@ public sealed class TimeRecordOperationsTests
     TimeRecord Arrange終了対象の記録(
         DateTimeOffset startedAt, DateTimeOffset requestedAt, DateTimeOffset? endedAt = null, Project? project = null)
     {
+        var record = Arrange更新対象の記録(startedAt, endedAt, project);
+        timeProvider.SetUtcNow(requestedAt);
+        return record;
+    }
+
+    /// <summary>指定した記録に対する更新を受け付け、保存する内容を観測できるようにします。</summary>
+    /// <param name="startedAt">更新前の開始時刻。</param>
+    /// <param name="endedAt">更新前の終了時刻。記録中の場合はnull。</param>
+    /// <param name="project">更新前の所属先。未指定の場合はnull。</param>
+    /// <returns>保存先に用意した更新前の記録。</returns>
+    TimeRecord Arrange更新対象の記録(DateTimeOffset startedAt, DateTimeOffset? endedAt, Project? project)
+    {
         var record = new TimeRecord(Guid.NewGuid(), startedAt, endedAt, project);
         repository.Setup(it => it.Update(record.Id, It.IsAny<Func<TimeRecord, TimeRecord>>()))
             .Returns((Guid _, Func<TimeRecord, TimeRecord> update) =>
@@ -335,7 +360,6 @@ public sealed class TimeRecordOperationsTests
                 更新後の記録.Add(updated);
                 return updated;
             });
-        timeProvider.SetUtcNow(requestedAt);
         return record;
     }
 }
