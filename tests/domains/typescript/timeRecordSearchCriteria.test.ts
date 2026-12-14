@@ -34,8 +34,7 @@ describe('TimeRecordSearchCriteria', () => {
       tested.startedFrom(期間の始まり).matches(直前の記録).should.equal(false)
     })
 
-    // 記録検索・TypeScriptのDomain 3: このグループのRGRで、この番号のRedに着手するときに解除する。
-    it.skip('期間の始まりちょうどに開始した記録は検索に一致します', () => {
+    it('期間の始まりちょうどに開始した記録は検索に一致します', () => {
       tested.startedFrom(期間の始まり).matches(arrangeRecord({ startedAt: 期間の始まり })).should.equal(true)
     })
 
