@@ -70,6 +70,21 @@ public sealed class ExcelTimeRecordImporterTests
     }
 
     /// <summary>
+    /// プロジェクト表がある場合に、アーカイブ済み列の欠落を取り込みエラーとして通知することを確認します。
+    /// </summary>
+    [Fact]
+    public void プロジェクト表にアーカイブ済み列がないExcelを取り込むとアーカイブ済み列のエラーになります()
+    {
+        using var 記入例 = ArrangeSample("KizamuDataSampleWithoutIsArchived.xlsx");
+
+        var 取り込み = () => ExcelTimeRecordImporter.Import(記入例);
+
+        var エラー = 取り込み.Should().Throw<TableMappingException>();
+        エラー.Which.TableName.Should().Be("Projects");
+        エラー.Which.ColumnName.Should().Be("アーカイブ済み");
+    }
+
+    /// <summary>
     /// 先頭の明細が正しくても、次の明細の開始日時を変換できない場合は取り込み全体が失敗することを確認します。
     /// </summary>
     [Fact]
