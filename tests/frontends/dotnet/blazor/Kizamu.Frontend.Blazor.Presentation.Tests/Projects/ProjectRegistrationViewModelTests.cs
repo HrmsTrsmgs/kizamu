@@ -280,6 +280,27 @@ public sealed class ProjectRegistrationViewModelTests
         tested.IsRegistrationFailed.Should().BeFalse();
     }
 
+    /// <summary>キャンセル前の登録が通常の失敗で終わっても、開き直したダイアログで新しい名前の入力を続けられます。</summary>
+    /// <returns>先の登録が失敗し、ダイアログの開閉状態と下書きの検証が完了するまでのタスク。</returns>
+    [Fact]
+    public async Task 先の登録が失敗しても開き直した追加ダイアログと下書きを保持します()
+    {
+        var 応答 = Arrange登録の応答を保留();
+        const string 新しい下書き = "プロジェクトB";
+
+        tested.Open();
+        tested.ProjectName = プロジェクトA.Name;
+        var 最初の登録 = tested.RegisterAsync();
+        tested.Cancel();
+        tested.Open();
+        tested.ProjectName = 新しい下書き;
+        応答.SetException(new InvalidOperationException());
+        await 最初の登録;
+
+        tested.IsOpen.Should().BeTrue();
+        tested.ProjectName.Should().Be(新しい下書き);
+    }
+
     /// <summary>キャンセル前の登録が認証切れになった場合は、開き直した後も再認証が必要になります。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
