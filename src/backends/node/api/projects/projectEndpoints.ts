@@ -8,7 +8,7 @@ import { requireSameOrigin } from '../authentication/sameOrigin.js'
 import { toProjectResponse } from './projectResponse.js'
 
 /**
- * 認証した利用者のプロジェクト一覧と登録の経路を設定します。両方で同一オリジンの要求を受け付けます。
+ * 認証した利用者向けに、プロジェクトの一覧取得、登録、アーカイブ要求の受付の経路を設定します。いずれも同一オリジンからの要求だけを受け付けます。
  * @param app エンドポイントを登録する Fastify インスタンス。
  * @param projects 認証した利用者に対応するプロジェクト操作を取得するファクトリー。
  * @param verifier Bearer トークンから利用者を特定する検証器。
