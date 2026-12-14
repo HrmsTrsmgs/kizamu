@@ -110,13 +110,16 @@ public sealed class ProjectRecordingFlowTests : IDisposable
 
     /// <summary>調査の終了ボタンで調査だけを終了し、開発では終了操作を引き続き選べることを確認します。</summary>
     /// <returns>終了要求とタブ切り替え後の検証が完了するまでのタスク。</returns>
-    [Fact(Skip = "07-接続-03 タブ別の終了操作は未検証です。Blazorでボタンからの終了対象と他方の操作可否を確認するときに解除します。")]
+    [Fact]
     public async Task 選んだタブの記録だけを終了しても別のタブの記録は引き続き終了できます()
     {
         var (tested, 終了要求) = await ArrangeFor選んだタブの記録だけを終了しても別のタブの記録は引き続き終了できます();
         tested.FindAll("[role=tab]").Single(it => it.TextContent.Contains("調査", StringComparison.Ordinal)).Click();
+        var 調査の操作ボタン = tested.Find(".record-button");
+        調査の操作ボタン.TextContent.Should().Be("記録を終了");
+        調査の操作ボタン.HasAttribute("disabled").Should().BeFalse();
 
-        await tested.Find(".record-button").ClickAsync(new());
+        await 調査の操作ボタン.ClickAsync(new());
 
         終了要求.Should().Equal(調査の進行中の記録.Id);
         tested.Find(".record-button").TextContent.Should().Be("記録を開始");

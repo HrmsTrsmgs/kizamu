@@ -1,6 +1,6 @@
 <div class="time-recorder">
     <TimeRecorderPanel SelectedProject="SelectedProject"
-                       CanOperate="SelectedProject is null && ViewModel.CanOperate"
+                       CanOperate="ViewModel.CanOperate && (SelectedProject is null || ViewModel.ActiveRecordFor(SelectedProject) is not null)"
                        IsStateUnconfirmed="ViewModel.IsStateUnconfirmed"
                        ActiveRecord="SelectedProject is null ? ViewModel.ActiveRecord : ViewModel.ActiveRecordFor(SelectedProject)"
                        OnToggleRecording="ToggleRecordingAsync" />
