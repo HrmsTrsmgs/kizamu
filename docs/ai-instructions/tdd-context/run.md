@@ -53,7 +53,9 @@ If a required change cannot be made, a finding repeats without progress, or beha
 
 ## Return findings from the Green check
 
-Reconcile the target revision with the verification record. Return unnecessary changes, missing justifications and regressions caused by Green to the same Green worker. That worker corrects them and tests the final revision. The Green checker rechecks the changes and their justification. Request human review only after every new or changed decision and newly available independent operation is justified and the target and necessary regression tests pass on that revision.
+Reconcile the target revision with the verification record. Match every term of each added or changed compound condition in the final diff to its omission record. Accept only when each row identifies the omission and tests run, with failing test IDs, inputs, expected and actual results or a concrete independent justification for retaining a term with no failures. Return skipped or blocked trials and incomplete records to the Green checker. Do not repeat the specialist assessment or experiments.
+
+Return unnecessary changes, missing justifications and regressions caused by Green to the same Green worker. That worker corrects them and tests the final revision. The Green checker rechecks the changes and their justification. Request human review only after every new or changed decision and newly available independent operation is justified and the target and necessary regression tests pass on that revision.
 
 ## Hand off only the required information
 
@@ -78,7 +80,12 @@ Withhold later examples and other public boundaries from Green, even if agreed. 
 
 ## When the test passes before Green
 
-Confirm that Red's record matches the final observation criteria and the pass was judged intentional. With no product diff, record `実装前に意図どおり成功・製品差分なし` and send the test diff directly for human review, bypassing Green and its excess-implementation check. Obtain commit approval. Return missing execution evidence to Red and inadequate test content to the test writer.
+Match the final observation criteria to Red's record. Return missing evidence to Red and inadequate test content to the test writer. For an intentional pass with no product change, record `実装前に意図どおり成功・製品差分なし`. Skip Green and its check and hold the case for joint review.
+
+- Respect explicit stopping points. Consider the next in-scope case and repeat test writing (or unskipping) through Red one case at a time. Earlier passes do not count as newly activated in the next cycle.
+- At the first intended failure, review any preceding passes together before Green. Temporarily set aside only the failing case's addition or unskip and associated changes so they can be restored. Exclude them from review, verification and commit. Preserve setup needed by passing cases and unrelated work. If the first case fails, proceed directly to Green as usual.
+- Also review accumulated passes when no next case remains. Verify the passing changes alone with the target tests and required regressions. Submit them together for human review and make one test commit after approval.
+- After committing, restore the deferred case. Have Red reconfirm its intended failure against the updated baseline before handing it to Green.
 
 If implementation already preceded the test, state that order. Never report later test results as a past Red. If an undecided external contract is indispensable, present only that decision to the user. Leave new specifications to the user and handle a contract change in a new Red and Green.
 

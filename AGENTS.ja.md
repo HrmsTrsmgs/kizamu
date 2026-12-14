@@ -25,7 +25,7 @@
 
 ## 共通版の選び方
 
-共通AGENTSは `2026-12-04.4`、TDDは `2026-12-14.1` と個別に照合する。導入済み版が一致すればその版を使い、未導入・版違い・版不明なら、その用途は[同梱の共通指示](docs/ai-instructions/common.ja.md)または[同梱のTDD進行手順](docs/ai-instructions/tdd-context/run.ja.md)で完結させる。私用リポジトリへのアクセスは不要。TDDの出典は `codex-workflows` のコミット `f45b7db0afba2e06196f5e121b5af96edaa2173f`。
+共通AGENTSは `2026-12-04.4`、TDDは `2026-12-14.2` と個別に照合する。導入済み版が一致すればその版を使い、未導入・版違い・版不明なら、その用途は[同梱の共通指示](docs/ai-instructions/common.ja.md)または[同梱のTDD進行手順](docs/ai-instructions/tdd-context/run.ja.md)で完結させる。私用リポジトリへのアクセスは不要。TDDの出典は `codex-workflows` のコミット `a590f1070f69daf6c4fead36995699f4d674b460`。
 
 根拠をたどるため、直前の配布元を記す。共通AGENTS `2026-12-04.3`・TDD `2026-12-04.1` は `codex-workflows` の `fa5afdf059d2ac74f0d17b7295334ab9f32dd745`。今回の日英版は、その後の共通側の未コミット改訂を反映して作成した。ファイル名固定の規則は `2026-12-03.4`（`ebfa4f1ce4a90e863210f459b7fd599325672eb4`）、テスト設計・準備は `2026-12-03.3`（`43b33d6d32ef1a2f02487a0cbd8176b891809608`）で同期した。同梱版の[指示の解釈](docs/ai-instructions/common.ja.md#指示の解釈)のファイル名規則と[テストの設計と準備](docs/ai-instructions/common.ja.md#テストの設計と準備)は、導入済み共通AGENTSを使う場合にも優先する。
 
