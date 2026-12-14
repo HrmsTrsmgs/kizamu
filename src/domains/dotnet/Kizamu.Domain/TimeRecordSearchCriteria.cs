@@ -31,5 +31,5 @@ public sealed class TimeRecordSearchCriteria
     /// <returns>すべての条件を満たす場合に <see langword="true"/>。</returns>
     public bool Matches(TimeRecord record) =>
         (PeriodStart is null || record.StartedAt >= PeriodStart)
-        && PeriodEnd is null;
+        && (PeriodEnd is null || record.StartedAt < PeriodEnd);
 }

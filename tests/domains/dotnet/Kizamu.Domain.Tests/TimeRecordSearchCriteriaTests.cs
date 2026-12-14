@@ -55,7 +55,7 @@ public sealed class TimeRecordSearchCriteriaTests
     }
 
     /// <summary>期間の終わりの直前に開始した記録は期間を過ぎて終了していても検索に一致します。</summary>
-    [Fact(Skip = "記録検索・C#のDomain 5: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void 期間の終わりの直前に開始した記録は期間を過ぎて終了していても検索に一致します()
     {
         var 期間をまたぐ記録 = TimeRecord.Start(期間の終わり.AddTicks(-1)).End(期間の終わり.AddHours(1));

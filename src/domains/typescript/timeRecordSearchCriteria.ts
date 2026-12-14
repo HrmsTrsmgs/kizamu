@@ -53,6 +53,6 @@ export class TimeRecordSearchCriteria {
    */
   matches(record: TimeRecord): boolean {
     return (this.periodStart === undefined || Temporal.Instant.compare(record.startedAt, this.periodStart) >= 0)
-      && this.periodEnd === undefined
+      && (this.periodEnd === undefined || Temporal.Instant.compare(record.startedAt, this.periodEnd) < 0)
   }
 }

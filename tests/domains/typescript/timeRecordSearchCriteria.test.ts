@@ -42,8 +42,7 @@ describe('TimeRecordSearchCriteria', () => {
       tested.startedBefore(期間の終わり).matches(arrangeRecord({ startedAt: 期間の終わり })).should.equal(false)
     })
 
-    // 記録検索・TypeScriptのDomain 5: このグループのRGRで、この番号のRedに着手するときに解除する。
-    it.skip('期間の終わりの直前に開始した記録は期間を過ぎて終了していても検索に一致します', () => {
+    it('期間の終わりの直前に開始した記録は期間を過ぎて終了していても検索に一致します', () => {
       const 期間をまたぐ記録 = arrangeRecord({
         startedAt: 期間の終わり.subtract({ nanoseconds: 1 }),
         endedAt: 期間の終わり.add({ hours: 1 }),
