@@ -41,7 +41,7 @@
 
 サブエージェントの原則委任・継続利用は、導入済み共通AGENTSを使う場合も [開発環境とセキュリティ](docs/ai-instructions/common-guidance.md#開発環境とセキュリティ) の該当規則を適用する。
 
-共通AGENTSの対応版は `2026-12-06.2`、出典は `codex-workflows` のコミット `e00ce391bd5f34198f8b41971d037bb7252d10a0`。TDDの対応版は `2026-12-14.2`、出典はコミット `a590f1070f69daf6c4fead36995699f4d674b460`。
+共通AGENTSの対応版は `2026-12-06.2`、出典は `codex-workflows` のコミット `e00ce391bd5f34198f8b41971d037bb7252d10a0`。TDDの対応版は `2026-12-14.3`、出典はコミット `09fb597361b10fb0da76ba19f4461e6b99ab6002`。
 
 共通AGENTSのファイル名固定の規則は `2026-12-03.4` の差分を適用する。出典は `codex-workflows` の `ebfa4f1ce4a90e863210f459b7fd599325672eb4`。導入済み共通AGENTSを使う場合も [指示の解釈](docs/ai-instructions/common-guidance.md#指示の解釈) の該当規則を適用する。
 
