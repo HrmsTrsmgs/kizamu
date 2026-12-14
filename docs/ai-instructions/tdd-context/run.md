@@ -84,8 +84,8 @@ Match the final observation criteria to Red's record. Return missing evidence to
 
 - Respect explicit stopping points. Consider the next in-scope case and repeat test writing (or unskipping) through Red one case at a time. Earlier passes do not count as newly activated in the next cycle.
 - At the first intended failure, review any preceding passes together before Green. Temporarily set aside only the failing case's addition or unskip and associated changes so they can be restored. Exclude them from review, verification and commit. Preserve setup needed by passing cases and unrelated work. If the first case fails, proceed directly to Green as usual.
-- Also review accumulated passes when no next case remains. Verify the passing changes alone with the target tests and required regressions. Submit them together for human review and make one test commit after approval.
-- After committing, restore the deferred case. Have Red reconfirm its intended failure against the updated baseline before handing it to Green.
+- Also review accumulated passes when no next case remains. Plan one commit per passing test in the order written or unskipped. Include shared setup with the first case that needs it. Verify the target tests and required regressions pass at each proposed commit. Present each case’s diff, results and proposed commit message together in a single human review. After approval of the batch, commit each case separately in the proposed order.
+- After committing all passing cases, restore the deferred case. Have Red reconfirm its intended failure against the updated baseline before handing it to Green.
 
 If implementation already preceded the test, state that order. Never report later test results as a past Red. If an undecided external contract is indispensable, present only that decision to the user. Leave new specifications to the user and handle a contract change in a new Red and Green.
 
