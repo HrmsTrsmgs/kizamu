@@ -18,7 +18,7 @@ public static class ExcelTimeRecordImporter
     /// 取得後の行の列挙や変換で発生した例外は呼び出し元へ伝えます。
     /// </remarks>
     /// <returns>読み込んだ作業記録と、作業記録のないものも含む登録プロジェクトの一覧。開始日時が空欄の行は除外し、「プロジェクト番号」列と「プロジェクト」列が空欄の記録はプロジェクト未指定（<see langword="null"/>）にします。同じ番号のプロジェクトは同じインスタンスを共有します。</returns>
-    /// <exception cref="InvalidDataException">作業記録表の行が指すプロジェクト番号がプロジェクト表にないとき。その番号のプロジェクト名と、その行の「プロジェクト」列の名前が異なるとき。プロジェクト番号が空欄で「プロジェクト」列に名前があるとき。または、プロジェクト表の番号が重複しているとき。</exception>
+    /// <exception cref="InvalidDataException">作業記録表の行が指すプロジェクト番号がプロジェクト表にないとき。その番号のプロジェクト名と、その行の「プロジェクト」列の名前が異なるとき。プロジェクト番号が空欄で「プロジェクト」列に名前があるとき。プロジェクト表の番号が重複しているとき。または、番号のあるプロジェクト行のアーカイブ済み欄が空欄のとき。</exception>
     public static (IReadOnlyList<TimeRecord> TimeRecords, IReadOnlyCollection<Project> Projects) Import(Stream source)
     {
         using var workbook = KizamuDataBook.Open(source, allowMissingTargets: true);
@@ -121,7 +121,10 @@ public static class ExcelTimeRecordImporter
                 rowsOfNumber.Skip(1).Any()
                     ? throw new InvalidDataException(
                         $"プロジェクト表の番号「{rowsOfNumber.Key}」が重複しています。")
-                    : new Project(rowsOfNumber.First().Name));
+                    : rowsOfNumber.First().IsArchived is null
+                        ? throw new InvalidDataException(
+                            $"プロジェクト表の番号「{rowsOfNumber.Key}」のアーカイブ済み欄が空欄です。")
+                        : new Project(rowsOfNumber.First().Name));
 
     /// <summary>
     /// Excel の日時値を日本時間として解釈します。

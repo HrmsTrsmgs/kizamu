@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Kizamu.DataExchange.Templates.Spreadsheets;
 using Kizamu.Frontend.Blazor.Infrastructure.DataExchange;
 using Marimo.SpreadsheetAsData;
+using ProjectRow = Kizamu.DataExchange.Templates.Spreadsheets.Projects;
 
 namespace Kizamu.Frontend.Blazor.Infrastructure.Tests.DataExchange;
 
@@ -103,16 +104,10 @@ public sealed class ExcelTimeRecordImporterTests
     [Fact]
     public void 空の標準Excelひな型を取り込むと作業記録は0件です()
     {
-        using var 標準ひな型 = ArrangeFor空の標準Excelひな型を取り込むと作業記録は0件です();
+        using var 標準ひな型 = ArrangeStandardTemplate();
 
         ExcelTimeRecordImporter.Import(標準ひな型).TimeRecords.Should().BeEmpty();
     }
-
-    /// <summary>
-    /// 製品が配布する標準 Excel ひな型を読み取り用に開きます。
-    /// </summary>
-    static FileStream ArrangeFor空の標準Excelひな型を取り込むと作業記録は0件です()
-        => File.OpenRead(Path.Combine(AppContext.BaseDirectory, "templates", "KizamuData.xlsx"));
 
     /// <summary>
     /// Excel テーブルがなく、通常のセルに「開始日時」「終了日時」の見出しと日時がある場合を確認します。
@@ -180,7 +175,7 @@ public sealed class ExcelTimeRecordImporterTests
     /// </summary>
     static MemoryStream ArrangeFor開始日時が空欄で終了日時が入力された行は取り込みません()
     {
-        using var 元ひな型 = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "templates", "KizamuData.xlsx"));
+        using var 元ひな型 = ArrangeStandardTemplate();
         using var ブック = Workbook.Open(元ひな型);
         ブック.Tables["TimeRecords"].Rows.Single()["終了日時"].Value = new DateTime(2026, 11, 30, 10, 45, 31);
         return ArrangeImportStream(ブック);
@@ -320,6 +315,40 @@ public sealed class ExcelTimeRecordImporterTests
 
         取り込み.Should().Throw<InvalidDataException>().WithMessage("*プロジェクト表*「1」*重複*");
     }
+
+    /// <summary>
+    /// 番号と名前のあるプロジェクト行では、アーカイブ済み欄の空欄を FALSE として取り込めないことを確認します。
+    /// </summary>
+    [Fact]
+    public void プロジェクト表のアーカイブ済み欄だけが空欄のExcelを取り込むと取り込みのエラーになります()
+    {
+        using var ブック =
+            ArrangeForプロジェクト表のアーカイブ済み欄だけが空欄のExcelを取り込むと取り込みのエラーになります(
+                new() { Number = 1, Name = "調査", IsArchived = null });
+
+        var 取り込み = () => ExcelTimeRecordImporter.Import(ブック);
+
+        取り込み.Should().Throw<InvalidDataException>();
+    }
+
+    /// <summary>
+    /// 標準ひな型のプロジェクト表に指定した1行だけを記入します。
+    /// </summary>
+    /// <param name="行">取り込むプロジェクトの明細。</param>
+    /// <returns>プロジェクトを1件記入した取り込み用のブック。</returns>
+    static MemoryStream ArrangeForプロジェクト表のアーカイブ済み欄だけが空欄のExcelを取り込むと取り込みのエラーになります(ProjectRow 行)
+    {
+        using var ひな型 = ArrangeStandardTemplate();
+        using var ブック = KizamuDataBook.Open(ひな型);
+        ブック.Replace(new() { Projects = [行] });
+        return ArrangeImportStream(ブック);
+    }
+
+    /// <summary>
+    /// 製品が配布する標準 Excel ひな型を読み取り用に開きます。
+    /// </summary>
+    static FileStream ArrangeStandardTemplate()
+        => File.OpenRead(Path.Combine(AppContext.BaseDirectory, "templates", "KizamuData.xlsx"));
 
     /// <summary>
     /// 編集したブックをメモリに保存し、取り込み用に先頭へ戻します。
