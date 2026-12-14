@@ -54,10 +54,10 @@ public sealed class InMemoryUserProjectRepositoryProviderTests
     }
 
     /// <summary>二件保存済みの保存先で一件を置き換えても、同じ識別子の要素だけが変わり登録順が保たれることを確かめます。</summary>
-    [Fact(Skip = "06-保存-01: メモリ保存先の置き換えを確認するテストがなかったため登録した。06-保存のグループを解除対象に選んだときに解除する")]
+    [Fact]
     public void 保存済みの二件のうち一件を置き換えると同じ識別子の要素だけが変わり登録順は保たれます()
     {
-        ArrangeFor保存済みの二件のうち一件を置き換えると同じ識別子の要素だけが変わり登録順は保たれます();
+        ArrangeFor保存済みの二件のうち一件を置き換えると同じ識別子の要素だけが変わり登録順は保たれます(開発, 調査);
 
         tested.For(本人).Replace(new("製品開発", 開発.Id!));
 
@@ -66,10 +66,12 @@ public sealed class InMemoryUserProjectRepositoryProviderTests
             options => options.WithStrictOrdering());
     }
 
-    /// <summary>本人の保存先に開発と調査を、この順で登録した前提を用意します。</summary>
-    void ArrangeFor保存済みの二件のうち一件を置き換えると同じ識別子の要素だけが変わり登録順は保たれます()
+    /// <summary>本人の保存先に二件のプロジェクトを引数の順に登録します。</summary>
+    /// <param name="一件目">最初に登録するプロジェクトです。</param>
+    /// <param name="二件目">次に登録するプロジェクトです。</param>
+    void ArrangeFor保存済みの二件のうち一件を置き換えると同じ識別子の要素だけが変わり登録順は保たれます(Project 一件目, Project 二件目)
     {
-        tested.For(本人).Add(開発);
-        tested.For(本人).Add(調査);
+        tested.For(本人).Add(一件目);
+        tested.For(本人).Add(二件目);
     }
 }
