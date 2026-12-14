@@ -28,10 +28,11 @@ public sealed class ArchiveProjectEndpointTests : ProjectEndpointTestBase
 
     /// <summary>本人が指定したプロジェクトのアーカイブを受け付けることを確かめます。</summary>
     /// <returns>アーカイブの応答を確認するまでのタスク。</returns>
-    [Fact(Skip = "06-HTTP-03 アーカイブAPIは未実装です。本人のアーカイブ要求を受け付けるRedで解除します。")]
+    [Fact]
     public async Task 本人が指定したプロジェクトのアーカイブを受け付けます()
     {
-        using var response = await アーカイブを要求する(開発, 認証情報を用意する());
+        using var client = ConfiguredFactory.CreateClient(new() { AllowAutoRedirect = false });
+        using var response = await アーカイブを要求する(開発, 認証情報を用意する(), client);
 
         ((int)response.StatusCode).Should().BeInRange(200, 299);
     }
@@ -131,9 +132,11 @@ public sealed class ArchiveProjectEndpointTests : ProjectEndpointTestBase
     /// <summary>指定したプロジェクトのアーカイブを要求します。</summary>
     /// <param name="project">アーカイブ先の識別子を持つ登録済みプロジェクト。</param>
     /// <param name="authorization">要求者の認証情報。null のときは認証情報を付けません。</param>
+    /// <param name="client">要求に使うクライアント。省略時は既定のクライアントを使います。</param>
     /// <returns>呼び出し側で破棄するアーカイブの応答を返すタスク。</returns>
-    Task<HttpResponseMessage> アーカイブを要求する(Project project, AuthenticationHeaderValue? authorization) =>
-        HTTP要求を送る(HttpMethod.Post, $"/api/projects/{project.Id}/archive", authorization, 同一オリジン);
+    Task<HttpResponseMessage> アーカイブを要求する(
+        Project project, AuthenticationHeaderValue? authorization, HttpClient? client = null) =>
+        HTTP要求を送る(HttpMethod.Post, $"/api/projects/{project.Id}/archive", authorization, 同一オリジン, client: client);
 
     /// <summary>本人のアーカイブ要求の成功を確かめてから後続の操作に進みます。</summary>
     /// <returns>アーカイブの成功を確認するまでのタスク。</returns>

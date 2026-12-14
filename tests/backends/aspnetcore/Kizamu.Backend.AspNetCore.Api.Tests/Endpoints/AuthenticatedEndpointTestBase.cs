@@ -83,16 +83,17 @@ public abstract class AuthenticatedEndpointTestBase : IDisposable
     /// <param name="authorization">要求に設定する認証ヘッダー。null の場合は認証情報を省きます。</param>
     /// <param name="secFetchSite">Sec-Fetch-Site の値。null の場合はヘッダーを省きます。</param>
     /// <param name="content">送信する要求本文。null の場合は本文なしで送ります。指定した本文はこの処理が要求とともに破棄します。</param>
+    /// <param name="client">呼び出し側で管理するクライアント。省略時はこのテストの既定のクライアントを使います。</param>
     /// <returns>HTTP 応答を返すタスク。応答の破棄は呼び出し側が行います。</returns>
     protected async Task<HttpResponseMessage> HTTP要求を送る(
         HttpMethod method, string requestUri, AuthenticationHeaderValue? authorization,
-        string? secFetchSite = null, HttpContent? content = null)
+        string? secFetchSite = null, HttpContent? content = null, HttpClient? client = null)
     {
         using var request = new HttpRequestMessage(method, requestUri) { Content = content };
         request.Headers.Authorization = authorization;
         if (secFetchSite is not null)
             request.Headers.Add("Sec-Fetch-Site", secFetchSite);
-        return await Client.SendAsync(request, CancellationToken);
+        return await (client ?? Client).SendAsync(request, CancellationToken);
     }
 
     /// <summary>このケースの API クライアントとホスト、公開鍵取得用クライアントを解放します。</summary>
