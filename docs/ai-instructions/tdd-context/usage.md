@@ -21,6 +21,21 @@ Git管理外の開発用フォルダーにある `_ai-work-files/<リポジト�
 {"cycle":"RGR-001","phase":"テスト記述","subphase":"リファクタリング判定","attempt":2,"recorded_at":"2026-12-04T10:00:00+09:00","status":"完了","runtime":"Codex","model":"gpt-6.2-sol","effort":"high","work_chat_id":"chat-example","worktree":{"repository":"example-repo","base":"開発用フォルダー","path":"_worktrees/example-repo/example-task","branch":"example-task","head":"0123456789abcdef0123456789abcdef01234567"},"source":"turn.completed.usage","run_id":"run-002","scope":"この実行","usage":{"input_tokens":1000,"output_tokens":200}}
 ```
 
+## CodexでGit状態と一緒に記録する
+
+開発用フォルダーに `codex-workflows` がある場合、PowerShell 7で次のように実行できる。対象のGitルート、工程を進行したチャットID、担当の実行を一意に特定できるターンIDとセッションファイルを指定する。
+
+```powershell
+$state = & ./codex-workflows/scripts/ai/Write-RgrStage.ps1 -DevelopmentRoot . -Worktree $worktree `
+    -Task archive -Cycle RGR-01 -Phase Green -Status 完了 -WorkChatId $chatId `
+    -TurnId $turnId -SessionFile $sessionFile
+$state | Select-Object Recorded, Branch, Head, Changes
+```
+
+サブ工程には `-Subphase`、再実行には新しいターンIDと `-Attempt` を指定する。完了を確認してから記録する。同じログに同じターンIDがある場合は `Recorded` が偽になり、未計測の行も書き換えない。返されたGit状態はステージ済み・作業差分・未追跡の確認に使う。ファイル内容の確認が必要なら該当差分を読む。
+
+担当の完了した一ターンと工程が一対一で対応する場合に使う。セッションファイルが不明なら `-SessionFile` を省き、判明した `-Model` と `-Effort` を渡せる。計測できない場合は理由と `usage: null` が残る。ターンを特定できない場合、複数工程の合算、スクリプトがない環境では上記の形式で記録する。
+
 ## 取得と集計
 
 - 実行単位に対応するツールの使用量メタデータを優先する。Codex CLIの `--json` を使う環境では `turn.completed` の `usage`、App Serverで取得可能な環境では `thread/tokenUsage/updated` が候補になる。Claude Codeで既存の `SubagentStop` メタデータを取得できる場合は、該当サブエージェントの記録を特定し、読み取れる使用量項目だけを使う。SDKを利用中なら、結果やメッセージの使用量が対象実行に対応する場合に使う。
