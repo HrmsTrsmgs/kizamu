@@ -4,11 +4,14 @@ import type { TimeRecord } from './timeRecord.js'
 
 /**
  * 作業記録を期間とプロジェクトで探すための条件です。指定していない項目では絞り込みません。
- * 条件を加える操作は新しい検索条件を返します。現在は期間の終わりと所属の条件を加える操作が未実装で、エラーを送出します。
+ * 条件を加える操作は新しい検索条件を返します。現在は所属の条件を加える操作が未実装で、エラーを送出します。
  */
 export class TimeRecordSearchCriteria {
   /** 期間の始まり。指定していない場合は undefined です。 */
   private periodStart?: Temporal.Instant
+
+  /** 期間の終わり。指定していない場合は undefined です。 */
+  private periodEnd?: Temporal.Instant
 
   /**
    * 指定した時刻以降に開始した記録だけに絞る条件を加えます。
@@ -22,14 +25,14 @@ export class TimeRecordSearchCriteria {
   }
 
   /**
-   * 指定した時刻より前に開始した記録だけに絞る条件を加えます。現在は未実装エラーを送出します。
-   * @param _instant 期間の終わり。ちょうどこの時刻に開始した記録は含みません。
-   * @returns 契約上は、この条件を加えた新しい検索条件。
-   * @throws {Error} 現在は未実装のため、常に送出します。
+   * 指定した時刻より前に開始した記録だけに絞る条件を加えます。
+   * @param instant 期間の終わり。ちょうどこの時刻に開始した記録は含みません。
+   * @returns この条件を加えた新しい検索条件。
    */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  startedBefore(_instant: Temporal.Instant): TimeRecordSearchCriteria {
-    throw new Error('Not implemented')
+  startedBefore(instant: Temporal.Instant): TimeRecordSearchCriteria {
+    const criteria = new TimeRecordSearchCriteria()
+    criteria.periodEnd = instant
+    return criteria
   }
 
   /**
@@ -49,6 +52,7 @@ export class TimeRecordSearchCriteria {
    * @returns すべての条件を満たす場合に true。
    */
   matches(record: TimeRecord): boolean {
-    return this.periodStart === undefined || Temporal.Instant.compare(record.startedAt, this.periodStart) >= 0
+    return (this.periodStart === undefined || Temporal.Instant.compare(record.startedAt, this.periodStart) >= 0)
+      && this.periodEnd === undefined
   }
 }

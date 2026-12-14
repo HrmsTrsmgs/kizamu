@@ -38,8 +38,7 @@ describe('TimeRecordSearchCriteria', () => {
       tested.startedFrom(期間の始まり).matches(arrangeRecord({ startedAt: 期間の始まり })).should.equal(true)
     })
 
-    // 記録検索・TypeScriptのDomain 4: このグループのRGRで、この番号のRedに着手するときに解除する。
-    it.skip('期間の終わりちょうどに開始した記録は検索に一致しません', () => {
+    it('期間の終わりちょうどに開始した記録は検索に一致しません', () => {
       tested.startedBefore(期間の終わり).matches(arrangeRecord({ startedAt: 期間の終わり })).should.equal(false)
     })
 
@@ -69,7 +68,7 @@ describe('TimeRecordSearchCriteria', () => {
 
     // 記録検索・TypeScriptのDomain 8: このグループのRGRで、この番号のRedに着手するときに解除する。
     it.skip('プロジェクトを指定すると所属のない記録は検索に一致しません', () => {
-      tested.belongingTo(開発).matches(arrangeRecord({ project: undefined })).should.equal(false)
+      tested.belongingTo(開発).matches(arrangeRecord()).should.equal(false)
     })
 
     // 記録検索・TypeScriptのDomain 9: このグループのRGRで、この番号のRedに着手するときに解除する。
@@ -79,35 +78,39 @@ describe('TimeRecordSearchCriteria', () => {
 
     // 記録検索・TypeScriptのDomain 10: このグループのRGRで、この番号のRedに着手するときに解除する。
     it.skip('未指定を指定すると所属のない記録は検索に一致します', () => {
-      tested.belongingTo(null).matches(arrangeRecord({ project: undefined })).should.equal(true)
+      tested.belongingTo(null).matches(arrangeRecord()).should.equal(true)
     })
   })
 
   describe('期間とプロジェクトの両方の条件', () => {
-    /** 期間の両端と開発のプロジェクトをすべて指定した検索条件。 */
-    let 期間内の開発: TimeRecordSearchCriteria
-
     beforeEach(() => {
-      期間内の開発 = tested.startedFrom(期間の始まり).startedBefore(期間の終わり).belongingTo(開発)
+      tested = tested.startedFrom(期間の始まり).startedBefore(期間の終わり).belongingTo(開発)
     })
 
     // 記録検索・TypeScriptのDomain 11: このグループのRGRで、この番号のRedに着手するときに解除する。
     it.skip('期間内に開始していても別のプロジェクトの記録は検索に一致しません', () => {
-      期間内の開発.matches(arrangeRecord({ startedAt: 期間内の時刻, project: 調査 })).should.equal(false)
+      tested.matches(arrangeRecord({ project: 調査 })).should.equal(false)
     })
 
     // 記録検索・TypeScriptのDomain 12: このグループのRGRで、この番号のRedに着手するときに解除する。
     it.skip('指定したプロジェクトの記録でも期間の前に開始していれば検索に一致しません', () => {
       const 期間前の記録 = arrangeRecord({ startedAt: 期間の始まり.subtract({ hours: 1 }), project: 開発 })
 
-      期間内の開発.matches(期間前の記録).should.equal(false)
+      tested.matches(期間前の記録).should.equal(false)
     })
 
     // 記録検索・TypeScriptのDomain 13: このグループのRGRで、この番号のRedに着手するときに解除する。
     it.skip('指定したプロジェクトで期間内に開始した記録は記録中でも検索に一致します', () => {
-      const 記録中の記録 = arrangeRecord({ startedAt: 期間内の時刻, endedAt: null, project: 開発 })
+      const 記録中の記録 = arrangeRecord({ endedAt: null, project: 開発 })
 
-      期間内の開発.matches(記録中の記録).should.equal(true)
+      tested.matches(記録中の記録).should.equal(true)
+    })
+
+    // 記録検索・TypeScriptのDomain 15: このグループのRGRで、この番号のRedに着手するときに解除する。
+    it.skip('指定したプロジェクトの記録でも期間の終わりちょうどに開始していれば検索に一致しません', () => {
+      const 期間後の記録 = arrangeRecord({ startedAt: 期間の終わり, project: 開発 })
+
+      tested.matches(期間後の記録).should.equal(false)
     })
   })
 
@@ -117,12 +120,41 @@ describe('TimeRecordSearchCriteria', () => {
 
     tested.matches(arrangeRecord({ project: 調査 })).should.equal(true)
   })
+
+  // 記録検索・TypeScriptのDomain 16: このグループのRGRで、この番号のRedに着手するときに解除する。
+  it.skip('期間の終わりを指定した後に始まりを加えても終わりの条件は保たれます', () => {
+    tested.startedBefore(期間の終わり).startedFrom(期間の始まり).matches(arrangeRecord({ startedAt: 期間の終わり })).should.equal(false)
+  })
+
+  // 記録検索・TypeScriptのDomain 17: このグループのRGRで、この番号のRedに着手するときに解除する。
+  it.skip('プロジェクトを指定した後に期間の始まりを加えてもプロジェクトの条件は保たれます', () => {
+    tested.belongingTo(開発).startedFrom(期間の始まり).matches(arrangeRecord({ project: 調査 })).should.equal(false)
+  })
+
+  // 記録検索・TypeScriptのDomain 18: このグループのRGRで、この番号のRedに着手するときに解除する。
+  it.skip('プロジェクトを指定した後に期間の終わりを加えてもプロジェクトの条件は保たれます', () => {
+    tested.belongingTo(開発).startedBefore(期間の終わり).matches(arrangeRecord({ project: 調査 })).should.equal(false)
+  })
+
+  // 記録検索・TypeScriptのDomain 19: このグループのRGRで、この番号のRedに着手するときに解除する。
+  it.skip('検索条件に期間の始まりを加えても元の検索条件は絞り込まれません', () => {
+    tested.startedFrom(期間の始まり)
+
+    tested.matches(arrangeRecord({ startedAt: 期間の始まり.subtract({ nanoseconds: 1 }) })).should.equal(true)
+  })
+
+  // 記録検索・TypeScriptのDomain 20: このグループのRGRで、この番号のRedに着手するときに解除する。
+  it.skip('検索条件に期間の終わりを加えても元の検索条件は絞り込まれません', () => {
+    tested.startedBefore(期間の終わり)
+
+    tested.matches(arrangeRecord({ startedAt: 期間の終わり })).should.equal(true)
+  })
 })
 
 /**
  * 検索条件と照合する作業記録を用意します。
- * @param overrides 期間内に終了した所属のない記録から変更する、開始時刻・終了時刻・所属。
- * @returns 指定した値以外は、期間内に開始して終了した所属のない記録。
+ * @param overrides 既定値から変更する、開始時刻・終了時刻・所属。
+ * @returns 指定した値を持つ記録。省略した項目は各項目の既定値になります。
  */
 function arrangeRecord({ startedAt = 期間内の時刻, endedAt = startedAt.add({ minutes: 30 }), project }: {
   /** 記録の開始時刻。省略時は期間内の時刻。 */

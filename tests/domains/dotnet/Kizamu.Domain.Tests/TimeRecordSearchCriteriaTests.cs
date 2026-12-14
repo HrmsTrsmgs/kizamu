@@ -28,7 +28,7 @@ public sealed class TimeRecordSearchCriteriaTests
     [Fact]
     public void 条件を指定しない検索は記録に一致します()
     {
-        tested.Matches(Arrange記録(期間内の時刻)).Should().BeTrue();
+        tested.Matches(Arrange記録()).Should().BeTrue();
     }
 
     /// <summary>期間の始まりより前に開始した記録は検索に一致しません。</summary>
@@ -48,7 +48,7 @@ public sealed class TimeRecordSearchCriteriaTests
     }
 
     /// <summary>期間の終わりちょうどに開始した記録は検索に一致しません。</summary>
-    [Fact(Skip = "記録検索・C#のDomain 4: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void 期間の終わりちょうどに開始した記録は検索に一致しません()
     {
         tested.StartedBefore(期間の終わり).Matches(Arrange記録(期間の終わり)).Should().BeFalse();
@@ -67,7 +67,7 @@ public sealed class TimeRecordSearchCriteriaTests
     [Fact(Skip = "記録検索・C#のDomain 6: このグループのRGRで、この番号のRedに着手するときに解除する")]
     public void プロジェクトを指定すると別のプロジェクトの記録は検索に一致しません()
     {
-        tested.BelongingTo(開発).Matches(Arrange記録(期間内の時刻, 調査)).Should().BeFalse();
+        tested.BelongingTo(開発).Matches(Arrange記録(project: 調査)).Should().BeFalse();
     }
 
     /// <summary>指定したプロジェクトと識別子が同じなら名前が違っていても記録は検索に一致します。</summary>
@@ -76,35 +76,35 @@ public sealed class TimeRecordSearchCriteriaTests
     {
         var 改名前の開発 = new Project("改名前の開発", "development");
 
-        tested.BelongingTo(開発).Matches(Arrange記録(期間内の時刻, 改名前の開発)).Should().BeTrue();
+        tested.BelongingTo(開発).Matches(Arrange記録(project: 改名前の開発)).Should().BeTrue();
     }
 
     /// <summary>プロジェクトを指定すると所属のない記録は検索に一致しません。</summary>
     [Fact(Skip = "記録検索・C#のDomain 8: このグループのRGRで、この番号のRedに着手するときに解除する")]
     public void プロジェクトを指定すると所属のない記録は検索に一致しません()
     {
-        tested.BelongingTo(開発).Matches(Arrange記録(期間内の時刻, project: null)).Should().BeFalse();
+        tested.BelongingTo(開発).Matches(Arrange記録()).Should().BeFalse();
     }
 
     /// <summary>未指定を指定するとプロジェクトに属する記録は検索に一致しません。</summary>
     [Fact(Skip = "記録検索・C#のDomain 9: このグループのRGRで、この番号のRedに着手するときに解除する")]
     public void 未指定を指定するとプロジェクトに属する記録は検索に一致しません()
     {
-        tested.BelongingTo(null).Matches(Arrange記録(期間内の時刻, 開発)).Should().BeFalse();
+        tested.BelongingTo(null).Matches(Arrange記録(project: 開発)).Should().BeFalse();
     }
 
     /// <summary>未指定を指定すると所属のない記録は検索に一致します。</summary>
     [Fact(Skip = "記録検索・C#のDomain 10: このグループのRGRで、この番号のRedに着手するときに解除する")]
     public void 未指定を指定すると所属のない記録は検索に一致します()
     {
-        tested.BelongingTo(null).Matches(Arrange記録(期間内の時刻, project: null)).Should().BeTrue();
+        tested.BelongingTo(null).Matches(Arrange記録()).Should().BeTrue();
     }
 
     /// <summary>期間内に開始していても別のプロジェクトの記録は検索に一致しません。</summary>
     [Fact(Skip = "記録検索・C#のDomain 11: このグループのRGRで、この番号のRedに着手するときに解除する")]
     public void 期間内に開始していても別のプロジェクトの記録は検索に一致しません()
     {
-        期間内の開発.Matches(Arrange記録(期間内の時刻, 調査)).Should().BeFalse();
+        期間内の開発.Matches(Arrange記録(project: 調査)).Should().BeFalse();
     }
 
     /// <summary>指定したプロジェクトの記録でも期間の前に開始していれば検索に一致しません。</summary>
@@ -127,13 +127,63 @@ public sealed class TimeRecordSearchCriteriaTests
     {
         _ = tested.BelongingTo(開発);
 
-        tested.Matches(Arrange記録(期間内の時刻, 調査)).Should().BeTrue();
+        tested.Matches(Arrange記録(project: 調査)).Should().BeTrue();
+    }
+
+    /// <summary>指定したプロジェクトの記録でも期間の終わりちょうどに開始していれば検索に一致しません。</summary>
+    [Fact(Skip = "記録検索・C#のDomain 15: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    public void 指定したプロジェクトの記録でも期間の終わりちょうどに開始していれば検索に一致しません()
+    {
+        期間内の開発.Matches(Arrange記録(期間の終わり, 開発)).Should().BeFalse();
+    }
+
+    /// <summary>期間の終わりを指定した後に始まりを加えても終わりの条件は保たれます。</summary>
+    [Fact(Skip = "記録検索・C#のDomain 16: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    public void 期間の終わりを指定した後に始まりを加えても終わりの条件は保たれます()
+    {
+        tested.StartedBefore(期間の終わり).StartedFrom(期間の始まり).Matches(Arrange記録(期間の終わり)).Should().BeFalse();
+    }
+
+    /// <summary>プロジェクトを指定した後に期間の始まりを加えてもプロジェクトの条件は保たれます。</summary>
+    [Fact(Skip = "記録検索・C#のDomain 17: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    public void プロジェクトを指定した後に期間の始まりを加えてもプロジェクトの条件は保たれます()
+    {
+        tested.BelongingTo(開発).StartedFrom(期間の始まり).Matches(Arrange記録(project: 調査)).Should().BeFalse();
+    }
+
+    /// <summary>プロジェクトを指定した後に期間の終わりを加えてもプロジェクトの条件は保たれます。</summary>
+    [Fact(Skip = "記録検索・C#のDomain 18: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    public void プロジェクトを指定した後に期間の終わりを加えてもプロジェクトの条件は保たれます()
+    {
+        tested.BelongingTo(開発).StartedBefore(期間の終わり).Matches(Arrange記録(project: 調査)).Should().BeFalse();
+    }
+
+    /// <summary>検索条件に期間の始まりを加えても元の検索条件は絞り込まれません。</summary>
+    [Fact(Skip = "記録検索・C#のDomain 19: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    public void 検索条件に期間の始まりを加えても元の検索条件は絞り込まれません()
+    {
+        _ = tested.StartedFrom(期間の始まり);
+
+        tested.Matches(Arrange記録(期間の始まり.AddTicks(-1))).Should().BeTrue();
+    }
+
+    /// <summary>検索条件に期間の終わりを加えても元の検索条件は絞り込まれません。</summary>
+    [Fact(Skip = "記録検索・C#のDomain 20: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    public void 検索条件に期間の終わりを加えても元の検索条件は絞り込まれません()
+    {
+        _ = tested.StartedBefore(期間の終わり);
+
+        tested.Matches(Arrange記録(期間の終わり)).Should().BeTrue();
     }
 
     /// <summary>指定した時刻に開始し、30分後に終了した記録を用意します。</summary>
-    /// <param name="startedAt">記録の開始時刻。</param>
+    /// <param name="startedAt">記録の開始時刻。省略時は期間内の時刻。</param>
     /// <param name="project">記録の所属先。省略時は所属なし。</param>
     /// <returns>検索条件と照合する終了済みの記録。</returns>
-    static TimeRecord Arrange記録(DateTimeOffset startedAt, Project? project = null) =>
-        new(Guid.NewGuid(), startedAt, startedAt.AddMinutes(30), project);
+    static TimeRecord Arrange記録(DateTimeOffset? startedAt = null, Project? project = null)
+    {
+        var 開始時刻 = startedAt ?? 期間内の時刻;
+
+        return new(Guid.NewGuid(), 開始時刻, 開始時刻.AddMinutes(30), project);
+    }
 }
