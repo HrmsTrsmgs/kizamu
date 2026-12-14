@@ -347,7 +347,7 @@ public sealed class RecordingSessionViewModelTests
 
     /// <summary>初回一覧の認証切れで閉じたセッションは、遅れて登録が成功しても復帰しません。</summary>
     /// <returns>一覧の認証切れ直後と登録成功後にセッションと再ログイン案内を確認するまでのタスク。</returns>
-    [Fact(Skip = "Blazor一覧の認証切れと登録 2: 一覧の認証切れ後に登録が成功する順序は未検証のため、この順序の検証に着手するときに解除する")]
+    [Fact]
     public async Task 一覧の認証切れ後に登録が成功してもセッションを閉じたまま再ログインの案内を保ちます()
     {
         var (一覧取得, 一覧応答, 登録, 登録応答) = Arrange一覧取得と登録の応答待ち();
