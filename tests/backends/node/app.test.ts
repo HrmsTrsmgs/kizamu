@@ -96,8 +96,7 @@ describe('Googleの署名検証と実際の記録サービスをつないだア�
     response.statusCode.should.equal(HttpStatus.HTTP_STATUS_NOT_FOUND)
   })
 
-  // 07-接続-02 プロジェクト別の同時記録は未検証です。Nodeで開始から片方の終了後の一覧までを確認するときに解除します。
-  test.skip('二つのプロジェクトで開始し一方を終了すると一覧では所属を保ったまま他方だけが記録中です', async () => {
+  test('二つのプロジェクトで開始し一方を終了すると一覧のJSONでは所属を保ったまま他方だけが記録中です', async () => {
     const 開発ID = await arrangeRegisteredProjectId()
     const 調査ID = await arrangeRegisteredProjectId(undefined, '調査')
 
@@ -184,7 +183,7 @@ describe('Googleの署名検証と実際の記録サービスをつないだア�
   })
 
   /**
-   * 本人として開始APIを呼び、終了や一覧との照合に使う識別子を取得します。
+   * 本人として開始APIを呼び、終了や一覧との照合に使う識別子が空でない文字列であることを確認します。
    * @param projectId 記録の所属先。省略時は未指定で開始します。
    * @returns 開始応答から読み取った記録IDを返すPromise。
    */
@@ -193,7 +192,9 @@ describe('Googleの署名検証と実際の記録サービスをつないだア�
       ? await tested.inject({ method: 'POST', url: '/api/time-records/start', headers: 認証済みのヘッダー() })
       : await プロジェクトを指定して開始を求める(projectId)
     response.statusCode.should.equal(HttpStatus.HTTP_STATUS_CREATED)
-    return response.json<TimeRecordResponse>().id
+    const startedRecord = response.json<TimeRecordResponse>()
+    startedRecord.should.have.property('id').that.is.a('string').and.not.equal('')
+    return startedRecord.id
   }
 
   /**
