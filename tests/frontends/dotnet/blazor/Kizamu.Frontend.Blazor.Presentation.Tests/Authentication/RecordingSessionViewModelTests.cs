@@ -96,7 +96,7 @@ public sealed class RecordingSessionViewModelTests
     [Fact]
     public async Task 一覧取得中に別の認証通知が届いても最初のセッションを保ちます()
     {
-        var (応答, gateway) = ArrangeFor一覧取得中に別の認証通知が届いても最初のセッションを保ちます();
+        var (応答, gateway) = Arrange一覧応答の保留();
 
         var 最初のログイン = tested.SignInAsync(最初のトークン);
         var 最初のセッション = CurrentSession;
@@ -109,17 +109,6 @@ public sealed class RecordingSessionViewModelTests
         記録のトークン.Should().Equal("first-token");
         プロジェクトのトークン.Should().Equal("first-token");
         gateway.ShouldHaveReceivedListRequest(Times.Once());
-    }
-
-    /// <summary>全ての認証結果に同じプロジェクトサービスを割り当て、一覧応答を保留して要求回数を確認できるようにします。</summary>
-    /// <returns>保留したプロジェクト一覧の応答を完了できる完了源と、一覧要求の回数を検査するためのサービス。</returns>
-    (TaskCompletionSource<ImmutableArray<Project>> Response, IProjectGateway Gateway)
-        ArrangeFor一覧取得中に別の認証通知が届いても最初のセッションを保ちます()
-    {
-        var response = new TaskCompletionSource<ImmutableArray<Project>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var gateway = ProjectGatewayMocks.CreateWithListResponse(response.Task);
-        createProjects = _ => gateway;
-        return (response, gateway);
     }
 
     /// <summary>一覧取得が終わった後に再び認証結果が届いても記録画面を作り直しません。</summary>
@@ -336,6 +325,74 @@ public sealed class RecordingSessionViewModelTests
 
         await tested.SignInAsync(最初のトークン);
 
+        tested.Session.Should().BeNull();
+        tested.IsAuthenticationRequired.Should().BeTrue();
+    }
+
+    /// <summary>初回一覧の取得中に登録が成功しても、一覧の認証切れを受けた時点で再ログインが必要になります。</summary>
+    /// <returns>一覧の認証切れ後にセッションと再ログイン案内を確認するまでのタスク。</returns>
+    [Fact(Skip = "Blazor一覧の認証切れと登録 1: 登録成功後に一覧の認証が切れる順序は未検証のため、この順序の検証に着手するときに解除する")]
+    public async Task 登録成功後に一覧の認証が切れるとセッションを閉じ再ログインを案内します()
+    {
+        var (一覧取得, 一覧応答, 登録, 登録応答) = Arrange一覧取得と登録の応答待ち();
+
+        登録応答.SetResult(開発);
+        await 登録;
+        一覧応答.SetException(new AuthenticationRequiredException());
+        await 一覧取得;
+
+        tested.Session.Should().BeNull();
+        tested.IsAuthenticationRequired.Should().BeTrue();
+    }
+
+    /// <summary>初回一覧の認証切れで閉じたセッションは、遅れて登録が成功しても復帰しません。</summary>
+    /// <returns>一覧の認証切れ直後と登録成功後にセッションと再ログイン案内を確認するまでのタスク。</returns>
+    [Fact(Skip = "Blazor一覧の認証切れと登録 2: 一覧の認証切れ後に登録が成功する順序は未検証のため、この順序の検証に着手するときに解除する")]
+    public async Task 一覧の認証切れ後に登録が成功してもセッションを閉じたまま再ログインの案内を保ちます()
+    {
+        var (一覧取得, 一覧応答, 登録, 登録応答) = Arrange一覧取得と登録の応答待ち();
+
+        一覧応答.SetException(new AuthenticationRequiredException());
+        await 一覧取得;
+        tested.Session.Should().BeNull();
+        tested.IsAuthenticationRequired.Should().BeTrue();
+
+        登録応答.SetResult(開発);
+        await 登録;
+        tested.Session.Should().BeNull();
+        tested.IsAuthenticationRequired.Should().BeTrue();
+    }
+
+    /// <summary>初回一覧の取得中に登録が通常の失敗で終わっても、一覧の認証切れを受けた時点で再ログインが必要になります。</summary>
+    /// <returns>一覧の認証切れ後にセッションと再ログイン案内を確認するまでのタスク。</returns>
+    [Fact(Skip = "Blazor一覧の認証切れと登録 3: 登録の通常失敗後に一覧の認証が切れる順序は未検証のため、この順序の検証に着手するときに解除する")]
+    public async Task 登録の通常失敗後に一覧の認証が切れるとセッションを閉じ再ログインを案内します()
+    {
+        var (一覧取得, 一覧応答, 登録, 登録応答) = Arrange一覧取得と登録の応答待ち();
+
+        登録応答.SetException(new InvalidOperationException());
+        await 登録;
+        一覧応答.SetException(new AuthenticationRequiredException());
+        await 一覧取得;
+
+        tested.Session.Should().BeNull();
+        tested.IsAuthenticationRequired.Should().BeTrue();
+    }
+
+    /// <summary>初回一覧の認証切れで閉じたセッションは、遅れて登録が通常の失敗で終わっても復帰しません。</summary>
+    /// <returns>一覧の認証切れ直後と登録失敗後にセッションと再ログイン案内を確認するまでのタスク。</returns>
+    [Fact(Skip = "Blazor一覧の認証切れと登録 4: 一覧の認証切れ後に登録が通常失敗する順序は未検証のため、この順序の検証に着手するときに解除する")]
+    public async Task 一覧の認証切れ後に登録が通常失敗してもセッションを閉じたまま再ログインの案内を保ちます()
+    {
+        var (一覧取得, 一覧応答, 登録, 登録応答) = Arrange一覧取得と登録の応答待ち();
+
+        一覧応答.SetException(new AuthenticationRequiredException());
+        await 一覧取得;
+        tested.Session.Should().BeNull();
+        tested.IsAuthenticationRequired.Should().BeTrue();
+
+        登録応答.SetException(new InvalidOperationException());
+        await 登録;
         tested.Session.Should().BeNull();
         tested.IsAuthenticationRequired.Should().BeTrue();
     }
@@ -576,6 +633,39 @@ public sealed class RecordingSessionViewModelTests
     /// <param name="error">プロジェクト一覧取得に対して返す例外。</param>
     void Arrange一覧取得の失敗(Exception error) =>
         createProjects = _ => ProjectGatewayMocks.CreateWithListResponse(Task.FromException<ImmutableArray<Project>>(error));
+
+    /// <summary>全ての認証結果に同じプロジェクトサービスを割り当て、一覧応答を保留して要求回数を確認できるようにします。</summary>
+    /// <returns>保留したプロジェクト一覧の応答を完了できる完了源と、一覧要求の回数を検査するためのサービス。</returns>
+    (TaskCompletionSource<ImmutableArray<Project>> Response, IProjectGateway Gateway)
+        Arrange一覧応答の保留()
+    {
+        var response = new TaskCompletionSource<ImmutableArray<Project>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var gateway = ProjectGatewayMocks.CreateWithListResponse(response.Task);
+        createProjects = _ => gateway;
+        return (response, gateway);
+    }
+
+    /// <summary>同じセッションで初回一覧の取得とプロジェクトの登録を開始し、どちらも応答待ちにします。</summary>
+    /// <returns>一覧取得と登録の各操作の完了を待つタスクと、それぞれの応答を独立して返せる完了源。</returns>
+    (
+        Task 一覧取得,
+        TaskCompletionSource<ImmutableArray<Project>> 一覧応答,
+        Task 登録,
+        TaskCompletionSource<Project> 登録応答)
+        Arrange一覧取得と登録の応答待ち()
+    {
+        var (一覧応答, gateway) = Arrange一覧応答の保留();
+        var 登録応答 = new TaskCompletionSource<Project>(TaskCreationOptions.RunContinuationsAsynchronously);
+        gateway.RespondWithRegistration(登録応答.Task);
+
+        var 一覧取得 = tested.SignInAsync(最初のトークン);
+        var フォーム = CurrentSession.ProjectTabs.Registration;
+        フォーム.Open();
+        フォーム.ProjectName = 開発.Name;
+        var 登録 = tested.RegisterProjectAsync(CurrentSession);
+        gateway.ShouldHaveReceivedRegistrationRequest(開発.Name, Times.Once());
+        return (一覧取得, 一覧応答, 登録, 登録応答);
+    }
 
     /// <summary>前のセッションの一覧応答を保留し、次の一覧は既定の空一覧か指定した一覧にします。</summary>
     /// <param name="nextProjects">再ログイン後の一覧として返すプロジェクト群。指定しない場合は既定の空一覧を返します。</param>
