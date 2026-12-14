@@ -17,7 +17,7 @@ public static class ExcelTimeRecordImporter
     /// 作業記録表とプロジェクト表のうち、取得できない表だけを0件として扱います。
     /// 取得後の行の列挙や変換で発生した例外は呼び出し元へ伝えます。
     /// </remarks>
-    /// <returns>読み込んだ作業記録と、作業記録のないものも含む登録プロジェクトの一覧。開始日時が空欄の行は除外し、「プロジェクト番号」列と「プロジェクト」列が空欄の記録はプロジェクト未指定（<see langword="null"/>）にします。同じ番号のプロジェクトは同じインスタンスを共有します。</returns>
+    /// <returns>読み込んだ作業記録と、作業記録のないものも含む登録プロジェクトの一覧。開始日時が空欄の行は除外し、「プロジェクト番号」列と「プロジェクト」列が空欄の記録はプロジェクト未指定（<see langword="null"/>）にします。プロジェクト表の「アーカイブ済み」列から各プロジェクトのアーカイブ状態を復元します。同じ番号のプロジェクトは同じインスタンスを共有します。</returns>
     /// <exception cref="InvalidDataException">作業記録表の行が指すプロジェクト番号がプロジェクト表にないとき。その番号のプロジェクト名と、その行の「プロジェクト」列の名前が異なるとき。プロジェクト番号が空欄で「プロジェクト」列に名前があるとき。プロジェクト表の番号が重複しているとき。または、番号のあるプロジェクト行のアーカイブ済み欄が空欄のとき。</exception>
     public static (IReadOnlyList<TimeRecord> TimeRecords, IReadOnlyCollection<Project> Projects) Import(Stream source)
     {
@@ -108,7 +108,7 @@ public static class ExcelTimeRecordImporter
     /// プロジェクト表の番号ごとに <see cref="Project"/> を1つ作成し、番号からそのインスタンスを引ける対応表を返します。
     /// </summary>
     /// <param name="rows">プロジェクト表の行。番号が空欄の行は対応表に含めません。</param>
-    /// <returns>プロジェクト表の番号から、その行の名前で作成した <see cref="Project"/> への対応表。</returns>
+    /// <returns>プロジェクト表の番号から、その行から名前とアーカイブ状態を復元した <see cref="Project"/> への対応表。</returns>
     /// <exception cref="InvalidDataException">プロジェクト表の番号が重複しているか、番号のある行のアーカイブ済み欄が空欄のとき。</exception>
     static Dictionary<int, Project> CreateProjectsByNumber(IEnumerable<ProjectRow> rows) =>
         (
