@@ -205,20 +205,11 @@ public sealed class TimeRecordOperationsTests
     [Fact]
     public void 保存先にない記録の終了を要求するとTimeRecordNotFoundExceptionが投げられます()
     {
-        var id = ArrangeFor保存先にない記録の終了を要求するとTimeRecordNotFoundExceptionが投げられます();
+        var id = Arrange保存先にない記録の識別子();
 
         var 終了する = () => tested.End(id);
 
         終了する.Should().ThrowExactly<TimeRecordNotFoundException>();
-    }
-
-    /// <summary>対象の記録が存在せず、終了要求が記録の不在として扱われる保存先を用意します。</summary>
-    /// <returns>保存先の更新要求で不在と判定する作業記録識別子。</returns>
-    Guid ArrangeFor保存先にない記録の終了を要求するとTimeRecordNotFoundExceptionが投げられます()
-    {
-        var id = Guid.NewGuid();
-        repository.Setup(it => it.Update(id, It.IsAny<Func<TimeRecord, TimeRecord>>())).Throws<TimeRecordNotFoundException>();
-        return id;
     }
 
     /// <summary>本人の保存先で指定した完了記録の識別子と所属を保ち、開始・終了時刻を両方更新することを確かめます。</summary>
@@ -232,6 +223,17 @@ public sealed class TimeRecordOperationsTests
         tested.CorrectTimes(記録.Id, 修正後の開始時刻, 修正後の終了時刻);
 
         更新後の記録.Should().Equal(new TimeRecord(記録.Id, 修正後の開始時刻, 修正後の終了時刻, 開発));
+    }
+
+    /// <summary>本人の保存先に時刻修正の対象がない場合、記録の不在を示す例外が呼び出し側へ届くことを確かめます。</summary>
+    [Fact]
+    public void 本人の保存先にない記録の時刻修正を要求するとTimeRecordNotFoundExceptionが投げられます()
+    {
+        var id = Arrange保存先にない記録の識別子();
+
+        var 時刻を修正する = () => tested.CorrectTimes(id, 早い時刻, 中間の時刻);
+
+        時刻を修正する.Should().ThrowExactly<TimeRecordNotFoundException>();
     }
 
     /// <summary>保存先の一覧が空なら、取得結果も空になることを確かめます。</summary>
@@ -343,6 +345,15 @@ public sealed class TimeRecordOperationsTests
         var record = Arrange更新対象の記録(startedAt, endedAt, project);
         timeProvider.SetUtcNow(requestedAt);
         return record;
+    }
+
+    /// <summary>指定した識別子の記録がないことを更新時に通知する保存先を用意します。</summary>
+    /// <returns>保存先の更新要求で不在と判定する作業記録識別子。</returns>
+    Guid Arrange保存先にない記録の識別子()
+    {
+        var id = Guid.NewGuid();
+        repository.Setup(it => it.Update(id, It.IsAny<Func<TimeRecord, TimeRecord>>())).Throws<TimeRecordNotFoundException>();
+        return id;
     }
 
     /// <summary>指定した記録に対する更新を受け付け、保存する内容を観測できるようにします。</summary>
