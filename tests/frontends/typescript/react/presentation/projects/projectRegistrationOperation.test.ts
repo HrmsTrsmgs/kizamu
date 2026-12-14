@@ -133,8 +133,7 @@ describe('createProjectRegistrationOperation', () => {
       dispatch.mock.calls.should.toStrictEqual([[{ type: 'projectRegistered', project: 通常の登録結果, dialogId: 送信時.dialogId }]])
     })
 
-    // プロジェクト登録 03 通常失敗の通知内容は直接検証していないため、Issue #73 で通常失敗の通知を検証するときに解除する。
-    it.skip('登録が通常の失敗で終わると送信時のダイアログIDを付けて失敗を通知します', async () => {
+    it('登録が通常の失敗で終わると送信時のダイアログIDを付けて失敗を通知します', async () => {
       arrangeRegistrationFailure(new Error('登録失敗'))
 
       await registerProjectFromDialog(送信時, gateway, tested, dispatch)
