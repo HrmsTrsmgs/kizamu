@@ -3,7 +3,7 @@ using Kizamu.Domain;
 
 namespace Kizamu.Backend.AspNetCore.Application.TimeRecords;
 
-/// <summary>検証済みの利用者が所有する作業記録を開始・終了・一覧取得します。</summary>
+/// <summary>検証済みの利用者が所有する作業記録を開始・終了・時刻修正・一覧取得します。</summary>
 /// <param name="timeProvider">記録の開始・終了時刻の取得元。</param>
 /// <param name="repository">利用者本人の作業記録の保存先。</param>
 /// <param name="projects">利用者本人が登録したプロジェクトの保存先。</param>
@@ -69,6 +69,7 @@ public sealed class TimeRecordOperations(
     /// <param name="id">修正する記録の識別子。</param>
     /// <param name="startedAt">修正後の開始時刻。</param>
     /// <param name="endedAt">修正後の終了時刻。</param>
+    /// <exception cref="TimeRecordNotFoundException">この利用者の保存先に指定した記録がない場合。</exception>
     public void CorrectTimes(Guid id, DateTimeOffset startedAt, DateTimeOffset endedAt)
     {
         repository.Update(id, record => record.CorrectTimes(startedAt, endedAt));
