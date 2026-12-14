@@ -2,13 +2,13 @@ import { randomUUID } from 'node:crypto'
 import { Project } from 'kizamu-domain-typescript'
 import type { ProjectRepository } from './projectRepository.js'
 
-/** 一人の利用者のプロジェクト登録と一覧取得を扱います。 */
+/** 一人の利用者のプロジェクトの登録・一覧取得・名前変更を扱います。 */
 export class ProjectOperations {
   /**
-   * 一人の利用者のプロジェクト登録・取得を行う操作を生成します。
-   * @param repository 新規登録と登録済みプロジェクトの取得を扱う、同一利用者の保存先。
+   * 一人の利用者に対応するプロジェクト操作を生成します。
+   * @param repository 操作対象の利用者のプロジェクト保存先。
    */
-  constructor(/** 登録先と一覧の取得先を同じ利用者にそろえる保存先。 */ private readonly repository: ProjectRepository) {}
+  constructor(/** すべての操作で共用する利用者ごとの保存先。 */ private readonly repository: ProjectRepository) {}
 
   /**
    * 指定した名前の新しいプロジェクトを登録します。

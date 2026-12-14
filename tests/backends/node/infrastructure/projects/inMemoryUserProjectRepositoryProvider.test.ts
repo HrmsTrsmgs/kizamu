@@ -64,6 +64,31 @@ describe('本人のプロジェクトを保存したとき', () => {
     tested.for(本人).all().should.toStrictEqual([開発, 調査])
   })
 
+  describe('開発の次に調査を保存したとき', () => {
+    beforeEach(() => {
+      arrangeSavedProjects(本人, 調査)
+    })
+
+    // 06-保存-04 複数件のうち一件の置き換えは未検証です。同じ識別子の要素だけを置き換えて登録順を保ち成功を返すことを確認するRedで解除します。
+    test.skip('保存済みの二件のうち一件を置き換えると成功を返し同じ識別子の要素だけが変わり登録順は保たれます', () => {
+      tested.for(本人).replace(new Project('製品開発', 開発.id)).should.equal(true)
+
+      tested.for(本人).all().should.toStrictEqual([new Project('製品開発', 'development'), new Project('調査', 'research')])
+    })
+
+    // 06-保存-05 未登録の識別子での置き換えは未検証です。失敗を返して一覧を維持することを確認するRedで解除します。
+    test.skip('未登録の識別子で置き換えると失敗を返し一覧は変わりません', () => {
+      tested.for(本人).replace(new Project('製品開発', 'missing')).should.equal(false)
+
+      tested.for(本人).all().should.toStrictEqual([開発, 調査])
+    })
+  })
+
+  // 06-保存-06 同じ名前での置き換えは未検証です。登録済みの識別子で同名の置き換えが成功することを確認するRedで解除します。
+  test.skip('登録済みのプロジェクトを同じ名前で置き換えても成功を返します', () => {
+    tested.for(本人).replace(new Project(開発.name, 開発.id)).should.equal(true)
+  })
+
   test('同じ利用者でも別のプロバイダーの保存先には元のプロジェクトが入りません', () => {
     new InMemoryUserProjectRepositoryProvider().for(本人).all().should.toStrictEqual([])
   })

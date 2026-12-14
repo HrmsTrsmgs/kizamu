@@ -4,9 +4,9 @@ import { ProjectOperations } from '../../../../../src/backends/node/application/
 import { createProjectRepositoryMock } from '../../test/createProjectRepositoryMock.js'
 
 describe('ProjectOperations', () => {
-  /** ケースごとに一覧応答と追加要求を観測する保存先。 */
+  /** ケースごとに一覧応答と追加・置き換え要求を観測する保存先。 */
   let repository: ReturnType<typeof createProjectRepositoryMock>
-  /** ケースの登録と一覧を扱う操作。 */
+  /** ケースの登録・一覧取得・名前変更を扱う操作。 */
   let tested: ProjectOperations
   /** 保存済みのプロジェクトの一覧に含めるプロジェクト。 */
   let 開発: Project
@@ -69,6 +69,25 @@ describe('ProjectOperations', () => {
 
     開発.should.have.property('id').that.is.a('string').and.matches(/\S/)
     調査.should.have.property('id').that.is.a('string').and.matches(/\S/).and.not.equal(開発.id)
+  })
+
+  // 06-業務-03 名前変更時の置き換え要求は未検証です。指定した識別子と新しい名前で一度だけ要求し成功を返すことを確認するRedで解除します。
+  test.skip('指定した識別子と新しい名前で一度だけ置き換えを要求し成功を返します', () => {
+    arrangeFor指定した識別子と新しい名前で一度だけ置き換えを要求し成功を返します()
+
+    tested.rename('development', '製品開発').should.equal(true)
+
+    repository.replace.should.toHaveBeenCalledExactlyOnceWith(new Project('製品開発', 'development'))
+  })
+
+  /** 保存先がプロジェクトの置き換えに成功するようにします。 */
+  function arrangeFor指定した識別子と新しい名前で一度だけ置き換えを要求し成功を返します() {
+    repository.replace.mockReturnValue(true)
+  }
+
+  // 06-業務-04 保存先が置き換えに失敗した場合の戻り値は未検証です。名前変更が失敗を返すことを確認するRedで解除します。
+  test.skip('保存先が置き換えに失敗すると名前変更は失敗を返します', () => {
+    tested.rename('development', '製品開発').should.equal(false)
   })
 
   /** 登録したプロジェクトを記憶し、後の一覧取得で追加順に返します。 */

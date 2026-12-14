@@ -1,6 +1,6 @@
 import type { Project } from 'kizamu-domain-typescript'
 
-/** 一人の利用者のプロジェクトを登録・列挙する保存先。 */
+/** 一人の利用者のプロジェクトの登録・列挙・置き換えを扱う保存先。 */
 export interface ProjectRepository {
   /**
    * この利用者の一覧にプロジェクトを加えます。

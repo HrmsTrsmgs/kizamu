@@ -11,7 +11,7 @@ export class ProjectOperationsFactory {
   constructor(/** 呼び出しごとに対象利用者の保存先を選ぶための提供元。 */ private readonly repositoryProvider: UserProjectRepositoryProvider) {}
 
   /**
-   * 指定された利用者のプロジェクトだけを登録・取得できる操作を返します。
+   * 指定された利用者のプロジェクトだけを対象とする操作を返します。
    * @param user 操作対象の保存先を決める利用者。
    * @returns 指定した利用者のプロジェクト保存先を操作するインスタンス。
    */
