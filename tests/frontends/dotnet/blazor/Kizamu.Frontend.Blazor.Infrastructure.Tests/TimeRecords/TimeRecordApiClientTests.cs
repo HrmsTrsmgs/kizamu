@@ -66,6 +66,41 @@ public sealed class TimeRecordApiClientTests : IDisposable
         受信した記録.Should().BeEquivalentTo(記録, it => it.WithStrictOrdering());
     }
 
+    /// <summary>一覧JSONで指定された所属を記録ごとに復元し、nullと省略は未指定として扱います。</summary>
+    /// <returns>記録一覧の受信と所属の検証が完了するまでのタスク。</returns>
+    [Fact(Skip = "07-通信-01 一覧での所属の復元は未検証です。Blazorの通信クライアントで記録ごとの所属を確認するときに解除します。")]
+    public async Task 一覧JSONでは記録ごとにprojectIdで所属を区別しnullと省略は未指定になります()
+    {
+        var (nullの記録ID, 省略した記録ID) =
+            ArrangeFor一覧JSONでは記録ごとにprojectIdで所属を区別しnullと省略は未指定になります("development", "research");
+
+        var 記録 = await tested.GetTimeRecordsAsync();
+
+        (記録.Single(it => it.Id == 記録ID).Project?.Id).Should().Be("development");
+        (記録.Single(it => it.Id == 別の記録ID).Project?.Id).Should().Be("research");
+        記録.Single(it => it.Id == nullの記録ID).Project.Should().BeNull();
+        記録.Single(it => it.Id == 省略した記録ID).Project.Should().BeNull();
+    }
+
+    /// <summary>二つの所属と、所属のnullと省略をそれぞれ別の記録として返す一覧を用意します。</summary>
+    /// <param name="developmentId">通常の記録IDに対応する開発プロジェクトの識別子。</param>
+    /// <param name="researchId">別の記録IDに対応する調査プロジェクトの識別子。</param>
+    /// <returns>所属の値がnullの記録と、所属の項目を省略した記録の識別子。</returns>
+    (Guid NullProject, Guid OmittedProject) ArrangeFor一覧JSONでは記録ごとにprojectIdで所属を区別しnullと省略は未指定になります(
+        string developmentId, string researchId)
+    {
+        var nullの記録ID = Guid.NewGuid();
+        var 省略した記録ID = Guid.NewGuid();
+        handler.RespondWithJson<object[]>(
+            [
+                new { id = 記録ID, startedAt = 開始時刻, endedAt = 終了時刻, projectId = developmentId },
+                new { id = 別の記録ID, startedAt = 開始時刻, endedAt = 終了時刻, projectId = researchId },
+                new { id = nullの記録ID, startedAt = 開始時刻, endedAt = 終了時刻, projectId = (string?)null },
+                終了した記録 with { Id = 省略した記録ID },
+            ]);
+        return (nullの記録ID, 省略した記録ID);
+    }
+
     /// <summary>記録一覧APIの成功応答JSONにnullの要素があるとJsonExceptionが発生します。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
@@ -222,6 +257,20 @@ public sealed class TimeRecordApiClientTests : IDisposable
         TimeRecord 受信した記録 = await tested.EndTimeRecordAsync(終了対象の記録);
 
         受信した記録.Should().BeEquivalentTo(終了した記録);
+    }
+
+    /// <summary>終了応答に所属の項目がなくても、終了した記録は要求時のプロジェクトに所属します。</summary>
+    /// <returns>終了応答の受信と終了した記録の検証が完了するまでのタスク。</returns>
+    [Fact(Skip = "07-通信-03 終了時の所属の維持は未検証です。Blazorで所属を含まない終了応答の変換を確認するときに解除します。")]
+    public async Task 終了応答のJSONにprojectIdがなくても終了した記録は元のプロジェクトに所属します()
+    {
+        Arrange終了応答();
+        var 終了対象 = 終了対象の記録.AssignProject(new Project("開発", "development"));
+
+        var 終了後の記録 = await tested.EndTimeRecordAsync(終了対象);
+
+        終了後の記録.EndedAt.Should().Be(終了時刻);
+        (終了後の記録.Project?.Id).Should().Be("development");
     }
 
     /// <summary>記録終了APIのJSON応答が指定と異なる記録IDを返すとInvalidDataExceptionが発生します。</summary>

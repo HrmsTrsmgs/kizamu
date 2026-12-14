@@ -1,5 +1,5 @@
 import { constants as HttpStatus } from 'node:http2'
-import { TimeRecord } from 'kizamu-domain-typescript'
+import { Project, TimeRecord } from 'kizamu-domain-typescript'
 import { describe, it } from 'vitest'
 import { setupFetchMock } from '../fetchMock'
 import { AuthenticationRequiredError } from '../../../../../../src/frontends/typescript/react/src/presentation/authentication/authenticationRequiredError'
@@ -147,6 +147,38 @@ describe('timeRecordApiClient', () => {
     ;(await tested.getTimeRecords()).should.toStrictEqual([記録中の記録])
   })
 
+  // 07-通信-02 一覧での所属の復元は未検証です。Reactの通信クライアントで記録ごとの所属を確認するときに解除します。
+  it.skip('一覧JSONでは記録ごとにprojectIdで所属を区別しnullと省略は未指定になります', async () => {
+    const { nullの記録ID, 省略した記録ID } = arrangeProjectListJsonResponse('development', 'research')
+
+    const 記録 = await tested.getTimeRecords()
+
+    記録.map(({ id, project }) => ({ id, projectId: project ? project.id : null })).should.have.deep.members([
+      { id: 記録ID, projectId: 'development' },
+      { id: 次の記録ID, projectId: 'research' },
+      { id: nullの記録ID, projectId: null },
+      { id: 省略した記録ID, projectId: null },
+    ])
+  })
+
+  /**
+   * 二つの所属と、所属のnullと省略をそれぞれ別の記録として返す一覧を用意します。
+   * @param developmentId 通常の記録IDに対応する開発プロジェクトの識別子。
+   * @param researchId 次の記録IDに対応する調査プロジェクトの識別子。
+   * @returns 所属の値がnullの記録と、所属の項目を省略した記録の識別子。
+   */
+  function arrangeProjectListJsonResponse(developmentId: string, researchId: string) {
+    const nullの記録ID = '019cdeac-b600-7000-8000-000000000003'
+    const 省略した記録ID = '019cdeac-b600-7000-8000-000000000004'
+    http.arrangeJsonResponse([
+      { ...終了済みの応答, projectId: developmentId },
+      { ...終了済みの応答, id: 次の記録ID, projectId: researchId },
+      { ...終了済みの応答, id: nullの記録ID, projectId: null },
+      { ...終了済みの応答, id: 省略した記録ID },
+    ])
+    return { nullの記録ID, 省略した記録ID }
+  }
+
   it('一覧APIでHTTP通信に成功してもJSONの変換に失敗した場合は呼び出し元にエラーを返します', async () => {
     http.arrangeJsonResponse([終了時刻のない応答])
 
@@ -159,6 +191,37 @@ describe('timeRecordApiClient', () => {
     ;(await tested.startTimeRecord()).should.toStrictEqual(記録中の記録)
   })
 
+  // 07-通信-05 プロジェクト指定の開始要求は未検証です。Reactで送信先とJSONの所属を確認するときに解除します。
+  it.skip('プロジェクトを指定して記録を開始すると識別子をJSONのprojectIdで送ります', async () => {
+    arrangeProjectStartResponse('development')
+
+    await tested.startTimeRecord(new Project('開発', 'development'))
+
+    http.request.should.have.callCount(1)
+    const request = readFetchRequest(http.request.mock.calls[0])
+    request.should.include({
+      url: '/api/time-records/start', method: 'POST', authorization: 'Bearer id-token', contentType: 'application/json',
+    })
+    JSON.parse(String(request.body)).should.deep.equal({ projectId: 'development' })
+  })
+
+  // 07-通信-06 プロジェクト指定の開始応答は未検証です。Reactで開始した記録の所属を確認するときに解除します。
+  it.skip('指定と一致するprojectIdを持つJSON応答で開始した記録は指定と同じ識別子のプロジェクトに所属します', async () => {
+    arrangeProjectStartResponse('development')
+
+    const 記録 = await tested.startTimeRecord(new Project('開発', 'development'))
+
+    記録.should.have.nested.property('project.id', 'development')
+  })
+
+  /**
+   * 記録の開始要求に、指定した所属先の識別子を持つ進行中の記録を返します。
+   * @param projectId 開始応答に含める所属先の識別子。
+   */
+  function arrangeProjectStartResponse(projectId: string) {
+    http.arrangeJsonResponse({ ...記録中の応答, projectId }, HttpStatus.HTTP_STATUS_CREATED)
+  }
+
   it('開始APIでHTTP通信に成功してもJSONの変換に失敗した場合は呼び出し元にエラーを返します', async () => {
     http.arrangeJsonResponse(終了時刻のない応答)
 
@@ -169,6 +232,17 @@ describe('timeRecordApiClient', () => {
     http.arrangeJsonResponse(終了済みの応答)
 
     ;(await tested.endTimeRecord(記録中の記録)).should.toStrictEqual(記録中の記録.end(Temporal.Instant.from(終了時刻)))
+  })
+
+  // 07-通信-04 終了時の所属の維持は未検証です。Reactで所属を含まない終了応答の変換を確認するときに解除します。
+  it.skip('終了応答のJSONにprojectIdがなくても終了した記録は元のプロジェクトに所属します', async () => {
+    http.arrangeJsonResponse(終了済みの応答)
+    const 終了対象 = 記録中の記録.assignProject(new Project('開発', 'development'))
+
+    const 終了後の記録 = await tested.endTimeRecord(終了対象)
+
+    終了後の記録.should.have.property('endedAt').that.deep.equals(Temporal.Instant.from(終了時刻))
+    終了後の記録.should.have.nested.property('project.id', 'development')
   })
 
   it('終了要求が成功しても応答の記録IDが指定と異なる場合は、呼び出し元にエラーを返します', async () => {

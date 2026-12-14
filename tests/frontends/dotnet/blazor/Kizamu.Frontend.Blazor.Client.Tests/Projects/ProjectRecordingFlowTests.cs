@@ -108,6 +108,37 @@ public sealed class ProjectRecordingFlowTests : IDisposable
         return (await Arrange記録画面を開く(() => 記録サービス.Object), 記録サービス);
     }
 
+    /// <summary>調査の終了ボタンで調査だけを終了し、開発では終了操作を引き続き選べることを確認します。</summary>
+    /// <returns>終了要求とタブ切り替え後の検証が完了するまでのタスク。</returns>
+    [Fact(Skip = "07-接続-03 タブ別の終了操作は未検証です。Blazorでボタンからの終了対象と他方の操作可否を確認するときに解除します。")]
+    public async Task 選んだタブの記録だけを終了しても別のタブの記録は引き続き終了できます()
+    {
+        var (tested, 終了要求) = await ArrangeFor選んだタブの記録だけを終了しても別のタブの記録は引き続き終了できます();
+        tested.FindAll("[role=tab]").Single(it => it.TextContent.Contains("調査", StringComparison.Ordinal)).Click();
+
+        await tested.Find(".record-button").ClickAsync(new());
+
+        終了要求.Should().Equal(調査の進行中の記録.Id);
+        tested.Find(".record-button").TextContent.Should().Be("記録を開始");
+        tested.FindAll("[role=tab]").Single(it => it.TextContent.Contains("開発", StringComparison.Ordinal)).Click();
+        var 開発の操作ボタン = tested.Find(".record-button");
+        開発の操作ボタン.TextContent.Should().Be("記録を終了");
+        開発の操作ボタン.HasAttribute("disabled").Should().BeFalse();
+    }
+
+    /// <summary>どちらの記録も終了できる画面を開き、終了を要求した記録IDを順に観測できるようにします。</summary>
+    /// <returns>両方が記録中の画面と、終了要求の対象となった記録IDの一覧を返すタスク。</returns>
+    async Task<(IRenderedComponent<Client.App> Tested, IReadOnlyList<Guid> EndRequests)>
+        ArrangeFor選んだタブの記録だけを終了しても別のタブの記録は引き続き終了できます()
+    {
+        List<Guid> 終了要求 = [];
+        var 記録サービス = 一覧を返す記録サービスを用意する(両方の進行中の記録);
+        記録サービス.Setup(it => it.EndTimeRecordAsync(It.IsAny<TimeRecord>()))
+            .Callback<TimeRecord>(it => 終了要求.Add(it.Id))
+            .ReturnsAsync((TimeRecord it) => it.End(調査の開始時刻.AddMinutes(30)));
+        return (await Arrange記録画面を開く(() => 記録サービス.Object), 終了要求);
+    }
+
     /// <summary>描画環境を解放します。</summary>
     public void Dispose() => context.Dispose();
 

@@ -95,6 +95,24 @@ describe('プロジェクトごとの記録画面', () => {
         終了要求.should.have.callCount(0)
       })
 
+      // 07-接続-04 タブ別の終了操作は未検証です。Reactでボタンからの終了対象と他方の操作可否を確認するときに解除します。
+      it.skip('選んだタブの記録だけを終了しても別のタブの記録は引き続き終了できます', async () => {
+        arrangeEndResponse()
+        fireEvent.click(await screen.findByRole('tab', { name: /調査.*記録中/ }))
+
+        fireEvent.click(screen.getByRole('button', { name: '記録を終了' }))
+
+        ;(await screen.findByRole('button', { name: '記録を開始' })).should.toBeInTheDocument()
+        終了要求.mock.calls.map(([record]) => record.id).should.deep.equal(['record-調査'])
+        fireEvent.click(screen.getByRole('tab', { name: /開発/ }))
+        screen.getByRole('button', { name: '記録を終了' }).should.toBeEnabled()
+      })
+
+      /** どちらの記録を指定しても、その記録を終了した応答が返るようにします。 */
+      function arrangeEndResponse() {
+        終了要求.mockImplementation(async record => record.end(Temporal.Instant.from('2026-08-01T11:00:00Z')))
+      }
+
       it('選んだプロジェクト名が記録操作欄の見出しに表示されます', async () => {
         fireEvent.click(await screen.findByRole('tab', { name: /調査/ }))
 
