@@ -5,6 +5,7 @@ using Kizamu.Backend.AspNetCore.Infrastructure.Tests.Database;
 using Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords;
 using Kizamu.Backend.AspNetCore.TestSupport;
 using Kizamu.Domain;
+using Microsoft.EntityFrameworkCore;
 
 namespace Kizamu.Backend.AspNetCore.Infrastructure.Tests.TimeRecords;
 
@@ -129,6 +130,29 @@ public sealed class DatabaseTimeRecordRepositoryTests
             Guid.Parse("019cde5b-4c00-7000-8000-000000000001"),
             new(2026, 8, 1, 9, 0, 0, TimeSpan.Zero),
             null);
+
+    /// <summary>読み取り専用の接続を開いた後、記録の追加で発生した書き込みエラーが呼び出し元に伝わることを確かめます。</summary>
+    [Trait("Category", "Integration")]
+    [Fact]
+    public void 読み取り専用のSQLiteに未終了の記録を追加すると書き込みの失敗が呼び出し元に伝わります()
+    {
+        using var ファイル = new TemporarySqliteDatabaseFile();
+        var 未終了の記録 =
+            ArrangeFor読み取り専用のSQLiteに未終了の記録を追加すると書き込みの失敗が呼び出し元に伝わります(ファイル);
+        using var tested = new DatabaseTimeRecordRepository($"{ファイル.ConnectionString};Mode=ReadOnly");
+
+        var 追加する = () => tested.Add(未終了の記録);
+
+        追加する.Should().Throw<DbUpdateException>();
+    }
+
+    /// <summary>書き込み可能な接続でスキーマを作成して接続を閉じ、追加する未終了の記録を用意します。</summary>
+    static TimeRecord ArrangeFor読み取り専用のSQLiteに未終了の記録を追加すると書き込みの失敗が呼び出し元に伝わります(
+        TemporarySqliteDatabaseFile ファイル)
+    {
+        KizamuDatabase.Open(ファイル.ConnectionString).Dispose();
+        return TimeRecord.Start(DateTimeOffset.UnixEpoch);
+    }
 
     /// <summary>順序未指定の取得を反転する設定でも、追加した記録をすべて取得できることを確かめます。</summary>
     [Fact]
