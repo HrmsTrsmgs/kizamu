@@ -386,7 +386,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
 
     /// <summary>プロジェクトを指定した開始でも、認証の拒否は再ログインが必要なこととして呼び出し元へ伝わります。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
-    [Fact(Skip = "Blazorプロジェクト指定開始の失敗通知 2: 指定した開始の認証拒否の伝わり方を直接検証する工程に着手するときに解除する")]
+    [Fact]
     public async Task プロジェクトを指定した記録開始APIが認証を拒否すると再ログインが必要なことを呼び出し元へ通知します()
     {
         Arrange開始応答(HttpStatusCode.Unauthorized);
