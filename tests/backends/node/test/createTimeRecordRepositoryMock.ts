@@ -8,7 +8,7 @@ import type { TimeRecordRepository } from '../../../../src/backends/node/applica
 export function createTimeRecordRepositoryMock() {
   return {
     /** 保存先への追加要求を記録する代役。 */
-    add: vi.fn<TimeRecordRepository['add']>(),
+    add: vi.fn<TimeRecordRepository['add']>().mockResolvedValue(undefined),
     /** 保存済み記録の更新要求を記録する代役。 */
     update: vi.fn<TimeRecordRepository['update']>(),
     /** 保存先から返す一覧を用意する代役。 */

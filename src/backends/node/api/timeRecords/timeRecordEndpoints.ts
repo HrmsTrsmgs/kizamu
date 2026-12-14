@@ -41,7 +41,7 @@ export function registerTimeRecordEndpoints(app: FastifyInstance, timeRecords: T
     ) =>
       withAuthenticatedUser(request.headers.authorization, reply, verifier,
         /** @param user 一覧の取得先を決める認証済みの利用者。 */
-        user => timeRecords.for(user).getRecords().map(toTimeRecordListResponse)),
+        async user => (await timeRecords.for(user).getRecords()).map(toTimeRecordListResponse)),
     )
   }
 
@@ -66,18 +66,18 @@ export function registerTimeRecordEndpoints(app: FastifyInstance, timeRecords: T
     ) =>
       withAuthenticatedUser(request.headers.authorization, reply, verifier,
         /** @param user 記録とプロジェクトの保存先を決める認証済みの利用者。 */
-        user => {
+        async user => {
           /** 要求本文で指定された記録先。 */
           const projectId = request.body?.projectId
           /** 本人の保存先で識別子が一致したプロジェクト。 */
           const project = projectId === undefined
             ? undefined
-            : projects.for(user).getProjects().find(candidate => candidate.id === projectId)
+            : (await projects.for(user).getProjects()).find(candidate => candidate.id === projectId)
           if (projectId !== undefined && project === undefined) return reply.code(HttpStatus.HTTP_STATUS_NOT_FOUND).send()
           /** 指定された所属を含めて保存した記録。 */
           let startedRecord
           try {
-            startedRecord = timeRecords.for(user).start(project)
+            startedRecord = await timeRecords.for(user).start(project)
           } catch (/** 同じプロジェクトの記録が進行中の場合だけ HTTP 応答に対応付けます。 */ error) {
             if (error instanceof TimeRecordAlreadyRecordingError) return reply.code(HttpStatus.HTTP_STATUS_CONFLICT).send()
             throw error
@@ -115,9 +115,9 @@ export function registerTimeRecordEndpoints(app: FastifyInstance, timeRecords: T
  * @returns 終了した記録の応答データ、または送信したエラー応答。
  * @throws 記録の不在・終了済み以外の理由で終了処理が失敗した場合、元の例外を伝えます。
  */
-function endRecord(operations: TimeRecordOperations, id: string, reply: FastifyReply) {
+async function endRecord(operations: TimeRecordOperations, id: string, reply: FastifyReply) {
   try {
-    return toTimeRecordResponse(operations.end(id))
+    return toTimeRecordResponse(await operations.end(id))
   } catch (/** 不在・終了済みを HTTP 応答に対応付けるための例外。その他の例外は呼び出し元に伝えます。 */ error) {
     if (error instanceof TimeRecordNotFoundError) return reply.code(HttpStatus.HTTP_STATUS_NOT_FOUND).send()
     if (error instanceof TimeRecordAlreadyEndedError) return reply.code(HttpStatus.HTTP_STATUS_CONFLICT).send()

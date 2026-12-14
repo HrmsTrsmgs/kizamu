@@ -15,10 +15,10 @@ export class ProjectOperations {
    * @param name 登録または入力するプロジェクト名。
    * @returns 新たな識別子を割り当てて保存先へ追加したプロジェクト。
    */
-  register(name: string): Project {
+  async register(name: string): Promise<Project> {
     /** 登録時に新しい識別子を発行し、保存先と呼び出し元で共有するプロジェクト。 */
     const project = new Project(name, randomUUID())
-    this.repository.add(project)
+    await this.repository.add(project)
     return project
   }
 
@@ -26,7 +26,7 @@ export class ProjectOperations {
    * この利用者の保存先から現在の一覧を取得します。
    * @returns 保存先に登録されているプロジェクトの一覧。
    */
-  getProjects(): readonly Project[] {
+  getProjects(): Promise<readonly Project[]> {
     return this.repository.all()
   }
 }

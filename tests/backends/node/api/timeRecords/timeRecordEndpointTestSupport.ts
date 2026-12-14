@@ -83,10 +83,10 @@ export function setupTimeRecordEndpointTests() {
    * @param user 保存した利用者の識別子。
    * @param records 保存済みの記録。
    */
-  function arrangeSavedRecordsFor(user: string, ...records: TimeRecord[]) {
+  async function arrangeSavedRecordsFor(user: string, ...records: TimeRecord[]) {
     /** 本人の保存先。 */
     const savedRecords = repository(user)
-    for (const record of records) savedRecords.add(record)
+    for (const record of records) await savedRecords.add(record)
   }
 
   return {
@@ -103,8 +103,8 @@ export function setupTimeRecordEndpointTests() {
      * @param records 保存済みとして扱う記録。
      * @returns 期待値の照合に使用する保存済みの記録。
      */
-    arrangeSavedRecords(...records: TimeRecord[]) {
-      arrangeSavedRecordsFor(defaultUser, ...records)
+    async arrangeSavedRecords(...records: TimeRecord[]) {
+      await arrangeSavedRecordsFor(defaultUser, ...records)
       return records
     },
     arrangeSavedRecordsFor,
@@ -147,10 +147,11 @@ export function postWithoutAuthorization(app: FastifyInstance, url: string) {
  * @param app テストの HTTP 要求を受ける Fastify インスタンス。
  * @param url テスト要求を送る API の URL。
  * @param user 認証ヘッダーと保存先を対応付けるテスト用の利用者識別子。
+ * @param payload JSONの本文として送る値。省略した場合は本文を送りません。
  * @returns 認証情報と同一オリジンの値を持つ更新要求へのHTTP応答の待機処理。
  */
-export function postFromSameOrigin(app: FastifyInstance, url: string, user = defaultUser) {
-  return postWithFetchSite(app, url, 'same-origin', user)
+export function postFromSameOrigin(app: FastifyInstance, url: string, user = defaultUser, payload?: object) {
+  return postWithFetchSite(app, url, 'same-origin', user, payload)
 }
 
 /**
@@ -159,9 +160,12 @@ export function postFromSameOrigin(app: FastifyInstance, url: string, user = def
  * @param app テストの HTTP 要求を受ける Fastify インスタンス。
  * @param url テスト要求を送る API の URL。
  * @param user 認証ヘッダーと保存先を対応付けるテスト用の利用者識別子。
+ * @param payload JSONの本文として送る値。省略した場合は本文を送りません。
  * @returns 指定された認証・要求元条件での更新要求へのHTTP応答の待機処理。
  */
-export function postWithFetchSite(app: FastifyInstance, url: string, secFetchSite: string | undefined, user = defaultUser) {
+export function postWithFetchSite(
+  app: FastifyInstance, url: string, secFetchSite: string | undefined, user = defaultUser, payload?: object,
+) {
   /** オリジン情報の有無にかかわらず同じ利用者として認証する基本ヘッダー。 */
   const headers = {
     /** 要求に付ける Authorization ヘッダーの値。 */
@@ -169,6 +173,7 @@ export function postWithFetchSite(app: FastifyInstance, url: string, secFetchSit
   }
   return app.inject({
     method: 'POST', url,
+    ...(payload === undefined ? {} : { payload }),
     headers: secFetchSite === undefined ? headers : { ...headers, 'sec-fetch-site': secFetchSite },
   })
 }

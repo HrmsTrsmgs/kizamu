@@ -12,7 +12,7 @@ Kizamuは、作業の開始から終了までの時間をブラウザーで記�
 2. 「未指定」タブで「記録を開始」を押します。
 3. 作業が終わったら「記録を終了」を押します。一覧で開始時刻、終了時刻、かかった時間を確認できます。
 
-記録はログインした利用者ごとに分かれます。現在の保存先はサーバーのメモリで、記録を処理するAPIが再起動すると消えます。画面でプロジェクトの登録とタブの切り替えはできます。時間の記録と一覧は、現在は「未指定」タブで使えます。
+記録とプロジェクトはログインした利用者ごとに分かれます。既定の保存先はサーバーのメモリで、APIが再起動すると記録とプロジェクトは消えます。ASP.NET Core APIでは、[SQLiteファイルを保存先に指定](#sqliteファイルへの保存)すると、再起動した後も使えます。画面でプロジェクトの登録とタブの切り替えはできます。時間の記録と一覧は、現在は「未指定」タブで使えます。
 
 ログイン直後は一覧の読み込みが終わるまで待ってください。認証が切れたときは画面の案内に従ってログインし直します。通信に失敗して最新の状態が確認できないときは、ページを再読み込みしてください。
 
@@ -146,7 +146,7 @@ npm run coverage
 dotnet test --project tests/domains/dotnet/Kizamu.Domain.Tests --coverlet --coverlet-output-format cobertura --results-directory TestResults
 ```
 
-SQLiteファイルを使うテストは通常実行から分けています。.NETのInfrastructure結合テストでは、初期マイグレーションを適用したファイルに記録を保存できることと、ファイルを開き直して未終了の記録を復元できることを確認します。API再起動後の復元テストは.NET・Nodeともにスキップされます。
+SQLiteファイルを使うテストは通常実行から分けています。.NETでは保存先の結合テストでファイルを開き直した後の記録の復元を、APIの結合テストで別のホストを起動し直した後の記録とプロジェクトの復元を確認します。Nodeでは保存先とAPIの結合テストで、同じSQLiteファイルから作業記録を復元できることを確認します。
 
 ```powershell
 dotnet test --project tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Api.Tests --no-build --no-restore --filter-trait "Category=Integration"
@@ -154,16 +154,21 @@ dotnet test --project tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Infras
 npm run test:integration
 ```
 
-### SQLiteファイルの初期化
+### SQLiteファイルへの保存
 
-作業記録の保存先を新しく作る場合は、空のSQLiteファイルにEF Coreの初期マイグレーションを適用できます。リポジトリのルートで、作成先を指すSQLite接続文字列をPowerShellの `$connectionString` に設定して実行します。
+ASP.NET Core APIを起動するPowerShellで、SQLiteの接続文字列を指定します。
 
 ```powershell
-dotnet tool restore
-dotnet ef database update --project src/backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure --connection $connectionString
+$env:ConnectionStrings__Kizamu = "Data Source=kizamu.db"
 ```
 
-この手順は新しいファイル、またはEF Coreのマイグレーション履歴を持つファイル向けです。従来の `EnsureCreated` で作ったファイルには、その履歴がありません。
+作業記録とプロジェクトがそのSQLiteファイルに保存されます。ファイルがなければ作成し、未適用のマイグレーションは保存先を使うときに適用するため、事前の初期化は不要です。
+
+公開デモでは、再デプロイ時にSQLiteファイルが失われることがあります。記録とプロジェクトを残すには、再デプロイ前にこのファイルを使うすべてのアプリを停止し、SQLiteファイルを配備先の外にコピーしてバックアップします。復元するときは、バックアップのコピーを保存先に指定してAPIを起動します。
+
+以前の版で作成した、マイグレーションの適用履歴がないSQLiteファイルの移行は後日対応します。新しいファイルを指定してください。
+
+Node版の起動コマンドには、保存先を指定する方法がまだありません。
 
 ## 実装とリリースの方針
 

@@ -21,12 +21,10 @@ describe('ProjectOperations', () => {
     tested = new ProjectOperations(repository)
   })
 
-  test('保存済みのプロジェクトの一覧を取得できます', () => {
+  test('保存済みのプロジェクトの一覧を取得できます', async () => {
     arrangeListedProjects(開発, 調査)
 
-    tested.getProjects().map(
-      /** @param it 一覧から名前を取り出すプロジェクト。 */
-      it => it.name).should.have.members(['開発', '調査'])
+    await tested.getProjects().should.resolves.have.deep.members([開発, 調査])
   })
 
   /**
@@ -34,25 +32,25 @@ describe('ProjectOperations', () => {
    * @param projects 一覧取得で保存済みとして返すプロジェクト。
    */
   function arrangeListedProjects(...projects: Project[]) {
-    repository.all.mockReturnValue(projects)
+    repository.all.mockResolvedValue(projects)
   }
 
-  test('登録すると指定された名前のプロジェクトが保存されます', () => {
-    tested.register('開発')
+  test('登録すると指定された名前のプロジェクトが保存されます', async () => {
+    await tested.register('開発')
 
     repository.add.mock.calls.map(([project]) => project.name).should.toStrictEqual(['開発'])
   })
 
-  test('登録すると指定された名前のプロジェクトが返ります', () => {
-    tested.register('開発').name.should.equal('開発')
+  test('登録すると指定された名前のプロジェクトが返ります', async () => {
+    await tested.register('開発').should.resolves.have.property('name', '開発')
   })
 
-  test('登録したプロジェクトは一覧でも同じ識別子を返します', () => {
+  test('登録したプロジェクトは一覧でも同じ識別子を返します', async () => {
     /** 一覧と照合する識別子を含む登録結果。 */
-    const 登録結果 = tested.register('開発')
+    const 登録結果 = await tested.register('開発')
 
     /** 登録済みの識別子を確認する一覧。 */
-    const 一覧 = tested.getProjects()
+    const 一覧 = await tested.getProjects()
 
     登録結果.should.have.property('id').that.is.a('string').and.matches(/\S/)
     一覧.map(
@@ -60,12 +58,12 @@ describe('ProjectOperations', () => {
       it => it.id).should.deep.equal([登録結果.id])
   })
 
-  test('異なる二つのプロジェクトを登録すると別々の識別子を返します', () => {
+  test('異なる二つのプロジェクトを登録すると別々の識別子を返します', async () => {
     /** 一件目に発行された識別子を持つプロジェクト。 */
-    const 開発 = tested.register('開発')
+    const 開発 = await tested.register('開発')
 
     /** 一件目と異なる識別子を持つことを確かめる二件目の結果。 */
-    const 調査 = tested.register('調査')
+    const 調査 = await tested.register('調査')
 
     開発.should.have.property('id').that.is.a('string').and.matches(/\S/)
     調査.should.have.property('id').that.is.a('string').and.matches(/\S/).and.not.equal(開発.id)
@@ -75,7 +73,7 @@ describe('ProjectOperations', () => {
   function arrangeRepositoryKeepingRegisteredProjects() {
     /** 登録したプロジェクトの保存領域。 */
     const projects: Project[] = []
-    repository.add.mockImplementation(/** @param project 登録要求で保存先へ渡されたプロジェクト。 */ project => { projects.push(project) })
-    repository.all.mockImplementation(() => [...projects])
+    repository.add.mockImplementation(/** @param project 登録要求で保存先へ渡されたプロジェクト。 */ async project => { projects.push(project) })
+    repository.all.mockImplementation(async () => [...projects])
   }
 })

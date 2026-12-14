@@ -1,3 +1,4 @@
+import { transformInto } from '@typesugar/mapper'
 import type { ProjectResponse } from 'kizamu-api-typescript'
 import type { Project } from 'kizamu-domain-typescript'
 
@@ -7,5 +8,5 @@ import type { Project } from 'kizamu-domain-typescript'
  * @returns プロジェクト名と識別子の項目を持つ応答データ。識別子が未設定の場合は id が undefined となり、JSON 化すると項目自体が省略されます。
  */
 export function toProjectResponse(project: Project): ProjectResponse {
-  return { name: project.name, id: project.id }
+  return transformInto<Project, ProjectResponse>(project)
 }
