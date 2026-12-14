@@ -217,6 +217,7 @@ public sealed class TimeRecordOperationsTests
     public void 完了記録の時刻を修正すると同じ識別子と所属で指定した開始時刻と終了時刻を保存します()
     {
         var 記録 = Arrange更新対象の記録(早い時刻, 中間の時刻, 開発);
+        Arrange保存済みの一覧([記録]);
         var 修正後の開始時刻 = 早い時刻.AddMinutes(-15);
         var 修正後の終了時刻 = 中間の時刻.AddMinutes(20);
 
@@ -234,6 +235,64 @@ public sealed class TimeRecordOperationsTests
         var 時刻を修正する = () => tested.CorrectTimes(id, 早い時刻, 中間の時刻);
 
         時刻を修正する.Should().ThrowExactly<TimeRecordNotFoundException>();
+    }
+
+    /// <summary>修正後の期間が同じプロジェクトの別の完了記録と一部重なる場合、重複を通知し、修正を保存しないことを確かめます。</summary>
+    [Fact]
+    public void 時刻修正で同じプロジェクトの別の完了記録と一部重なると重複を通知し元の記録を変更しません()
+    {
+        var 修正対象 = Arrange更新対象の記録(早い時刻, 早い時刻.AddHours(1), 開発);
+        var 別の完了記録 = TimeRecord.Start(中間の時刻, 開発).End(遅い時刻);
+        Arrange保存済みの一覧([修正対象, 別の完了記録]);
+        var 修正後の終了時刻 = 中間の時刻.AddMinutes(15);
+
+        var 時刻を修正する = () => tested.CorrectTimes(修正対象.Id, 早い時刻, 修正後の終了時刻);
+
+        時刻を修正する.Should().ThrowExactly<TimeRecordOverlapException>();
+        更新後の記録.Should().BeEmpty();
+    }
+
+    /// <summary>同じプロジェクトの次の完了記録が始まる前まで終了時刻を延ばせることを確かめます。</summary>
+    [Fact(Skip = "02-時刻修正-01 別の完了記録より前の修正を後続の例として登録します。この一件を対象にするテスト準備で解除します。")]
+    public void 修正後の終了時刻が同じプロジェクトの別の完了記録の開始より前なら修正を保存します()
+    {
+        var 修正対象 = Arrange更新対象の記録(早い時刻, 早い時刻.AddHours(1), 開発);
+        var 別の完了記録 = TimeRecord.Start(中間の時刻, 開発).End(遅い時刻);
+        Arrange保存済みの一覧([修正対象, 別の完了記録]);
+        var 修正後の終了時刻 = 中間の時刻.AddMinutes(-15);
+
+        tested.CorrectTimes(修正対象.Id, 早い時刻, 修正後の終了時刻);
+
+        更新後の記録.Should().Equal(new TimeRecord(修正対象.Id, 早い時刻, 修正後の終了時刻, 開発));
+    }
+
+    /// <summary>同じプロジェクトの前の完了記録が終わった後まで開始時刻を早められることを確かめます。</summary>
+    [Fact(Skip = "02-時刻修正-02 別の完了記録より後の修正を後続の例として登録します。この一件を対象にするテスト準備で解除します。")]
+    public void 修正後の開始時刻が同じプロジェクトの別の完了記録の終了より後なら修正を保存します()
+    {
+        var 別の完了記録 = TimeRecord.Start(早い時刻, 開発).End(早い時刻.AddHours(1));
+        var 修正対象 = Arrange更新対象の記録(中間の時刻, 遅い時刻, 開発);
+        Arrange保存済みの一覧([別の完了記録, 修正対象]);
+        var 修正後の開始時刻 = 中間の時刻.AddMinutes(-15);
+
+        tested.CorrectTimes(修正対象.Id, 修正後の開始時刻, 遅い時刻);
+
+        更新後の記録.Should().Equal(new TimeRecord(修正対象.Id, 修正後の開始時刻, 遅い時刻, 開発));
+    }
+
+    /// <summary>異なるプロジェクトの完了記録と一部重なっても、元の所属で修正を保存できることを確かめます。</summary>
+    [Fact(Skip = "02-時刻修正-03 異なるプロジェクトと重なる修正を後続の例として登録します。この一件を対象にするテスト準備で解除します。")]
+    public void 修正後の期間が異なるプロジェクトの完了記録と一部重なっても修正を保存します()
+    {
+        var 修正対象 = Arrange更新対象の記録(早い時刻, 早い時刻.AddHours(1), 開発);
+        var 資料作成 = new Project("資料作成", "documentation");
+        var 別の完了記録 = TimeRecord.Start(中間の時刻, 資料作成).End(遅い時刻);
+        Arrange保存済みの一覧([修正対象, 別の完了記録]);
+        var 修正後の終了時刻 = 中間の時刻.AddMinutes(15);
+
+        tested.CorrectTimes(修正対象.Id, 早い時刻, 修正後の終了時刻);
+
+        更新後の記録.Should().Equal(new TimeRecord(修正対象.Id, 早い時刻, 修正後の終了時刻, 開発));
     }
 
     /// <summary>保存先の一覧が空なら、取得結果も空になることを確かめます。</summary>
