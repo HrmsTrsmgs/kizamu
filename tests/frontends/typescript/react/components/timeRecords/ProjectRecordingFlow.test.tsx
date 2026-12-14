@@ -95,8 +95,7 @@ describe('プロジェクトごとの記録画面', () => {
         終了要求.should.have.callCount(0)
       })
 
-      // 07-接続-04 タブ別の終了操作は未検証です。Reactでボタンからの終了対象と他方の操作可否を確認するときに解除します。
-      it.skip('選んだタブの記録だけを終了しても別のタブの記録は引き続き終了できます', async () => {
+      it('選んだタブの記録だけを終了しても別のタブの記録は引き続き終了できます', async () => {
         arrangeEndResponse()
         fireEvent.click(await screen.findByRole('tab', { name: /調査.*記録中/ }))
 

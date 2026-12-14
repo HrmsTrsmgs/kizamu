@@ -66,9 +66,11 @@ export default function AuthenticatedTimeRecordsView({ timeRecords, projectGatew
             <TimeRecorderPanel
               heading={selectedProject.name}
               activeRecord={selectedActiveRecord}
-              canOperate={false}
+              canOperate={recorder.canOperate && selectedActiveRecord !== null}
               isStateUnconfirmed={recorder.isStateUnconfirmed}
-              toggleRecording={recorder.toggleRecording}
+              toggleRecording={() => {
+                if (selectedActiveRecord) void recorder.endRecording(selectedActiveRecord)
+              }}
             />
             <TimeRecordListView records={recordsFor(selectedProject)} />
           </>

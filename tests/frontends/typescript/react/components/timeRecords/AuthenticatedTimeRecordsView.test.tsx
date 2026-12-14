@@ -49,7 +49,7 @@ describe('AuthenticatedTimeRecordsView', () => {
       },
     }
     recorder = {
-      records: [記録], activeRecord: 記録, canOperate: true, isStateUnconfirmed: false, isAuthenticationRequired: false, toggleRecording: vi.fn(),
+      records: [記録], activeRecord: 記録, canOperate: true, isStateUnconfirmed: false, isAuthenticationRequired: false, endRecording: vi.fn(), toggleRecording: vi.fn(),
     }
     vi.mocked(useTimeRecorder).mockReturnValue({ ...recorder, recordsFor: vi.fn(() => []), activeRecordFor: vi.fn(() => null) })
   })
