@@ -209,42 +209,6 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
         return (Arrangeダイアログ(), show, close, closeCalled.Task);
     }
 
-    /// <summary>親がモーダルの終了中に再び開くよう指定すると、終了後に再表示することを確かめます。</summary>
-    [Fact(Skip = "F04-05 親の開閉要求を受ける境界が未決定です。境界を決めてテストをつなぎ、終了中に親が再度開いた場合の再表示を検証するとき解除します。")]
-    public void 親がダイアログの終了中に再び開くと終了後にモーダルを再表示します()
-    {
-        var (tested, 閉じる処理) = Arrange終了待ちのダイアログ();
-        module.VerifyInvoke(モーダルを開くJS関数, 1);
-
-        tested.Render(親の開閉指定(isOpen: false));
-        tested.WaitForAssertion(() => module.VerifyInvoke("closeModal"));
-        tested.Render(親の開閉指定(isOpen: true));
-
-        module.VerifyInvoke(モーダルを開くJS関数, 1);
-        tested.FindAll("dialog").Should().ContainSingle();
-        閉じる処理.SetVoidResult();
-        tested.WaitForAssertion(() => module.VerifyInvoke(モーダルを開くJS関数, 2));
-        tested.FindAll("dialog").Should().ContainSingle();
-    }
-
-    /// <summary>登録後のモーダル終了中にキャンセルされても、終了後に親へ一度通知することを確かめます。</summary>
-    [Fact(Skip = "F04-06 親の開閉要求を受ける境界が未決定です。境界を決めてテストをつなぎ、登録後の終了中に届いた cancel イベントの通知順と回数を検証するとき解除します。")]
-    public async Task 登録後にダイアログを閉じている間のcancelイベントは終了後に親へ一度通知します()
-    {
-        var (tested, 閉じる処理) = Arrange終了待ちのダイアログ();
-
-        tested.FindAll("button").Single(it => it.TextContent == "登録").Click();
-        tested.Render(親の開閉指定(isOpen: false));
-        tested.WaitForAssertion(() => module.VerifyInvoke("closeModal"));
-        var キャンセル = tested.Find("dialog").TriggerEventAsync("oncancel", EventArgs.Empty);
-        キャンセル.IsCompleted.Should().BeFalse();
-        操作の通知.Should().Equal("登録");
-        閉じる処理.SetVoidResult();
-        await キャンセル;
-
-        操作の通知.Should().Equal("登録", "キャンセル");
-    }
-
     /// <summary>登録ダイアログの cancel イベントを親に一度通知することを確かめます。</summary>
     [Fact]
     public void 登録ダイアログがcancelイベントを受けるとキャンセルを親へ一度通知します()
@@ -266,10 +230,6 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
         var close = module.SetupVoid("closeModal", _ => true);
         return (Arrangeダイアログ(), close);
     }
-
-    /// <summary>保留ケースで親の開閉要求を渡す仮の入口です。各ケースの解除時に確定した入口へ合わせます。</summary>
-    static ParameterView 親の開閉指定(bool isOpen) =>
-        ParameterView.FromDictionary(new Dictionary<string, object?> { ["IsOpen"] = isOpen });
 
     /// <summary>下書きと失敗状態を指定し、親への入力・ボタン操作通知を記録するフォームを描画します。</summary>
     /// <param name="projectName">名前入力欄に表示する登録フォームの下書き。</param>
