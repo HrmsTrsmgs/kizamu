@@ -1,13 +1,21 @@
 import { constants as HttpStatus } from 'node:http2'
 import Fastify, { type FastifyInstance } from 'fastify'
-import { Project, User } from 'kizamu-domain-typescript'
+import { Project, TimeRecord, User } from 'kizamu-domain-typescript'
 import { afterEach, beforeEach, describe, test } from 'vitest'
 import { registerProjectEndpoints } from '../../../../../src/backends/node/api/projects/projectEndpoints.js'
 import { ProjectOperationsFactory } from '../../../../../src/backends/node/application/projects/projectOperationsFactory.js'
 import { InMemoryUserProjectRepositoryProvider } from '../../../../../src/backends/node/infrastructure/projects/inMemoryUserProjectRepositoryProvider.js'
-import { arrangeNextUnidentifiedUser, authorization, createTokenVerifierMock, 同一オリジンを示さないヘッダー値 } from '../authentication/endpointAuthenticationTestSupport.js'
+import { arrangeNextUnidentifiedUser, authorization, createTokenVerifierMock, defaultUser, 同一オリジンを示さないヘッダー値 } from '../authentication/endpointAuthenticationTestSupport.js'
 
-/** 各ケースでプロジェクトのHTTP経路だけを登録するサーバー。 */
+import { registerTimeRecordEndpoints } from '../../../../../src/backends/node/api/timeRecords/timeRecordEndpoints.js'
+import { TimeRecordOperationsFactory } from '../../../../../src/backends/node/application/timeRecords/timeRecordOperationsFactory.js'
+import { InMemoryUserTimeRecordRepositoryProvider } from '../../../../../src/backends/node/infrastructure/timeRecords/inMemoryUserTimeRecordRepositoryProvider.js'
+import {
+  getTimeRecordsResponse, postFromSameOrigin, postWithoutAuthorization, 記録ID,
+  開始時刻, 開始時刻のJSON, 終了時刻, 終了時刻のJSON,
+} from '../timeRecords/timeRecordEndpointTestSupport.js'
+
+/** 各ケースでプロジェクトのHTTP経路を登録し、記録との接続を確認するときには記録APIも登録するサーバー。 */
 let tested: FastifyInstance
 /** HTTP登録を経由せず、利用者ごとに保存済みの前提を用意する保存先。 */
 let repositories: InMemoryUserProjectRepositoryProvider
@@ -121,6 +129,174 @@ test('同一オリジンを示さないプロジェクト一覧要求は本人�
 
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_FORBIDDEN)
   verifyToken.should.not.toHaveBeenCalled()
+})
+
+describe('本人が開発プロジェクトを登録済みのとき', () => {
+  /** 変更要求の宛先と、変更後の一覧や過去の記録で照合する識別子。 */
+  const 開発ID = 'development'
+  /** 記録の所属先としても使う、本人の保存済みプロジェクト。 */
+  let 開発: Project
+  /** 認証情報を省く場合を除いて本人として送る同一オリジンの要求。 */
+  let 本人のヘッダー: Record<string, string>
+
+  beforeEach(() => {
+    開発 = new Project('開発', 開発ID)
+    arrangeSavedProjects(defaultUser, 開発)
+    本人のヘッダー = { authorization: authorization(), 'sec-fetch-site': 'same-origin' }
+  })
+
+  // 06-HTTP-02 名前変更APIは未実装です。識別子を維持した名前変更を確認するRedで解除します。
+  test.skip('本人がプロジェクト名を変更すると一覧JSONでは同じ識別子の名前が変わります', async () => {
+    const renamed = await 名前変更を要求する(本人のヘッダー, '製品開発')
+    renamed.statusCode.should.be.within(200, 299)
+
+    const response = await 一覧要求を送る(本人のヘッダー)
+    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
+    response.json().should.toStrictEqual([{ id: 開発ID, name: '製品開発' }])
+  })
+
+  // 06-HTTP-20 名前変更APIは未実装です。本人以外の変更要求を拒否するRedで解除します。
+  test.skip('他の利用者の名前変更要求には HTTP Not Found を返し本人の一覧JSONの識別子と名前は変わりません', async () => {
+    const 他の利用者の応答 = await 名前変更を要求する({ ...本人のヘッダー, authorization: authorization('another-user') }, '製品開発')
+
+    他の利用者の応答.statusCode.should.equal(HttpStatus.HTTP_STATUS_NOT_FOUND)
+    const 一覧 = await 一覧要求を送る(本人のヘッダー)
+    一覧.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
+    一覧.json().should.toStrictEqual([{ id: 開発ID, name: '開発' }])
+
+    const 本人の応答 = await 名前変更を要求する(本人のヘッダー, '製品開発')
+    本人の応答.statusCode.should.be.within(200, 299)
+  })
+
+  // 06-認証-02 名前変更APIは未実装です。未認証の変更を拒否するRedで解除します。
+  test.skip('認証情報なしの名前変更要求には HTTP Unauthorized を返し本人の一覧JSONの識別子と名前は変わりません', async () => {
+    const response = await 名前変更を要求する({ 'sec-fetch-site': 'same-origin' }, '製品開発')
+
+    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
+    const 一覧 = await 一覧要求を送る(本人のヘッダー)
+    一覧.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
+    一覧.json().should.toStrictEqual([{ id: 開発ID, name: '開発' }])
+  })
+
+  // 06-HTTP-04 アーカイブAPIは未実装です。本人のアーカイブ要求を受け付けるRedで解除します。
+  test.skip('本人が指定したプロジェクトのアーカイブを受け付けます', async () => {
+    const response = await postFromSameOrigin(tested, アーカイブ先(開発ID))
+
+    response.statusCode.should.be.within(200, 299)
+  })
+
+  describe('アーカイブ要求後の作業記録', () => {
+    /** 記録APIが本人の完了記録を参照する保存先。 */
+    let records: InMemoryUserTimeRecordRepositoryProvider
+
+    beforeEach(() => {
+      records = new InMemoryUserTimeRecordRepositoryProvider()
+      registerTimeRecordEndpoints(
+        tested,
+        new TimeRecordOperationsFactory(records, () => 記録ID, () => 開始時刻),
+        new ProjectOperationsFactory(repositories),
+        { verify: verifyToken },
+      )
+    })
+
+    // 06-HTTP-22 アーカイブAPIは未実装です。本人以外のアーカイブ要求を拒否するRedで解除します。
+    test.skip('他の利用者のアーカイブ要求には HTTP Not Found を返し本人の記録開始は成功し応答JSONの所属は同じプロジェクトです', async () => {
+      const 調査ID = 'research'
+      arrangeSavedProjects(defaultUser, new Project('調査', 調査ID))
+
+      const 他の利用者の応答 = await postFromSameOrigin(tested, アーカイブ先(開発ID), 'another-user')
+
+      他の利用者の応答.statusCode.should.equal(HttpStatus.HTTP_STATUS_NOT_FOUND)
+      const 開始応答 = await 本人が記録の開始を要求する(開発ID)
+      開始応答.statusCode.should.equal(HttpStatus.HTTP_STATUS_CREATED)
+      開始応答.json().should.have.property('projectId', 開発ID)
+
+      const 本人の応答 = await postFromSameOrigin(tested, アーカイブ先(調査ID))
+      本人の応答.statusCode.should.be.within(200, 299)
+    })
+
+    // 06-認証-04 アーカイブAPIは未実装です。未認証のアーカイブを拒否するRedで解除します。
+    test.skip('認証情報なしのアーカイブ要求には HTTP Unauthorized を返し本人の記録開始は成功し応答JSONの所属は同じプロジェクトです', async () => {
+      const response = await postWithoutAuthorization(tested, アーカイブ先(開発ID))
+
+      response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
+      const 開始応答 = await 本人が記録の開始を要求する(開発ID)
+      開始応答.statusCode.should.equal(HttpStatus.HTTP_STATUS_CREATED)
+      開始応答.json().should.have.property('projectId', 開発ID)
+    })
+
+    // 06-HTTP-06 アーカイブ後の開始制限は未実装です。アーカイブ済みのプロジェクトへの開始を拒否するRedで解除します。
+    test.skip('アーカイブしたプロジェクトへの開始要求には HTTP Conflict を返し記録を作成せず本人の記録一覧JSONは空のままです', async () => {
+      await 本人がアーカイブする()
+
+      const response = await 本人が記録の開始を要求する(開発ID)
+
+      response.statusCode.should.equal(HttpStatus.HTTP_STATUS_CONFLICT)
+      const 一覧 = await getTimeRecordsResponse(tested)
+      一覧.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
+      一覧.json().should.toStrictEqual([])
+    })
+
+    // 06-HTTP-08 アーカイブAPIは未実装です。過去の完了記録と所属を維持するRedで解除します。
+    test.skip('プロジェクトをアーカイブしても一覧JSONに以前の完了記録と所属が残ります', async () => {
+      arrangeForプロジェクトをアーカイブしても一覧JSONに以前の完了記録と所属が残ります(開発)
+
+      await 本人がアーカイブする()
+
+      const response = await getTimeRecordsResponse(tested)
+      response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
+      response.json().should.toStrictEqual([
+        { id: 記録ID, startedAt: 開始時刻のJSON, endedAt: 終了時刻のJSON, projectId: 開発ID },
+      ])
+    })
+
+    /**
+     * 本人の作業記録に、指定のプロジェクトで完了した一件を保存します。
+     * @param project 記録時点の所属先。
+     */
+    function arrangeForプロジェクトをアーカイブしても一覧JSONに以前の完了記録と所属が残ります(project: Project) {
+      records.for(new User(defaultUser)).add(new TimeRecord(記録ID, 開始時刻, 終了時刻, project))
+    }
+
+    /**
+     * 本人の資格情報で指定のプロジェクトに記録の開始を要求します。
+     * @param projectId 新規記録の所属先の識別子。
+     * @returns 記録の開始要求に対するHTTP応答の待機処理。
+     */
+    function 本人が記録の開始を要求する(projectId: string) {
+      return tested.inject({
+        method: 'POST', url: '/api/time-records/start', headers: 本人のヘッダー, payload: { projectId },
+      })
+    }
+
+    /**
+     * 本人が開発プロジェクトをアーカイブし、成功を確認してから後続の操作に進みます。
+     * @returns アーカイブの成功を確認するまでの待機処理。
+     */
+    async function 本人がアーカイブする() {
+      const response = await postFromSameOrigin(tested, アーカイブ先(開発ID))
+      response.statusCode.should.be.within(200, 299)
+    }
+  })
+
+  /**
+   * 登録済みプロジェクトのアーカイブ要求先を返します。
+   * @param projectId アーカイブするプロジェクトの識別子。
+   * @returns 指定したプロジェクトのアーカイブAPIの相対URL。
+   */
+  function アーカイブ先(projectId: string) {
+    return '/api/projects/' + projectId + '/archive'
+  }
+
+  /**
+   * 保存済みの開発プロジェクトの名前変更を要求します。
+   * @param headers 認証情報と要求元を指定するHTTPヘッダー。
+   * @param name 変更後のプロジェクト名。
+   * @returns 名前変更要求に対するHTTP応答の待機処理。
+   */
+  function 名前変更を要求する(headers: Record<string, string>, name: string) {
+    return tested.inject({ method: 'PATCH', url: '/api/projects/' + 開発ID, headers, payload: { name } })
+  }
 })
 
 /**
