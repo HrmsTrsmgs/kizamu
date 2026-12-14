@@ -112,7 +112,7 @@ public sealed class TimeRecordTimesViewTests : IDisposable
     }
 
     /// <summary>終了済みの記録でも、実質時間を渡されなければ時間の欄の見出しは「作業時間」のままです。</summary>
-    [Fact(Skip = "実質時間 10: 実質時間を渡さなければ見出しが「作業時間」のままになる契約の確認です。実質時間がない記録の表示をテストで固定するときに解除する")]
+    [Fact]
     public void 実質時間がなければ時間の欄の見出しは作業時間のままです() =>
         終了済みの表示の文字列.Should().Contain("作業時間").And.NotContain("実時間");
 
