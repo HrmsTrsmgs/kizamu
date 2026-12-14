@@ -38,7 +38,7 @@ public sealed class TimeRecordApportionmentTests
     }
 
     /// <summary>三件の記録が同時に進行していた時間帯の並行数が、三件分の3になることを検証します。</summary>
-    [Fact(Skip = "実質時間 11: 三件が重なる時間帯の並行数を時間帯の一覧で確認する契約です。時間帯ごとの並行数の取得（実質時間 5）ができ、三件以上の重なりを扱うときに解除する")]
+    [Fact]
     public void 三件の記録が重なる時間帯の並行数は3になります()
     {
         var 確認の記録 = Arrange記録("確認", Arrange時刻(10, 15), Arrange時刻(10, 45));
