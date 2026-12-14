@@ -28,5 +28,5 @@ public static class TimeRecordTimesFormatter
     /// <param name="concurrentCount">同じ時間帯に進行していた記録の数。1以上。</param>
     /// <returns>並行数に応じた百分率に「%」を付けた文字列。単独なら「100%」。</returns>
     public static string FormatApportionedPercentage(int concurrentCount) =>
-        $"{100 / concurrentCount}%";
+        $"{Math.Round(100m / concurrentCount)}%";
 }
