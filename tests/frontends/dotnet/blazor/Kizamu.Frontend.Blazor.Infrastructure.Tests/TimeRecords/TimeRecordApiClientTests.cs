@@ -338,7 +338,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
 
     /// <summary>プロジェクトを指定した開始でも、HTTPエラーはステータスコード付きの例外として呼び出し元へ伝わります。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
-    [Fact(Skip = "Blazorプロジェクト指定開始の失敗通知 1: 指定した開始のHTTPエラーの伝わり方を直接検証する工程に着手するときに解除する")]
+    [Fact]
     public async Task プロジェクトを指定した記録開始APIの応答がHTTPエラーなら本文が正常でもステータスコード付きの例外が発生します()
     {
         Arrange開始応答(HttpStatusCode.Forbidden);
