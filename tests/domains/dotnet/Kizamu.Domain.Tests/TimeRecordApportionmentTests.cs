@@ -50,7 +50,7 @@ public sealed class TimeRecordApportionmentTests
     }
 
     /// <summary>他の記録と重ならない単独の記録の時間帯が、記録全体の一件で並行数1になることを検証します。</summary>
-    [Fact(Skip = "実質時間 12: 単独の記録は記録全体が一つの時間帯で並行数1になる契約です。時間帯ごとの並行数の取得（実質時間 5）ができ、重ならない記録の時間帯を扱うときに解除する")]
+    [Fact]
     public void 単独の記録は記録全体を並行数1の一つの時間帯として取得できます()
     {
         var 按分結果 = TimeRecordApportionment.Calculate([開発の記録]);
