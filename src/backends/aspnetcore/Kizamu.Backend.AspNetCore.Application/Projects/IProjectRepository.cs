@@ -14,5 +14,6 @@ public interface IProjectRepository
 
     /// <summary>同じ識別子で保存済みのプロジェクトを、渡された内容で置き換えます。登録順は保たれます。</summary>
     /// <param name="project">置き換え後のプロジェクト。識別子で置き換え対象を決めます。</param>
-    void Replace(Project project);
+    /// <returns>同じ識別子のプロジェクトがあれば true、なければ一覧を変更せず false。</returns>
+    bool TryReplace(Project project);
 }

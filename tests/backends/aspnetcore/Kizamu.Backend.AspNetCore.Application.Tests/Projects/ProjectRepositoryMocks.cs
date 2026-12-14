@@ -22,6 +22,6 @@ static class ProjectRepositoryMocks
         /// <param name="id">置き換え後のプロジェクトに期待する識別子。</param>
         /// <param name="times">その名前と識別子を持つプロジェクトによる置き換え要求に期待する回数。</param>
         public void ShouldHaveReplacedProject(string name, string id, Times times) =>
-            self.Verify(it => it.Replace(It.Is<Project>(project => project.Name == name && project.Id == id)), times);
+            self.Verify(it => it.TryReplace(It.Is<Project>(project => project.Name == name && project.Id == id)), times);
     }
 }

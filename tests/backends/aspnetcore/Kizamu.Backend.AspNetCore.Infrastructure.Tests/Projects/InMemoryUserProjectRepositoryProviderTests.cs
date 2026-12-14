@@ -53,23 +53,45 @@ public sealed class InMemoryUserProjectRepositoryProviderTests
         tested.For(別の利用者).All.Should().ContainSingle().Which.Should().BeEquivalentTo(new Project("調査", "research"));
     }
 
-    /// <summary>二件保存済みの保存先で一件を置き換えても、同じ識別子の要素だけが変わり登録順が保たれることを確かめます。</summary>
+    /// <summary>二件保存済みの保存先で一件を置き換えると成功を返し、同じ識別子の要素だけが変わり登録順が保たれることを確かめます。</summary>
     [Fact]
-    public void 保存済みの二件のうち一件を置き換えると同じ識別子の要素だけが変わり登録順は保たれます()
+    public void 保存済みの二件のうち一件を置き換えると成功を返し同じ識別子の要素だけが変わり登録順は保たれます()
     {
-        ArrangeFor保存済みの二件のうち一件を置き換えると同じ識別子の要素だけが変わり登録順は保たれます(開発, 調査);
+        Arrange本人のプロジェクトを登録(開発, 調査);
 
-        tested.For(本人).Replace(new("製品開発", 開発.Id!));
+        tested.For(本人).TryReplace(new("製品開発", 開発.Id!)).Should().BeTrue();
 
         tested.For(本人).All.Should().BeEquivalentTo(
             [new Project("製品開発", "development"), new Project("調査", "research")],
             options => options.WithStrictOrdering());
     }
 
+    /// <summary>識別子が一致しないときは置き換えに失敗し、登録内容と順序が保たれることを確かめます。</summary>
+    [Fact(Skip = "06-保存-02 未登録の識別子での置き換えは未検証です。失敗を返して一覧を維持することを確認するRedで解除します。")]
+    public void 未登録の識別子で置き換えると失敗を返し一覧は変わりません()
+    {
+        Arrange本人のプロジェクトを登録(開発, 調査);
+
+        tested.For(本人).TryReplace(new("製品開発", "missing")).Should().BeFalse();
+
+        tested.For(本人).All.Should().BeEquivalentTo(
+            [開発, 調査],
+            options => options.WithStrictOrdering());
+    }
+
+    /// <summary>登録済みの識別子なら、名前に変更がなくても置き換えが成功することを確かめます。</summary>
+    [Fact(Skip = "06-保存-03 同じ名前での置き換えは未検証です。登録済みの識別子で同名の置き換えが成功することを確認するRedで解除します。")]
+    public void 登録済みのプロジェクトを同じ名前で置き換えても成功を返します()
+    {
+        tested.For(本人).Add(開発);
+
+        tested.For(本人).TryReplace(new(開発.Name, 開発.Id!)).Should().BeTrue();
+    }
+
     /// <summary>本人の保存先に二件のプロジェクトを引数の順に登録します。</summary>
     /// <param name="一件目">最初に登録するプロジェクトです。</param>
     /// <param name="二件目">次に登録するプロジェクトです。</param>
-    void ArrangeFor保存済みの二件のうち一件を置き換えると同じ識別子の要素だけが変わり登録順は保たれます(Project 一件目, Project 二件目)
+    void Arrange本人のプロジェクトを登録(Project 一件目, Project 二件目)
     {
         tested.For(本人).Add(一件目);
         tested.For(本人).Add(二件目);

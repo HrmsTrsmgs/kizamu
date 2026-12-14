@@ -19,16 +19,9 @@ static class RenameProjectEndpoint
                 (string id, ProjectRegistrationRequest request, HttpRequest httpRequest, AuthenticatedProjectOperationsProvider authentication) =>
                     EndpointAuthentication.WithAuthenticatedOperationsAsync(
                         httpRequest, authentication.ForTokenAsync,
-                        operations =>
-                        {
-                            if (!operations.GetProjects().Any(project => project.Id == id))
-                            {
-                                return Results.NotFound();
-                            }
-
-                            operations.Rename(id, request.Name);
-                            return Results.NoContent();
-                        }));
+                        operations => operations.TryRename(id, request.Name)
+                            ? Results.NoContent()
+                            : Results.NotFound()));
         }
     }
 }

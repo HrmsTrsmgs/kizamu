@@ -20,7 +20,8 @@ public sealed class ProjectOperations(IProjectRepository repository)
     /// <summary>保存済みのプロジェクトの名前を変更します。識別子は変えません。</summary>
     /// <param name="id">名前を変更するプロジェクトの保存済み識別子。</param>
     /// <param name="name">新しいプロジェクト名。</param>
-    public void Rename(string id, string name) => repository.Replace(new Project(name, id));
+    /// <returns>指定した識別子が登録済みなら同名でも true、未登録なら false。</returns>
+    public bool TryRename(string id, string name) => repository.TryReplace(new(name, id));
 
     /// <summary>利用者の保存先にあるプロジェクトを取得します。</summary>
     /// <returns>取得時点の名前と保存済み識別子の一覧。登録順で、プロジェクトがなければ空の配列。</returns>

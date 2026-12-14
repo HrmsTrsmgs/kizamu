@@ -80,14 +80,30 @@ public sealed class ProjectOperationsTests
         調査の登録結果.Id.Should().NotBeNullOrWhiteSpace().And.NotBe(開発の登録結果.Id);
     }
 
-    /// <summary>名前変更時に、指定した識別子と新しい名前の両方に一致する置き換え要求を保存先が1回受け取ることを確かめます。</summary>
+    /// <summary>指定した識別子と新しい名前で一度だけ置き換えを要求し、保存先の成功を返すことを確かめます。</summary>
     [Fact]
-    public void 名前を変更すると保存先は指定した識別子と新しい名前に一致する置き換え要求を1回受け取ります()
+    public void 指定した識別子と新しい名前で一度だけ置き換えを要求し成功を返します()
     {
-        tested.Rename("development", "製品開発");
+        Arrange置き換えの成否(成功: true);
+
+        tested.TryRename("development", "製品開発").Should().BeTrue();
 
         repository.ShouldHaveReplacedProject("製品開発", "development", Times.Once());
     }
+
+    /// <summary>保存先で対象が見つからなかった場合は、名前変更の呼び出し元にも失敗を返すことを確かめます。</summary>
+    [Fact(Skip = "06-業務-02 保存先が置き換えに失敗した場合の戻り値は未検証です。名前変更が失敗を返すことを確認するRedで解除します。")]
+    public void 保存先が置き換えに失敗すると名前変更は失敗を返します()
+    {
+        Arrange置き換えの成否(成功: false);
+
+        tested.TryRename("development", "製品開発").Should().BeFalse();
+    }
+
+    /// <summary>名前変更で保存先に置き換えを要求したときの応答を設定します。</summary>
+    /// <param name="成功">対象が見つかり置き換えに成功する場合は true。</param>
+    void Arrange置き換えの成否(bool 成功) =>
+        repository.Setup(it => it.TryReplace(It.IsAny<Project>())).Returns(成功);
 
     /// <summary>登録したプロジェクトが後の一覧取得にも含まれる保存先を用意します。</summary>
     void Arrange登録を保持する保存先()
