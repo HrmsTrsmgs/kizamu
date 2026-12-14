@@ -141,8 +141,7 @@ describe('createProjectRegistrationOperation', () => {
       dispatch.mock.calls.should.toStrictEqual([[{ type: 'projectRegistrationFailed', dialogId: 送信時.dialogId }]])
     })
 
-    // プロジェクト登録 04 認証切れの通知内容は直接検証していないため、Issue #73 で認証切れの通知を検証するときに解除する。
-    it.skip('登録時に認証が切れるとダイアログIDを付けずに再認証が必要なことを通知します', async () => {
+    it('登録時に認証が切れるとダイアログIDを付けずに再認証が必要なことを通知します', async () => {
       arrangeRegistrationFailure(new AuthenticationRequiredError())
 
       await registerProjectFromDialog(送信時, gateway, tested, dispatch)
