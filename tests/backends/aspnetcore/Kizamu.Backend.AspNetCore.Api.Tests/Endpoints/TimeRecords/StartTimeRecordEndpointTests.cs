@@ -73,7 +73,7 @@ public sealed class StartTimeRecordEndpointTests(
 
     /// <summary>二つのプロジェクトの記録を開始し、終了後の一覧でそれぞれの所属と終了状態を確認します。</summary>
     /// <returns>開始、終了、一覧取得と検証が完了するまでのタスク。</returns>
-    [Fact(Skip = "07-接続-01 プロジェクト別の同時記録は未検証です。ASP.NET Coreで開始から片方の終了後の一覧までを確認するときに解除します。")]
+    [Fact]
     public async Task 二つのプロジェクトで開始し一方を終了すると一覧では所属を保ったまま他方だけが記録中です()
     {
         var 開発ID = Arrange登録済みのプロジェクト();
