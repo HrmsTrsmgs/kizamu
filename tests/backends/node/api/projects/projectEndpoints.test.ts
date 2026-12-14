@@ -178,8 +178,7 @@ describe('本人が開発プロジェクトを登録済みのとき', () => {
     一覧.json().should.toStrictEqual([{ id: 開発ID, name: '開発' }])
   })
 
-  // 06-HTTP-04 アーカイブAPIは未実装です。本人のアーカイブ要求を受け付けるRedで解除します。
-  test.skip('本人が指定したプロジェクトのアーカイブを受け付けます', async () => {
+  test('本人が指定したプロジェクトのアーカイブを受け付けます', async () => {
     const response = await postFromSameOrigin(tested, アーカイブ先(開発ID))
 
     response.statusCode.should.be.within(200, 299)

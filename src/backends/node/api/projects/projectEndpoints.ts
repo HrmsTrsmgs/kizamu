@@ -38,4 +38,14 @@ export function registerProjectEndpoints(app: FastifyInstance, projects: Project
       /** @param user プロジェクトの登録先を決める認証済みの利用者。 */
       user => reply.code(HttpStatus.HTTP_STATUS_CREATED).send(toProjectResponse(projects.for(user).register(request.body.name)))),
   )
+
+  app.post('/api/projects/:projectId/archive', { preHandler: requireSameOrigin }, async (
+    /** アーカイブするプロジェクトをパスで指定する要求。 */
+    request,
+    /** 認証の成否とアーカイブ要求の受理を返す Fastify の応答。 */
+    reply
+  ) =>
+    withAuthenticatedUser(request.headers.authorization, reply, verifier,
+      () => reply.code(HttpStatus.HTTP_STATUS_NO_CONTENT).send()),
+  )
 }
