@@ -11,6 +11,8 @@ using static Kizamu.TestSupport.TestCancellation;
 using static TimeRecordEndpointTestBase;
 
 /// <summary>SQLiteを指定したホストで、作り直した後も本人の記録を取得できることを検証します。</summary>
+/// <param name="factory">業務 API のテストホストを生成する共有ファクトリー。</param>
+/// <param name="signingKey">認証付き要求のテストに用いる署名鍵と公開鍵取得先を提供する共有フィクスチャ。</param>
 [Collection<AuthenticatedEndpointTestCollection>]
 public sealed class TimeRecordPersistenceTests(
     WebApplicationFactory<Program> factory,

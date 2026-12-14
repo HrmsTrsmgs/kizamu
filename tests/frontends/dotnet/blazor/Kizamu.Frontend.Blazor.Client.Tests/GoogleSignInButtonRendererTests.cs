@@ -31,7 +31,7 @@ public sealed class GoogleSignInButtonRendererTests
     /// <summary>通常の構成とJavaScriptの代役を使い、このケースの操作で破棄するレンダラーです。</summary>
     Client.GoogleSignInButtonRenderer Tested => field ??= new(js.JSRuntime, new ConfigurationBuilder().Build());
 
-    /// <summary>描画モジュールをテスト用に置き換え、JavaScriptの描画呼び出しが完了する応答を設定します。</summary>
+    /// <summary>ボタン描画が成功し、モジュール読み込みと描画の要求を観測できる前提を用意します。</summary>
     public GoogleSignInButtonRendererTests()
     {
         module = js.SetupModule(ログインボタンのモジュール);
@@ -39,6 +39,7 @@ public sealed class GoogleSignInButtonRendererTests
     }
 
     /// <summary>Googleログインボタンの描画時に設定されたクライアントIDをJSに渡します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task Googleログインボタンの描画時に設定されたクライアントIDをJSに渡します()
     {
@@ -50,10 +51,13 @@ public sealed class GoogleSignInButtonRendererTests
     }
 
     /// <summary>指定されたクライアントIDで描画するレンダラーを用意します。</summary>
+    /// <param name="clientId">構成の Google クライアント ID に設定し、描画呼び出しへの引き渡しを確認する値。</param>
+    /// <returns>指定の構成とテスト用 JavaScript ランタイムを使うレンダラー。呼び出し側で破棄します。</returns>
     Client.GoogleSignInButtonRenderer ArrangeForGoogleログインボタンの描画時に設定されたクライアントIDをJSに渡します(string clientId) =>
         new(js.JSRuntime, new ConfigurationBuilder().AddInMemoryCollection([new("Google:ClientId", clientId)]).Build());
 
     /// <summary>ログインボタンを二度表示しても同じコールバック参照をJSに渡します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task ログインボタンを二度表示しても同じコールバック参照をJSに渡します()
     {
@@ -66,6 +70,7 @@ public sealed class GoogleSignInButtonRendererTests
     }
 
     /// <summary>ログインボタンの再表示後は最新の通知先に一回だけ結果を渡します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task ログインボタンの再表示後は最新の通知先に一回だけ結果を渡します()
     {
@@ -80,6 +85,7 @@ public sealed class GoogleSignInButtonRendererTests
     }
 
     /// <summary>Googleログインを描画する前に破棄できます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task Googleログインを描画する前に破棄できます()
     {
@@ -91,6 +97,7 @@ public sealed class GoogleSignInButtonRendererTests
     }
 
     /// <summary>ログインボタンを再表示しても描画モジュールの読み込みは一度だけです。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task ログインボタンを再表示しても描画モジュールの読み込みは一度だけです()
     {
@@ -103,6 +110,7 @@ public sealed class GoogleSignInButtonRendererTests
     }
 
     /// <summary>Googleログインの破棄時に描画モジュールの参照を解放します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task Googleログインの破棄時に描画モジュールの参照を解放します()
     {
@@ -114,6 +122,7 @@ public sealed class GoogleSignInButtonRendererTests
     }
 
     /// <summary>描画後の破棄を検証できるよう、描画を実行したレンダラーとそのモジュールを返します。</summary>
+    /// <returns>描画済みレンダラーと、破棄要求を観測できるモジュール参照の代役を返すタスク。呼び出し側でレンダラーを破棄します。</returns>
     static async Task<(Client.GoogleSignInButtonRenderer Renderer, Mock<IJSObjectReference> Module)> ArrangeForGoogleログインの破棄時に描画モジュールの参照を解放します()
     {
         var runtime = new Mock<IJSRuntime>();
@@ -128,6 +137,7 @@ public sealed class GoogleSignInButtonRendererTests
     }
 
     /// <summary>Googleログインの破棄時にJSへ渡したコールバック参照を解放します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task Googleログインの破棄時にJSへ渡したコールバック参照を解放します()
     {
@@ -140,6 +150,7 @@ public sealed class GoogleSignInButtonRendererTests
     }
 
     /// <summary>描画したレンダラーと、描画時に渡ったコールバック参照を取得します。</summary>
+    /// <returns>描画済みレンダラーと、破棄によって解放される .NET コールバック参照を返すタスク。呼び出し側でレンダラーを破棄します。</returns>
     async Task<(Client.GoogleSignInButtonRenderer Renderer, DotNetObjectReference<Client.GoogleSignInButtonRenderer> Reference)>
         ArrangeForGoogleログインの破棄時にJSへ渡したコールバック参照を解放します()
     {
@@ -149,6 +160,7 @@ public sealed class GoogleSignInButtonRendererTests
     }
 
     /// <summary>Googleログインの破棄後に届いた結果は以前の通知先へ渡しません。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task Googleログインの破棄後に届いた結果は以前の通知先へ渡しません()
     {
@@ -161,6 +173,7 @@ public sealed class GoogleSignInButtonRendererTests
     }
 
     /// <summary>描画したレンダラーと、破棄後にも結果を送れる描画時の通知口を取得します。</summary>
+    /// <returns>描画済みレンダラーと、破棄後に遅れて届く認証結果の通知を試す関数を返すタスク。呼び出し側でレンダラーを破棄します。</returns>
     async Task<(Client.GoogleSignInButtonRenderer Renderer, Func<string, Task> Notify)>
         ArrangeForGoogleログインの破棄後に届いた結果は以前の通知先へ渡しません()
     {
@@ -170,6 +183,7 @@ public sealed class GoogleSignInButtonRendererTests
     }
 
     /// <summary>Googleログインの認証結果は通知先の処理が完了するまで待ちます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task Googleログインの認証結果は通知先の処理が完了するまで待ちます()
     {
@@ -183,7 +197,9 @@ public sealed class GoogleSignInButtonRendererTests
         await 通知;
     }
 
-    /// <summary>認証結果の通知先で実行する処理を後から完了できるようにして描画します。</summary>
+    /// <summary>認証結果を受け取ったときに通知処理を待機させられる描画済みの状態を用意します。</summary>
+    /// <param name="renderer">認証結果の受け取りを保留した通知先で描画するレンダラー。</param>
+    /// <returns>描画完了後に、認証結果の通知処理を手動で完了させるための完了源を返すタスク。</returns>
     static async Task<TaskCompletionSource> ArrangeForGoogleログインの認証結果は通知先の処理が完了するまで待ちます(
         Client.GoogleSignInButtonRenderer renderer)
     {
@@ -193,6 +209,8 @@ public sealed class GoogleSignInButtonRendererTests
     }
 
     /// <summary>通知されたトークンを到着順に指定のリストへ保存するコールバックを作ります。</summary>
+    /// <param name="通知">認証結果を受信順に追加する観測用リスト。</param>
+    /// <returns>渡されたトークンをリストへ記録し、直ちに完了する通知関数。</returns>
     static Func<string, Task> 通知先(List<string> 通知) =>
         token =>
         {
@@ -201,6 +219,8 @@ public sealed class GoogleSignInButtonRendererTests
         };
 
     /// <summary>対象の描画呼び出しでJavaScriptに渡された.NET参照を取り出します。</summary>
+    /// <param name="表示のインデックス">ボタン描画の呼び出し履歴上のゼロ始まりの位置。</param>
+    /// <returns>指定の描画呼び出しに渡されたレンダラーの .NET コールバック参照。</returns>
     DotNetObjectReference<Client.GoogleSignInButtonRenderer> コールバック参照(int 表示のインデックス) =>
         module.Invocations[ログインボタンを表示するJS関数][表示のインデックス].Arguments[2]
             .Should().BeOfType<DotNetObjectReference<Client.GoogleSignInButtonRenderer>>().Which;
@@ -210,9 +230,11 @@ public sealed class GoogleSignInButtonRendererTests
 file static class JSObjectReferenceAssertions
 {
     /// <summary>レンダラーが読み込んだモジュール参照について、破棄が呼ばれた回数を確認します。</summary>
+    /// <param name="self">破棄要求の回数を確認する JavaScript モジュール参照のモック。</param>
     extension(Mock<IJSObjectReference> self)
     {
         /// <summary>モジュールの解放が期待回数呼び出されたことを検証します。</summary>
+        /// <param name="times">モジュールの破棄要求に期待する回数。</param>
         public void ShouldHaveBeenDisposed(Times times) =>
             self.Verify(it => it.DisposeAsync(), times);
     }

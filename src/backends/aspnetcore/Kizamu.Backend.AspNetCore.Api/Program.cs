@@ -9,6 +9,7 @@ using Kizamu.Backend.AspNetCore.Api.Endpoints.Projects;
 
 CreateApplication(args).Run();
 
+// 起動引数からホストを構成し、利用者ごとの操作サービスとHTTP APIを登録したアプリケーションを返します。
 static WebApplication CreateApplication(string[] args)
 {
     var builder = WebApplication.CreateBuilder(args);
@@ -38,6 +39,7 @@ static WebApplication CreateApplication(string[] args)
     return app;
 }
 
+// ホストのサービスコレクションに利用者ごとのプロジェクト保存先と操作サービスを登録します。
 static void AddProjectServices(IServiceCollection services, string? connectionString)
 {
     if (connectionString is null)
@@ -54,6 +56,7 @@ static void AddProjectServices(IServiceCollection services, string? connectionSt
     services.AddScoped<AuthenticatedProjectOperationsProvider>();
 }
 
+// ホストのサービスコレクションに記録時刻の取得元、利用者ごとの記録保存先と操作サービスを登録します。
 static void AddTimeRecordServices(IServiceCollection services, string? connectionString)
 {
     services.AddSingleton<TimeProvider>(TimeProvider.System);
@@ -72,6 +75,7 @@ static void AddTimeRecordServices(IServiceCollection services, string? connectio
     services.AddScoped<AuthenticatedTimeRecordOperationsProvider>();
 }
 
+// 現在の要求が同一オリジンからのものなら後続処理の応答を返し、条件を満たさない要求は拒否します。
 static async ValueTask<object?> RequireSameOrigin(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
 {
     if (context.HttpContext.Request.Headers["Sec-Fetch-Site"] != "same-origin")

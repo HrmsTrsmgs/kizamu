@@ -1,5 +1,7 @@
 /**
  * fetch の1回分の呼び出しから、通信テストで照合する要求の内容を読み取ります。
+ * @param request fetch呼び出し時の宛先とオプションを含む引数の組。
+ * @returns URL、HTTPメソッド、認証・形式ヘッダー、本文の観測値。
  */
 export function readFetchRequest([url, init]: Parameters<typeof fetch>) {
   /** 要求に指定されたヘッダー。 */

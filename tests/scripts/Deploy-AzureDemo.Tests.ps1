@@ -27,6 +27,15 @@ foreach ($row in $rows) {
     $currentImages[$row.Key] = "existing.example.invalid/$($row.Repository):current"
 }
 
+<#
+.SYNOPSIS
+Azure CLIの代役として配備テンプレートとパラメーターの内容を照合します。
+.OUTPUTS
+System.Object
+期待値として登録したCLIの応答。
+.NOTES
+パラメーターの一時ファイルが片付けられたか後で確認できます。実際のAzure操作は行いません。
+#>
 function Invoke-FakeAz {
     $parts = @($args)
     $templateIndex = [Array]::IndexOf($parts, '--template-file')
@@ -55,6 +64,14 @@ function Invoke-FakeAz {
     Complete-Call "az $($parts -join ' ')"
 }
 
+<#
+.SYNOPSIS
+今回の発行用に実際に作成された認証ディレクトリかを確認し、片付けの検証対象へ記録します。
+.PARAMETER Path
+発行処理の認証ディレクトリとして渡されたパス。
+.NOTES
+対象外の場所や存在しないディレクトリは例外とし、同じ場所を重複して記録しません。
+#>
 function Register-AuthDirectory([string]$Path) {
     $fullPath = [IO.Path]::GetFullPath($Path)
     $parent = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd([IO.Path]::DirectorySeparatorChar)
@@ -64,6 +81,19 @@ function Register-AuthDirectory([string]$Path) {
     if (-not $authDirectories.Contains($fullPath)) { $authDirectories.Add($fullPath) }
 }
 
+<#
+.SYNOPSIS
+発行処理のDocker CLI引数とログイン入力を照合し、実行結果を再現します。
+.PARAMETER Arguments
+検証対象から受け取ったDocker引数の配列。
+.PARAMETER LoginInput
+ログイン時に標準入力へ渡されたテスト用の入力値。
+.OUTPUTS
+System.Object
+照合した呼び出しに設定した標準出力。
+.NOTES
+専用の認証領域と引数を確認し、実際のDocker操作は行いません。
+#>
 function Invoke-FakeDocker([object[]]$Arguments, [object[]]$LoginInput) {
     $parts = @($Arguments)
     if ($parts[0] -ne '--config') { throw 'Dockerに隔離した認証領域が指定されていません。' }
@@ -80,6 +110,15 @@ function Invoke-FakeDocker([object[]]$Arguments, [object[]]$LoginInput) {
     Complete-Call "docker $($parts -join ' ')"
 }
 
+<#
+.SYNOPSIS
+WSLの代役として対象ディストリビューションと呼び出し形式を照合し、パス変換・Docker操作を再現します。
+.OUTPUTS
+System.Object
+該当するパス変換またはDocker CLIに設定した応答。
+.NOTES
+引数と標準入力が期待と異なる場合は例外とします。
+#>
 function Invoke-FakeWsl {
     if (($args[0..1] -join ' ') -cne "-d $distribution") { throw 'WSLディストリビューションの指定が異なります。' }
     # 直書きの -- はPowerShell関数の呼び出しでは消費されるが、配列から渡す場合は残る。
@@ -100,18 +139,53 @@ function Invoke-FakeWsl {
     }
 }
 
+<#
+.SYNOPSIS
+ネイティブDockerの代役として発行処理への引数とパイプライン入力を照合し、設定済みの応答を返します。
+.OUTPUTS
+System.Object
+該当するDocker CLIに設定した標準出力。
+#>
 function Invoke-FakeNativeDocker {
     Invoke-FakeDocker -Arguments $args -LoginInput @($input)
 }
 
+<#
+.SYNOPSIS
+公開画面のHTTP要求先とタイムアウトを照合し、設定済みの応答を返します。
+.PARAMETER Uri
+取得を要求した公開画面のURL。
+.PARAMETER TimeoutSec
+HTTP要求へ指定したタイムアウト秒数。
+.OUTPUTS
+System.Object
+期待値として登録したHTTP画面の応答。
+#>
 function Invoke-FakeWebRequest([string]$Uri, [int]$TimeoutSec) {
     Complete-Call "web $Uri $TimeoutSec"
 }
 
+<#
+.SYNOPSIS
+APIのヘルス確認要求先とタイムアウトを照合し、設定済みの応答を返します。
+.PARAMETER Uri
+確認対象のAPI URL。
+.PARAMETER TimeoutSec
+HTTP要求へ指定したタイムアウト秒数。
+.OUTPUTS
+System.Object
+期待値として登録したAPI応答。
+#>
 function Invoke-FakeRestMethod([string]$Uri, [int]$TimeoutSec) {
     Complete-Call "rest $Uri $TimeoutSec"
 }
 
+<#
+.SYNOPSIS
+実時間を待機せず再試行間隔を期待値と照合します。
+.PARAMETER Seconds
+要求された待機時間（秒）。
+#>
 function Invoke-FakeSleep([int]$Seconds) {
     Complete-Call "sleep $Seconds"
 }
@@ -124,6 +198,16 @@ Set-Alias -Name Invoke-WebRequest -Value Invoke-FakeWebRequest -Scope Local -For
 Set-Alias -Name Invoke-RestMethod -Value Invoke-FakeRestMethod -Scope Local -Force
 Set-Alias -Name Start-Sleep -Value Invoke-FakeSleep -Scope Local -Force
 
+<#
+.SYNOPSIS
+指定したBicepテンプレートのプレビューまたは実配備のCLI呼び出しを期待値として登録します。
+.PARAMETER Name
+基盤・アプリいずれかのBicepテンプレートのベース名。
+.PARAMETER Preview
+プレビューのwhat-if操作を期待する場合はtrue。
+.PARAMETER ExitCode
+CLIの終了コード。省略時は0で、非0で失敗を再現します。
+#>
 function Expect-Template([string]$Name, [bool]$Preview, [int]$ExitCode = 0) {
     if ($Preview) {
         Expect-Call "az deployment group what-if --resource-group test-group --template-file $Name.bicep --parameters <json> --no-pretty-print --query changes[?changeType!='Ignore'].{resource:resourceId,change:changeType,properties:delta[].path} -o json" "plan-$Name" -ExitCode $ExitCode
@@ -132,16 +216,40 @@ function Expect-Template([string]$Name, [bool]$Preview, [int]$ExitCode = 0) {
     }
 }
 
+<#
+.SYNOPSIS
+既存イメージを使う配備で四種類のイメージの事前照合を行う期待値を登録します。
+#>
 function Expect-ExistingImages {
     foreach ($row in $rows) {
         Expect-Call "az acr repository show --name test-registry --image $($row.Repository):$tag --output none"
     }
 }
 
+<#
+.SYNOPSIS
+配布先レジストリの接続先を取得する期待値を登録します。
+#>
 function Expect-Registry {
     Expect-Call 'az acr show --name test-registry --query loginServer -o tsv' $registry
 }
 
+<#
+.SYNOPSIS
+イメージ発行に必要なホスト・認証・ビルド・発行の順序を期待値として登録します。
+.PARAMETER BuildFailure
+最初のイメージのビルドで異常終了するケースを指定します。
+.PARAMETER PushFailure
+最初のイメージの発行で異常終了するケースを指定します。
+.PARAMETER LoginFailure
+レジストリへのログインが失敗するケースを指定します。
+.PARAMETER RootPathFailure
+Windowsでビルド元のパス変換が失敗するケースを指定します。
+.PARAMETER AuthPathFailure
+Windowsで認証領域のパス変換が失敗するケースを指定します。
+.NOTES
+失敗を指定した地点までだけ期待呼び出しに登録します。
+#>
 function Expect-Publish([switch]$BuildFailure, [switch]$PushFailure, [switch]$LoginFailure, [switch]$RootPathFailure, [switch]$AuthPathFailure) {
     Expect-Registry
     if ($IsWindows) {
@@ -171,7 +279,12 @@ function Expect-Publish([switch]$BuildFailure, [switch]$PushFailure, [switch]$Lo
     }
 }
 
-# 既存イメージの照合からアプリ配備までの共通手順を期待値として登録する。
+<#
+.SYNOPSIS
+既存イメージの照合から基盤・アプリの配備までの共通手順を期待値として登録します。
+.PARAMETER AppExitCode
+アプリ配備のCLI終了コード。省略時は0。
+#>
 function Expect-ExistingImageDeployment([int]$AppExitCode = 0) {
     Expect-ExistingImages
     Expect-Template 'foundation' $false
@@ -179,7 +292,18 @@ function Expect-ExistingImageDeployment([int]$AppExitCode = 0) {
     Expect-Template 'apps' $false -ExitCode $AppExitCode
 }
 
-# 最初の公開画面が指定したHTTP状態を返し続け、既定間隔で再試行する場合の呼び出し。
+<#
+.SYNOPSIS
+公開画面が指定のHTTP状態を返し続け、ヘルス確認を再試行する期待値を登録します。
+.PARAMETER App
+失敗を再現する公開アプリのテスト用の名前。
+.PARAMETER StatusCode
+再試行の起因となるHTTP状態コード。
+.PARAMETER Attempts
+確認先への要求回数。
+.NOTES
+要求と要求の間には既定の待機を登録し、最後の要求後の待機は登録しません。
+#>
 function Expect-PublicHealthFailure([string]$App, [int]$StatusCode, [int]$Attempts) {
     Expect-Call "az containerapp show --resource-group test-group --name $App --query properties.configuration.ingress.fqdn -o tsv" "$App.example.invalid"
     for ($attempt = 0; $attempt -lt $Attempts; $attempt++) {
@@ -188,6 +312,10 @@ function Expect-PublicHealthFailure([string]$App, [int]$StatusCode, [int]$Attemp
     }
 }
 
+<#
+.SYNOPSIS
+四つの公開アプリについて、画面とAPI中継から正常応答が返る期待値を順に登録します。
+#>
 function Expect-PublicHealthChecks {
     foreach ($app in $publicApps) {
         Expect-Call "az containerapp show --resource-group test-group --name $app --query properties.configuration.ingress.fqdn -o tsv" "$app.example.invalid"
@@ -196,6 +324,21 @@ function Expect-PublicHealthChecks {
     }
 }
 
+<#
+.SYNOPSIS
+配備またはイメージ発行のケースを実行し、終了理由・呼び出し履歴・一時領域の片付けを確認します。
+.PARAMETER Options
+配備またはイメージ発行スクリプトへ追加で渡すケースの設定。
+.PARAMETER ExpectedError
+期待する例外メッセージ。成功を期待する場合は空にします。
+.PARAMETER Publish
+指定時は配備全体ではなくイメージ発行だけを実行します。
+.OUTPUTS
+System.Object
+検証対象から受け取った通常出力と情報メッセージ。
+.NOTES
+期待値との不一致や一時領域の残存を例外として報告します。
+#>
 function Invoke-DeploymentCase([hashtable]$Options, [string]$ExpectedError, [switch]$Publish) {
     $failure = $null
     $output = @()

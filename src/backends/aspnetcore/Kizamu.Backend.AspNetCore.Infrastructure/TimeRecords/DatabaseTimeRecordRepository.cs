@@ -101,6 +101,8 @@ public sealed class DatabaseTimeRecordRepository(string connectionString, Lock s
         Update(RecordsFor(user), id, update);
 
     /// <summary>保存した識別子・開始・終了時刻と所属プロジェクトから、更新や列挙に渡す作業記録を復元します。</summary>
+    /// <param name="record">SQLiteに保存した作業記録の一行。</param>
+    /// <returns>保存された識別子、時刻、所属先を持つ作業記録。</returns>
     static TimeRecord ToTimeRecord(StoredTimeRecord record) =>
         new(
             record.Id,

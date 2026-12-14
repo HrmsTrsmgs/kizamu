@@ -136,7 +136,10 @@ export function timeRecordRepositoryContract(createRepository: () => TimeRecordR
     })
   })
 
-  /** 指定された記録を保存しておきます。 */
+  /**
+   * 記録を引数の順で保存しておきます。
+   * @param records 共通の保存先契約の前提として追加する記録。
+   */
   async function arrangeSavedRecords(...records: TimeRecord[]) {
     for (const record of records) await tested.add(record)
   }

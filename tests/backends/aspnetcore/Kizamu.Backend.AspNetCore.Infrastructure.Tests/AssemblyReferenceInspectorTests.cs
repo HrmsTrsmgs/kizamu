@@ -4,7 +4,7 @@ using Kizamu.TestSupport;
 
 namespace Kizamu.Backend.AspNetCore.Infrastructure.Tests;
 
-/// <summary>Infrastructureアセンブリの直接依存を検査用のJSONから判定できることを確かめます。</summary>
+/// <summary>Infrastructureアセンブリの直接参照からJSON処理に関する依存を抽出できることを確かめます。</summary>
 public sealed class AssemblyReferenceInspectorTests
 {
     /// <summary>トークン検証実装のアセンブリの直接参照を調べる検証対象です。</summary>

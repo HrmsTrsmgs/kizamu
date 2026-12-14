@@ -9,7 +9,7 @@ export class GoogleIdTokenVerifier {
   readonly #clientId: string
 
   /**
-   * 対象アプリのクライアントIDと、Google公開鍵取得用のHTTP通信を指定します。
+   * 指定したアプリの利用者を本人確認するための検証器を生成します。
    * @param clientId トークンの受け手として照合する Google クライアント ID。
    * @param publicKeyFetch 署名検証に使う Google の公開鍵を取得する通信関数。
    */
@@ -19,7 +19,7 @@ export class GoogleIdTokenVerifier {
   }
 
   /**
-   * Google の公開鍵で署名を検証し、発行元・受け手・有効期限を照合します。
+   * Google が対象アプリ向けに発行した、有効な署名と有効期限を持つ ID トークンで利用者を特定します。
    * @param idToken 本人確認の対象となる Google ID トークン。
    * @returns sub で識別した利用者。検証失敗、期限切れ、または sub が空文字列や文字列以外の場合は null。
    * @throws {Error} 検証に必要な Google 公開鍵を取得できなかった場合。

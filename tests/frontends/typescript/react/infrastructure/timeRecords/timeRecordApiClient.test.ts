@@ -64,6 +64,10 @@ type TimeRecordRequestCase = {
 const 記録APIの操作: readonly TimeRecordRequestCase[] = [
   {
     name: '記録一覧の取得',
+    /**
+     * 指定の通信サービスで記録の一覧取得を要求します。
+     * @returns 一覧取得・復元の結果を返すPromise。
+     */
     operation:
       /** @param service テストする時間記録 API クライアント。 */
       service => service.getTimeRecords(),
@@ -73,6 +77,10 @@ const 記録APIの操作: readonly TimeRecordRequestCase[] = [
   },
   {
     name: '記録の開始',
+    /**
+     * 指定の通信サービスで記録の開始を要求します。
+     * @returns 開始要求に対する記録の復元結果を返すPromise。
+     */
     operation:
       /** @param service テストする時間記録 API クライアント。 */
       service => service.startTimeRecord(),
@@ -82,6 +90,10 @@ const 記録APIの操作: readonly TimeRecordRequestCase[] = [
   },
   {
     name: '記録の終了',
+    /**
+     * 保持している進行中の記録を対象に終了を要求します。
+     * @returns 終了要求に対する記録の復元結果を返すPromise。
+     */
     operation:
       /** @param service テストする時間記録 API クライアント。 */
       service => service.endTimeRecord(記録中の記録),

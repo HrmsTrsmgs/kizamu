@@ -7,6 +7,9 @@ export interface ProjectRepository {
    * @param project 保存先に追加するプロジェクト。
    */
   add(project: Project): Promise<void>
-  /** 保存されているプロジェクトを一覧で取得します。 */
+  /**
+   * 保存されているプロジェクトを一覧で取得します。
+   * @returns 現在保存されているプロジェクトの一覧。
+   */
   all(): Promise<readonly Project[]>
 }

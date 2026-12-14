@@ -12,15 +12,15 @@ import { createTimeRecordGatewayStub } from '../../test/createTimeRecordGatewayS
 import { createProjectGatewayStub } from '../../test/createProjectGatewayStub'
 
 vi.mock('../../../../../../src/frontends/typescript/react/src/components/projects/ProjectRegistrationDialog', () => ({
-  /** 画面からの利用を観測するため、既定エクスポートを差し替えるコンポーネント。 */
+  /** 登録ダイアログの表示条件と入力状態・操作の受け渡しを観測する代役。 */
   default: vi.fn(() => null)
 }))
 vi.mock('../../../../../../src/frontends/typescript/react/src/components/projects/ProjectTabs', () => ({
-  /** 画面からの利用を観測するため、既定エクスポートを差し替えるコンポーネント。 */
+  /** プロジェクトタブの状態・操作の受け渡しを観測する代役。 */
   default: vi.fn(() => null)
 }))
 vi.mock('../../../../../../src/frontends/typescript/react/src/components/timeRecords/TimeRecorderView', () => ({
-  /** 記録画面への接続を観測するために差し替えるコンポーネント。 */
+  /** 記録画面の表示条件と記録状態・操作の受け渡しを観測する代役。 */
   TimeRecorderView: vi.fn(() => null)
 }))
 vi.mock('../../../../../../src/frontends/typescript/react/src/presentation/projects/useProjectTabs')
@@ -132,12 +132,20 @@ describe('AuthenticatedTimeRecordsView', () => {
     onAuthenticationRequired.should.have.been.calledOnceWith(timeRecords)
   })
 
-  /** 既定の登録状態からケースが確認する条件だけを変え、ログイン後の画面を描画します。 */
+  /**
+   * 指定の登録ダイアログの状態を反映したログイン済み画面を用意します。
+   * @param overrides 既定の登録ダイアログの状態から変更する条件。
+   * @returns 描画に使用した記録サービスと、親への通知を観測する代役。
+   */
   function arrangeViewWithRegistration(overrides: Partial<typeof tabs.registration>) {
     return arrangeView({ registration: { ...tabs.registration, ...overrides } })
   }
 
-  /** テスト用の取得先と通知先を渡し、指定したタブ状態でログイン後の画面を描画します。 */
+  /**
+   * 指定のタブ状態を持ち、記録サービスと親への通知を観測できるログイン済み画面を用意します。
+   * @param overrides フックの既定のタブ状態からこのケースで変更する条件。
+   * @returns 記録サービスと、ログアウト・認証切れの通知を観測する代役。
+   */
   function arrangeView(overrides: Partial<typeof tabs> = {}) {
     vi.mocked(useProjectTabs).mockReturnValue({ ...tabs, ...overrides })
     /** 記録フックへ渡すセッションのサービス。 */

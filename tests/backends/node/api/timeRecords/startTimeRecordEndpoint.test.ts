@@ -53,7 +53,10 @@ test('本人のプロジェクトに記録中の記録があるとき同じプ�
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_CONFLICT)
 })
 
-/** 指定したプロジェクトと、そのプロジェクトに属する記録中の記録を保存しておきます。 */
+/**
+ * 指定したプロジェクトと、そのプロジェクトに属する記録中の記録を保存しておきます。
+ * @param project 開始要求でも指定する、記録中の作業を持つプロジェクト。
+ */
 function arrangeProjectWithRunningRecord(project: Project) {
   api.arrangeSavedProject(project)
   api.arrangeSavedRecords(new TimeRecord(記録ID, 開始時刻, null, project))

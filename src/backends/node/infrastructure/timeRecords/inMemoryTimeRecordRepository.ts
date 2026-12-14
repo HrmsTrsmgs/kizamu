@@ -3,7 +3,7 @@ import { TimeRecordNotFoundError, type TimeRecordRepository } from '../../applic
 
 /** 一人分の作業記録をメモリに保持します。 */
 export class InMemoryTimeRecordRepository implements TimeRecordRepository {
-  /** 一覧として公開する配列とは別に保持し、更新時は対象の位置だけを置き換えます。 */
+  /** 追加順に保持している、この保存先の現在の作業記録。 */
   private readonly records: TimeRecord[] = []
 
   /**
@@ -19,6 +19,7 @@ export class InMemoryTimeRecordRepository implements TimeRecordRepository {
    * @param update 現在の記録を受け取る変換。例外になった場合は保存内容を維持します。
    * @throws TimeRecordNotFoundError 指定された識別子の記録がない場合。
    * @param id 時間記録を特定する識別子。
+   * @returns 保存先に反映された更新後の作業記録。
    */
   async update(id: string, update: (/** 更新処理に渡す保存済みの時間記録。 */ record: TimeRecord) => TimeRecord): Promise<TimeRecord> {
     /** 指定した識別子と一致する記録の位置。 */
@@ -30,7 +31,10 @@ export class InMemoryTimeRecordRepository implements TimeRecordRepository {
     return this.records[index]
   }
 
-  /** 後続の追加・更新が反映されない、呼び出し時点の記録の配列を返します。 */
+  /**
+   * 後続の追加・更新が反映されない、呼び出し時点の記録の配列を返します。
+   * @returns 取得時点の作業記録の一覧。
+   */
   async all(): Promise<readonly TimeRecord[]> {
     return [...this.records]
   }

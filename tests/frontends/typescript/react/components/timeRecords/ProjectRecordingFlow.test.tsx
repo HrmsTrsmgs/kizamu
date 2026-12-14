@@ -16,6 +16,10 @@ describe('プロジェクトごとの記録画面', () => {
     screen.getByRole('tab', { name: /調査/ }).should.not.toHaveTextContent('記録中')
   })
 
+  /**
+   * 進行中の記録を持つプロジェクトと、まだ記録していないプロジェクトの二つのタブを描画します。
+   * @param projectNames 記録中と待機中のタブに表示する各プロジェクト名。
+   */
   function arrangeRecordingAndWaitingProjects(projectNames: { 記録中: string; 待機中: string }) {
     const 記録中のプロジェクト = new Project(projectNames.記録中, 'recording')
     const 待機中のプロジェクト = new Project(projectNames.待機中, 'waiting')
@@ -24,8 +28,16 @@ describe('プロジェクトごとの記録画面', () => {
   }
 
   describe('開発と調査の両方に進行中の記録があるとき', () => {
-    type ProjectStartTimes = { 開発: string; 調査: string }
+    /** 進行中の二件の記録の開始時刻を、開発と調査のプロジェクト別にISO形式の文字列で指定する組。 */
+    type ProjectStartTimes = {
+      /** 開発に属する記録の開始時刻。 */
+      開発: string;
+      /** 調査に属する記録の開始時刻。 */
+      調査: string
+    }
+    /** 比較する二つのタブのうち、開発の記録が属するプロジェクト。 */
     let 開発: Project
+    /** 開発とは別のタブとして選択する、調査の記録が属するプロジェクト。 */
     let 調査: Project
 
     beforeEach(() => {
@@ -52,6 +64,11 @@ describe('プロジェクトごとの記録画面', () => {
       記録操作欄().getByText('0時間30分').should.toBeInTheDocument()
     })
 
+    /**
+     * 指定の現在時刻と開始時刻を条件とする、二件の進行中の記録を持つ画面を用意します。
+     * @param now 経過時間の計算に使用する現在時刻（ISO形式）。
+     * @param startedAt プロジェクトごとに保持する開始時刻。
+     */
     function arrangeProjectRecordsAt(
       now: string, startedAt: ProjectStartTimes,
     ) {
@@ -85,7 +102,11 @@ describe('プロジェクトごとの記録画面', () => {
       })
     })
 
-    /** 所属プロジェクトごとに開始時刻を指定して進行中の記録画面を描画します。 */
+    /**
+     * 開発・調査の各プロジェクトが指定の開始時刻から記録中の画面を用意します。
+     * @param startedAt 開発と調査の各記録に設定する開始時刻。
+     * @param overrides 記録サービスの既定動作から差し替える操作。
+     */
     function arrangeProjectRecords(
       startedAt: ProjectStartTimes,
       overrides: Parameters<typeof createTimeRecordGatewayStub>[0] = {},
@@ -97,13 +118,23 @@ describe('プロジェクトごとの記録画面', () => {
     }
   })
 
+  /**
+   * 開始・終了ボタンを含む領域内で経過時間や見出しを検索できるようにします。
+   * @returns 記録操作欄の内側だけを対象とする検索関数の組。
+   * @throws Error 開始・終了ボタンに対応するsection要素が見つからない場合。
+   */
   function 記録操作欄() {
     const 操作欄 = screen.getByRole('button', { name: /記録を開始|記録を終了/ }).closest('section')
     if (!操作欄) throw new Error('記録操作欄が見つかりません')
     return within(操作欄)
   }
 
-  /** 指定したプロジェクトと作業記録を返す取得先を使って画面を描画します。 */
+  /**
+   * 指定のプロジェクト一覧と作業記録を取得できるログイン済み画面を用意します。
+   * @param projects ログイン後の一覧取得で返すプロジェクト。
+   * @param records 記録一覧の取得時に返す保存済みの作業記録。
+   * @param overrides 記録サービスで既定動作から差し替える操作。
+   */
   function arrangeRecordingScreen(
     projects: readonly Project[],
     records: readonly TimeRecord[],

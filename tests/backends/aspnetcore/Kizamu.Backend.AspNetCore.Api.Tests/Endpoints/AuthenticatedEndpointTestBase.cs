@@ -29,6 +29,9 @@ public abstract class AuthenticatedEndpointTestBase : IDisposable
     protected HttpClient Client { get; }
 
     /// <summary>共通の署名鍵と必要なサービス設定を使って HTTP テストホストを初期化します。</summary>
+    /// <param name="factory">業務 API のテストホストを生成する共有ファクトリー。</param>
+    /// <param name="signingKey">認証付き要求のテストに用いる署名鍵と公開鍵取得先を提供する共有フィクスチャ。</param>
+    /// <param name="configureServices">テストホストに追加・差し替えする機能固有のサービス設定。不要なら null。</param>
     protected AuthenticatedEndpointTestBase(
         WebApplicationFactory<Program> factory,
         SigningKeyFixture signingKey,
@@ -41,7 +44,9 @@ public abstract class AuthenticatedEndpointTestBase : IDisposable
         Client = ConfiguredFactory.CreateClient();
     }
 
-    /// <summary>クライアント ID と公開鍵取得先をそろえ、必要な機能固有のサービス設定も適用します。</summary>
+    /// <summary>共有フィクスチャの認証情報を受け付け、機能固有の設定も利用できる派生テストホストのファクトリーを作ります。</summary>
+    /// <param name="factory">派生テストホストを構成する元のファクトリー。</param>
+    /// <returns>テスト用認証設定と機能固有の設定を適用したファクトリー。呼び出し側で破棄します。</returns>
     protected WebApplicationFactory<Program> CreateConfiguredFactory(WebApplicationFactory<Program> factory) =>
         factory.WithWebHostBuilder(
             builder => builder.UseSetting("GOOGLE_CLIENT_ID", GoogleIdTokenFixture.ClientId)
@@ -56,17 +61,29 @@ public abstract class AuthenticatedEndpointTestBase : IDisposable
     public static TheoryData<string?> 同一オリジンを示さないヘッダー値 => ["same-site", "cross-site", "none", "unknown", (string?)null];
 
     /// <summary>指定した本人識別子と有効期限を持つテスト用の署名済み Bearer トークンを用意します。</summary>
+    /// <param name="user">認証時に本人として識別させる利用者識別子。省略時は既定の利用者。</param>
+    /// <param name="expiresAt">トークンの有効期限。null の場合は既定の有効期限を使います。</param>
+    /// <returns>指定条件のトークンを含む Authorization ヘッダー値。</returns>
     protected AuthenticationHeaderValue 認証情報を用意する(string user = 既定の利用者, DateTimeOffset? expiresAt = null) =>
         new(
             "Bearer",
             signingKey.CreateToken(GoogleIdTokenFixture.CreateDefaultClaims(DateTimeOffset.UtcNow, user, expiresAt)));
 
     /// <summary>指定利用者の認証と同一オリジンの条件を満たす POST を送ります。</summary>
+    /// <param name="requestUri">POST する API の相対要求 URI。</param>
+    /// <param name="user">認証情報に指定する利用者識別子。省略時は既定の利用者。</param>
+    /// <returns>HTTP 応答を返すタスク。応答の破棄は呼び出し側が行います。</returns>
     protected Task<HttpResponseMessage> 同一オリジンの認証済みPOST要求を送る(
         string requestUri, string user = 既定の利用者) =>
         HTTP要求を送る(HttpMethod.Post, requestUri, 認証情報を用意する(user), 同一オリジン);
 
     /// <summary>認証・要求元・本文を指定して API へ要求し、呼び出し側で検査・破棄する応答を返します。</summary>
+    /// <param name="method">送信する HTTP メソッド。</param>
+    /// <param name="requestUri">テストホスト内の要求先 URI。</param>
+    /// <param name="authorization">要求に設定する認証ヘッダー。null の場合は認証情報を省きます。</param>
+    /// <param name="secFetchSite">Sec-Fetch-Site の値。null の場合はヘッダーを省きます。</param>
+    /// <param name="content">送信する要求本文。null の場合は本文なしで送ります。指定した本文はこの処理が要求とともに破棄します。</param>
+    /// <returns>HTTP 応答を返すタスク。応答の破棄は呼び出し側が行います。</returns>
     protected async Task<HttpResponseMessage> HTTP要求を送る(
         HttpMethod method, string requestUri, AuthenticationHeaderValue? authorization,
         string? secFetchSite = null, HttpContent? content = null)
@@ -91,7 +108,7 @@ public abstract class AuthenticatedEndpointTestBase : IDisposable
     public sealed class SigningKeyFixture() : GoogleIdTokenFixture("endpoint-test-key") { }
 }
 
-/// <summary>検証器が公開鍵をキャッシュするため、関連する HTTP テストのホストと署名鍵をコレクションで共有します。</summary>
+/// <summary>認証付きHTTPテストで、共通のホストと一貫した認証用の鍵を共有するテストコレクションです。</summary>
 [CollectionDefinition]
 public sealed class AuthenticatedEndpointTestCollection :
     ICollectionFixture<WebApplicationFactory<Program>>, ICollectionFixture<AuthenticatedEndpointTestBase.SigningKeyFixture>;

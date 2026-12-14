@@ -1,3 +1,12 @@
+<#
+.SYNOPSIS
+ASP.NET Core APIとReactの開発サーバーを起動し、画面とAPIの連携を手動確認します。
+.OUTPUTS
+System.Object
+APIと共有Domainのビルドコマンドの標準出力。ヘルス確認失敗時の診断や手動確認の案内はホストへ表示します。
+.NOTES
+使用するポートが空いていて、npm依存関係が復元済みである必要があります。APIと共有Domainは実行時にビルドされます。終了時は今回起動したプロセスツリーの停止とログの削除を試みます。
+#>
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'FrontendCheck.ps1')
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path

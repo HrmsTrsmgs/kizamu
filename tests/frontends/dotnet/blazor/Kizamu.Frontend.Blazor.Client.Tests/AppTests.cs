@@ -49,7 +49,7 @@ public sealed class AppTests : IDisposable
     CapturedParameterView<TimeRecorderView> 記録画面 =>
         Tested.FindComponent<Stub<TimeRecorderView>>().Instance.Parameters;
 
-    /// <summary>子コンポーネントをスタブに置き換え、ログイン時に空の一覧を取得できるサービスを登録します。</summary>
+    /// <summary>子部品に渡される状態と操作を観測でき、ログイン時に空の一覧を取得できる画面の前提を用意します。</summary>
     public AppTests()
     {
         context.ComponentFactories.AddStub<AuthenticationControls>();
@@ -70,6 +70,7 @@ public sealed class AppTests : IDisposable
     }
 
     /// <summary>ログインすると記録画面を配置し認証欄へ認証済みを渡します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task ログインすると記録画面を配置し認証欄へ認証済みを渡します()
     {
@@ -80,6 +81,7 @@ public sealed class AppTests : IDisposable
     }
 
     /// <summary>ログアウトすると記録画面を外して認証欄へ未認証を渡します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task ログアウトすると記録画面を外して認証欄へ未認証を渡します()
     {
@@ -106,6 +108,7 @@ public sealed class AppTests : IDisposable
     }
 
     /// <summary>ログインした利用者のプロジェクト一覧を受け取った認証結果で取得してタブへ渡します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task ログインした利用者のプロジェクト一覧を受け取った認証結果で取得してタブへ渡します()
     {
@@ -118,6 +121,8 @@ public sealed class AppTests : IDisposable
     }
 
     /// <summary>指定した認証結果でログインしたときに返すプロジェクト一覧を設定します。</summary>
+    /// <param name="token">指定の一覧を返すサービスに対応付ける認証結果。</param>
+    /// <param name="projects">その認証結果でログインしたときに取得するプロジェクト一覧。</param>
     void ArrangeForログインした利用者のプロジェクト一覧を受け取った認証結果で取得してタブへ渡します(string token, ImmutableArray<Project> projects) =>
         Arrangeプロジェクトサービスの生成(
             it => it == token
@@ -125,6 +130,7 @@ public sealed class AppTests : IDisposable
                 : ProjectGatewayMocks.Create());
 
     /// <summary>プロジェクト一覧の取得に失敗すると一覧を確認できないことを案内します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task プロジェクト一覧の取得に失敗すると一覧を確認できないことを案内します()
     {
@@ -137,6 +143,7 @@ public sealed class AppTests : IDisposable
     }
 
     /// <summary>プロジェクト一覧の取得で認証を確認できないと再ログインを案内し認証欄へ未認証を渡します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task プロジェクト一覧の取得で認証を確認できないと再ログインを案内し認証欄へ未認証を渡します()
     {
@@ -153,6 +160,7 @@ public sealed class AppTests : IDisposable
     }
 
     /// <summary>プロジェクト追加の操作を受けるとダイアログを配置します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task プロジェクト追加の操作を受けるとダイアログを配置します()
     {
@@ -164,6 +172,7 @@ public sealed class AppTests : IDisposable
     }
 
     /// <summary>キャンセルの操作を受けるとダイアログを外します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task キャンセルの操作を受けるとダイアログを外します()
     {
@@ -175,6 +184,7 @@ public sealed class AppTests : IDisposable
     }
 
     /// <summary>登録時に認証を確認できないと再ログインを案内します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 登録時に認証を確認できないと再ログインを案内します()
     {
@@ -186,6 +196,7 @@ public sealed class AppTests : IDisposable
     }
 
     /// <summary>登録要求が失敗すると、表示中のダイアログに登録失敗を示す状態が渡ることを確かめます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 登録失敗状態をダイアログへ渡します()
     {
@@ -197,6 +208,7 @@ public sealed class AppTests : IDisposable
     }
 
     /// <summary>ダイアログから登録すると入力した名前のプロジェクトをタブへ渡します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task ダイアログから登録すると入力した名前のプロジェクトをタブへ渡します()
     {
@@ -208,6 +220,8 @@ public sealed class AppTests : IDisposable
     }
 
     /// <summary>開いた登録ダイアログに指定したプロジェクト名を入力しておきます。</summary>
+    /// <param name="projectName">登録操作の前に入力しておくプロジェクト名。</param>
+    /// <returns>ログイン済みで指定の名前が入力された登録ダイアログを操作できるようになった時点で完了するタスク。</returns>
     async Task ArrangeForダイアログから登録すると入力した名前のプロジェクトをタブへ渡します(string projectName)
     {
         await Arrange追加ダイアログ();
@@ -215,6 +229,7 @@ public sealed class AppTests : IDisposable
     }
 
     /// <summary>タブで選んだプロジェクトをタブと記録画面の両方へ渡します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task タブで選んだプロジェクトをタブと記録画面の両方へ渡します()
     {
@@ -227,22 +242,30 @@ public sealed class AppTests : IDisposable
     }
 
     /// <summary>指定のトークンを認証結果として画面に通知し、ログイン処理の完了を待ちます。</summary>
+    /// <param name="token">親画面へ通知するテスト用の認証結果。省略時は既定のトークン。</param>
+    /// <returns>認証結果の通知による親画面の処理が完了するタスク。</returns>
     Task ログインする(string token = "google-id-token") =>
         Tested.InvokeAsync(() => 認証欄.Get(it => it.OnCredential).InvokeAsync(token));
 
-    /// <summary>認証部品に渡されたログアウト通知を呼び、セッション終了後の画面にします。</summary>
+    /// <summary>ログアウト操作を通知し、セッション終了後の画面にします。</summary>
+    /// <returns>親画面へログアウトを通知し、セッション終了処理を完了するタスク。</returns>
     Task ログアウトする() =>
         Tested.InvokeAsync(() => 認証欄.Get(it => it.OnSignOut).InvokeAsync());
 
     /// <summary>タブの追加操作を通して登録フォームを表示します。</summary>
+    /// <returns>追加の操作を通知して登録ダイアログを表示する処理が完了するタスク。</returns>
     Task 追加ダイアログを開く() =>
         Tested.InvokeAsync(() => プロジェクトタブ.Get(it => it.OnAddProject).InvokeAsync());
 
-    /// <summary>ダイアログから親への変更通知に名前を渡し、下書きを更新します。</summary>
+    /// <summary>登録ダイアログへの名前の入力を通知し、親画面の下書きを更新します。</summary>
+    /// <param name="name">登録フォームの下書きへ設定するプロジェクト名。</param>
+    /// <returns>親画面への変更通知を処理し、下書きを更新する処理が完了するタスク。</returns>
     Task プロジェクト名を入力する(string name) =>
         Tested.InvokeAsync(() => 登録ダイアログ.Get(it => it.ProjectNameChanged).InvokeAsync(name));
 
     /// <summary>タブから選択通知を送り、親画面の選択先を変更します。</summary>
+    /// <param name="project">タブ上で選択するプロジェクト。null は未指定タブを表します。</param>
+    /// <returns>親画面への選択通知を処理するタスク。</returns>
     Task プロジェクトを選ぶ(Project? project) =>
         Tested.InvokeAsync(() => プロジェクトタブ.Get(it => it.OnSelectProject).InvokeAsync(project));
 
@@ -250,6 +273,8 @@ public sealed class AppTests : IDisposable
     public void Dispose() => context.Dispose();
 
     /// <summary>指定した例外で登録が失敗するサービスを使うフォームを用意します。</summary>
+    /// <param name="error">プロジェクトの登録操作で返す例外。</param>
+    /// <returns>登録が指定の例外で失敗するログイン済みのダイアログを操作できる時点で完了するタスク。</returns>
     async Task Arrange登録に失敗する追加ダイアログ(Exception error)
     {
         var gateway = ProjectGatewayMocks.CreateWithListResponse(Task.FromResult(ImmutableArray<Project>.Empty));
@@ -259,9 +284,11 @@ public sealed class AppTests : IDisposable
     }
 
     /// <summary>既定の利用者がログインした画面を用意します。</summary>
+    /// <returns>既定の利用者でログイン済みの画面を操作できるようになった時点で完了するタスク。</returns>
     Task Arrangeログイン済みの画面() => ログインする();
 
     /// <summary>既定の利用者がログインして追加ダイアログを開いた状態を用意します。</summary>
+    /// <returns>ログイン済みで追加ダイアログが開いた時点で完了するタスク。</returns>
     async Task Arrange追加ダイアログ()
     {
         await Arrangeログイン済みの画面();
@@ -269,14 +296,17 @@ public sealed class AppTests : IDisposable
     }
 
     /// <summary>認証結果ごとにどの記録サービスを使うかをテスト側で指定します。</summary>
+    /// <param name="create">ログイン時の認証結果からテスト用記録サービスを生成する関数。</param>
     void Arrange記録サービスの生成(Func<string, ITimeRecordGateway> create) =>
         context.Services.AddSingleton(create);
 
     /// <summary>ログイン時に生成されるプロジェクトサービスをテスト用に差し替えます。</summary>
+    /// <param name="create">ログイン時の認証結果からテスト用プロジェクトサービスを生成する関数。</param>
     void Arrangeプロジェクトサービスの生成(Func<string, IProjectGateway> create) =>
         context.Services.AddSingleton(create);
 
     /// <summary>ログイン後の一覧取得が指定の例外で失敗する応答を用意します。</summary>
+    /// <param name="error">ログイン後のプロジェクト一覧取得で返す例外。</param>
     void Arrangeプロジェクト一覧の失敗(Exception error) =>
         Arrangeプロジェクトサービスの生成(_ => ProjectGatewayMocks.CreateWithListResponse(Task.FromException<ImmutableArray<Project>>(error)));
 }
