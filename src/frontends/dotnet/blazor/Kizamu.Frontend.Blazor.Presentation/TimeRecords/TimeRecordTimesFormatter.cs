@@ -26,7 +26,7 @@ public static class TimeRecordTimesFormatter
 
     /// <summary>並行数の逆数を百分率として表します。</summary>
     /// <param name="concurrentCount">同じ時間帯に進行していた記録の数。1以上。</param>
-    /// <returns>並行数の逆数を百分率に換算し、最も近い整数に丸めて「%」を付けた文字列。単独なら「100%」。</returns>
+    /// <returns>並行数の逆数を百分率に換算し、最も近い整数に丸めて「%」を付けた文字列。ちょうど中間なら大きい整数に丸めます。単独なら「100%」。</returns>
     public static string FormatApportionedPercentage(int concurrentCount) =>
-        $"{Math.Round(100m / concurrentCount)}%";
+        $"{Math.Round(100m / concurrentCount, MidpointRounding.AwayFromZero)}%";
 }

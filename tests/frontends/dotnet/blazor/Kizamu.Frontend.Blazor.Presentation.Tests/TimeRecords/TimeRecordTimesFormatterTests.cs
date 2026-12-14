@@ -70,7 +70,7 @@ public sealed class TimeRecordTimesFormatterTests
     [InlineData(2, "50%")]
     [InlineData(3, "33%")]
     [InlineData(6, "17%")]
-    [InlineData(8, "13%", Skip = "実質時間 13-5: 100/8=12.5を四捨五入して「13%」にする（偶数丸めと区別する）整形の契約です。公開APIの名前と形は未確定のため仮宣言のメソッドで確認します。割合の表示を扱うときに解除する")]
+    [InlineData(8, "13%")]
     public void 並行数の逆数を四捨五入した整数の百分率で表示します(int 並行数, string 表示)
     {
         TimeRecordTimesFormatter.FormatApportionedPercentage(並行数).Should().Be(表示);
