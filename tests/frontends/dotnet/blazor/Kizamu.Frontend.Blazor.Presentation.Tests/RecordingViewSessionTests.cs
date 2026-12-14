@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using AwesomeAssertions;
 using Kizamu.Domain;
 using Kizamu.Frontend.Blazor.Presentation;
@@ -6,7 +7,7 @@ using Kizamu.Frontend.Blazor.TestSupport;
 
 namespace Kizamu.Frontend.Blazor.Presentation.Tests;
 
-/// <summary>遅れて届いた応答が後からログインした利用者の記録画面を変更しないことを検証します。</summary>
+/// <summary>ログインごとの記録画面の独立性と本人の出力データの取得を検証します。</summary>
 public sealed class RecordingViewSessionTests
 {
     /// <summary>旧セッションの一覧取得または記録開始に遅れて返す進行中の作業です。</summary>
@@ -61,5 +62,39 @@ public sealed class RecordingViewSessionTests
         var response = 前の記録サービス.DelayStartResponse();
         await 前のセッション.Recorder.LoadAsync();
         return response;
+    }
+
+    /// <summary>出力には進行中と終了済みの記録に加え、記録からは分からない登録プロジェクトも必要です。</summary>
+    [Fact]
+    public async Task 本人の出力データには全作業記録と記録のないものを含む全登録プロジェクトが揃います()
+    {
+        var (tested, 本人の作業記録, 登録プロジェクト) =
+            ArrangeFor本人の出力データには全作業記録と記録のないものを含む全登録プロジェクトが揃います();
+
+        var 出力データ = await tested.GetExportDataAsync();
+
+        出力データ.TimeRecords.Should().BeEquivalentTo(本人の作業記録);
+        出力データ.Projects.Should().BeEquivalentTo(登録プロジェクト);
+    }
+
+    /// <summary>本人の作業記録と登録プロジェクトをそれぞれのサービスから取得できるセッションを用意します。</summary>
+    /// <returns>検証対象のセッションと、出力に含まれるはずの本人の作業記録と登録プロジェクト。</returns>
+    static (
+        RecordingViewSession tested,
+        ImmutableArray<TimeRecord> 本人の作業記録,
+        ImmutableArray<Project> 登録プロジェクト)
+        ArrangeFor本人の出力データには全作業記録と記録のないものを含む全登録プロジェクトが揃います()
+    {
+        var 記録のあるプロジェクト = new Project("開発");
+        var 記録のないプロジェクト = new Project("調査");
+        var 進行中の記録 = TimeRecord.Start(終了済みの作業.StartedAt.AddDays(1), 記録のあるプロジェクト);
+        ImmutableArray<TimeRecord> 本人の作業記録 = [終了済みの作業, 進行中の記録];
+        ImmutableArray<Project> 登録プロジェクト = [記録のあるプロジェクト, 記録のないプロジェクト];
+        var tested =
+            new RecordingViewSession(
+                new StubTimeRecordGateway(記録中の作業, 終了済みの作業) { Records = 本人の作業記録 },
+                ProjectGatewayMocks.CreateWithListResponse(Task.FromResult(登録プロジェクト)));
+
+        return (tested, 本人の作業記録, 登録プロジェクト);
     }
 }
