@@ -127,8 +127,7 @@ describe('createProjectRegistrationOperation', () => {
       dispatch = vi.fn()
     })
 
-    // プロジェクト登録 02 成功通知の内容は直接検証していないため、Issue #73 で成功通知を検証するときに解除する。
-    it.skip('登録に成功すると確定したプロジェクトと送信時のダイアログIDを通知します', async () => {
+    it('登録に成功すると確定したプロジェクトと送信時のダイアログIDを通知します', async () => {
       await registerProjectFromDialog(送信時, gateway, tested, dispatch)
 
       dispatch.mock.calls.should.toStrictEqual([[{ type: 'projectRegistered', project: 通常の登録結果, dialogId: 送信時.dialogId }]])
