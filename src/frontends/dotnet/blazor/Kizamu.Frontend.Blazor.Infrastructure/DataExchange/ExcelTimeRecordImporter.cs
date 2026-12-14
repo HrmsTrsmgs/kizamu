@@ -132,7 +132,7 @@ public static class ExcelTimeRecordImporter
                         $"プロジェクト表の番号「{rowsOfNumber.Key}」のアーカイブ済み欄が空欄です。");
                 }
 
-                return new Project(row.Name);
+                return new Project(row.Name) { IsArchived = row.IsArchived.Value };
             });
 
     /// <summary>

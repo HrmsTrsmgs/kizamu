@@ -153,6 +153,32 @@ public sealed class ExcelTimeRecordRoundTripTests : IDisposable
     }
 
     /// <summary>
+    /// アーカイブ済みと通常のプロジェクトを一緒に往復しても、各状態と過去の記録の所属が保たれることを確認します。
+    /// </summary>
+    [Fact]
+    public void 標準Excelで往復すると各登録プロジェクトのアーカイブ状態と終了済みの作業記録の所属が保たれます()
+    {
+        using var 標準ひな型 = ArrangeStandardTemplate();
+        var アーカイブ済み = new Project("調査", "research") { IsArchived = true };
+        var 通常 = new Project("資料作成", "document-preparation");
+        var 次の開始日時 = 終了日時.AddHours(1);
+
+        ExcelTimeRecordExporter.Export(
+            [ArrangeProjectRecord(アーカイブ済み, 開始日時), ArrangeProjectRecord(通常, 次の開始日時)],
+            registeredProjects: [アーカイブ済み, 通常],
+            template: 標準ひな型,
+            destination: 出力);
+        var (作業記録, 登録プロジェクト) = ImportExported();
+        var 取り込んだ調査 = 登録プロジェクト.Single(it => it.Name == アーカイブ済み.Name);
+        var 取り込んだ資料作成 = 登録プロジェクト.Single(it => it.Name == 通常.Name);
+
+        取り込んだ調査.IsArchived.Should().BeTrue();
+        取り込んだ資料作成.IsArchived.Should().BeFalse();
+        作業記録.Single(it => it.StartedAt == 開始日時).Project.Should().BeSameAs(取り込んだ調査);
+        作業記録.Single(it => it.StartedAt == 次の開始日時).Project.Should().BeSameAs(取り込んだ資料作成);
+    }
+
+    /// <summary>
     /// 標準ひな型への出力と取り込みを経ても、同じプロジェクトの作業記録が同じ所属先を持つことを確認します。
     /// </summary>
     [Fact]
