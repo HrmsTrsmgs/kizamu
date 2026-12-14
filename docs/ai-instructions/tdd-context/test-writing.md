@@ -4,6 +4,8 @@ Read the common phase rules and this guide. Activate one example by writing a ne
 
 For new, reused, newly skipped and unskipped tests, the test writer defines observation criteria that distinguish compliance with the contract from a violation. Specify which operation’s result to check, when and against what expectation. Give the coordinator these criteria with the test.
 
+When selecting a case or ordering Skips, check existing tests for the behavior the example assumes. Normally test an unverified, independently observable prerequisite directly first. For example, verify a business rejection before mapping it to an HTTP response. Routing or authentication alone needs no such prerequisite. If a prescribed order or existing Skip sequence misses a prerequisite, report the gap and the required case to the coordinator before activation. Do not skip ahead or renumber unilaterally.
+
 ## Write a test
 
 Design responsibilities, calls, inputs, return values and observable state changes from the caller's perspective, using the request and established contracts. Do not derive the API from an internal algorithm or implementation convenience.

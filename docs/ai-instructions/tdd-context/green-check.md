@@ -22,6 +22,21 @@ Include the revision and baseline results. For each omitted location and term, r
 
 Return terms with no failures to Green unless concrete independent evidence shows why they are necessary, e.g. an execution prerequisite. Include that evidence. Never justify speculative implementation with tests added afterward.
 
+### Run checks on temporary copies
+
+From the development folder with `codex-workflows` available, use PowerShell 7 and a Git-root-relative path. Check the submitted diff and include required untracked files, including new tests, via `-IncludeUntracked`. Tracked files use worktree contents.
+
+```powershell
+$rows = & ./codex-workflows/scripts/ai/Invoke-GreenCheck.ps1 -Repository $worktree `
+    -Path src/Example.cs -Condition 'a && b && c' -Remove 'a && ', 'b && ', ' && c' `
+    -Command 'dotnet', 'test', 'tests'
+$rows | Select-Object Index, Expression, ExitCode
+```
+
+Use only when the condition and removal sites are unique in UTF-8 source and the same verification works entirely inside each copy. Supply a trusted executable and arguments. Execution is serial by default. Use e.g. `-ThrottleLimit 2` for independent variants with no shared outputs or interfering external state.
+
+Only specified omissions run. Compare every original term with `Expression` to verify complete single-term omissions. Check baseline success (`Index = 0`), test IDs, counts, assertion reachability and failures in `Output` and `StandardError` for each run. Exit codes alone are insufficient. A failed baseline leaves variants unrun. If unavailable, perform the same checks on temporary copies.
+
 ### Report and recheck
 
 Return the target revision, reasons to retain changes, unnecessary or unsupported items, observations and conditions. If revision is needed, the coordinator sends it to the same Green worker. Recheck the affected parts and evidence on resubmission, reusing observations for unchanged revisions and conditions.

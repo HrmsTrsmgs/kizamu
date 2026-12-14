@@ -21,6 +21,21 @@ Example with fictitious identifiers and counts:
 {"cycle":"RGR-001","phase":"テスト記述","subphase":"リファクタリング判定","attempt":2,"recorded_at":"2026-12-04T10:00:00+09:00","status":"完了","runtime":"Codex","model":"gpt-6.2-sol","effort":"high","work_chat_id":"chat-example","worktree":{"repository":"example-repo","base":"開発用フォルダー","path":"_worktrees/example-repo/example-task","branch":"example-task","head":"0123456789abcdef0123456789abcdef01234567"},"source":"turn.completed.usage","run_id":"run-002","scope":"この実行","usage":{"input_tokens":1000,"output_tokens":200}}
 ```
 
+## Log Codex usage alongside Git status
+
+From the development folder with `codex-workflows` available, use PowerShell 7. Supply the Git root, coordinating chat ID, unique worker turn ID and session file.
+
+```powershell
+$state = & ./codex-workflows/scripts/ai/Write-RgrStage.ps1 -DevelopmentRoot . -Worktree $worktree `
+    -Task archive -Cycle RGR-01 -Phase Green -Status 完了 -WorkChatId $chatId `
+    -TurnId $turnId -SessionFile $sessionFile
+$state | Select-Object Recorded, Branch, Head, Changes
+```
+
+Use `-Subphase` for subphases, a fresh turn ID and `-Attempt` for retries. Log after completion. A repeated turn ID in the same log returns false for `Recorded` and leaves even unmeasured rows intact. Use Git status for staged, unstaged and untracked changes and inspect relevant diffs as needed.
+
+Use for one completed turn per phase execution. If the session file is unknown, omit `-SessionFile` and provide known `-Model` and `-Effort`. Unavailable usage records a reason and `usage: null`. For unidentified turns, combined phases or missing scripts, use the format above.
+
 ## Collection and aggregation
 
 - Prefer usage metadata attributable to the run. Possible sources include `usage` on Codex CLI `--json`'s `turn.completed` event and App Server's `thread/tokenUsage/updated`, when available. If existing Claude Code `SubagentStop` metadata is available, identify the matching subagent record and use only readable fields. When already using an SDK, use result or message usage if it corresponds to the run.
