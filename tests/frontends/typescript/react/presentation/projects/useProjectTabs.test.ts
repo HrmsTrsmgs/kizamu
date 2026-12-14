@@ -98,6 +98,74 @@ describe('useProjectTabs', () => {
     }))
   }
 
+  describe('初回一覧の取得とプロジェクト登録が同じ描画周期に完了するとき', () => {
+    /** 両方の応答を反映した後の再認証の要否を観測するフックの結果。 */
+    let tested: ReturnType<typeof arrangeProjectTabs>['result']
+    /** 保留中の一覧取得を認証切れで失敗させます。 */
+    let 一覧の認証を拒否する: () => void
+    /** 一覧の認証切れに対する登録の完了順と結果を指定する応答。 */
+    let 登録応答: PromiseWithResolvers<Project>
+    /** 登録結果の通知が完了するまで待つための登録操作。 */
+    let 登録の完了: Promise<void>
+
+    beforeEach(() => {
+      /** 一覧と独立して登録の送信を観測し、応答を保留する接続先。 */
+      const { 応答, gateway } = arrangePendingRegistrationGateway()
+      登録応答 = 応答
+      ;({ tested, 一覧の認証を拒否する } = arrangePendingProjectList(gateway))
+      act(() => {
+        tested.current.registration.open()
+        tested.current.registration.changeName('プロジェクトA')
+      })
+      act(() => { 登録の完了 = tested.current.registration.register() })
+      gateway.registerProject.should.have.been.calledOnceWith('プロジェクトA')
+    })
+
+    // プロジェクト再認証 01 登録成功が先の場合は未検証のため、Issue #71 でこの順序を検証するときに解除する。
+    it.skip('登録に成功した後に一覧取得で認証が切れると再認証が必要です', async () => {
+      await act(async () => {
+        登録応答.resolve(登録結果)
+        一覧の認証を拒否する()
+        await 登録の完了
+      })
+
+      tested.current.registration.isAuthenticationRequired.should.equal(true)
+    })
+
+    // プロジェクト再認証 02 登録成功が後の場合は未検証のため、Issue #71 でこの順序を検証するときに解除する。
+    it.skip('一覧取得で認証が切れた後に登録が成功しても再認証が必要です', async () => {
+      await act(async () => {
+        一覧の認証を拒否する()
+        登録応答.resolve(登録結果)
+        await 登録の完了
+      })
+
+      tested.current.registration.isAuthenticationRequired.should.equal(true)
+    })
+
+    // プロジェクト再認証 03 登録の通常失敗が先の場合は未検証のため、Issue #71 でこの順序を検証するときに解除する。
+    it.skip('登録が通常の失敗で終わった後に一覧取得で認証が切れると再認証が必要です', async () => {
+      await act(async () => {
+        登録応答.reject(new Error('登録失敗'))
+        一覧の認証を拒否する()
+        await 登録の完了
+      })
+
+      tested.current.registration.isAuthenticationRequired.should.equal(true)
+    })
+
+    // プロジェクト再認証 04 登録の通常失敗が後の場合は未検証のため、Issue #71 でこの順序を検証するときに解除する。
+    it.skip('一覧取得で認証が切れた後に登録が通常の失敗で終わっても再認証が必要です', async () => {
+      await act(async () => {
+        一覧の認証を拒否する()
+        登録応答.reject(new Error('登録失敗'))
+        await 登録の完了
+      })
+
+      tested.current.registration.isAuthenticationRequired.should.equal(true)
+    })
+  })
+
   it('登録の応答を待っている間に名前変更で再描画されても重ねて登録しません', async () => {
     /** 最初の登録を保留し、名前変更後の二度目の要求を試せるフック。 */
     const { 応答, gateway, result: tested } = arrangePendingRegistration()
@@ -282,6 +350,8 @@ describe('useProjectTabs', () => {
       再描画する,
       /** 保留していた一覧取得の Promise を完了させる。 */
       応答を返す,
+      /** 保留中の一覧取得を認証切れで拒否します。Reactへの反映は呼び出し側のactで待ちます。 */
+      一覧の認証を拒否する: () => 応答.reject(new AuthenticationRequiredError()),
       /** 一覧取得の呼び出しを観測し、ケースで指定した結果を返す。 */
       一覧を取得する
     }
@@ -334,6 +404,17 @@ describe('useProjectTabs', () => {
    * @returns 保留応答、登録の接続先と、登録前のフックの描画結果。
    */
   function arrangePendingRegistration(nextProject?: Project) {
+    /** 最初の登録を保留する応答と接続先。 */
+    const { 応答, gateway } = arrangePendingRegistrationGateway(nextProject)
+    return { 応答, gateway, ...arrangeProjectTabs(gateway) }
+  }
+
+  /**
+   * 登録要求を観測し、最初の登録の応答を保留する接続先を用意します。
+   * @param nextProject 次の登録を成功させる場合、その登録結果。省略時はすべての要求を同じ応答で保留します。
+   * @returns 保留応答と登録の接続先。
+   */
+  function arrangePendingRegistrationGateway(nextProject?: Project) {
     /** 最初の登録で返す保留中の応答。 */
     const 応答 = Promise.withResolvers<Project>()
     /** 登録の回数を観測し、必要に応じて二件目の結果を区別します。 */
@@ -342,7 +423,7 @@ describe('useProjectTabs', () => {
     else registerProject.mockReturnValue(応答.promise)
     /** 登録の応答時点と、必要に応じて後続の登録結果を制御できる接続先。 */
     const gateway = createProjectGatewayStubWith({ registerProject })
-    return { 応答, gateway, ...arrangeProjectTabs(gateway) }
+    return { 応答, gateway }
   }
 
   /**
