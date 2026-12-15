@@ -15,7 +15,7 @@
 * TypeScriptの型・分岐・テストの書き方は技術別指示に従う。 [コードとテスト](docs/ai-instructions/typescript-react.ja.md#コードとテスト) · [Reactのテスト境界](docs/ai-instructions/typescript-react.ja.md#reactのテスト境界)
 * テストの追加・整理・レビューでは、Kizamuの責務分担と記述方針を確認する。共通規則は選んだ版の「テストの設計と準備」に従う。 [テストの責務](docs/ai-instructions/kizamu.ja.md#domain画面テストの責務) · [テストの記述方針](docs/testing-style.ja.md) · [テストの設計と準備](docs/ai-instructions/common.ja.md#テストの設計と準備)
 * 処理・画面部品・状態を共用するときは、既存の責務と契約を照合する。 [共通化の判断](docs/ai-instructions/common.ja.md#共通化の判断) · [画面部品と状態の共用](docs/ai-instructions/kizamu.ja.md#画面部品と状態の共用)
-* 進行役は、委任の可否・統括による代行を選んだ共通版のモデル方針で確認する。Codexの担当モデル・推論レベルと受け渡しでは、[Kizamuのモデル割り当てと引き継ぎ](docs/ai-instructions/tdd.ja.md#モデル割り当てと引き継ぎ) の該当箇所を優先する。
+* 進行役は、委任の可否・TDD進行役による代行を選んだ共通版のモデル方針で確認する。Codexの担当モデル・推論レベルと受け渡しでは、[Kizamuのモデル割り当てと引き継ぎ](docs/ai-instructions/tdd.ja.md#モデル割り当てと引き継ぎ) の該当箇所を優先する。
 * 共通方針は [共通版の選び方](#今回の共通版) に従う。
 * 新しいCodexチャットで作業ツリーを使う場合は、[作業ツリー付きチャットの共通指示](docs/ai-instructions/common.ja.md#gitと作業ツリー) を確認する。
 * 振る舞い追加・仕様変更・不具合修正、および挙動を維持するリファクタリングは [TDDの入口](docs/ai-instructions/tdd.ja.md) から始める。運用文書の編集や性能調査・計測だけでは製品TDDを起動しない。
@@ -25,7 +25,7 @@
 
 ## 共通版の選び方
 
-共通AGENTSは `2026-12-04.4`、TDDは `2026-12-14.4` と個別に照合する。導入済み版が一致すればその版を使い、未導入・版違い・版不明なら、その用途は[同梱の共通指示](docs/ai-instructions/common.ja.md)または[同梱のTDD進行手順](docs/ai-instructions/tdd-context/run.ja.md)で完結させる。私用リポジトリへのアクセスは不要。TDDの出典は `codex-workflows` のコミット `05eab58ad7ed4f3db4d8ad509f8c55b8ae08eb2a`。
+共通AGENTSは `2026-12-04.4`、TDDは `2026-12-16.3` と個別に照合する。導入済み版が一致すればその版を使い、未導入・版違い・版不明なら、その用途は[同梱の共通指示](docs/ai-instructions/common.ja.md)または[同梱のTDD進行手順](docs/ai-instructions/tdd-context/run.ja.md)で完結させる。私用リポジトリへのアクセスは不要。TDDの出典は `codex-workflows` のコミット `5888d239df2b9ceaf36bd1bc8a2906e116f4baca`。
 
 根拠をたどるため、直前の配布元を記す。共通AGENTS `2026-12-04.3`・TDD `2026-12-04.1` は `codex-workflows` の `fa5afdf059d2ac74f0d17b7295334ab9f32dd745`。今回の日英版は、その後の共通側の未コミット改訂を反映して作成した。ファイル名固定の規則は `2026-12-03.4`（`ebfa4f1ce4a90e863210f459b7fd599325672eb4`）、テスト設計・準備は `2026-12-03.3`（`43b33d6d32ef1a2f02487a0cbd8176b891809608`）で同期した。同梱版の[指示の解釈](docs/ai-instructions/common.ja.md#指示の解釈)のファイル名規則と[テストの設計と準備](docs/ai-instructions/common.ja.md#テストの設計と準備)は、導入済み共通AGENTSを使う場合にも優先する。
 

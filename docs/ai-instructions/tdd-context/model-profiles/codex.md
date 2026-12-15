@@ -1,5 +1,7 @@
 # Codex model policy
 
+Use the TDD coordinator’s actual settings for coordinator-based assignments.
+
 Bundled TDD reference from `codex-workflows/skills/tdd-workflow/references/model-profiles/codex.md`.
 
 When delegation is available, use these assignments.

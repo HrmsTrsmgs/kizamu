@@ -10,7 +10,7 @@ Append one UTF-8 JSON Lines record per completed run to `_ai-work-files/<reposit
 
 - `cycle`, `phase`, `subphase`, `attempt` identify the cycle, parent phase, subphase and run number. Use `null` for `subphase` when running the parent phase directly.
 - `recorded_at`, `status`, `runtime`, `model`, `effort` give the recording time, outcome, environment and actual model and reasoning setting.
-- `work_chat_id` identifies the chat coordinating the phase: the Codex chat ID or Claude Code coordinator session ID. After moving to another chat, use its ID on subsequent lines. If unavailable, use `null` and explain in `note`.
+- `work_chat_id` identifies the chat coordinating the phase: the chat or session ID of the TDD coordinator that directly launched the worker. After moving to another chat, use its ID on subsequent lines. If unavailable, use `null` and explain in `note`.
 - `worktree` identifies the repository, base folder, path relative to it, branch and HEAD at execution. Use the new worktree's details on subsequent lines if work moves.
 - `source`, `run_id`, `scope` identify the measurement source, traceable worker run and aggregation scope. In `usage`, preserve the original field names and only the reported counts. Include input, output, cached, reasoning and total counts when available.
 - Omit unavailable breakdowns. If no usage can be attributed to the run, still append its record with `usage: null` and the reason in `note`.
@@ -40,7 +40,7 @@ Use for one completed turn per phase execution. If the session file is unknown, 
 
 - Prefer usage metadata attributable to the run. Possible sources include `usage` on Codex CLI `--json`'s `turn.completed` event and App Server's `thread/tokenUsage/updated`, when available. If existing Claude Code `SubagentStop` metadata is available, identify the matching subagent record and use only readable fields. When already using an SDK, use result or message usage if it corresponds to the run.
 - Deduplicate notifications for the same run by run or message ID. Use deltas of cumulative counts only with start and end readings for the same scope. Record inseparable totals once with their scope. Never apportion them to individual phases.
-- If distinguishable from worker usage, record the work-chat coordinator's own usage separately with `phase` set to `統括`. Mark session-wide totals that include coordinator and workers.
+- Record coordinator usage with its own ID and the existing phase 「統括」. Track the conversation agent under its own ID and never double count shared totals.
 - Avoid double counting between phases and subphases. Identify overlap when recording phase or chat subtotals. Never add cached or reasoning counts on top of totals that already include them.
 
 Record only usage and information needed to reconcile it. Omit prompt and response text, chat transcripts, credentials, actual absolute paths and personal account identifiers.

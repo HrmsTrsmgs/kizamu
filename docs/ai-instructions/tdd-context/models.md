@@ -4,6 +4,16 @@ Bundled TDD reference from `codex-workflows/skills/tdd-workflow/references/model
 
 The coordinator reads this policy before starting stages. Delegate only from a coordinator with functioning delegation tools to models those tools can actually launch. Check supported IDs, reasoning settings and permissions in the available tools. A model family or name alone does not establish support.
 
+## Launch and assignment
+
+In Codex honor the user’s or project’s model choice, defaulting initially to the conversation agent’s model. Always use medium effort for the dedicated coordinator on launch, resume and model switches. Do not inherit the conversation agent’s effort. Check actual settings and report and stop if medium cannot be applied. In Claude Code use the environment defaults. Assign workers using the TDD coordinator’s actual model and effort, including any project references to 統括. Preserve fixed assignments and assessment floors. Changing the conversation agent alone does not change assignments. If coordinator launch fails, explain why and have the conversation agent coordinate. If worker launch fails, the coordinator follows the fallback rules below. Report the actual isolation achieved.
+
+## Switch coordinators
+
+A request such as 「TDD担当をAstraに変更」 changes only the TDD coordinator. Apply the environment-specific effort rules above. Unless a duration is given, keep settings until changed in this conversation. For a settings-only request apply them on the next delegation without starting work. Explain unavailable settings and wait for authorization before any substitution.
+
+During active work stop new phases and confirm the old coordinator and all workers have stopped. Transfer decisions, revision, diff, phase, verification, open issues, stop point and approval scope. The replacement checks its actual settings and work state, then reassigns workers against those settings. Preserve stops and approval boundaries.
+
 ## Select the environment
 
 Use a project-specified model policy when present. Otherwise choose exactly one profile for the coordinator's actual environment:

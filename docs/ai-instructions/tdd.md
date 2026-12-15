@@ -10,6 +10,8 @@ Check [the required versions](../../AGENTS.md#active-common-guidance). Use the m
 
 ## Model assignment and handoffs
 
+All coordinator settings here refer to the dedicated TDD coordinator.
+
 When delegating in Codex, these rules take precedence with both the installed shared skill and the bundled reference.
 
 | Role | Model and reasoning level |

@@ -1,5 +1,7 @@
 # Claude Code model policy
 
+Use the TDD coordinator’s actual settings for coordinator-based assignments.
+
 Bundled TDD reference from `codex-workflows/skills/tdd-workflow/references/model-profiles/claude-code.md`.
 
 When starting a TDD session, default the coordinator to Claude Sonnet 5.5 with `medium` effort unless the user or project specifies otherwise. For a coordinator already running, use its effective settings.
