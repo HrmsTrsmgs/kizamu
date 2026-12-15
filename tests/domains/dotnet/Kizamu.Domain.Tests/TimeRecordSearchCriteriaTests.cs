@@ -64,7 +64,7 @@ public sealed class TimeRecordSearchCriteriaTests
     }
 
     /// <summary>プロジェクトを指定すると別のプロジェクトの記録は検索に一致しません。</summary>
-    [Fact(Skip = "記録検索・C#のDomain 6: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void プロジェクトを指定すると別のプロジェクトの記録は検索に一致しません()
     {
         tested.BelongingTo(開発).Matches(Arrange記録(project: 調査)).Should().BeFalse();
@@ -98,6 +98,15 @@ public sealed class TimeRecordSearchCriteriaTests
     public void 未指定を指定すると所属のない記録は検索に一致します()
     {
         tested.BelongingTo(null).Matches(Arrange記録()).Should().BeTrue();
+    }
+
+    /// <summary>未指定を指定すると識別子のないプロジェクトに属する記録は検索に一致しません。</summary>
+    [Fact(Skip = "記録検索・C#のDomain 21: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    public void 未指定を指定すると識別子のないプロジェクトに属する記録は検索に一致しません()
+    {
+        var 識別子のないプロジェクト = new Project("開発");
+
+        tested.BelongingTo(null).Matches(Arrange記録(project: 識別子のないプロジェクト)).Should().BeFalse();
     }
 
     /// <summary>期間内に開始していても別のプロジェクトの記録は検索に一致しません。</summary>

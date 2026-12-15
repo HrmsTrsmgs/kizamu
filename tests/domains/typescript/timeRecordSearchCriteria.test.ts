@@ -53,8 +53,7 @@ describe('TimeRecordSearchCriteria', () => {
   })
 
   describe('プロジェクトの条件', () => {
-    // 記録検索・TypeScriptのDomain 6: このグループのRGRで、この番号のRedに着手するときに解除する。
-    it.skip('プロジェクトを指定すると別のプロジェクトの記録は検索に一致しません', () => {
+    it('プロジェクトを指定すると別のプロジェクトの記録は検索に一致しません', () => {
       tested.belongingTo(開発).matches(arrangeRecord({ project: 調査 })).should.equal(false)
     })
 
@@ -78,6 +77,13 @@ describe('TimeRecordSearchCriteria', () => {
     // 記録検索・TypeScriptのDomain 10: このグループのRGRで、この番号のRedに着手するときに解除する。
     it.skip('未指定を指定すると所属のない記録は検索に一致します', () => {
       tested.belongingTo(null).matches(arrangeRecord()).should.equal(true)
+    })
+
+    // 記録検索・TypeScriptのDomain 21: このグループのRGRで、この番号のRedに着手するときに解除する。
+    it.skip('未指定を指定すると識別子のないプロジェクトに属する記録は検索に一致しません', () => {
+      const 識別子のないプロジェクト = new Project('開発')
+
+      tested.belongingTo(null).matches(arrangeRecord({ project: 識別子のないプロジェクト })).should.equal(false)
     })
   })
 
