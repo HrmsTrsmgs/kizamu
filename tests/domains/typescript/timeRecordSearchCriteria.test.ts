@@ -57,8 +57,7 @@ describe('TimeRecordSearchCriteria', () => {
       tested.belongingTo(開発).matches(arrangeRecord({ project: 調査 })).should.equal(false)
     })
 
-    // 記録検索・TypeScriptのDomain 7: このグループのRGRで、この番号のRedに着手するときに解除する。
-    it.skip('指定したプロジェクトと識別子が同じなら名前が違っていても記録は検索に一致します', () => {
+    it('指定したプロジェクトと識別子が同じなら名前が違っていても記録は検索に一致します', () => {
       const 改名前の開発 = new Project('改名前の開発', 'development')
 
       tested.belongingTo(開発).matches(arrangeRecord({ project: 改名前の開発 })).should.equal(true)

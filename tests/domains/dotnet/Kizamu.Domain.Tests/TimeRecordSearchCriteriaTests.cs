@@ -71,7 +71,7 @@ public sealed class TimeRecordSearchCriteriaTests
     }
 
     /// <summary>指定したプロジェクトと識別子が同じなら名前が違っていても記録は検索に一致します。</summary>
-    [Fact(Skip = "記録検索・C#のDomain 7: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void 指定したプロジェクトと識別子が同じなら名前が違っていても記録は検索に一致します()
     {
         var 改名前の開発 = new Project("改名前の開発", "development");
