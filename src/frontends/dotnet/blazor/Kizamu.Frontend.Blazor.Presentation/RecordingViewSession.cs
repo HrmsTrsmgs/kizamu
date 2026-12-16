@@ -25,13 +25,11 @@ public sealed class RecordingViewSession(ITimeRecordGateway service, IProjectGat
 
         return (
             (from timeRecord in timeRecords
-             let projectId = timeRecord.Project?.Id
-             let registeredProject = projectId is null
-                 ? null
-                 : registeredProjects.FirstOrDefault(project => project.Id == projectId)
-             select registeredProject is null
-                 ? timeRecord
-                 : timeRecord.AssignProject(registeredProject)).ToImmutableArray(),
+             join registeredProject in registeredProjects
+                 on timeRecord.Project?.Id equals registeredProject.Id into matchingProjects
+             select matchingProjects.FirstOrDefault() is { } matchedProject
+                 ? timeRecord.AssignProject(matchedProject)
+                 : timeRecord).ToImmutableArray(),
             registeredProjects);
     }
 }
