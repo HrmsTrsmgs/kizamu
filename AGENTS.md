@@ -1,5 +1,7 @@
 # Kizamu 作業指示
 
+Issueの発生元分類と未分類を含む検索には、共通指示 `2026-12-16.1`（`codex-workflows` の `c0468083fb1aa416a41f91fe6d98e0233b987372`）の該当規則を適用する。導入版にこの規則がなければ[同梱版](docs/ai-instructions/common.md)を参照する。
+
 ## 今回の共通版
 
 個人共通AGENTS 2026-12-06.1 と tdd-workflow 2026-12-16.3 を、それぞれ版が一致する場合に使う。未導入・版違い・版不明の場合は [共通指示](docs/ai-instructions/common-2026-12-06.1.md) または [TDD進行手順](docs/ai-instructions/tdd-context/run.md) を使う。この節の版と参照先を、以下の旧い共通版・共通カバレッジ・工程指示より優先する。固有の制約は引き続き適用する。共通AGENTSの出典は codex-workflows のコミット cdb264819471f598b99677ee82bc6d3879ec6d61。TDDの出典は `codex-workflows` のコミット `5888d239df2b9ceaf36bd1bc8a2906e116f4baca`。
