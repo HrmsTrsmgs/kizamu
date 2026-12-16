@@ -18,6 +18,20 @@ public sealed class RecordingViewSession(ITimeRecordGateway service, IProjectGat
 
     /// <summary>ログインした利用者の作業記録と登録プロジェクトを取得します。</summary>
     /// <returns>本人の作業記録と登録プロジェクト。</returns>
-    public async Task<(ImmutableArray<TimeRecord> TimeRecords, ImmutableArray<Project> Projects)> GetExportDataAsync() =>
-        (await service.GetTimeRecordsAsync(), await projects.GetProjectsAsync());
+    public async Task<(ImmutableArray<TimeRecord> TimeRecords, ImmutableArray<Project> Projects)> GetExportDataAsync()
+    {
+        var timeRecords = await service.GetTimeRecordsAsync();
+        var registeredProjects = await projects.GetProjectsAsync();
+
+        return (
+            (from timeRecord in timeRecords
+             let projectId = timeRecord.Project?.Id
+             let registeredProject = projectId is null
+                 ? null
+                 : registeredProjects.FirstOrDefault(project => project.Id == projectId)
+             select registeredProject is null
+                 ? timeRecord
+                 : timeRecord.AssignProject(registeredProject)).ToImmutableArray(),
+            registeredProjects);
+    }
 }
