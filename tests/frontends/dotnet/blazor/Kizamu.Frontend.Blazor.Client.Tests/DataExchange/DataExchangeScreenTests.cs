@@ -1,10 +1,32 @@
+using System.Collections.Immutable;
+using System.Net;
+using AwesomeAssertions;
+using Bunit;
+using Bunit.TestDoubles;
+using Kizamu.DataExchange.Templates.Spreadsheets;
+using Kizamu.Domain;
+using Kizamu.Frontend.Blazor.Client.Authentication;
+using Kizamu.Frontend.Blazor.Client.Health;
+using Kizamu.Frontend.Blazor.Client.Projects;
+using Kizamu.Frontend.Blazor.Client.TimeRecords;
+using Kizamu.Frontend.Blazor.Presentation.Projects;
+using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
+using Kizamu.Frontend.Blazor.TestSupport;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
+
 namespace Kizamu.Frontend.Blazor.Client.Tests.DataExchange;
+
+using static TimeRecords.TimeRecordGatewayMocks;
 
 /// <summary>
 /// 画面から行う Word・Excel の入出力と、業務 API への反映を検証します。
 /// </summary>
-public sealed class DataExchangeScreenTests
+public sealed class DataExchangeScreenTests : IDisposable
 {
+    /// <summary>Excelダウンロードの画面とJavaScriptの代役を、テスト終了まで保持します。</summary>
+    BunitContext? context;
+
     /// <summary>選んだ形式で空の標準ひな型を取得できることを確認します。</summary>
     /// <param name="形式">ダウンロードするファイルの形式。</param>
     [Theory]
@@ -16,10 +38,66 @@ public sealed class DataExchangeScreenTests
     /// <param name="形式">ダウンロードするファイルの形式。</param>
     [Theory]
     [InlineData("Word", Skip = "[ひな型と本人データのダウンロード 3] MVP後。標準Wordで本人のデータを出力する操作を画面に接続するときに解除します。")]
-    [InlineData("Excel", Skip = "[ひな型と本人データのダウンロード 4] 標準Excelで本人のデータを出力する操作を画面に接続するときに解除します。")]
     public void 本人のデータを標準ひな型に出力してダウンロードすると出力内容が本人の全データと一致します(string 形式) =>
         Assert.Fail(
             $"本人と別の利用者に異なる作業記録と登録プロジェクトを用意します。本人として標準の{形式}に出力してダウンロードし、出力した作業記録とプロジェクトが本人の全データと一致することを確認します。");
+
+    /// <summary>標準Excelを画面からダウンロードすると、認証済みの本人の記録と登録プロジェクトが揃うことを確認します。</summary>
+    [Fact]
+    public async Task 本人のデータを標準Excelでダウンロードすると本人の全作業記録と全登録プロジェクトが入ります()
+    {
+        const string 開発ID = "development";
+        var 開始日時 = new DateTimeOffset(2026, 12, 14, 9, 0, 0, TimeSpan.FromHours(9));
+        var 終了日時 = 開始日時.AddHours(1);
+        var 進行中の開始日時 = 開始日時.AddHours(2);
+        var 開発 = new Project("開発", 開発ID);
+        var 記録の所属先 = new Project(開発ID, 開発ID);
+        var 未使用 = new Project("資料整理", "filing") { IsArchived = true };
+        var 標準Excelをダウンロード =
+            await ArrangeFor本人のデータを標準Excelでダウンロードすると本人の全作業記録と全登録プロジェクトが入ります(
+                本人の記録: [TimeRecord.Start(開始日時).AssignProject(記録の所属先).End(終了日時), TimeRecord.Start(進行中の開始日時)],
+                本人のプロジェクト: [開発, 未使用]);
+
+        using var ダウンロード内容 = new MemoryStream(await 標準Excelをダウンロード());
+
+        using var ブック = KizamuDataBook.Open(ダウンロード内容);
+        ブック.TimeRecords.Select(it => (it.StartedAt, it.EndedAt, it.ProjectName)).Should().BeEquivalentTo<(DateTime?, DateTime?, string)>(
+            [(開始日時.DateTime, 終了日時.DateTime, 開発.Name), (進行中の開始日時.DateTime, null, "")]);
+        ブック.Projects.Select(it => (it.Name, it.IsArchived)).Should().BeEquivalentTo<(string, bool?)>(
+            [(開発.Name, false), (未使用.Name, true)]);
+    }
+
+    /// <summary>本人の認証結果で画面を開き、ブラウザーへ渡る内容を受け取れるダウンロード操作を用意します。</summary>
+    async Task<Func<Task<byte[]>>> ArrangeFor本人のデータを標準Excelでダウンロードすると本人の全作業記録と全登録プロジェクトが入ります(
+        ImmutableArray<TimeRecord> 本人の記録,
+        ImmutableArray<Project> 本人のプロジェクト)
+    {
+        context = new();
+        const string 本人の認証結果 = "signed-in-user";
+        var 別の利用者のプロジェクト = new Project("打ち合わせ", "meeting");
+        var 別の利用者の記録 = TimeRecord.Start(new(2026, 12, 15, 11, 0, 0, TimeSpan.FromHours(9))).AssignProject(別の利用者のプロジェクト);
+        context.Services.AddSingleton(_ => Arrange標準Excelひな型を配信するクライアント());
+        context.Services.AddSingleton<Func<string, ITimeRecordGateway>>(
+            token => 一覧を返す記録サービスを用意する(token == 本人の認証結果 ? 本人の記録 : [別の利用者の記録]).Object);
+        context.Services.AddSingleton<Func<string, IProjectGateway>>(
+            token => ProjectGatewayMocks.CreateWithListResponse(
+                Task.FromResult(token == 本人の認証結果 ? 本人のプロジェクト : [別の利用者のプロジェクト])));
+        context.ComponentFactories.AddStub<AuthenticationControls>();
+        context.ComponentFactories.AddStub<ProjectTabs>();
+        context.ComponentFactories.AddStub<TimeRecorderView>();
+        context.ComponentFactories.AddStub<HealthStatusView>();
+        var tested = context.Render<Client.App>();
+        var 認証欄 = tested.FindComponent<Stub<AuthenticationControls>>().Instance.Parameters;
+        await tested.InvokeAsync(() => 認証欄.Get(it => it.OnCredential).InvokeAsync(本人の認証結果));
+
+        var ブラウザーに渡った呼び出し = new TaskCompletionSource<JSRuntimeInvocation>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var ダウンロード = context.JSInterop.SetupVoid("downloadFileFromStream", it =>
+        {
+            ブラウザーに渡った呼び出し.TrySetResult(it);
+            return true;
+        });
+        return () => 標準Excelをダウンロードする(tested, ブラウザーに渡った呼び出し.Task, ダウンロード);
+    }
 
     /// <summary>利用者がアップロードしたひな型で残した欄にだけ出力できることを確認します。</summary>
     /// <param name="形式">アップロードするひな型の形式。</param>
@@ -72,4 +150,50 @@ public sealed class DataExchangeScreenTests
     public void 画面と業務APIを組み合わせて指定の形式で本人のデータを往復できます(string 形式, string 画面, string 業務API) =>
         Assert.Fail(
             $"{画面}を{業務API}につなぎ、本人の作業記録とプロジェクトを{形式}に出力します。取り込み後に元の値と所属が保存されることを確認します。");
+
+    /// <summary>ケース内で使った描画環境を解放します。</summary>
+    public void Dispose() => context?.Dispose();
+
+    /// <summary>静的配信先への要求に、テスト出力に配置された標準ひな型を返します。</summary>
+    static HttpClient Arrange標準Excelひな型を配信するクライアント()
+    {
+        var handler = HttpMessageHandlerMocks.Create();
+        handler.RespondWith((request, _) => Task.FromResult(
+            request.Method == HttpMethod.Get && request.RequestUri?.AbsolutePath == "/templates/KizamuData.xlsx"
+                ? new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StreamContent(File.OpenRead(Path.Combine(AppContext.BaseDirectory, "templates", "KizamuData.xlsx")))
+                }
+                : new HttpResponseMessage(HttpStatusCode.NotFound)));
+        return new(handler.Object) { BaseAddress = new("http://localhost/") };
+    }
+
+    /// <summary>画面の操作でブラウザーへ渡るExcelを、ダウンロード完了を返す前に受け取ります。</summary>
+    static async Task<byte[]> 標準Excelをダウンロードする(
+        IRenderedComponent<Client.App> tested,
+        Task<JSRuntimeInvocation> ブラウザーに渡った呼び出し,
+        JSRuntimeInvocationHandler ダウンロード)
+    {
+        var cancellationToken = Xunit.TestContext.Current.CancellationToken;
+        var 操作 = tested.FindAll("button").Should().ContainSingle(
+            it => it.TextContent.Contains("Excel", StringComparison.Ordinal)
+                && it.TextContent.Contains("ダウンロード", StringComparison.Ordinal)).Which.ClickAsync();
+
+        try
+        {
+            var 先に完了した処理 = await Task.WhenAny(ブラウザーに渡った呼び出し, 操作).WaitAsync(cancellationToken);
+            先に完了した処理.Should().BeSameAs(ブラウザーに渡った呼び出し, "ブラウザーへの受け渡しを開始してから画面の操作が完了するため");
+            var 引数 = (await ブラウザーに渡った呼び出し).Arguments;
+            引数[0].Should().BeOfType<string>().Which.Should().EndWith(".xlsx");
+            var ファイル = 引数[1].Should().BeOfType<DotNetStreamReference>().Which;
+            using var 内容 = new MemoryStream();
+            await ファイル.Stream.CopyToAsync(内容, cancellationToken);
+            return 内容.ToArray();
+        }
+        finally
+        {
+            ダウンロード.SetVoidResult();
+            await 操作.WaitAsync(cancellationToken);
+        }
+    }
 }

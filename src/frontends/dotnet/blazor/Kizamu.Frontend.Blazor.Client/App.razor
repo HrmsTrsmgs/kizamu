@@ -1,7 +1,12 @@
 @using Kizamu.Frontend.Blazor.Client.Authentication
 @using Kizamu.Frontend.Blazor.Client.Projects
+@using Kizamu.Frontend.Blazor.Presentation
 @using Kizamu.Frontend.Blazor.Presentation.Authentication
 @using Kizamu.Frontend.Blazor.Presentation.Projects
+@using Kizamu.Frontend.Blazor.Infrastructure.DataExchange
+@using Microsoft.JSInterop
+@inject HttpClient Http
+@inject IJSRuntime JS
 @inject Func<string, ITimeRecordGateway> CreateAuthenticatedTimeRecords
 @inject Func<string, IProjectGateway> CreateAuthenticatedProjects
 
@@ -36,6 +41,7 @@
                               OnToggleRecording="() => Sessions.ToggleRecordingAsync(currentSession)" />
         </div>
         <a href="/templates/KizamuData.xlsx" download>Excelひな型をダウンロード</a>
+        <button type="button" @onclick="() => DownloadExcelAsync(currentSession)">本人のデータをExcelでダウンロード</button>
         @if (tabs.Registration.IsOpen)
         {
             <ProjectRegistrationDialog @bind-ProjectName="tabs.Registration.ProjectName"
@@ -52,6 +58,20 @@
 @code {
     /// <summary>この画面のログイン状態とセッションの終了を管理するモデルです。</summary>
     RecordingSessionViewModel Sessions => field ??= new(CreateAuthenticatedTimeRecords, CreateAuthenticatedProjects);
+    /// <summary>本人の記録とプロジェクトを標準Excelに出力してブラウザーへ渡します。</summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "BL0016",
+        Justification = "WebAssembly専用のダウンロードです。失敗時はBlazorのイベント境界へ例外を伝えます。")]
+    async Task DownloadExcelAsync(RecordingViewSession session)
+    {
+        var (records, projects) = await session.GetExportDataAsync();
+        using var template = await Http.GetStreamAsync("/templates/KizamuData.xlsx");
+        using var output = new MemoryStream();
+        ExcelTimeRecordExporter.Export(records, projects, template, output);
+        output.Position = 0;
+        using var stream = new DotNetStreamReference(output);
+        await JS.InvokeVoidAsync("downloadFileFromStream", "KizamuData.xlsx", stream);
+    }
+
     /// <summary>選択タブから記録画面の表示領域を参照する固有のIDです。</summary>
     readonly string timeRecorderPanelId = $"time-recorder-panel-{Guid.NewGuid():N}";
 }
