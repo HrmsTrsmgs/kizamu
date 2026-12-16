@@ -1,21 +1,47 @@
 import { Temporal } from 'temporal-polyfill'
-import { test } from 'vitest'
+import { beforeEach, describe, test } from 'vitest'
 import { Project, TimeRecord, TimeRecordApportionment } from 'kizamu-domain-typescript'
 
-/** 同じ日の正時を使って、記録が重なる区間を指定します。 */
-function arrange時刻(時: number): Temporal.Instant {
-  return Temporal.Instant.from(`2026-08-01T${String(時).padStart(2, '0')}:00:00Z`)
+describe('TimeRecordApportionment', () => {
+  /** 設計より先に始まり、10時から11時まで設計と重なる記録です。 */
+  let 開発の記録: TimeRecord
+  /** 開発が終わった後も1時間続く記録です。 */
+  let 設計の記録: TimeRecord
+
+  beforeEach(() => {
+    開発の記録 = arrange記録('開発', arrange時刻(9), arrange時刻(11))
+    設計の記録 = arrange記録('設計', arrange時刻(10), arrange時刻(12))
+  })
+
+  test('異なるプロジェクトの記録が部分的に重なると重複区間を均等に按分します', () => {
+    /** 各記録と重複区間の取り分を含む作業時間を照合します。 */
+    const tested = TimeRecordApportionment.calculate([開発の記録, 設計の記録])
+
+    tested.map(it => it.record).should.have.deep.members([開発の記録, 設計の記録])
+    tested.map(it => it.duration.total('minutes')).should.deep.equal([90, 90])
+  })
+
+  test('部分的に重なる三件の記録をまとめて計算すると各区間を重なった記録で均等に按分します', () => {
+    /** 開発と設計の両方に重なる30分間の記録です。 */
+    const 確認の記録 = arrange記録('確認', arrange時刻(10, 15), arrange時刻(10, 45))
+
+    /** 元の記録ごとに、各区間の取り分を合計した計上時間を照合します。 */
+    const tested = TimeRecordApportionment.calculate([開発の記録, 設計の記録, 確認の記録])
+
+    tested.map(it => [it.record, it.duration.total('minutes')]).should.have.deep.members([
+      [開発の記録, 85],
+      [設計の記録, 85],
+      [確認の記録, 10],
+    ])
+  })
+})
+
+/** 指定時刻に行ったプロジェクトの作業記録を用意します。 */
+function arrange記録(プロジェクト名: string, 開始: Temporal.Instant, 終了: Temporal.Instant): TimeRecord {
+  return new TimeRecord(`${プロジェクト名}の記録`, 開始, 終了, new Project(プロジェクト名))
 }
 
-test('異なるプロジェクトの記録が部分的に重なると重複区間を均等に按分します', () => {
-  /** 設計より先に始まり、10時から11時まで設計と重なる記録です。 */
-  const 開発の記録 = new TimeRecord('開発の記録', arrange時刻(9), arrange時刻(11), new Project('開発'))
-  /** 開発が終わった後も1時間続く記録です。 */
-  const 設計の記録 = new TimeRecord('設計の記録', arrange時刻(10), arrange時刻(12), new Project('設計'))
-
-  /** 各記録と重複区間の取り分を含む作業時間を照合します。 */
-  const tested = TimeRecordApportionment.calculate([開発の記録, 設計の記録])
-
-  tested.map(it => it.record).should.have.deep.members([開発の記録, 設計の記録])
-  tested.map(it => it.duration.total('minutes')).should.deep.equal([90, 90])
-})
+/** 同じ日の時刻を使って、記録が重なる区間を指定します。 */
+function arrange時刻(時: number, 分 = 0): Temporal.Instant {
+  return Temporal.Instant.from(`2026-08-01T${String(時).padStart(2, '0')}:${String(分).padStart(2, '0')}:00Z`)
+}
