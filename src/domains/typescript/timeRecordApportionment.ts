@@ -13,36 +13,32 @@ export interface TimeRecordApportionmentResult {
 export class TimeRecordApportionment {
   /** 終了済みの作業記録ごとに按分後の時間を返します。 */
   static calculate(records: readonly TimeRecord[]): readonly TimeRecordApportionmentResult[] {
-    const apportionedNanoseconds = records.map(() => 0n)
-    const endedRecords = records.map((record, index) => {
+    const allocations = records.map(record => {
       const endedAt = record.endedAt
       if (endedAt === null) throw new Error('終了済みの作業記録だけを按分できます。')
-      return { record, index, endedAt }
+      return {
+        record,
+        start: record.startedAt.epochNanoseconds,
+        end: endedAt.epochNanoseconds,
+        apportionedNanoseconds: 0n,
+      }
     })
-    const boundaries = [...new Set(endedRecords.flatMap(({ record, endedAt }) => [
-      record.startedAt.epochNanoseconds,
-      endedAt.epochNanoseconds,
-    ]))].sort((left, right) => left < right ? -1 : left > right ? 1 : 0)
+    const boundaries = [...new Set(allocations.flatMap(({ start, end }) => [start, end]))]
+      .sort((left, right) => left < right ? -1 : left > right ? 1 : 0)
 
     for (const [index, intervalStart] of boundaries.slice(0, -1).entries()) {
       const intervalEnd = boundaries[index + 1]
-      const activeRecordIndexes = endedRecords.flatMap(({ record, index: recordIndex, endedAt }) => {
-        return record.startedAt.epochNanoseconds <= intervalStart
-          && endedAt.epochNanoseconds >= intervalEnd
-          ? [recordIndex]
-          : []
-      })
-
-      for (const recordIndex of activeRecordIndexes) {
-        apportionedNanoseconds[recordIndex] += (intervalEnd - intervalStart) / BigInt(activeRecordIndexes.length)
+      const active = allocations.filter(({ start, end }) => start <= intervalStart && end >= intervalEnd)
+      for (const allocation of active) {
+        allocation.apportionedNanoseconds += (intervalEnd - intervalStart) / BigInt(active.length)
       }
     }
 
-    return records.map((record, index) => ({
+    return allocations.map(({ record, apportionedNanoseconds }) => ({
       record,
       duration: Temporal.Duration.from({
-        seconds: Number(apportionedNanoseconds[index] / 1_000_000_000n),
-        nanoseconds: Number(apportionedNanoseconds[index] % 1_000_000_000n),
+        seconds: Number(apportionedNanoseconds / 1_000_000_000n),
+        nanoseconds: Number(apportionedNanoseconds % 1_000_000_000n),
       }),
     }))
   }
