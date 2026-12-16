@@ -87,6 +87,9 @@ If the developer is unsure of the direction or scope, or an unverified assumptio
 
 ### GitHub Projects
 
+* When filing issues on behalf of a managed project, classify by the originating project regardless of who opens the issue. Use `source:internal` for issues originating in the receiving project and `source:cross-project` for requests or reports from another project. Identify the originating project by name or related issue link only when safe to publish. Expect no labeling from external users.
+* When checking for incoming issues, include both `source:cross-project` and unclassified issues carrying neither source label. Do not filter by author or unrelated labels. Reports filed on behalf of external users and issues of unknown origin remain unclassified. Missing labels alone do not establish external origin.
+
 * Treat public Project drafts as public text. Before saving or posting, apply the [privacy rules](#personal-and-machine-specific-information) to Project titles, bodies and fields and to public issue or PR text, comments and attachments. Use publishable objectives, completion criteria, progress, verification results and public references. Keep internal logs and detailed handoffs in chat or the designated local location.
 * Use the developer's designated public GitHub Project for managed personal repositories. Use the common repository field and statuses `未着手`, `進行中` and `完了`. Provide per-repository views for all items, remaining items (`未着手` and `進行中`) and completed items. Retain completed items in the list.
 * In the `対象リポジトリ` field, use purple for kizamu, green for SpreadsheetAsData, blue for document-as-data and pink for Kotowari. Reserve orange for a future PowerPoint-related repository.

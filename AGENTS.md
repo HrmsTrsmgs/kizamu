@@ -1,5 +1,7 @@
 # Kizamu contributor instructions
 
+For issue origins and searches including unclassified issues, apply the relevant rules from common guidance `2026-12-16.1` (`codex-workflows` commit `c0468083fb1aa416a41f91fe6d98e0233b987372`). If absent from the installed guidance, see [the bundled rules](docs/ai-instructions/common.md).
+
 ## Active common guidance
 
 Use the [shared version selection](#select-the-shared-version) below.
