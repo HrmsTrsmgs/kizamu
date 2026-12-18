@@ -49,6 +49,17 @@ describe('TimeRecordApportionment', () => {
         { startedAt: arrange時刻(11), endedAt: arrange時刻(12), concurrentCount: 1 },
       ]])
   })
+
+  test('三件の記録が重なる時間帯の並行数は3になります', () => {
+    const 確認の記録 = arrange記録('確認', arrange時刻(10, 15), arrange時刻(10, 45))
+
+    const tested = TimeRecordApportionment.calculate([開発の記録, 設計の記録, 確認の記録])
+
+    tested.filter(it => it.record === 確認の記録)
+      .map(it => it.periods).should.deep.equal([[
+        { startedAt: arrange時刻(10, 15), endedAt: arrange時刻(10, 45), concurrentCount: 3 },
+      ]])
+  })
 })
 
 /** 指定時刻に行ったプロジェクトの作業記録を用意します。 */
