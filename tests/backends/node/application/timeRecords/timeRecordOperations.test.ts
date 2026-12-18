@@ -180,6 +180,14 @@ describe('完了記録の時刻修正', () => {
   })
 })
 
+test('本人の保存先にない記録の時刻修正を要求すると不在のエラーが投げられます', () => {
+  arrangeUpdateFailure(new TimeRecordNotFoundError())
+
+  const 時刻を修正する = () => tested.correctTimes('missing-id', 開始時刻, 終了時刻)
+
+  時刻を修正する.should.throw(TimeRecordNotFoundError)
+})
+
 test.each([
   { name: '空の一覧', records: [] },
   {
