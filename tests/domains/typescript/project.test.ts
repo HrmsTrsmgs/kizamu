@@ -33,8 +33,7 @@ describe('保存済みのプロジェクト', () => {
     tested.archive().isArchived.should.equal(true)
   })
 
-  // 06-アーカイブ-06 アーカイブ操作は未実装です。識別子と名前の維持を確認するRedで解除します。
-  test.skip('保存済みのプロジェクトをアーカイブしても識別子と名前を維持します', () => {
+  test('保存済みのプロジェクトをアーカイブしても識別子と名前を維持します', () => {
     const アーカイブ後 = tested.archive()
 
     アーカイブ後.should.have.property('id', 'development')
