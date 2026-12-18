@@ -24,7 +24,7 @@ public sealed class ProjectTests
     }
 
     /// <summary>新しく作成したプロジェクトのアーカイブ状態を確認します。</summary>
-    [Fact(Skip = "06-アーカイブ-01 アーカイブ状態は未実装です。作成時の状態を確認するRedで解除します。")]
+    [Fact]
     public void 作成直後のプロジェクトはアーカイブされていません()
     {
         var tested = new Project("開発");

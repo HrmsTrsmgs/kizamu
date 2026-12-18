@@ -20,8 +20,7 @@ public sealed class Project(string name)
 
     /// <summary>このプロジェクトがアーカイブ済みかどうかを確認します。</summary>
     /// <returns>アーカイブ済みなら <see langword="true"/>。</returns>
-    /// <exception cref="NotImplementedException">アーカイブ状態の照会は未実装です。</exception>
-    public bool IsArchived() => throw new NotImplementedException();
+    public bool IsArchived() => false;
 
     /// <summary>保存済みのプロジェクトをアーカイブします。</summary>
     /// <returns>元の識別子と名前を保持したアーカイブ済みのプロジェクト。</returns>
