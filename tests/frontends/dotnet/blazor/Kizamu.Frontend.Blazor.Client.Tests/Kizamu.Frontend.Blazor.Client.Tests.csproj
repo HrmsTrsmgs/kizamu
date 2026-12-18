@@ -9,4 +9,7 @@
         <ProjectReference Include="../../../../../src/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Client/Kizamu.Frontend.Blazor.Client.csproj" />
         <ProjectReference Include="../TestSupport/Kizamu.Frontend.Blazor.TestSupport.csproj" />
     </ItemGroup>
+    <ItemGroup>
+        <None Include="../Kizamu.Frontend.Blazor.Infrastructure.Tests/DataExchange/TestData/CustomTimeRecordTemplateWithoutEndedAt.xlsx" Link="DataExchange/TestData/CustomTimeRecordTemplateWithoutEndedAt.xlsx" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
 </Project>

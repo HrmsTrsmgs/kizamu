@@ -12,6 +12,7 @@ using Kizamu.Frontend.Blazor.Client.TimeRecords;
 using Kizamu.Frontend.Blazor.Presentation.Projects;
 using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 using Kizamu.Frontend.Blazor.TestSupport;
+using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 
@@ -66,7 +67,7 @@ public sealed class DataExchangeScreenTests : IDisposable
     {
         context = new();
         const string 本人の認証結果 = "signed-in-user";
-        Arrange標準Excel出力に使うサービス(context, 本人の認証結果);
+        ArrangeExcel出力に使うサービス(context, 本人の認証結果);
         var tested = await Arrange本人として開いた画面(context, 本人の認証結果);
         return Arrangeブラウザーのダウンロード受け取り(context, tested);
     }
@@ -75,10 +76,45 @@ public sealed class DataExchangeScreenTests : IDisposable
     /// <param name="形式">アップロードするひな型の形式。</param>
     [Theory]
     [InlineData("Word", Skip = "[ひな型と本人データのダウンロード 5] MVP後。Wordひな型をアップロードして使う出力操作を画面に接続するときに解除します。")]
-    [InlineData("Excel", Skip = "[ひな型と本人データのダウンロード 6] Excelひな型をアップロードして使う出力操作を画面に接続するときに解除します。")]
     public void 不要な欄を削ったひな型をアップロードして出力すると残した欄だけに値が入ります(string 形式) =>
         Assert.Fail(
             $"終了済みの作業記録を用意し、終了日時欄を削除した{形式}ひな型をアップロードします。出力には終了日時欄がなく、残した開始日時欄に値が入ることを確認します。");
+
+    /// <summary>Excelひな型の選択後、出力操作によって残した欄だけに本人の記録が入ることを確認します。</summary>
+    [Fact]
+    public async Task 終了日時列を削ったExcelひな型を選択して出力すると残した開始日時欄に値が入ります()
+    {
+        var (tested, ひな型, 選択時のダウンロード, Excelをダウンロード) =
+            await ArrangeFor終了日時列を削ったExcelひな型を選択して出力すると残した開始日時欄に値が入ります();
+
+        tested.FindComponent<InputFile>().UploadFiles(ひな型);
+        選択時のダウンロード.Invocations.Should().BeEmpty();
+
+        using var ダウンロード内容 = new MemoryStream(await Excelをダウンロード());
+        using var ブック = KizamuDataBook.Open(ダウンロード内容, allowMissingTargets: true);
+        ブック.TimeRecords.Columns.Select(it => it.Name).Should().Equal("開始日時");
+        ブック.TimeRecords.Rows.Select(it => it["開始日時"].Value as object).Should().Contain(new DateTime(2026, 12, 14, 9, 0, 0));
+    }
+
+    /// <summary>終了日時列を省いたExcelひな型と本人の画面、ブラウザーへのダウンロード受け取りを用意します。</summary>
+    async Task<(IRenderedComponent<Client.App>, InputFileContent, JSRuntimeInvocationHandler, Func<Task<byte[]>>)>
+        ArrangeFor終了日時列を削ったExcelひな型を選択して出力すると残した開始日時欄に値が入ります()
+    {
+        context = new();
+        const string 本人の認証結果 = "signed-in-user";
+        ArrangeExcel出力に使うサービス(context, 本人の認証結果);
+        var tested = await Arrange本人として開いた画面(context, 本人の認証結果);
+        const string ファイル名 = "CustomTimeRecordTemplateWithoutEndedAt.xlsx";
+        var ひな型 = InputFileContent.CreateFromBinary(
+            File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "DataExchange", "TestData", ファイル名)),
+            ファイル名,
+            contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        var 選択時のダウンロード = context.JSInterop.SetupVoid(
+            it => it.Identifier == "downloadFileFromStream",
+            isCatchAllHandler: true);
+        選択時のダウンロード.SetVoidResult();
+        return (tested, ひな型, 選択時のダウンロード, Arrangeブラウザーのダウンロード受け取り(context, tested));
+    }
 
     /// <summary>取り込み方法の初期選択を確認します。</summary>
     /// <param name="形式">取り込むファイルの形式。</param>
@@ -127,7 +163,7 @@ public sealed class DataExchangeScreenTests : IDisposable
     public void Dispose() => context?.Dispose();
 
     /// <summary>標準ひな型と、認証結果ごとに異なる作業記録および登録プロジェクトを返すサービスを用意します。</summary>
-    static void Arrange標準Excel出力に使うサービス(BunitContext context, string 本人の認証結果)
+    static void ArrangeExcel出力に使うサービス(BunitContext context, string 本人の認証結果)
     {
         const string 開発ID = "development";
         var 開始日時 = new DateTimeOffset(2026, 12, 14, 9, 0, 0, TimeSpan.FromHours(9));
@@ -165,15 +201,16 @@ public sealed class DataExchangeScreenTests : IDisposable
 
     /// <summary>ブラウザーに渡された呼び出しを受け取るダウンロード操作を用意します。</summary>
     static Func<Task<byte[]>> Arrangeブラウザーのダウンロード受け取り(BunitContext context, IRenderedComponent<Client.App> tested)
-    {
-        var ブラウザーに渡った呼び出し = new TaskCompletionSource<JSRuntimeInvocation>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var ダウンロード = context.JSInterop.SetupVoid("downloadFileFromStream", it =>
+        => () =>
         {
-            ブラウザーに渡った呼び出し.TrySetResult(it);
-            return true;
-        });
-        return () => 標準Excelをダウンロードする(tested, ブラウザーに渡った呼び出し.Task, ダウンロード);
-    }
+            var ブラウザーに渡った呼び出し = new TaskCompletionSource<JSRuntimeInvocation>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var ダウンロード = context.JSInterop.SetupVoid("downloadFileFromStream", it =>
+            {
+                ブラウザーに渡った呼び出し.TrySetResult(it);
+                return true;
+            });
+            return Excelをダウンロードする(tested, ブラウザーに渡った呼び出し.Task, ダウンロード);
+        };
 
     /// <summary>静的配信先への要求に、テスト出力に配置された標準ひな型を返します。</summary>
     static HttpClient Arrange標準Excelひな型を配信するクライアント()
@@ -190,7 +227,7 @@ public sealed class DataExchangeScreenTests : IDisposable
     }
 
     /// <summary>画面の操作でブラウザーへ渡るExcelを、ダウンロード完了を返す前に受け取ります。</summary>
-    static async Task<byte[]> 標準Excelをダウンロードする(
+    static async Task<byte[]> Excelをダウンロードする(
         IRenderedComponent<Client.App> tested,
         Task<JSRuntimeInvocation> ブラウザーに渡った呼び出し,
         JSRuntimeInvocationHandler ダウンロード)
