@@ -7,6 +7,15 @@ export interface TimeRecordApportionmentResult {
   readonly record: TimeRecord
   /** 重複区間の取り分を含む作業時間です。 */
   readonly duration: Temporal.Duration
+  /** 記録の並行数が一定の時間帯を時系列で表します。 */
+  readonly periods: readonly TimeRecordApportionmentPeriod[]
+}
+
+/** 作業記録の並行数が一定の時間帯です。 */
+export interface TimeRecordApportionmentPeriod {
+  readonly startedAt: Temporal.Instant
+  readonly endedAt: Temporal.Instant
+  readonly concurrentCount: number
 }
 
 /** 複数の作業記録が重なる区間を均等に按分します。 */
@@ -21,6 +30,7 @@ export class TimeRecordApportionment {
         start: record.startedAt.epochNanoseconds,
         end: endedAt.epochNanoseconds,
         apportionedNanoseconds: 0n,
+        periods: new Array<TimeRecordApportionmentPeriod>(),
       }
     })
     const boundaries = [...new Set(allocations.flatMap(({ start, end }) => [start, end]))]
@@ -31,11 +41,17 @@ export class TimeRecordApportionment {
       const active = allocations.filter(({ start, end }) => start <= intervalStart && end >= intervalEnd)
       for (const allocation of active) {
         allocation.apportionedNanoseconds += (intervalEnd - intervalStart) / BigInt(active.length)
+        allocation.periods.push({
+          startedAt: Temporal.Instant.fromEpochNanoseconds(intervalStart),
+          endedAt: Temporal.Instant.fromEpochNanoseconds(intervalEnd),
+          concurrentCount: active.length,
+        })
       }
     }
 
-    return allocations.map(({ record, apportionedNanoseconds }) => ({
+    return allocations.map(({ record, apportionedNanoseconds, periods }) => ({
       record,
+      periods,
       duration: Temporal.Duration.from({
         seconds: Number(apportionedNanoseconds / 1_000_000_000n),
         nanoseconds: Number(apportionedNanoseconds % 1_000_000_000n),
