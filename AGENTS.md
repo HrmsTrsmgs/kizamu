@@ -1,5 +1,11 @@
 # Kizamu contributor instructions
 
+## Common guidance update (2026-12-18.1)
+
+Check personal AGENTS and `tdd-workflow` separately. For each installed source at `2026-12-18.1` (`codex-workflows` commit `15ddfd04145e2e74d333945257fbff2109a4ed8c`), use it in preference to the older version specified below. Otherwise follow the existing selection procedure below.
+
+With the updated TDD workflow, separate the conversation agent and TDD coordinator. For Codex, the updated model policy takes precedence over older assignment tables. Preserve explicit user choices, Claude Code project assignments, cross-implementation procedures, review and approval requirements.
+
 For issue origins and searches including unclassified issues, apply the relevant rules from common guidance `2026-12-16.1` (`codex-workflows` commit `c0468083fb1aa416a41f91fe6d98e0233b987372`). If absent from the installed guidance, see [the bundled rules](docs/ai-instructions/common.md).
 
 ## Active common guidance
