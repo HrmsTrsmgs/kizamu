@@ -33,7 +33,7 @@ public sealed class ProjectTests
     }
 
     /// <summary>同じ保存済みプロジェクトでアーカイブ操作の前後の状態を確認します。</summary>
-    [Fact(Skip = "06-アーカイブ-03 アーカイブ操作は未実装です。アーカイブ済みへの遷移を確認するRedで解除します。")]
+    [Fact]
     public void 保存済みのプロジェクトをアーカイブするとアーカイブ済みになります()
     {
         var tested = new Project("開発", "development");

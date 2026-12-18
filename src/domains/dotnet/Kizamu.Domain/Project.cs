@@ -12,6 +12,17 @@ public sealed class Project(string name)
         Id = id;
     }
 
+    /// <summary>アーカイブ済みの同じプロジェクトを作成します。</summary>
+    /// <param name="project">アーカイブするプロジェクト。</param>
+    Project(Project project) : this(project.Name)
+    {
+        Id = project.Id;
+        archived = true;
+    }
+
+    /// <summary>アーカイブ状態。</summary>
+    readonly bool archived;
+
     /// <summary>プロジェクトの名前を取得します。</summary>
     public string Name { get; } = name;
 
@@ -20,10 +31,9 @@ public sealed class Project(string name)
 
     /// <summary>このプロジェクトがアーカイブ済みかどうかを確認します。</summary>
     /// <returns>アーカイブ済みなら <see langword="true"/>。</returns>
-    public bool IsArchived() => false;
+    public bool IsArchived() => archived;
 
     /// <summary>保存済みのプロジェクトをアーカイブします。</summary>
     /// <returns>元の識別子と名前を保持したアーカイブ済みのプロジェクト。</returns>
-    /// <exception cref="NotImplementedException">アーカイブは未実装です。</exception>
-    public Project Archive() => throw new NotImplementedException();
+    public Project Archive() => new(this);
 }
