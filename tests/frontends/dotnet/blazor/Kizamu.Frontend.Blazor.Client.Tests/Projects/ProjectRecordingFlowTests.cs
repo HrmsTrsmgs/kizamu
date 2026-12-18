@@ -46,6 +46,43 @@ public sealed class ProjectRecordingFlowTests : IDisposable
         両方の進行中の記録 = [開発の進行中の記録, 調査の進行中の記録];
     }
 
+    /// <summary>ログイン時はプロジェクト一覧の応答を待ち、空でも成功後に作業記録全体を一度だけ取得します。</summary>
+    /// <returns>プロジェクト一覧の応答前後の要求を検証し終えるまでのタスク。</returns>
+    [Fact(Skip = "07-初回取得-01 初回の一覧取得順は未検証です。Blazorでプロジェクト一覧の成功後に記録を取得することを確認するときに解除します。")]
+    public async Task ログイン時はプロジェクト一覧の応答を待ち空でも成功後に作業記録全体を一度だけ取得します()
+    {
+        var (tested, プロジェクトサービス, 応答, 記録サービス) = Arrangeプロジェクト一覧の応答を保留する画面();
+
+        var ログイン = tested.InvokeAsync(() => google.NotifyCredentialAsync("google-id-token"));
+        try
+        {
+            await tested.WaitForAssertionAsync(() => プロジェクトサービス.ShouldHaveReceivedListRequest(Times.AtLeastOnce()));
+            記録サービス.ShouldHaveReceivedListRequest(Times.Never());
+        }
+        finally
+        {
+            応答.SetResult([]);
+            await ログイン;
+        }
+
+        記録サービス.ShouldHaveReceivedListRequest(Times.Once());
+    }
+
+    /// <summary>ログイン時にプロジェクト一覧の通信に失敗すると作業記録の取得を開始しません。</summary>
+    /// <returns>通信失敗を画面が処理し、一覧要求の検証が完了するまでのタスク。</returns>
+    [Fact(Skip = "07-初回取得-03 初回の通信失敗時の要求は未検証です。Blazorでプロジェクト一覧の通信失敗後に記録を取得しないことを確認するときに解除します。")]
+    public async Task ログイン時にプロジェクト一覧の通信に失敗すると作業記録を取得しません()
+    {
+        var (tested, プロジェクトサービス, 応答, 記録サービス) = Arrangeプロジェクト一覧の応答を保留する画面();
+
+        var ログイン = tested.InvokeAsync(() => google.NotifyCredentialAsync("google-id-token"));
+        await tested.WaitForAssertionAsync(() => プロジェクトサービス.ShouldHaveReceivedListRequest(Times.AtLeastOnce()));
+        応答.SetException(new ProjectListUnavailableException(new HttpRequestException()));
+        await ログイン;
+
+        記録サービス.ShouldHaveReceivedListRequest(Times.Never());
+    }
+
     /// <summary>プロジェクトのタブを選ぶとそのプロジェクトの作業記録だけが一覧に表示されます。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
@@ -142,6 +179,17 @@ public sealed class ProjectRecordingFlowTests : IDisposable
     /// <summary>描画環境を解放します。</summary>
     public void Dispose() => context.Dispose();
 
+    /// <summary>両方の一覧要求を観測でき、プロジェクト一覧への応答を後から返せるログイン前の画面を用意します。</summary>
+    /// <returns>ログイン前の画面、プロジェクトサービス、一覧応答の完了源、記録サービスのモック。</returns>
+    (IRenderedComponent<Client.App> Tested, IProjectGateway Projects, TaskCompletionSource<ImmutableArray<Project>> Response, Mock<ITimeRecordGateway> Records)
+        Arrangeプロジェクト一覧の応答を保留する画面()
+    {
+        var response = new TaskCompletionSource<ImmutableArray<Project>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var projects = ProjectGatewayMocks.CreateWithListResponse(response.Task);
+        var records = 一覧を返す記録サービスを用意する([]);
+        return (Arrangeログイン画面(projects, () => records.Object), projects, response, records);
+    }
+
     /// <summary>開発と調査がともに記録中でログイン済みの画面を用意します。</summary>
     /// <returns>ログインし、開発と調査が両方とも記録中の状態になる画面を返すタスク。</returns>
     Task<IRenderedComponent<Client.App>> Arrange両方のプロジェクトが記録中の画面() =>
@@ -160,13 +208,22 @@ public sealed class ProjectRecordingFlowTests : IDisposable
     {
         var projectsGateway =
             ProjectGatewayMocks.CreateWithListResponse(Task.FromResult<ImmutableArray<Project>>([開発, 調査]));
+        var tested = Arrangeログイン画面(projectsGateway, createService);
+        await tested.InvokeAsync(() => google.NotifyCredentialAsync("google-id-token"));
+        return tested;
+    }
+
+    /// <summary>指定した二つのサービスで初回の一覧取得を行うログイン前の画面を用意します。</summary>
+    /// <param name="projectsGateway">プロジェクト一覧を取得するサービス。</param>
+    /// <param name="createService">ログイン時に記録サービスを生成する関数。</param>
+    /// <returns>認証結果を通知できるログイン前の画面。</returns>
+    IRenderedComponent<Client.App> Arrangeログイン画面(IProjectGateway projectsGateway, Func<ITimeRecordGateway> createService)
+    {
         context.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(DateTimeOffset.Parse("2026-08-01T11:00:00Z")));
         context.Services.AddSingleton(google.Object);
         context.Services.AddSingleton<Func<string, IProjectGateway>>(_ => projectsGateway);
         context.Services.AddSingleton<Func<string, ITimeRecordGateway>>(_ => createService());
         context.ComponentFactories.AddStub<HealthStatusView>();
-        var tested = context.Render<Client.App>();
-        await tested.InvokeAsync(() => google.NotifyCredentialAsync("google-id-token"));
-        return tested;
+        return context.Render<Client.App>();
     }
 }

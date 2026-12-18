@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 using AwesomeAssertions;
 using Kizamu.Domain;
 using Kizamu.Frontend.Blazor.Infrastructure.TimeRecords;
+using Kizamu.Frontend.Blazor.Presentation;
 using Kizamu.Frontend.Blazor.Presentation.Authentication;
 using Kizamu.Frontend.Blazor.TestSupport;
 using Moq;
@@ -71,8 +72,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     [Fact(Skip = "07-通信-01 一覧での所属の復元は未検証です。Blazorの通信クライアントで記録ごとの所属を確認するときに解除します。")]
     public async Task 一覧JSONでは記録ごとにprojectIdで所属を区別しnullと省略は未指定になります()
     {
-        var (nullの記録ID, 省略した記録ID) =
-            ArrangeFor一覧JSONでは記録ごとにprojectIdで所属を区別しnullと省略は未指定になります("development", "research");
+        var (nullの記録ID, 省略した記録ID) = Arrange所属と未指定を含む一覧応答("development", "research");
 
         var 記録 = await tested.GetTimeRecordsAsync();
 
@@ -82,23 +82,42 @@ public sealed class TimeRecordApiClientTests : IDisposable
         記録.Single(it => it.Id == 省略した記録ID).Project.Should().BeNull();
     }
 
-    /// <summary>二つの所属と、所属のnullと省略をそれぞれ別の記録として返す一覧を用意します。</summary>
-    /// <param name="developmentId">通常の記録IDに対応する開発プロジェクトの識別子。</param>
-    /// <param name="researchId">別の記録IDに対応する調査プロジェクトの識別子。</param>
-    /// <returns>所属の値がnullの記録と、所属の項目を省略した記録の識別子。</returns>
-    (Guid NullProject, Guid OmittedProject) ArrangeFor一覧JSONでは記録ごとにprojectIdで所属を区別しnullと省略は未指定になります(
-        string developmentId, string researchId)
+    /// <summary>プロジェクト一覧と逆順の記録も所属を識別子で復元し、nullと省略は未指定として扱います。</summary>
+    /// <returns>横断一覧の取得と各記録の所属の検証が完了するまでのタスク。</returns>
+    [Fact(Skip = "07-通信-07 取得済みのプロジェクトと横断一覧の照合は未検証です。Blazorで所属の識別子と名前を復元するときに解除します。")]
+    public async Task 一覧JSONのprojectIdで取得済みプロジェクトの識別子と名前を復元しnullと省略は未指定になります()
     {
-        var nullの記録ID = Guid.NewGuid();
-        var 省略した記録ID = Guid.NewGuid();
-        handler.RespondWithJson<object[]>(
-            [
-                new { id = 記録ID, startedAt = 開始時刻, endedAt = 終了時刻, projectId = developmentId },
-                new { id = 別の記録ID, startedAt = 開始時刻, endedAt = 終了時刻, projectId = researchId },
-                new { id = nullの記録ID, startedAt = 開始時刻, endedAt = 終了時刻, projectId = (string?)null },
-                終了した記録 with { Id = 省略した記録ID },
-            ]);
-        return (nullの記録ID, 省略した記録ID);
+        var (ログイン, セッション) =
+            await Arrangeプロジェクト取得済みのセッションAsync(
+                [new("開発", "development"), new("調査", "research")]);
+        var (nullの記録ID, 省略した記録ID) = Arrange所属と未指定を含む一覧応答("research", "development");
+
+        await ログイン.LoadRecordsAsync(セッション);
+
+        handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Get, "/api/time-records", "Bearer id-token", Times.Once());
+        var 記録 = セッション.Recorder.Records;
+        記録.Should().HaveCount(4);
+        記録.Single(it => it.Id == 記録ID).Project.Should().BeEquivalentTo(new { Id = "research", Name = "調査" });
+        記録.Single(it => it.Id == 別の記録ID).Project.Should().BeEquivalentTo(new { Id = "development", Name = "開発" });
+        記録.Single(it => it.Id == nullの記録ID).Project.Should().BeNull();
+        記録.Single(it => it.Id == 省略した記録ID).Project.Should().BeNull();
+    }
+
+    /// <summary>一部の所属が取得済みプロジェクトに見つからなければ、有効な記録も含めて一覧を確定しません。</summary>
+    /// <returns>横断一覧の取得と失敗時の記録状態の検証が完了するまでのタスク。</returns>
+    [Fact(Skip = "07-通信-08 未知の所属に対する処理は未検証です。Blazorで未知のprojectIdを含む一覧全体を取得失敗にするときに解除します。")]
+    public async Task 一覧JSONに既知と未知のprojectIdが混在すると一覧全体の取得に失敗します()
+    {
+        var (ログイン, セッション) =
+            await Arrangeプロジェクト取得済みのセッションAsync(
+                [new("開発", "development"), new("調査", "research")]);
+        Arrange所属と未指定を含む一覧応答("development", "unknown");
+
+        await ログイン.LoadRecordsAsync(セッション);
+
+        handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Get, "/api/time-records", "Bearer id-token", Times.Once());
+        セッション.Recorder.IsStateUnconfirmed.Should().BeTrue();
+        セッション.Recorder.Records.Should().BeEmpty();
     }
 
     /// <summary>記録一覧APIの成功応答JSONにnullの要素があるとJsonExceptionが発生します。</summary>
@@ -157,23 +176,31 @@ public sealed class TimeRecordApiClientTests : IDisposable
     Task<(string? MediaType, string Body)> ArrangeForプロジェクトを指定して記録を開始すると識別子をJSONのprojectIdで送ります() =>
         handler.RespondWithJsonCapturingContent(開始した記録, HttpStatusCode.Created);
 
-    /// <summary>開始応答の識別子が指定と一致すると、返る記録は指定と同じ識別子のプロジェクトの所属を持ちます。</summary>
+    /// <summary>プロジェクトを指定したときは、そのプロジェクトの記録一覧へ認証付きPOST要求だけを一度送ります。</summary>
+    /// <returns>開始要求の送信と検証が完了するまでのタスク。</returns>
+    [Fact(Skip = "07-通信-10 Blazorは従来の開始URLとJSONを使用中です。指定時の送信先を切り替え、従来のJSON送信テストを置き換えるときに解除します。")]
+    public async Task プロジェクトを指定するとそのプロジェクトの記録一覧へ認証付きPOST要求を一度送ります()
+    {
+        Arrangeプロジェクト指定の開始応答("development");
+
+        await tested.StartTimeRecordAsync(new Project("開発", "development"));
+
+        handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Post, "/api/projects/development/time-records", "Bearer id-token", Times.Once());
+    }
+
+    /// <summary>開始応答の所属が指定と一致すると、返る記録は指定したプロジェクトの識別子と名前を保持します。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
-    public async Task 指定と一致するprojectIdを持つJSON応答で開始した記録は指定と同じ識別子のプロジェクトに所属します()
+    public async Task 開始応答のJSONのprojectIdが指定と一致すると記録は指定したプロジェクトの識別子と名前を保持します()
     {
-        ArrangeFor指定と一致するprojectIdを持つJSON応答で開始した記録は指定と同じ識別子のプロジェクトに所属します("development");
+        Arrangeプロジェクト指定の開始応答("development");
 
         TimeRecord 受信した記録 = await tested.StartTimeRecordAsync(new Project("開発", "development"));
 
         受信した記録.Project.Should().NotBeNull();
         受信した記録.Project.Id.Should().Be("development");
+        受信した記録.Project.Name.Should().Be("開発");
     }
-
-    /// <summary>通常の開始結果に、指定した所属先の識別子を加えた応答を返します。</summary>
-    /// <param name="projectId">開始応答に含める所属先の識別子。</param>
-    void ArrangeFor指定と一致するprojectIdを持つJSON応答で開始した記録は指定と同じ識別子のプロジェクトに所属します(string projectId) =>
-        handler.RespondWithJson(new { id = 記録ID, startedAt = 開始時刻, endedAt = (DateTimeOffset?)null, projectId }, HttpStatusCode.Created);
 
     /// <summary>記録開始APIのJSON応答を作業記録へ変換します。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
@@ -259,10 +286,10 @@ public sealed class TimeRecordApiClientTests : IDisposable
         受信した記録.Should().BeEquivalentTo(終了した記録);
     }
 
-    /// <summary>終了応答に所属の項目がなくても、終了した記録は要求時のプロジェクトに所属します。</summary>
+    /// <summary>終了応答に所属の項目がなくても、終了時刻を反映し、元のプロジェクトの識別子と名前を保持します。</summary>
     /// <returns>終了応答の受信と終了した記録の検証が完了するまでのタスク。</returns>
     [Fact(Skip = "07-通信-03 終了時の所属の維持は未検証です。Blazorで所属を含まない終了応答の変換を確認するときに解除します。")]
-    public async Task 終了応答のJSONにprojectIdがなくても終了した記録は元のプロジェクトに所属します()
+    public async Task 終了応答のJSONにprojectIdがなくても終了時刻を反映し元のプロジェクトの識別子と名前を保持します()
     {
         Arrange終了応答();
         var 終了対象 = 終了対象の記録.AssignProject(new Project("開発", "development"));
@@ -270,7 +297,9 @@ public sealed class TimeRecordApiClientTests : IDisposable
         var 終了後の記録 = await tested.EndTimeRecordAsync(終了対象);
 
         終了後の記録.EndedAt.Should().Be(終了時刻);
-        (終了後の記録.Project?.Id).Should().Be("development");
+        終了後の記録.Project.Should().NotBeNull();
+        終了後の記録.Project.Id.Should().Be("development");
+        終了後の記録.Project.Name.Should().Be("開発");
     }
 
     /// <summary>記録終了APIのJSON応答が指定と異なる記録IDを返すとInvalidDataExceptionが発生します。</summary>
@@ -411,10 +440,50 @@ public sealed class TimeRecordApiClientTests : IDisposable
     /// <summary>このテストケースが所有するHTTPクライアントを解放します。</summary>
     public void Dispose() => client.Dispose();
 
+    /// <summary>二つの所属と、所属のnullと省略をそれぞれ別の記録として返す一覧を用意します。</summary>
+    /// <param name="firstProjectId">一件目の記録の所属先を示す識別子。</param>
+    /// <param name="secondProjectId">二件目の記録の所属先を示す識別子。</param>
+    /// <returns>所属の値がnullの記録と、所属の項目を省略した記録の識別子。</returns>
+    (Guid NullProject, Guid OmittedProject) Arrange所属と未指定を含む一覧応答(
+        string firstProjectId, string secondProjectId)
+    {
+        var nullの記録ID = Guid.NewGuid();
+        var 省略した記録ID = Guid.NewGuid();
+        handler.RespondWithJson<object[]>(
+            [
+                new { id = 記録ID, startedAt = 開始時刻, endedAt = 終了時刻, projectId = firstProjectId },
+                new { id = 別の記録ID, startedAt = 開始時刻, endedAt = 終了時刻, projectId = secondProjectId },
+                new { id = nullの記録ID, startedAt = 開始時刻, endedAt = 終了時刻, projectId = (string?)null },
+                終了した記録 with { Id = 省略した記録ID },
+            ]);
+        return (nullの記録ID, 省略した記録ID);
+    }
+
+    /// <summary>記録の実通信クライアントと、指定したプロジェクト一覧を返すサービスでログインします。</summary>
+    /// <param name="projects">横断一覧の所属と照合できるプロジェクト。</param>
+    /// <returns>プロジェクト取得後の画面モデルと、記録取得の対象セッション。</returns>
+    async Task<(RecordingSessionViewModel Login, RecordingViewSession Session)> Arrangeプロジェクト取得済みのセッションAsync(
+        ImmutableArray<Project> projects)
+    {
+        var プロジェクト一覧 = ProjectGatewayMocks.CreateWithListResponse(Task.FromResult(projects));
+        var ログイン = new RecordingSessionViewModel(_ => tested, _ => プロジェクト一覧);
+        await ログイン.SignInAsync("id-token");
+        プロジェクト一覧.ShouldHaveReceivedListRequest(Times.Once());
+        var セッション = ログイン.Session;
+        セッション.Should().NotBeNull();
+        セッション.ProjectTabs.IsListUnconfirmed.Should().BeFalse();
+        return (ログイン, セッション);
+    }
+
     /// <summary>通常の開始結果を含む応答に指定したHTTP状態を設定します。</summary>
     /// <param name="statusCode">通常の開始結果と組み合わせる HTTP ステータス。省略時は正常な応答。</param>
     void Arrange開始応答(HttpStatusCode statusCode = HttpStatusCode.OK) =>
         handler.RespondWithJson(開始した記録, statusCode);
+
+    /// <summary>通常の開始結果に、指定した所属先の識別子を加えた応答を返します。</summary>
+    /// <param name="projectId">開始応答に含める所属先の識別子。</param>
+    void Arrangeプロジェクト指定の開始応答(string projectId) =>
+        handler.RespondWithJson(new { id = 記録ID, startedAt = 開始時刻, endedAt = (DateTimeOffset?)null, projectId }, HttpStatusCode.Created);
 
     /// <summary>通常の終了結果を含む応答に指定したHTTP状態を設定します。</summary>
     /// <param name="statusCode">通常の終了結果と組み合わせる HTTP ステータス。省略時は正常な応答。</param>
