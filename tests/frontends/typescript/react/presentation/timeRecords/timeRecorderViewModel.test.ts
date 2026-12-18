@@ -91,6 +91,12 @@ describe('TimeRecorderViewModel', () => {
         調査の記録 = new TimeRecord('research-record', 開始時刻, null, 調査)
       })
 
+      it('記録中の記録の実質時間はnullです', async () => {
+        await arrangeLoadedRecords([開発の記録])
+
+        should.equal(tested.apportionedDurationFor(開発の記録), null)
+      })
+
       it('複数のプロジェクトで記録中ならそれぞれの操作対象を取得できます', async () => {
         await arrangeLoadedRecords([開発の記録, 調査の記録])
 
