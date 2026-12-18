@@ -47,9 +47,18 @@ public sealed class ProjectApiClient(HttpClient client, string token) : IProject
     /// <summary>登録済みプロジェクトの名前変更を要求します。</summary>
     /// <param name="project">名前を変更するプロジェクト。</param>
     /// <param name="name">変更後の名前。</param>
-    /// <returns>未実装のためタスクは返しません。</returns>
-    /// <exception cref="NotImplementedException">名前変更APIへの要求は未実装です。</exception>
-    public Task RenameProjectAsync(Project project, string name) => throw new NotImplementedException();
+    /// <returns>名前変更要求の完了。</returns>
+    /// <exception cref="Kizamu.Frontend.Blazor.Presentation.Authentication.AuthenticationRequiredException">現在の利用者の認証情報が受け入れられず、再ログインが必要な場合。</exception>
+    /// <exception cref="HttpRequestException">通信に失敗した場合、または401以外の失敗ステータスが返った場合。</exception>
+    public async Task RenameProjectAsync(Project project, string name)
+    {
+        using var request =
+            new HttpRequestMessage(HttpMethod.Patch, $"api/projects/{project.Id}")
+            {
+                Content = JsonContent.Create(new ProjectRegistrationRequest { Name = name }, ApiJsonContext.Default.ProjectRegistrationRequest)
+            };
+        using var response = await AuthenticatedJsonApiClient.SendAsync(client, token, request);
+    }
 
     /// <summary>指定した名前のプロジェクトを登録します。</summary>
     /// <param name="name">プロジェクトの名前。</param>

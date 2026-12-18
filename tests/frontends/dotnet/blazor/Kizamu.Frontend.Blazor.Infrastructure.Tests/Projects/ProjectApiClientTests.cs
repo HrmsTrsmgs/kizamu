@@ -70,7 +70,7 @@ public sealed class ProjectApiClientTests : IDisposable
 
     /// <summary>名前変更APIに対象の識別子を含むPATCH要求を送信し、変更後の名前をJSON本文に含めます。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
-    [Fact(Skip = "06-通信-01 名前変更APIへの要求は未検証です。対象URL、PATCH、新しい名前のJSONを確認するRedで解除します。")]
+    [Fact]
     public async Task プロジェクト名前変更APIへ対象の識別子を指定してPATCHで新しい名前をJSONで送ります()
     {
         var request = ArrangeForプロジェクト名前変更APIへ対象の識別子を指定してPATCHで新しい名前をJSONで送ります();
