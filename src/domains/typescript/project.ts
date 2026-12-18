@@ -23,6 +23,7 @@ export class Project {
    * @returns 元の識別子と名前を保持したアーカイブ済みのプロジェクト。
    */
   archive(): Project {
+    /** 元の識別子と名前を保持するアーカイブ対象のプロジェクト。 */
     const project = new Project(this.name, this.id)
     project.#archived = true
     return project
