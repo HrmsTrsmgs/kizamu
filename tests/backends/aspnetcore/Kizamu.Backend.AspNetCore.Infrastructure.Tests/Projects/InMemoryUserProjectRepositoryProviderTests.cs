@@ -74,7 +74,7 @@ public sealed class InMemoryUserProjectRepositoryProviderTests
     }
 
     /// <summary>本人の識別子で保存先を取り直しても、置き換えたプロジェクトのアーカイブ状態が残ります。</summary>
-    [Fact(Skip = "06-アーカイブ-09 アーカイブ状態は未実装です。保存後に取り直した状態を確認するRedで解除します。")]
+    [Fact]
     public void アーカイブ済みに置き換えたプロジェクトは本人の保存先を取り直してもアーカイブ済みです()
     {
         var 保存先 = tested.For(本人);
