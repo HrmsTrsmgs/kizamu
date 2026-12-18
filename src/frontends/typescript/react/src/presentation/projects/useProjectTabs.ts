@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useReducer, useState } from 'react'
+import { useEffect, useEffectEvent, useReducer, useRef, useState } from 'react'
 import type { Project } from 'kizamu-domain-typescript'
 import { AuthenticationRequiredError } from '../authentication/authenticationRequiredError'
 import type { ProjectGateway } from './projectGateway'
@@ -15,6 +15,9 @@ export function useProjectTabs(gateway: ProjectGateway) {
   const [state, dispatch] = useReducer(projectTabsReducer, initialProjectTabsViewState)
   /** 再描画しても同じ登録要求の進行状態を保持する、このマウントの登録操作。 */
   const [registerProject] = useState(() => createProjectRegistrationOperation())
+
+  /** このマウントで初回一覧の取得を開始したかどうか。 */
+  const hasRequestedProjects = useRef(false)
 
   /** プロジェクト一覧の取得結果を画面状態に反映します。通常の失敗と再認証を区別し、取得完了を待たずに呼び出し元へ戻ります。 */
   const loadProjects = useEffectEvent(() => {
@@ -33,6 +36,8 @@ export function useProjectTabs(gateway: ProjectGateway) {
   })
 
   useEffect(() => {
+    if (hasRequestedProjects.current) return
+    hasRequestedProjects.current = true
     loadProjects()
   }, [])
 

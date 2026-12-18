@@ -50,8 +50,7 @@ describe('useProjectTabs', () => {
       初回一覧 = arrangePendingProjectList(undefined, true)
     })
 
-    // StrictModeプロジェクト一覧 01 StrictModeの初回一覧要求回数は未検証のため、Issue #72 でこの通信回数を検証するときに解除する。
-    it.skip('初回プロジェクト一覧は一度だけ要求します', async () => {
+    it('初回プロジェクト一覧は一度だけ要求します', async () => {
       await 初回一覧.応答を返す()
 
       初回一覧.一覧を取得する.should.have.callCount(1)
