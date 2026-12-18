@@ -85,7 +85,7 @@ public sealed class ProjectOperationsTests
     }
 
     /// <summary>本人の保存先に対して、指定した二件目だけをアーカイブ済みに置き換えることを確認します。</summary>
-    [Fact(Skip = "06-アーカイブ-07 アーカイブ操作は未実装です。指定したプロジェクトだけの置き換えを確認するRedで解除します。")]
+    [Fact]
     public void 本人の二件のうち二件目を指定するとそのプロジェクトだけがアーカイブ済みに置き換えられます()
     {
         var 置き換え要求 =
