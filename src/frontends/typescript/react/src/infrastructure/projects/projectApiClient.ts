@@ -29,14 +29,7 @@ export function createProjectApiClient(token: string): ProjectGateway {
     async renameProject(project, name) {
       await requestAuthenticatedJson(`/api/projects/${project.id}`, token, {
         method: 'PATCH',
-        headers: {
-          /** プロジェクト名を JSON で送ることを示すメディアタイプ。 */
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          /** 変更後のプロジェクト名。 */
-          name
-        } satisfies ProjectRegistrationRequest),
+        ...createNameContent(name),
       })
     },
     /**
@@ -48,17 +41,28 @@ export function createProjectApiClient(token: string): ProjectGateway {
       /** 登録後にサーバーが返したプロジェクトの JSON。 */
       const body = await requestAuthenticatedJson('/api/projects', token, {
         method: 'POST',
-        headers: {
-          /** プロジェクト名を JSON で送ることを示すメディアタイプ。 */
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          /** この要求または応答で扱うプロジェクト名。 */
-          name
-        } satisfies ProjectRegistrationRequest),
+        ...createNameContent(name),
       })
       return readProjectResponse(body)
     },
+  }
+}
+
+/**
+ * 登録または名前変更で送るプロジェクト名の JSON 本文を用意します。
+ * @param name 要求するプロジェクト名。
+ * @returns JSON のメディアタイプと本文。
+ */
+function createNameContent(name: string): Pick<RequestInit, 'headers' | 'body'> {
+  return {
+    headers: {
+      /** プロジェクト名を JSON で送ることを示すメディアタイプ。 */
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      /** 要求するプロジェクト名。 */
+      name
+    } satisfies ProjectRegistrationRequest),
   }
 }
 

@@ -1,7 +1,7 @@
 import type { Project } from 'kizamu-domain-typescript'
 
 /**
- * ログイン中の利用者のプロジェクト一覧取得と登録を画面から依頼する窓口。
+ * ログイン中の利用者のプロジェクト一覧取得・登録・名前変更を画面から依頼する窓口。
  * 各操作は、再認証が必要になった場合は AuthenticationRequiredError で、それ以外の失敗は通常の例外で Promise が拒否されます。
  */
 export type ProjectGateway = {

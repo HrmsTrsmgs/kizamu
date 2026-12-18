@@ -55,7 +55,7 @@ public sealed class ProjectApiClient(HttpClient client, string token) : IProject
         using var request =
             new HttpRequestMessage(HttpMethod.Patch, $"api/projects/{project.Id}")
             {
-                Content = JsonContent.Create(new ProjectRegistrationRequest { Name = name }, ApiJsonContext.Default.ProjectRegistrationRequest)
+                Content = CreateNameContent(name)
             };
         using var response = await AuthenticatedJsonApiClient.SendAsync(client, token, request);
     }
@@ -71,13 +71,19 @@ public sealed class ProjectApiClient(HttpClient client, string token) : IProject
         using var request =
             new HttpRequestMessage(HttpMethod.Post, "api/projects")
             {
-                Content = JsonContent.Create(new ProjectRegistrationRequest { Name = name }, ApiJsonContext.Default.ProjectRegistrationRequest)
+                Content = CreateNameContent(name)
             };
         var response =
             await AuthenticatedJsonApiClient.SendAsync(
                 client, token, request, ApiJsonContext.Default.ProjectResponse);
         return ToDomain(response);
     }
+
+    /// <summary>登録または名前変更に使用するプロジェクト名のJSON本文を作成します。</summary>
+    /// <param name="name">要求するプロジェクト名。</param>
+    /// <returns>呼び出し側が所有するJSON本文。</returns>
+    static JsonContent CreateNameContent(string name) =>
+        JsonContent.Create(new ProjectRegistrationRequest { Name = name }, ApiJsonContext.Default.ProjectRegistrationRequest);
 
     /// <summary>登録・一覧の応答で返された名前と識別子から画面用のプロジェクトを復元します。</summary>
     /// <param name="response">登録または一覧取得で受信したプロジェクト情報。</param>

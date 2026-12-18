@@ -16,6 +16,8 @@ public interface IProjectGateway
     /// <param name="project">名前を変更する登録済みプロジェクト。</param>
     /// <param name="name">変更後の名前。</param>
     /// <returns>名前変更要求の完了。</returns>
+    /// <exception cref="Kizamu.Frontend.Blazor.Presentation.Authentication.AuthenticationRequiredException">現在の利用者の認証情報が受け入れられず、再ログインが必要な場合。</exception>
+    /// <exception cref="HttpRequestException">通信に失敗した場合、または401以外の失敗ステータスが返った場合。</exception>
     Task RenameProjectAsync(Project project, string name);
 
     /// <summary>指定した名前のプロジェクトを登録します。</summary>
