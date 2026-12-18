@@ -44,7 +44,7 @@ public sealed class ProjectTests
     }
 
     /// <summary>アーカイブしても、保存時の識別子と名前で同じプロジェクトを参照できます。</summary>
-    [Fact(Skip = "06-アーカイブ-05 アーカイブ操作は未実装です。識別子と名前の維持を確認するRedで解除します。")]
+    [Fact]
     public void 保存済みのプロジェクトをアーカイブしても識別子と名前は変わりません()
     {
         var tested = new Project("開発", "development");
