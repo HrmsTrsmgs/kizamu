@@ -21,6 +21,13 @@ export function createProjectApiClient(token: string): ProjectGateway {
       return body.map(readProjectResponse)
     },
     /**
+     * 名前変更操作の仮実装です。
+     * @returns 未実装エラーで拒否されるPromise。
+     */
+    async renameProject() {
+      throw new Error('プロジェクト名の変更は未実装です。')
+    },
+    /**
      * 指定した名前のプロジェクトの新規登録を要求します。
      * @param name 登録または入力するプロジェクト名。
      * @returns サーバーで確定した名前と識別子を持つプロジェクトを返す Promise。通信・応答形式の失敗時は拒否されます。

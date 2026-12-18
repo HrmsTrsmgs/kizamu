@@ -5,47 +5,60 @@ import { beforeEach, describe, it, vi, type Mock } from 'vitest'
 import { should } from '../../../should.mjs'
 import App from '../../../../src/frontends/typescript/react/src/App'
 import { createProjectApiClient } from '../../../../src/frontends/typescript/react/src/infrastructure/projects/projectApiClient'
+import type { ProjectGateway } from '../../../../src/frontends/typescript/react/src/presentation/projects/projectGateway'
+import type { TimeRecordGateway } from '../../../../src/frontends/typescript/react/src/presentation/timeRecords/timeRecordGateway'
 import { setupFetchMock } from './infrastructure/fetchMock'
 import { readFetchRequest } from './infrastructure/httpRequest'
 import { createGoogleSignInButtonMock } from './test/createGoogleSignInButtonMock'
+import { createProjectGatewayStubWith } from './test/createProjectGatewayStub'
 import { createTimeRecordGatewayStub } from './test/createTimeRecordGatewayStub'
 
-describe('プロジェクト管理の接続', () => {
-  /** 各ケースで個別に観測するプロジェクトAPIへの通信。 */
-  const http = setupFetchMock()
-  /** アーカイブ後も記録先として使えるプロジェクト。 */
-  const 調査 = new Project('調査', 'research')
-  /** 記録画面の開始ボタンから渡されたプロジェクトを確認する窓口。 */
-  let 開始要求: Mock<ReturnType<typeof createTimeRecordGatewayStub>['startTimeRecord']>
+/** 管理操作の対象となるプロジェクト。 */
+const 開発 = new Project('開発', 'development')
+/** 開発以外にも登録されているプロジェクト。 */
+const 調査 = new Project('調査', 'research')
+
+describe('プロジェクト管理の名前変更', () => {
+  /** 選んだプロジェクトと入力名が渡されたことを観測する窓口。 */
+  let 名前変更要求: Mock<ProjectGateway['renameProject']>
 
   beforeEach(async () => {
-    開始要求 = vi.fn(createTimeRecordGatewayStub().startTimeRecord)
-    arrangeProjectResponses()
-    const google = createGoogleSignInButtonMock()
-    render(
-      <App
-        health={{ checkHealth: async () => true }}
-        createProjects={createProjectApiClient}
-        createTimeRecords={() => createTimeRecordGatewayStub({ startTimeRecord: 開始要求 })}
-        renderGoogleButton={google.renderGoogleButton}
-      />,
+    名前変更要求 = vi.fn<ProjectGateway['renameProject']>().mockResolvedValue(undefined)
+    await arrangeProjectManagementApp(
+      () => createProjectGatewayStubWith({
+        getProjects: async () => [調査, 開発],
+        renameProject: 名前変更要求,
+      }),
+      () => createTimeRecordGatewayStub(),
     )
-    google.notifyCredential('google-id-token')
-    await screen.findByRole('tab', { name: /開発/ })
   })
 
-  // 06-画面-02 管理画面の名前変更は未実装です。フォームから名前変更APIへの接続を確認するRedで解除します。
-  it.skip('管理画面で名前を変更すると選んだプロジェクトへ新しい名前をJSONで送ります', async () => {
+  // 06-画面-02 管理画面から名前変更操作への接続は未検証です。選んだプロジェクトと入力名を渡すことを確認するサイクルで解除します。
+  it.skip('管理画面で名前を変更すると選んだプロジェクトと新しい名前で変更を要求します', async () => {
     await ボタンを押す('プロジェクト管理')
     await ボタンを押す('開発の名前を変更')
     fireEvent.change(screen.getByRole('textbox', { name: 'プロジェクト名' }), { target: { value: '製品開発' } })
 
     await ボタンを押す('保存')
 
-    const request = await 変更要求を取得する()
-    request.method.should.equal('PATCH')
-    request.url.should.equal('/api/projects/development')
-    JSON.parse(String(request.body)).should.have.property('name', '製品開発')
+    await waitFor(() => 名前変更要求.mock.calls.should.toStrictEqual([[開発, '製品開発']]))
+  })
+})
+
+describe('プロジェクト管理の接続', () => {
+  /** 各ケースで個別に観測するプロジェクトAPIへの通信。 */
+  const http = setupFetchMock()
+
+  /** 記録画面の開始ボタンから渡されたプロジェクトを確認する窓口。 */
+  let 開始要求: Mock<ReturnType<typeof createTimeRecordGatewayStub>['startTimeRecord']>
+
+  beforeEach(async () => {
+    開始要求 = vi.fn(createTimeRecordGatewayStub().startTimeRecord)
+    arrangeProjectResponses()
+    await arrangeProjectManagementApp(
+      createProjectApiClient,
+      () => createTimeRecordGatewayStub({ startTimeRecord: 開始要求 }),
+    )
   })
 
   // 06-画面-04 管理画面のアーカイブは未実装です。選んだ対象へのアーカイブ要求を確認するRedで解除します。
@@ -111,15 +124,6 @@ describe('プロジェクト管理の接続', () => {
   }
 
   /**
-   * 利用者が指定されたボタンをクリックします。
-   * @param name 画面で操作するボタンの名前。
-   * @returns ボタンが表示され、クリックイベントを通知するまでの待機処理。
-   */
-  async function ボタンを押す(name: string) {
-    fireEvent.click(await screen.findByRole('button', { name }))
-  }
-
-  /**
    * プロジェクト一覧取得と区別して一件の変更要求が届くのを待ちます。
    * @returns 実際に送信された変更要求の内容を返す待機処理。
    */
@@ -136,7 +140,6 @@ describe('プロジェクト管理の接続', () => {
     let archived = false
     http.request.mockImplementation(async (url, init) => {
       if (url === '/api/projects' && (init?.method ?? 'GET') === 'GET') {
-        const 開発 = { id: 'development', name: '開発' }
         return Response.json(archived ? [調査] : [調査, 開発])
       }
       if (url === '/api/projects/development/archive' && init?.method === 'POST') archived = true
@@ -144,3 +147,36 @@ describe('プロジェクト管理の接続', () => {
     })
   }
 })
+
+/**
+ * 指定された接続先を利用するログイン済みの記録画面を用意します。
+ * @param createProjects ログイン結果に対応するプロジェクト通信を作る処理。
+ * @param createTimeRecords ログイン結果に対応する記録通信を作る処理。
+ * @returns ログインし、開発プロジェクトのタブが表示されるまでの待機処理。
+ */
+async function arrangeProjectManagementApp(
+  createProjects: (token: string) => ProjectGateway,
+  createTimeRecords: (token: string) => TimeRecordGateway,
+) {
+  /** ログイン入口へ認証結果を通知するためのGoogleボタンの代役。 */
+  const google = createGoogleSignInButtonMock()
+  render(
+    <App
+      health={{ checkHealth: async () => true }}
+      createProjects={createProjects}
+      createTimeRecords={createTimeRecords}
+      renderGoogleButton={google.renderGoogleButton}
+    />,
+  )
+  google.notifyCredential('google-id-token')
+  await screen.findByRole('tab', { name: /開発/ })
+}
+
+/**
+ * 利用者が指定されたボタンをクリックします。
+ * @param name 画面で操作するボタンの名前。
+ * @returns ボタンが表示され、クリックイベントを通知するまでの待機処理。
+ */
+async function ボタンを押す(name: string) {
+  fireEvent.click(await screen.findByRole('button', { name }))
+}

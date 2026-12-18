@@ -12,6 +12,8 @@ export function createProjectGatewayStub(): ProjectGateway {
      * @returns 空のプロジェクト一覧で完了するPromise。
      */
     getProjects: async () => [],
+    /** 指定したプロジェクトの名前変更を正常に完了します。 */
+    renameProject: async () => {},
     /**
      * 指定された名前でプロジェクトを登録した結果を返します。この代役では保存済みの識別子を割り当てません。
      * @returns 入力した名前を保持し、識別子が未設定のプロジェクトで完了するPromise。

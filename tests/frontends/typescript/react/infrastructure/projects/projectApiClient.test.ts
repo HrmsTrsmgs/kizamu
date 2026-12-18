@@ -138,4 +138,21 @@ describe('projectApiClient', () => {
   it('プロジェクト登録APIの応答をプロジェクトへ変換します', async () => {
     ;(await tested.registerProject('開発')).should.toStrictEqual(new Project('登録済み', 'registered'))
   })
+
+  // 06-通信-02 名前変更APIの要求形式は未検証です。選んだプロジェクトの経路へ新しい名前を送ることを直接確認するサイクルで解除します。
+  it.skip('プロジェクトの名前変更APIへ選んだプロジェクトの新しい名前をJSONで送ります', async () => {
+    http.arrangeResponse(null, HttpStatus.HTTP_STATUS_NO_CONTENT)
+
+    await tested.renameProject(new Project('開発', 'development'), '製品開発')
+
+    http.request.should.have.callCount(1)
+    /** 名前変更時に送信されたHTTP要求の観測値。 */
+    const request = readFetchRequest(http.request.mock.calls[0])
+    request.should.include({
+      method: 'PATCH',
+      url: '/api/projects/development',
+      contentType: 'application/json',
+    })
+    JSON.parse(String(request.body)).should.have.property('name', '製品開発')
+  })
 })
