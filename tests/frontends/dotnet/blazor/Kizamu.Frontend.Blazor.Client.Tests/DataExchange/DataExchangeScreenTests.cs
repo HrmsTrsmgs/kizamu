@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using AngleSharp.Html.Dom;
 using AwesomeAssertions;
 using Bunit;
 using Bunit.TestDoubles;
@@ -78,7 +79,7 @@ public sealed class DataExchangeScreenTests : IDisposable
         var (tested, ひな型, 選択時のダウンロード, Excelをダウンロード) =
             await ArrangeForExcelひな型を選択してから出力すると選択したひな型が使われます();
 
-        tested.FindComponent<InputFile>().UploadFiles(ひな型);
+        Excelファイルを選択する(tested, "出力に使うExcelひな型", ひな型);
         選択時のダウンロード.Invocations.Should().BeEmpty();
 
         using var ダウンロード内容 = new MemoryStream(await Excelをダウンロード());
@@ -91,11 +92,7 @@ public sealed class DataExchangeScreenTests : IDisposable
         ArrangeForExcelひな型を選択してから出力すると選択したひな型が使われます()
     {
         var tested = await Arrange本人として開いた画面();
-        const string ファイル名 = "CustomTimeRecordTemplateWithoutEndedAt.xlsx";
-        var ひな型 = InputFileContent.CreateFromBinary(
-            File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "DataExchange", "TestData", ファイル名)),
-            ファイル名,
-            contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        var ひな型 = ArrangeExcelファイル("CustomTimeRecordTemplateWithoutEndedAt.xlsx");
         var 選択時のダウンロード = context.JSInterop.SetupVoid(
             it => it.Identifier == "downloadFileFromStream",
             isCatchAllHandler: true);
@@ -107,9 +104,32 @@ public sealed class DataExchangeScreenTests : IDisposable
     /// <param name="形式">取り込むファイルの形式。</param>
     [Theory]
     [InlineData("Word", Skip = "[取り込み方法 1] MVP後。Wordを取り込む画面で取り込み方法を選べるようにするときに解除します。")]
-    [InlineData("Excel", Skip = "[取り込み方法 2] Excelを取り込む画面で取り込み方法を選べるようにするときに解除します。")]
     public void 取り込みを始めると初期状態では再構築が選ばれています(string 形式) =>
         Assert.Fail($"全項目を書いた{形式}ファイルの取り込みを始め、取り込み方法を選ぶときに再構築が初期選択になっていることを確認します。");
+
+    /// <summary>本人がExcelの取り込みを始めたとき、取り込み方法の選択肢に再構築と追記があり、再構築が初期選択になっていることを確認します。</summary>
+    [Fact]
+    public async Task Excelの取り込みを始めると初期状態では再構築が選ばれています()
+    {
+        var (tested, 取り込みファイル) = await ArrangeForExcelの取り込みを始めると初期状態では再構築が選ばれています();
+
+        Excelファイルを選択する(tested, "取り込むExcelファイル", 取り込みファイル);
+
+        var 再構築 = ラベルの付いた入力欄(tested, "再構築");
+        var 追記 = ラベルの付いた入力欄(tested, "追記");
+        再構築.Name.Should().NotBeNullOrWhiteSpace();
+        var 取り込み方法 =
+            from input in tested.FindAll("input[type=radio]").OfType<IHtmlInputElement>()
+            where input.Name == 再構築.Name && input.Form == 再構築.Form
+            select input;
+        取り込み方法.Should().HaveCount(2).And.Contain(再構築).And.Contain(追記);
+        再構築.IsChecked.Should().BeTrue();
+        追記.IsChecked.Should().BeFalse();
+    }
+
+    /// <summary>本人として開いた画面と、全項目のある取り込み用Excelの記入例を用意します。</summary>
+    async Task<(IRenderedComponent<Client.App>, InputFileContent)> ArrangeForExcelの取り込みを始めると初期状態では再構築が選ばれています()
+        => (await Arrange本人として開いた画面(), ArrangeExcelファイル("KizamuDataSample.xlsx"));
 
     /// <summary>追記の後に保存済みのデータと取り込んだデータの両方を取得できることを確認します。</summary>
     /// <param name="形式">取り込むファイルの形式。</param>
@@ -149,8 +169,16 @@ public sealed class DataExchangeScreenTests : IDisposable
     /// <summary>ケース内で使った描画環境を解放します。</summary>
     public void Dispose() => context.Dispose();
 
+    /// <summary>テストデータのExcelをブラウザーのファイル選択に渡せる形で用意します。</summary>
+    /// <param name="ファイル名">テストデータのファイル名。</param>
+    static InputFileContent ArrangeExcelファイル(string ファイル名) =>
+        InputFileContent.CreateFromBinary(
+            File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "DataExchange", "TestData", ファイル名)),
+            ファイル名,
+            contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+
     /// <summary>標準ひな型と、認証結果ごとに異なる作業記録および登録プロジェクトを返すサービスを用意します。</summary>
-    static void ArrangeExcel出力に使うサービス(BunitContext context, string 本人の認証結果)
+    static void Arrange本人の画面に使うサービス(BunitContext context, string 本人の認証結果)
     {
         const string 開発ID = "development";
         var 開始日時 = new DateTimeOffset(2026, 12, 14, 9, 0, 0, TimeSpan.FromHours(9));
@@ -169,11 +197,11 @@ public sealed class DataExchangeScreenTests : IDisposable
                 Task.FromResult(token == 本人の認証結果 ? 本人のプロジェクト : [別の利用者のプロジェクト])));
     }
 
-    /// <summary>Excel出力に必要なサービスを用意し、本人の認証結果で画面を開きます。</summary>
+    /// <summary>画面で使うサービスを用意し、本人の認証結果で画面を開きます。</summary>
     async Task<IRenderedComponent<Client.App>> Arrange本人として開いた画面()
     {
         const string 本人の認証結果 = "signed-in-user";
-        ArrangeExcel出力に使うサービス(context, 本人の認証結果);
+        Arrange本人の画面に使うサービス(context, 本人の認証結果);
         context.ComponentFactories.AddStub<AuthenticationControls>();
         context.ComponentFactories.AddStub<ProjectTabs>();
         context.ComponentFactories.AddStub<TimeRecorderView>();
@@ -182,6 +210,25 @@ public sealed class DataExchangeScreenTests : IDisposable
         var 認証欄 = tested.FindComponent<Stub<AuthenticationControls>>().Instance.Parameters;
         await tested.InvokeAsync(() => 認証欄.Get(it => it.OnCredential).InvokeAsync(本人の認証結果));
         return tested;
+    }
+
+    /// <summary>画面のラベルが指すファイル入力欄から、指定したExcelを選びます。</summary>
+    static void Excelファイルを選択する(IRenderedComponent<Client.App> tested, string ラベル, InputFileContent ファイル)
+    {
+        var 入力欄 = ラベルの付いた入力欄(tested, ラベル);
+        入力欄.Type.Should().Be("file");
+        tested.FindComponents<InputFile>().Should().ContainSingle(
+            it => it.Find("input").Id == 入力欄.Id).Which.UploadFiles(ファイル);
+    }
+
+    /// <summary>画面に表示されるラベルから、内包またはfor属性で関連付けられた入力欄を取得します。</summary>
+    static IHtmlInputElement ラベルの付いた入力欄(IRenderedComponent<Client.App> tested, string ラベル)
+    {
+        var label = tested.FindAll("label").OfType<IHtmlLabelElement>().Should().ContainSingle(
+            it => it.TextContent.Trim() == ラベル).Which;
+        if (string.IsNullOrEmpty(label.HtmlFor))
+            return label.QuerySelectorAll("input").OfType<IHtmlInputElement>().Should().ContainSingle().Which;
+        return tested.FindAll("input").OfType<IHtmlInputElement>().Should().ContainSingle(it => it.Id == label.HtmlFor).Which;
     }
 
     /// <summary>画面のExcel出力ボタンから、ブラウザーに渡されるファイルを受け取る操作を用意します。</summary>

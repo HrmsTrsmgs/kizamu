@@ -44,6 +44,12 @@
         <a href="@ExcelExportViewModel.StandardExcelTemplatePath" download>Excelひな型をダウンロード</a>
         <label>出力に使うExcelひな型<InputFile OnChange="args => ExcelExport.SelectTemplate(args.File)" accept=".xlsx" /></label>
         <button type="button" @onclick="() => ExcelExport.DownloadAsync(currentSession)">本人のデータをExcelでダウンロード</button>
+        <label>取り込むExcelファイル<InputFile id="excel-import-file" accept=".xlsx" /></label>
+        <fieldset>
+            <legend>取り込み方法</legend>
+            <label><input type="radio" name="excel-import-method" checked />再構築</label>
+            <label><input type="radio" name="excel-import-method" />追記</label>
+        </fieldset>
         @if (tabs.Registration.IsOpen)
         {
             <ProjectRegistrationDialog @bind-ProjectName="tabs.Registration.ProjectName"
