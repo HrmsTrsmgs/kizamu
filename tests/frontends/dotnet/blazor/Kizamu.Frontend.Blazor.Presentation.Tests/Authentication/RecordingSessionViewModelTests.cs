@@ -532,7 +532,7 @@ public sealed class RecordingSessionViewModelTests
 
     /// <summary>プロジェクトを選択せず待機中に操作すると、所属を指定せず記録の開始を要求します。</summary>
     /// <returns>未指定での記録操作と開始要求の検証が完了するまでのタスク。</returns>
-    [Fact(Skip = "07-セッション-05 未指定時の操作は未検証です。待機中に所属なしで開始を要求することを確認するときに解除します。")]
+    [Fact]
     public async Task プロジェクト未指定で待機中に記録を操作すると所属を指定せずに開始を要求します()
     {
         var 記録サービス = await Arrange記録一覧を取得したセッション([], 進行中の記録);
