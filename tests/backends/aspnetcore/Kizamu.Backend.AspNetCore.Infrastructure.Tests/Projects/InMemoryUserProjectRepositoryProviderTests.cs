@@ -54,7 +54,7 @@ public sealed class InMemoryUserProjectRepositoryProviderTests
     }
 
     /// <summary>同じ識別子で保存先を取り直して並行登録しても、成功したすべての登録の識別子を重複なく取得できることを確かめます。</summary>
-    [Fact(Skip = "Issue #74 01: 同じ利用者への並行登録で登録内容が失われないことを検証する工程に着手するときに解除する")]
+    [Fact]
     public void 同じ識別子の利用者に並行してプロジェクトを登録するとすべての識別子が一度ずつ一覧に含まれます()
     {
         var プロジェクト = ArrangeFor同じ識別子の利用者に並行してプロジェクトを登録するとすべての識別子が一度ずつ一覧に含まれます(32);
