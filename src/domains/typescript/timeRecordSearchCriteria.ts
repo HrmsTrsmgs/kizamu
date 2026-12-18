@@ -14,7 +14,7 @@ export class TimeRecordSearchCriteria {
   /** 期間の終わり。指定していない場合は undefined です。 */
   private periodEnd?: Temporal.Instant
 
-  /** 所属の条件として指定された値。指定していない場合は undefined です。 */
+  /** 所属の条件として指定された値。指定していない場合は undefined、null を指定した場合は null です。 */
   private project?: Project | null
 
   /**
@@ -23,6 +23,7 @@ export class TimeRecordSearchCriteria {
    * @returns この条件を加えた新しい検索条件。
    */
   startedFrom(instant: Temporal.Instant): TimeRecordSearchCriteria {
+    /** 期間の始まりだけを持つ新しい検索条件です。 */
     const criteria = new TimeRecordSearchCriteria()
     criteria.periodStart = instant
     return criteria
@@ -34,6 +35,7 @@ export class TimeRecordSearchCriteria {
    * @returns この条件を加えた新しい検索条件。
    */
   startedBefore(instant: Temporal.Instant): TimeRecordSearchCriteria {
+    /** 期間の終わりだけを持つ新しい検索条件です。 */
     const criteria = new TimeRecordSearchCriteria()
     criteria.periodEnd = instant
     return criteria
@@ -45,6 +47,7 @@ export class TimeRecordSearchCriteria {
    * @returns この条件を加えた新しい検索条件。
    */
   belongingTo(project: Project | null): TimeRecordSearchCriteria {
+    /** 所属の条件だけを持つ新しい検索条件です。 */
     const criteria = new TimeRecordSearchCriteria()
     criteria.project = project
     return criteria

@@ -29,6 +29,7 @@ describe('TimeRecordSearchCriteria', () => {
 
   describe('期間の条件', () => {
     it('期間の始まりより前に開始した記録は検索に一致しません', () => {
+      /** 期間の始まりの1ナノ秒前に開始した記録。始まりより前なので一致しない境界を確かめます。 */
       const 直前の記録 = arrangeRecord({ startedAt: 期間の始まり.subtract({ nanoseconds: 1 }) })
 
       tested.startedFrom(期間の始まり).matches(直前の記録).should.equal(false)
@@ -43,6 +44,7 @@ describe('TimeRecordSearchCriteria', () => {
     })
 
     it('期間の終わりの直前に開始した記録は期間を過ぎて終了していても検索に一致します', () => {
+      /** 期間の終わりの直前に開始し、終了は期間を過ぎた記録。開始時刻だけで判定されることを確かめます。 */
       const 期間をまたぐ記録 = arrangeRecord({
         startedAt: 期間の終わり.subtract({ nanoseconds: 1 }),
         endedAt: 期間の終わり.add({ hours: 1 }),
@@ -58,6 +60,7 @@ describe('TimeRecordSearchCriteria', () => {
     })
 
     it('指定したプロジェクトと識別子が同じなら名前が違っていても記録は検索に一致します', () => {
+      /** 開発と識別子が同じで名前だけが異なるプロジェクト。識別子で照合されることを確かめます。 */
       const 改名前の開発 = new Project('改名前の開発', 'development')
 
       tested.belongingTo(開発).matches(arrangeRecord({ project: 改名前の開発 })).should.equal(true)
@@ -78,6 +81,7 @@ describe('TimeRecordSearchCriteria', () => {
 
     // 記録検索・TypeScriptのDomain 21: このグループのRGRで、この番号のRedに着手するときに解除する。
     it.skip('未指定を指定すると識別子のないプロジェクトに属する記録は検索に一致しません', () => {
+      /** 識別子を持たないプロジェクト。未指定の条件に一致しないことを確かめます。 */
       const 識別子のないプロジェクト = new Project('開発')
 
       tested.belongingTo(null).matches(arrangeRecord({ project: 識別子のないプロジェクト })).should.equal(false)
@@ -96,6 +100,7 @@ describe('TimeRecordSearchCriteria', () => {
 
     // 記録検索・TypeScriptのDomain 12: このグループのRGRで、この番号のRedに着手するときに解除する。
     it.skip('指定したプロジェクトの記録でも期間の前に開始していれば検索に一致しません', () => {
+      /** 指定したプロジェクトに属し、期間の始まりの1時間前に開始した記録。 */
       const 期間前の記録 = arrangeRecord({ startedAt: 期間の始まり.subtract({ hours: 1 }), project: 開発 })
 
       tested.matches(期間前の記録).should.equal(false)
@@ -103,6 +108,7 @@ describe('TimeRecordSearchCriteria', () => {
 
     // 記録検索・TypeScriptのDomain 13: このグループのRGRで、この番号のRedに着手するときに解除する。
     it.skip('指定したプロジェクトで期間内に開始した記録は記録中でも検索に一致します', () => {
+      /** 指定したプロジェクトに属し、まだ終了していない記録。 */
       const 記録中の記録 = arrangeRecord({ endedAt: null, project: 開発 })
 
       tested.matches(記録中の記録).should.equal(true)
@@ -110,6 +116,7 @@ describe('TimeRecordSearchCriteria', () => {
 
     // 記録検索・TypeScriptのDomain 15: このグループのRGRで、この番号のRedに着手するときに解除する。
     it.skip('指定したプロジェクトの記録でも期間の終わりちょうどに開始していれば検索に一致しません', () => {
+      /** 指定したプロジェクトに属し、期間の終わりちょうどに開始した記録。 */
       const 期間後の記録 = arrangeRecord({ startedAt: 期間の終わり, project: 開発 })
 
       tested.matches(期間後の記録).should.equal(false)
