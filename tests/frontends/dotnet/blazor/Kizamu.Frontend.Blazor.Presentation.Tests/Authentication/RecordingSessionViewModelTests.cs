@@ -517,7 +517,7 @@ public sealed class RecordingSessionViewModelTests
 
     /// <summary>未指定の記録が先頭にあっても、選択したプロジェクトの記録だけに終了を要求します。</summary>
     /// <returns>選択中の記録操作と終了要求の検証が完了するまでのタスク。</returns>
-    [Fact(Skip = "07-セッション-04 選択中の操作は未検証です。指定したプロジェクトだけに終了を要求することを確認するときに解除します。")]
+    [Fact]
     public async Task プロジェクトを選んで記録を操作すると選んだプロジェクトの記録だけに終了を要求します()
     {
         var 調査の記録 = TimeRecord.Start(進行中の記録.StartedAt, 調査);
