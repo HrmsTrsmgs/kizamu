@@ -111,7 +111,7 @@ public sealed class TimeRecorderViewModelTests
 
     /// <summary>終了応答が届くまで対象の記録をパネルに残し、追加の操作を受け付けないことを確認します。</summary>
     /// <returns>終了要求中のパネル状態を検証し、終了操作が完了するまでのタスク。</returns>
-    [Fact(Skip = "07-パネル-03 操作中の指定先の表示は未検証です。終了応答を待つ間の表示と操作不可を直接確認するときに解除します。")]
+    [Fact]
     public async Task 選んだプロジェクトの終了応答を待つ間はパネルにその記録を表示したまま操作できません()
     {
         var 調査の進行中記録 = Arrange進行中の記録(調査);
