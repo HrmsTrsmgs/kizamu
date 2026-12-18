@@ -89,7 +89,7 @@ public sealed class StartTimeRecordEndpointTests(
 
     /// <summary>未指定のまま二件を開始し、指定した記録だけに終了時刻が付くことを一覧で確認します。</summary>
     /// <returns>開始、終了、一覧取得と検証が完了するまでのタスク。</returns>
-    [Fact(Skip = "07-接続-09 未指定の同時記録は未検証です。ASP.NET Coreで記録IDを指定した終了と一覧を確認するときに解除します。")]
+    [Fact]
     public async Task プロジェクト未指定で二件を開始すると指定した記録だけを終了でき他方は一覧で記録中のままです()
     {
         var 先の記録ID = await 記録を開始する();
