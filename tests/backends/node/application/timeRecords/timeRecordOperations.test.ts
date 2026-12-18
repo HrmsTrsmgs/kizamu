@@ -153,6 +153,33 @@ test('終了時に保存先で予期しない障害が起きると元のエラ�
   終了する.should.throw(failure)
 })
 
+describe('完了記録の時刻修正', () => {
+  /** 完了記録の所属先。 */
+  let 開発: Project
+  /** 時刻修正の対象となる保存済みの完了記録。 */
+  let 完了記録: TimeRecord
+
+  beforeEach(() => {
+    開発 = new Project('開発', 'development')
+    完了記録 = new TimeRecord('completed', 開始時刻, 終了時刻, 開発)
+    arrangeListedRecords([完了記録])
+    arrangeSavedRecordForUpdate(完了記録)
+  })
+
+  test('完了記録の時刻を修正すると同じ識別子と所属で指定した開始時刻と終了時刻を保存します', () => {
+    const 修正後の開始時刻 = 開始時刻.subtract({ minutes: 15 })
+    const 修正後の終了時刻 = 終了時刻.add({ minutes: 20 })
+
+    tested.correctTimes(完了記録.id, 修正後の開始時刻, 修正後の終了時刻)
+
+    repository.update.mock.results.should.toStrictEqual([{
+      type: 'return',
+      value: new TimeRecord(完了記録.id, 修正後の開始時刻, 修正後の終了時刻, 開発),
+    }])
+    repository.add.should.have.callCount(0)
+  })
+})
+
 test.each([
   { name: '空の一覧', records: [] },
   {
@@ -195,13 +222,19 @@ function arrangeSuccessiveRecordLists(...lists: TimeRecord[][]) {
  */
 function arrangeSavedRecordForEnd(record: TimeRecord, endTime: Temporal.Instant) {
   now = endTime
-  repository.update.mockImplementation(
-    /**
-     * @param _ 更新対象の識別子。この代役は用意した記録に更新処理を適用する。
-     * @param update 現在の記録を受け取り、同じ識別子で保存する更新後の記録を返す関数。
-     */
-    (_, update) => update(record))
+  arrangeSavedRecordForUpdate(record)
   return record
+}
+
+/**
+ * 保存済みの記録をその識別子で更新できる前提を用意します。
+ * @param record 保存済みとしてテストの前提にする時間記録。
+ */
+function arrangeSavedRecordForUpdate(record: TimeRecord) {
+  repository.update.mockImplementation((id, update) => {
+    if (id !== record.id) throw new TimeRecordNotFoundError()
+    return update(record)
+  })
 }
 
 /**

@@ -63,6 +63,19 @@ export class TimeRecordOperations {
   }
 
   /**
+   * 指定した作業記録の開始時刻と終了時刻を修正します。
+   * @param id 時刻を修正する記録の識別子。
+   * @param startedAt 修正後の開始時刻。
+   * @param endedAt 修正後の終了時刻。
+   * @throws {TimeRecordNotFoundError} この利用者の保存先に指定した記録がない場合。
+   */
+  correctTimes(id: string, startedAt: Temporal.Instant, endedAt: Temporal.Instant): void {
+    this.repository.update(id,
+      /** @param record 処理の対象となる一件の時間記録。 */
+      (record) => record.correctTimes(startedAt, endedAt))
+  }
+
+  /**
    * 保存されている作業記録を保存順に取得します。
    * @returns 本人の保存先から取得した現在の作業記録一覧。
    */
