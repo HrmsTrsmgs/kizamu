@@ -71,6 +71,18 @@ describe('ProjectOperations', () => {
     調査.should.have.property('id').that.is.a('string').and.matches(/\S/).and.not.equal(開発.id)
   })
 
+  // 06-アーカイブ-08 アーカイブ操作は未実装です。指定した一件だけをアーカイブ済みにして保存するRedで解除します。
+  test.skip('本人のプロジェクトのうち二件目を指定するとその一件だけをアーカイブ済みにして保存します', () => {
+    arrangeListedProjects(new Project('開発', 'development'), new Project('調査', 'research'))
+
+    tested.archive('research')
+
+    repository.replace.mock.calls.map(([project]) => ({
+      id: project.id,
+      isArchived: project.isArchived,
+    })).should.toStrictEqual([{ id: 'research', isArchived: true }])
+  })
+
   /** 登録したプロジェクトを記憶し、後の一覧取得で追加順に返します。 */
   function arrangeRepositoryKeepingRegisteredProjects() {
     /** 登録したプロジェクトの保存領域。 */

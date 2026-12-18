@@ -74,6 +74,9 @@ export class TimeRecordOperations {
 /** 指定した作業記録がすでに終了していることを示します。 */
 export { TimeRecordAlreadyEndedError } from 'kizamu-domain-typescript'
 
+/** アーカイブ済みのプロジェクトに作業記録を開始しようとしたことを示します。現在は未使用の仮宣言です。 */
+export class ProjectArchivedError extends Error {}
+
 /** 指定したプロジェクトの作業記録がすでに進行中であることを示します。 */
 export class TimeRecordAlreadyRecordingError extends Error {
   /** すでに記録中であることを表す既定のメッセージ付きのエラーを生成します。 */

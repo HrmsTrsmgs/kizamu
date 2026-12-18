@@ -8,6 +8,12 @@ export interface ProjectRepository {
    */
   add(project: Project): void
   /**
+   * 同じ識別子の保存済みプロジェクトを置き換えます。
+   * @param project 置き換え後のプロジェクト。
+   * @returns 保存済みのプロジェクトを置き換えた場合は true。
+   */
+  replace(project: Project): boolean
+  /**
    * 保存されているプロジェクトを一覧で取得します。
    * @returns 現在保存されているプロジェクトの一覧。
    */

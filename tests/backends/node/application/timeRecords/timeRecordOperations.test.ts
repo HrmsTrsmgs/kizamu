@@ -1,7 +1,7 @@
 import { beforeEach, describe, test, vi } from 'vitest'
 import { Temporal } from 'temporal-polyfill'
 import { Project, TimeRecord } from 'kizamu-domain-typescript'
-import { TimeRecordAlreadyEndedError, TimeRecordOperations } from '../../../../../src/backends/node/application/timeRecords/timeRecordOperations.js'
+import { ProjectArchivedError, TimeRecordAlreadyEndedError, TimeRecordOperations } from '../../../../../src/backends/node/application/timeRecords/timeRecordOperations.js'
 import { TimeRecordNotFoundError } from '../../../../../src/backends/node/application/timeRecords/timeRecordRepository.js'
 import { createTimeRecordRepositoryMock } from '../../test/createTimeRecordRepositoryMock.js'
 
@@ -54,6 +54,17 @@ test('記録を開始するたびに返した記録を要求順に保存先へ�
   const second = tested.start()
 
   repository.add.mock.calls.should.toStrictEqual([[first], [second]])
+})
+
+// 06-アーカイブ-12 アーカイブ済みの開始制限は未実装です。開始を拒否して記録を追加しないRedで解除します。
+test.skip('アーカイブ済みのプロジェクトでは記録を開始できず保存先に追加しません', () => {
+  const アーカイブ済み = new Project('開発', 'development').archive()
+  arrangeListedRecords([])
+
+  const 開始する = () => tested.start(アーカイブ済み)
+
+  開始する.should.throw(ProjectArchivedError)
+  repository.add.should.have.callCount(0)
 })
 
 test('同じ識別子のプロジェクトが記録中なら二件目を開始できません', () => {

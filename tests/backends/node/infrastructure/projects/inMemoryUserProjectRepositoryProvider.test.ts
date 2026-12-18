@@ -47,6 +47,16 @@ describe('本人のプロジェクトを保存したとき', () => {
     tested.for(new User(本人.id)).all().should.toStrictEqual([開発])
   })
 
+  // 06-アーカイブ-10 保存済みプロジェクトの更新は未実装です。保存先の再取得後もアーカイブ状態を保つRedで解除します。
+  test.skip('アーカイブしたプロジェクトを保存すると本人の保存先を再取得してもアーカイブ済みです', () => {
+    tested.for(本人).replace(開発.archive())
+
+    tested.for(new User(本人.id)).all().map(project => ({
+      id: project.id,
+      isArchived: project.isArchived,
+    })).should.toStrictEqual([{ id: 'development', isArchived: true }])
+  })
+
   test('それぞれの保存先から本人のプロジェクトだけを取得できます', () => {
     arrangeSavedProjects(別の利用者, 調査)
 

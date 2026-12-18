@@ -238,7 +238,7 @@ describe('本人が開発プロジェクトを登録済みのとき', () => {
 
     // 06-HTTP-08 アーカイブAPIは未実装です。過去の完了記録と所属を維持するRedで解除します。
     test.skip('プロジェクトをアーカイブしても一覧JSONに以前の完了記録と所属が残ります', async () => {
-      arrangeForプロジェクトをアーカイブしても一覧JSONに以前の完了記録と所属が残ります(開発)
+      arrangeCompletedRecord(開発)
 
       await 本人がアーカイブする()
 
@@ -249,11 +249,33 @@ describe('本人が開発プロジェクトを登録済みのとき', () => {
       ])
     })
 
+    // 06-アーカイブ-14 アーカイブ後の開始制限は未実装です。別のプロジェクトでの開始と所属を確認するRedで解除します。
+    test.skip('開発をアーカイブしても調査で記録を開始すると HTTP Created を返し応答JSONの所属は調査です', async () => {
+      const 調査ID = 'research'
+      arrangeSavedProjects(defaultUser, new Project('調査', 調査ID))
+      await 本人がアーカイブする()
+
+      const response = await 本人が記録の開始を要求する(調査ID)
+
+      response.statusCode.should.equal(HttpStatus.HTTP_STATUS_CREATED)
+      response.json().should.have.property('projectId', 調査ID)
+    })
+
+    // 06-アーカイブ-16 アーカイブ後の開始制限は未実装です。完了記録があっても再開を拒否するRedで解除します。
+    test.skip('完了記録があるプロジェクトをアーカイブすると同じプロジェクトへの開始要求には HTTP Conflict を返します', async () => {
+      arrangeCompletedRecord(開発)
+      await 本人がアーカイブする()
+
+      const response = await 本人が記録の開始を要求する(開発ID)
+
+      response.statusCode.should.equal(HttpStatus.HTTP_STATUS_CONFLICT)
+    })
+
     /**
      * 本人の作業記録に、指定のプロジェクトで完了した一件を保存します。
      * @param project 記録時点の所属先。
      */
-    function arrangeForプロジェクトをアーカイブしても一覧JSONに以前の完了記録と所属が残ります(project: Project) {
+    function arrangeCompletedRecord(project: Project) {
       records.for(new User(defaultUser)).add(new TimeRecord(記録ID, 開始時刻, 終了時刻, project))
     }
 

@@ -23,6 +23,16 @@ export class ProjectOperations {
   }
 
   /**
+   * 本人の保存済みプロジェクトのうち、指定された一件をアーカイブします。
+   * @param _id アーカイブするプロジェクトの識別子。
+   * @throws {Error} アーカイブは未実装です。
+   */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  archive(_id: string): void {
+    throw new Error('Not implemented')
+  }
+
+  /**
    * この利用者の保存先から現在の一覧を取得します。
    * @returns 保存先に登録されているプロジェクトの一覧。
    */

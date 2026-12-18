@@ -32,6 +32,8 @@ function createProjectRepository(): ProjectRepository {
      */
     add:
       (project) => { projects.push(project) },
+    /** @throws {Error} 保存済みプロジェクトの置き換えは未実装です。 */
+    replace: () => { throw new Error('Not implemented') },
     /**
      * 呼び出し時点のプロジェクト一覧を取得します。
      * @returns 取得時点のプロジェクトを登録順に並べた一覧。後から追加したプロジェクトは反映されません。
