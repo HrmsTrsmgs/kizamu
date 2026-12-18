@@ -98,7 +98,7 @@ public sealed class TimeRecorderViewModelTests
 
     /// <summary>別のプロジェクトが記録中でも、指定先が待機中なら表示対象はなく記録操作もできません。</summary>
     /// <returns>一覧取得と待機中のパネル状態の検証が完了するまでのタスク。</returns>
-    [Fact(Skip = "07-パネル-02 指定先が待機中の表示は未検証です。表示対象がなく操作できないことを直接確認するときに解除します。")]
+    [Fact]
     public async Task 待機中のプロジェクトを選ぶとパネルには進行中の記録がなく操作できません()
     {
         await Arrange初回一覧([Arrange進行中の記録(開発), 調査の記録]);
