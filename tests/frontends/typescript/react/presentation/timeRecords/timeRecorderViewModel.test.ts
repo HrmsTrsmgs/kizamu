@@ -65,7 +65,9 @@ describe('TimeRecorderViewModel', () => {
       })
 
       it('別のプロジェクトの記録と重なった時間はそれぞれの実質時間に半分ずつ数えます', async () => {
+        /** 開始時刻から2時間の開発の記録。 */
         const 開発の重なる記録 = new TimeRecord('development-record', 開始時刻, 開始時刻.add({ hours: 2 }), 開発)
+        /** 開発の記録の1時間後に始まり、1時間重なる調査の記録。 */
         const 調査の重なる記録 = new TimeRecord('research-record', 開始時刻.add({ hours: 1 }), 開始時刻.add({ hours: 3 }), 調査)
         await arrangeLoadedRecords([開発の重なる記録, 調査の重なる記録])
 

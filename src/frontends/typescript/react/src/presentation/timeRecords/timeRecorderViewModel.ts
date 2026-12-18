@@ -52,8 +52,9 @@ export class TimeRecorderViewModel {
   }
 
   /**
-   * 指定した記録の実質時間を返します。
+   * 全プロジェクトの終了済み記録を対象に按分し、指定した記録の実質時間を返します。
    * @param record 実質時間を取得する記録。
+   * @returns 按分された実質時間。進行中の記録を含め、按分結果がない場合は null。
    */
   apportionedDurationFor(record: TimeRecord): Temporal.Duration | null {
     return TimeRecordApportionment.calculate(this.snapshot.records.filter(current => !current.isRecording))
