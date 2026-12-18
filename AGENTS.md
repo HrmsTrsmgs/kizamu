@@ -1,8 +1,11 @@
 # Kizamu contributor instructions
 
-## Common guidance update (2026-12-19.3)
+Use the installed common instructions 2026-12-19.4 and TDD 2026-12-19.2 (codex-workflows b0b230f98b56f206126951a94d7c29e0eded407c) by component when available. Preserve project-specific rules and wait settings. For Codex, use Luna medium for routine general work and Terra medium for diagnosis and document/settings changes, subject to role-specific overrides. Specify the model and reasoning effort explicitly when launching or replacing a worker and verify the actual settings. Stop affected reuse or subsequent work on mismatch, preserve pending changes and approvals, and hand off at the correct settings. The TDD coordinator assigns phase workers using the applicable profile. The conversation owner keeps dialogue, decisions and approvals.
 
-Check personal AGENTS and `tdd-workflow` separately. For each installed source matching its version (AGENTS `2026-12-19.3`, TDD `2026-12-19.1`) (`codex-workflows` commit `ff0ae294c9f66acf5e89189aee38b6981586fab6`), use it in preference to the older version specified below. Otherwise follow the existing selection procedure below.
+
+## Common guidance update (2026-12-19.4)
+
+Check personal AGENTS and `tdd-workflow` separately. For each installed source matching its version (AGENTS `2026-12-19.4`, TDD `2026-12-19.2`) (`codex-workflows` commit `b0b230f98b56f206126951a94d7c29e0eded407c`), use it in preference to the older version specified below. Otherwise follow the existing selection procedure below.
 
 With the updated TDD workflow, separate the conversation agent and TDD coordinator. For Codex, the updated model policy takes precedence over older assignment tables. Preserve explicit user choices, Claude Code project assignments, cross-implementation procedures, review and approval requirements.
 
