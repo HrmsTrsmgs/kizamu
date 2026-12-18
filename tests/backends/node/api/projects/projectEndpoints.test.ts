@@ -166,8 +166,7 @@ describe('本人が開発プロジェクトを登録済みのとき', () => {
     本人の応答.statusCode.should.be.within(200, 299)
   })
 
-  // 06-認証-02 名前変更の認証は未検証です。未認証の変更を拒否するRedで解除します。
-  test.skip('認証情報なしの名前変更要求には HTTP Unauthorized を返し本人の一覧JSONの識別子と名前は変わりません', async () => {
+  test('認証情報なしの名前変更要求には HTTP Unauthorized を返し本人の一覧JSONの識別子と名前は変わりません', async () => {
     const response = await 名前変更を要求する({ 'sec-fetch-site': 'same-origin' }, '製品開発')
 
     response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
