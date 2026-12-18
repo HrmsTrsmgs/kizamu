@@ -82,6 +82,16 @@ describe('TimeRecorderViewModel', () => {
       })
     })
 
+    it('記録中の記録と重なる終了済みの記録の実質時間は重なりを分けずに数えます', async () => {
+      /** 開始時刻から2時間の調査の記録。 */
+      const 調査の終了済み記録 = new TimeRecord('research-record', 開始時刻, 開始時刻.add({ hours: 2 }), 調査)
+      /** 調査の記録の1時間後に始まり、まだ終了していない開発の記録。 */
+      const 開発の進行中記録 = new TimeRecord('development-record', 開始時刻.add({ hours: 1 }), null, 開発)
+      await arrangeLoadedRecords([調査の終了済み記録, 開発の進行中記録])
+
+      should.equal(tested.apportionedDurationFor(調査の終了済み記録)?.total('minutes'), 120)
+    })
+
     describe('進行中の記録', () => {
       let 開発の記録: TimeRecord
       let 調査の記録: TimeRecord
