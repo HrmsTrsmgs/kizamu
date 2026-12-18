@@ -46,57 +46,29 @@ public sealed class DataExchangeScreenTests : IDisposable
     [Fact]
     public async Task 本人のデータを標準Excelでダウンロードすると本人の全作業記録と全登録プロジェクトが入ります()
     {
-        const string 開発ID = "development";
-        var 開始日時 = new DateTimeOffset(2026, 12, 14, 9, 0, 0, TimeSpan.FromHours(9));
-        var 終了日時 = 開始日時.AddHours(1);
-        var 進行中の開始日時 = 開始日時.AddHours(2);
-        var 開発 = new Project("開発", 開発ID);
-        var 記録の所属先 = new Project(開発ID, 開発ID);
-        var 未使用 = new Project("資料整理", "filing") { IsArchived = true };
         var 標準Excelをダウンロード =
-            await ArrangeFor本人のデータを標準Excelでダウンロードすると本人の全作業記録と全登録プロジェクトが入ります(
-                本人の記録: [TimeRecord.Start(開始日時).AssignProject(記録の所属先).End(終了日時), TimeRecord.Start(進行中の開始日時)],
-                本人のプロジェクト: [開発, 未使用]);
+            await ArrangeFor本人のデータを標準Excelでダウンロードすると本人の全作業記録と全登録プロジェクトが入ります();
 
         using var ダウンロード内容 = new MemoryStream(await 標準Excelをダウンロード());
 
         using var ブック = KizamuDataBook.Open(ダウンロード内容);
         ブック.TimeRecords.Select(it => (it.StartedAt, it.EndedAt, it.ProjectName)).Should().BeEquivalentTo<(DateTime?, DateTime?, string)>(
-            [(開始日時.DateTime, 終了日時.DateTime, 開発.Name), (進行中の開始日時.DateTime, null, "")]);
+            [
+                (new(2026, 12, 14, 9, 0, 0), new(2026, 12, 14, 10, 0, 0), "開発"),
+                (new(2026, 12, 14, 11, 0, 0), null, "")
+            ]);
         ブック.Projects.Select(it => (it.Name, it.IsArchived)).Should().BeEquivalentTo<(string, bool?)>(
-            [(開発.Name, false), (未使用.Name, true)]);
+            [("開発", false), ("資料整理", true)]);
     }
 
     /// <summary>本人の認証結果で画面を開き、ブラウザーへ渡る内容を受け取れるダウンロード操作を用意します。</summary>
-    async Task<Func<Task<byte[]>>> ArrangeFor本人のデータを標準Excelでダウンロードすると本人の全作業記録と全登録プロジェクトが入ります(
-        ImmutableArray<TimeRecord> 本人の記録,
-        ImmutableArray<Project> 本人のプロジェクト)
+    async Task<Func<Task<byte[]>>> ArrangeFor本人のデータを標準Excelでダウンロードすると本人の全作業記録と全登録プロジェクトが入ります()
     {
         context = new();
         const string 本人の認証結果 = "signed-in-user";
-        var 別の利用者のプロジェクト = new Project("打ち合わせ", "meeting");
-        var 別の利用者の記録 = TimeRecord.Start(new(2026, 12, 15, 11, 0, 0, TimeSpan.FromHours(9))).AssignProject(別の利用者のプロジェクト);
-        context.Services.AddSingleton(_ => Arrange標準Excelひな型を配信するクライアント());
-        context.Services.AddSingleton<Func<string, ITimeRecordGateway>>(
-            token => 一覧を返す記録サービスを用意する(token == 本人の認証結果 ? 本人の記録 : [別の利用者の記録]).Object);
-        context.Services.AddSingleton<Func<string, IProjectGateway>>(
-            token => ProjectGatewayMocks.CreateWithListResponse(
-                Task.FromResult(token == 本人の認証結果 ? 本人のプロジェクト : [別の利用者のプロジェクト])));
-        context.ComponentFactories.AddStub<AuthenticationControls>();
-        context.ComponentFactories.AddStub<ProjectTabs>();
-        context.ComponentFactories.AddStub<TimeRecorderView>();
-        context.ComponentFactories.AddStub<HealthStatusView>();
-        var tested = context.Render<Client.App>();
-        var 認証欄 = tested.FindComponent<Stub<AuthenticationControls>>().Instance.Parameters;
-        await tested.InvokeAsync(() => 認証欄.Get(it => it.OnCredential).InvokeAsync(本人の認証結果));
-
-        var ブラウザーに渡った呼び出し = new TaskCompletionSource<JSRuntimeInvocation>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var ダウンロード = context.JSInterop.SetupVoid("downloadFileFromStream", it =>
-        {
-            ブラウザーに渡った呼び出し.TrySetResult(it);
-            return true;
-        });
-        return () => 標準Excelをダウンロードする(tested, ブラウザーに渡った呼び出し.Task, ダウンロード);
+        Arrange標準Excel出力に使うサービス(context, 本人の認証結果);
+        var tested = await Arrange本人として開いた画面(context, 本人の認証結果);
+        return Arrangeブラウザーのダウンロード受け取り(context, tested);
     }
 
     /// <summary>利用者がアップロードしたひな型で残した欄にだけ出力できることを確認します。</summary>
@@ -153,6 +125,55 @@ public sealed class DataExchangeScreenTests : IDisposable
 
     /// <summary>ケース内で使った描画環境を解放します。</summary>
     public void Dispose() => context?.Dispose();
+
+    /// <summary>標準ひな型と、認証結果ごとに異なる作業記録および登録プロジェクトを返すサービスを用意します。</summary>
+    static void Arrange標準Excel出力に使うサービス(BunitContext context, string 本人の認証結果)
+    {
+        const string 開発ID = "development";
+        var 開始日時 = new DateTimeOffset(2026, 12, 14, 9, 0, 0, TimeSpan.FromHours(9));
+        var 記録の所属先 = new Project(開発ID, 開発ID);
+        ImmutableArray<TimeRecord> 本人の記録 =
+            [
+                TimeRecord.Start(開始日時).AssignProject(記録の所属先).End(開始日時.AddHours(1)),
+                TimeRecord.Start(開始日時.AddHours(2))
+            ];
+        ImmutableArray<Project> 本人のプロジェクト =
+            [new("開発", 開発ID), new("資料整理", "filing") { IsArchived = true }];
+
+        var 別の利用者のプロジェクト = new Project("打ち合わせ", "meeting");
+        var 別の利用者の記録 = TimeRecord.Start(new(2026, 12, 15, 11, 0, 0, TimeSpan.FromHours(9))).AssignProject(別の利用者のプロジェクト);
+        context.Services.AddSingleton(_ => Arrange標準Excelひな型を配信するクライアント());
+        context.Services.AddSingleton<Func<string, ITimeRecordGateway>>(
+            token => 一覧を返す記録サービスを用意する(token == 本人の認証結果 ? 本人の記録 : [別の利用者の記録]).Object);
+        context.Services.AddSingleton<Func<string, IProjectGateway>>(
+            token => ProjectGatewayMocks.CreateWithListResponse(
+                Task.FromResult(token == 本人の認証結果 ? 本人のプロジェクト : [別の利用者のプロジェクト])));
+    }
+
+    /// <summary>画面を描画し、認証欄から本人の認証結果を返した状態にします。</summary>
+    static async Task<IRenderedComponent<Client.App>> Arrange本人として開いた画面(BunitContext context, string 本人の認証結果)
+    {
+        context.ComponentFactories.AddStub<AuthenticationControls>();
+        context.ComponentFactories.AddStub<ProjectTabs>();
+        context.ComponentFactories.AddStub<TimeRecorderView>();
+        context.ComponentFactories.AddStub<HealthStatusView>();
+        var tested = context.Render<Client.App>();
+        var 認証欄 = tested.FindComponent<Stub<AuthenticationControls>>().Instance.Parameters;
+        await tested.InvokeAsync(() => 認証欄.Get(it => it.OnCredential).InvokeAsync(本人の認証結果));
+        return tested;
+    }
+
+    /// <summary>ブラウザーに渡された呼び出しを受け取るダウンロード操作を用意します。</summary>
+    static Func<Task<byte[]>> Arrangeブラウザーのダウンロード受け取り(BunitContext context, IRenderedComponent<Client.App> tested)
+    {
+        var ブラウザーに渡った呼び出し = new TaskCompletionSource<JSRuntimeInvocation>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var ダウンロード = context.JSInterop.SetupVoid("downloadFileFromStream", it =>
+        {
+            ブラウザーに渡った呼び出し.TrySetResult(it);
+            return true;
+        });
+        return () => 標準Excelをダウンロードする(tested, ブラウザーに渡った呼び出し.Task, ダウンロード);
+    }
 
     /// <summary>静的配信先への要求に、テスト出力に配置された標準ひな型を返します。</summary>
     static HttpClient Arrange標準Excelひな型を配信するクライアント()
