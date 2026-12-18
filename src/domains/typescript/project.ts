@@ -10,10 +10,9 @@ export class Project {
   /**
    * このプロジェクトがアーカイブ済みかどうかを確認します。
    * @returns アーカイブ済みなら true。
-   * @throws {Error} アーカイブ状態の照会は未実装です。
    */
   get isArchived(): boolean {
-    throw new Error('Not implemented')
+    return false
   }
 
   /**

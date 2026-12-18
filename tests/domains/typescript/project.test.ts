@@ -15,8 +15,7 @@ test('保存済みプロジェクトを復元すると識別子が保たれま�
   tested.should.have.property('id', 'development')
 })
 
-// 06-アーカイブ-02 アーカイブ状態は未実装です。作成直後の状態を確認するRedで解除します。
-test.skip('作成した直後のプロジェクトはアーカイブされていません', () => {
+test('作成した直後のプロジェクトはアーカイブされていません', () => {
   new Project('開発').should.have.property('isArchived', false)
 })
 
