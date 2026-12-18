@@ -27,8 +27,7 @@ describe('保存済みのプロジェクト', () => {
     tested = new Project('開発', 'development')
   })
 
-  // 06-アーカイブ-04 アーカイブ操作は未実装です。保存済みプロジェクトの状態遷移を確認するRedで解除します。
-  test.skip('保存済みのプロジェクトをアーカイブするとアーカイブ済みになります', () => {
+  test('保存済みのプロジェクトをアーカイブするとアーカイブ済みになります', () => {
     tested.isArchived.should.equal(false)
 
     tested.archive().isArchived.should.equal(true)

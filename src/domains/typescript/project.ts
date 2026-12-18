@@ -7,20 +7,24 @@ export class Project {
    */
   constructor(readonly name: string, readonly id?: string) {}
 
+  /** このプロジェクトがアーカイブ済みかどうか。 */
+  #archived = false
+
   /**
    * このプロジェクトがアーカイブ済みかどうかを確認します。
    * @returns アーカイブ済みなら true。
    */
   get isArchived(): boolean {
-    return false
+    return this.#archived
   }
 
   /**
    * 保存済みのプロジェクトをアーカイブします。
    * @returns 元の識別子と名前を保持したアーカイブ済みのプロジェクト。
-   * @throws {Error} アーカイブは未実装です。
    */
   archive(): Project {
-    throw new Error('Not implemented')
+    const project = new Project(this.name, this.id)
+    project.#archived = true
+    return project
   }
 }
