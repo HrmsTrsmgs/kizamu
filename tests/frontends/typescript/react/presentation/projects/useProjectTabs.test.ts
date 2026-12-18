@@ -141,8 +141,7 @@ describe('useProjectTabs', () => {
       tested.current.registration.isAuthenticationRequired.should.equal(true)
     })
 
-    // プロジェクト再認証 03 登録の通常失敗が先の場合は未検証のため、Issue #71 でこの順序を検証するときに解除する。
-    it.skip('登録が通常の失敗で終わった後に一覧取得で認証が切れると再認証が必要です', async () => {
+    it('登録が通常の失敗で終わった後に一覧取得で認証が切れると再認証が必要です', async () => {
       await act(async () => {
         登録応答.reject(new Error('登録失敗'))
         一覧の認証を拒否する()
