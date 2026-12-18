@@ -3,7 +3,7 @@
 @using Kizamu.Frontend.Blazor.Presentation
 @using Kizamu.Frontend.Blazor.Presentation.Authentication
 @using Kizamu.Frontend.Blazor.Presentation.Projects
-@using Kizamu.Frontend.Blazor.Infrastructure.DataExchange
+@using Kizamu.Frontend.Blazor.Client.DataExchange
 @using Microsoft.AspNetCore.Components.Forms
 @using Microsoft.JSInterop
 @inject HttpClient Http
@@ -41,9 +41,9 @@
                               OnLoad="() => Sessions.LoadRecordsAsync(currentSession)"
                               OnToggleRecording="() => Sessions.ToggleRecordingAsync(currentSession)" />
         </div>
-        <a href="@StandardExcelTemplatePath" download>Excelひな型をダウンロード</a>
-        <label>出力に使うExcelひな型<InputFile OnChange="args => selectedTemplate = args.File" accept=".xlsx" /></label>
-        <button type="button" @onclick="() => DownloadExcelAsync(currentSession)">本人のデータをExcelでダウンロード</button>
+        <a href="@ExcelExportViewModel.StandardExcelTemplatePath" download>Excelひな型をダウンロード</a>
+        <label>出力に使うExcelひな型<InputFile OnChange="args => ExcelExport.SelectTemplate(args.File)" accept=".xlsx" /></label>
+        <button type="button" @onclick="() => ExcelExport.DownloadAsync(currentSession)">本人のデータをExcelでダウンロード</button>
         @if (tabs.Registration.IsOpen)
         {
             <ProjectRegistrationDialog @bind-ProjectName="tabs.Registration.ProjectName"
@@ -58,40 +58,11 @@
 </main>
 
 @code {
-    /// <summary>画面のリンクと本人データのExcel出力が共用する標準ひな型の配信先です。</summary>
-    const string StandardExcelTemplatePath = "/templates/KizamuData.xlsx";
-
     /// <summary>この画面のログイン状態とセッションの終了を管理するモデルです。</summary>
     RecordingSessionViewModel Sessions => field ??= new(CreateAuthenticatedTimeRecords, CreateAuthenticatedProjects);
-    /// <summary>本人のデータの出力に使う選択済みのExcelひな型です。</summary>
-    IBrowserFile? selectedTemplate;
 
-    /// <summary>本人の記録とプロジェクトを選択されたひな型または標準Excelに出力してブラウザーへ渡します。</summary>
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "BL0016",
-        Justification = "WebAssembly専用のダウンロードです。失敗時はBlazorのイベント境界へ例外を伝えます。")]
-    async Task DownloadExcelAsync(RecordingViewSession session)
-    {
-        var (records, projects) = await session.GetExportDataAsync();
-        using var template =
-            selectedTemplate is { } file
-                ? await ReadTemplateAsync(file)
-                : await Http.GetStreamAsync(StandardExcelTemplatePath);
-        using var output = new MemoryStream();
-        ExcelTimeRecordExporter.Export(records, projects, template, output);
-        output.Position = 0;
-        using var stream = new DotNetStreamReference(output);
-        await JS.InvokeVoidAsync("downloadFileFromStream", "KizamuData.xlsx", stream);
-    }
-
-    /// <summary>ブラウザーのひな型を、Excel出力で同期的に読み込めるストリームへ移します。</summary>
-    static async Task<MemoryStream> ReadTemplateAsync(IBrowserFile file)
-    {
-        using var source = file.OpenReadStream(file.Size);
-        var template = new MemoryStream();
-        await source.CopyToAsync(template);
-        template.Position = 0;
-        return template;
-    }
+    /// <summary>この画面のExcelひな型選択と出力操作を管理するモデルです。</summary>
+    ExcelExportViewModel ExcelExport => field ??= new(Http, JS);
 
     /// <summary>選択タブから記録画面の表示領域を参照する固有のIDです。</summary>
     readonly string timeRecorderPanelId = $"time-recorder-panel-{Guid.NewGuid():N}";
