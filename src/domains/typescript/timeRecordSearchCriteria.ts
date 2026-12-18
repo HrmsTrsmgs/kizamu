@@ -4,8 +4,8 @@ import type { TimeRecord } from './timeRecord.js'
 
 /**
  * 作業記録を期間とプロジェクトで探すための条件です。指定していない項目では絞り込みません。
- * 条件を加える操作は新しい検索条件を返します。所属を指定すると識別子が同じ記録だけに一致します。
- * 所属を指定すると所属のない記録には一致しません。null の指定は未対応で、プロジェクトに属する記録と照合すると例外になります。
+ * 条件を加える操作は新しい検索条件を返します。非 null のプロジェクトを指定すると識別子が同じ記録だけに一致し、所属のない記録には一致しません。
+ * null を指定すると、プロジェクトに属する記録には一致しません。
  */
 export class TimeRecordSearchCriteria {
   /** 期間の始まり。指定していない場合は undefined です。 */
@@ -58,6 +58,6 @@ export class TimeRecordSearchCriteria {
   matches(record: TimeRecord): boolean {
     return (this.periodStart === undefined || Temporal.Instant.compare(record.startedAt, this.periodStart) >= 0)
       && (this.periodEnd === undefined || Temporal.Instant.compare(record.startedAt, this.periodEnd) < 0)
-      && (this.project === undefined || (record.project !== undefined && record.project.id === this.project!.id))
+      && (this.project === undefined || (this.project !== null && record.project !== undefined && record.project.id === this.project.id))
   }
 }
