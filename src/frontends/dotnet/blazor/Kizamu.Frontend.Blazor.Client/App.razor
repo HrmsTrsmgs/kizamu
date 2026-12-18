@@ -40,7 +40,7 @@
                               OnLoad="() => Sessions.LoadRecordsAsync(currentSession)"
                               OnToggleRecording="() => Sessions.ToggleRecordingAsync(currentSession)" />
         </div>
-        <a href="/templates/KizamuData.xlsx" download>Excelひな型をダウンロード</a>
+        <a href="@StandardExcelTemplatePath" download>Excelひな型をダウンロード</a>
         <button type="button" @onclick="() => DownloadExcelAsync(currentSession)">本人のデータをExcelでダウンロード</button>
         @if (tabs.Registration.IsOpen)
         {
@@ -56,6 +56,9 @@
 </main>
 
 @code {
+    /// <summary>画面のリンクと本人データのExcel出力が共用する標準ひな型の配信先です。</summary>
+    const string StandardExcelTemplatePath = "/templates/KizamuData.xlsx";
+
     /// <summary>この画面のログイン状態とセッションの終了を管理するモデルです。</summary>
     RecordingSessionViewModel Sessions => field ??= new(CreateAuthenticatedTimeRecords, CreateAuthenticatedProjects);
     /// <summary>本人の記録とプロジェクトを標準Excelに出力してブラウザーへ渡します。</summary>
@@ -64,7 +67,7 @@
     async Task DownloadExcelAsync(RecordingViewSession session)
     {
         var (records, projects) = await session.GetExportDataAsync();
-        using var template = await Http.GetStreamAsync("/templates/KizamuData.xlsx");
+        using var template = await Http.GetStreamAsync(StandardExcelTemplatePath);
         using var output = new MemoryStream();
         ExcelTimeRecordExporter.Export(records, projects, template, output);
         output.Position = 0;
