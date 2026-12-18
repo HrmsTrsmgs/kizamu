@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { Project } from 'kizamu-domain-typescript'
 import { beforeEach, describe, it } from 'vitest'
-import { getAdjacentProjectTabIndex, initialProjectTabsViewState, projectTabsReducer } from '../../../../../../src/frontends/typescript/react/src/presentation/projects/projectTabsReducer'
+import { getAdjacentProjectTabIndex, getProjectTabsView, initialProjectTabsViewState, projectTabsReducer } from '../../../../../../src/frontends/typescript/react/src/presentation/projects/projectTabsReducer'
 import { initialProjectRegistrationState } from '../../../../../../src/frontends/typescript/react/src/presentation/projects/projectRegistrationReducer'
 
 describe('projectTabsReducer', () => {
@@ -83,9 +83,19 @@ describe('projectTabsReducer', () => {
       selectedProject: null,
       /** 一覧の取得に失敗し、表示内容を確定できないときに真。 */
       isListUnconfirmed: false,
+      /** 一覧取得で認証が失効しているかどうか。 */
+      isProjectListAuthenticationRequired: false,
       /** プロジェクト追加ダイアログの開閉状態と名前の下書き。 */
       registration: { projectName: '', isOpen: false, error: 'none', dialogId: named.registration.dialogId + 1 },
     })
+  })
+
+  it('一覧取得で認証が切れた後に登録が成功しても再認証が必要です', () => {
+    const named = arrangeOpenRegistration(プロジェクトA.name)
+    const listFailed = projectTabsReducer(named, { type: 'projectListAuthenticationRequired' })
+    const registered = projectTabsReducer(listFailed, { type: 'projectRegistered', dialogId: named.registration.dialogId, project: プロジェクトA })
+
+    getProjectTabsView(registered).registration.isAuthenticationRequired.should.equal(true)
   })
 
   it('閉じる前に送った登録が成功すると開き直した追加ダイアログと下書きを保って一覧に追加します', () => {

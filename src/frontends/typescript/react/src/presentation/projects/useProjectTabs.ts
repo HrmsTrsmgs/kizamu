@@ -3,8 +3,7 @@ import type { Project } from 'kizamu-domain-typescript'
 import { AuthenticationRequiredError } from '../authentication/authenticationRequiredError'
 import type { ProjectGateway } from './projectGateway'
 import { createProjectRegistrationOperation, registerProjectFromDialog } from './projectRegistrationOperation'
-import { getProjectRegistrationView } from './projectRegistrationReducer'
-import { getAdjacentProjectTabIndex, initialProjectTabsViewState, projectTabsReducer, type ProjectTabDirection } from './projectTabsReducer'
+import { getAdjacentProjectTabIndex, getProjectTabsView, initialProjectTabsViewState, projectTabsReducer, type ProjectTabDirection } from './projectTabsReducer'
 
 /**
  * 初回の一覧取得、タブの選択、ダイアログでの入力・登録・キャンセルを画面に提供します。
@@ -14,8 +13,6 @@ import { getAdjacentProjectTabIndex, initialProjectTabsViewState, projectTabsRed
 export function useProjectTabs(gateway: ProjectGateway) {
   /** 一覧と登録ダイアログの状態、およびそれらを更新する操作の送り先。 */
   const [state, dispatch] = useReducer(projectTabsReducer, initialProjectTabsViewState)
-  /** 一覧取得時にセッション認証が失効した状態。登録結果とは独立して保持します。 */
-  const [isProjectListAuthenticationRequired, setIsProjectListAuthenticationRequired] = useState(false)
   /** 再描画しても同じ登録要求の進行状態を保持する、このマウントの登録操作。 */
   const [registerProject] = useState(() => createProjectRegistrationOperation())
 
@@ -27,7 +24,7 @@ export function useProjectTabs(gateway: ProjectGateway) {
       /** @param error プロジェクト操作が失敗したときに受け取る例外。 */
       error => {
         if (error instanceof AuthenticationRequiredError) {
-          setIsProjectListAuthenticationRequired(true)
+          dispatch({ type: 'projectListAuthenticationRequired' })
           return
         }
         dispatch({ type: 'projectsLoadFailed' })
@@ -39,16 +36,11 @@ export function useProjectTabs(gateway: ProjectGateway) {
     loadProjects()
   }, [])
 
-  /** 登録操作により変わるダイアログの状態。 */
-  const registration = getProjectRegistrationView(state.registration)
+  /** タブと登録ダイアログの表示状態。 */
+  const view = getProjectTabsView(state)
 
   return {
-    /** 認証中の利用者のプロジェクト一覧。 */
-    tabs: state.tabs,
-    /** 一覧の取得に失敗し、表示内容を確定できないときに真。 */
-    isListUnconfirmed: state.isListUnconfirmed,
-    /** 選択中のプロジェクト。「未指定」のタブでは null。 */
-    selectedProject: state.selectedProject,
+    ...view,
     /**
      * タブの選択時に呼び、対応するプロジェクトまたは null を選択状態にします。
      * @param project 選択するプロジェクト。未指定タブの場合は null。
@@ -64,9 +56,7 @@ export function useProjectTabs(gateway: ProjectGateway) {
     getAdjacentTabIndex: (index: number, direction: ProjectTabDirection) => getAdjacentProjectTabIndex(state.tabs, index, direction),
     /** プロジェクト追加ダイアログの状態と操作。 */
     registration: {
-      ...registration,
-      /** 登録または一覧取得でセッション認証が失効し、再認証が必要な状態。 */
-      isAuthenticationRequired: registration.isAuthenticationRequired || isProjectListAuthenticationRequired,
+      ...view.registration,
       /** 追加ダイアログを開く。 */
       open: () => dispatch({ type: 'dialogOpened' }),
       /**
@@ -75,7 +65,7 @@ export function useProjectTabs(gateway: ProjectGateway) {
        */
       changeName:
         (name: string) => dispatch({ type: 'projectNameChanged', name }),
-      /** ダイアログを閉じ、名前の下書きとエラーを解除します。開始済みの登録通信は中断しません。 */
+      /** ダイアログを閉じ、名前の下書きと登録のエラーを解除します。開始済みの登録通信は中断しません。 */
       cancel: () => dispatch({ type: 'dialogCancelled' }),
       /**
        * 入力した名前で登録を要求し、その結果を画面に反映します。

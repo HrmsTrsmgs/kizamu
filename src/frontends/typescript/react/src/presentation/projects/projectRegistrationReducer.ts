@@ -12,7 +12,7 @@ export type ProjectRegistrationState = Readonly<{
   dialogId: number
 }>
 
-/** 登録の成功・通常失敗と、プロジェクト通信に共通する認証切れの通知。 */
+/** 登録の成功・通常失敗・認証切れの通知。 */
 export type ProjectRegistrationResult =
   | {
     /** サーバーで登録が確定したことを示す識別子。 */
