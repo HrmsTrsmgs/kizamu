@@ -154,8 +154,7 @@ describe('本人が開発プロジェクトを登録済みのとき', () => {
     response.json().should.toStrictEqual([{ id: 開発ID, name: '製品開発' }])
   })
 
-  // 06-HTTP-20 本人以外の名前変更要求への応答は未検証です。本人以外の変更要求を拒否するRedで解除します。
-  test.skip('他の利用者の名前変更要求には HTTP Not Found を返し本人の一覧JSONの識別子と名前は変わりません', async () => {
+  test('他の利用者の名前変更要求には HTTP Not Found を返し、本人の一覧JSONの識別子と名前は変わらず、続く本人の同じ要求は成功します', async () => {
     const 他の利用者の応答 = await 名前変更を要求する({ ...本人のヘッダー, authorization: authorization('another-user') }, '製品開発')
 
     他の利用者の応答.statusCode.should.equal(HttpStatus.HTTP_STATUS_NOT_FOUND)
