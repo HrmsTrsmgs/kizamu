@@ -39,15 +39,15 @@ describe('TimeRecordApportionment', () => {
     const tested = TimeRecordApportionment.calculate([開発の記録, 設計の記録])
 
     tested.filter(it => it.record === 開発の記録)
-      .should.have.lengthOf(1).and.have.deep.nested.property('[0].periods', [
+      .map(it => it.periods).should.deep.equal([[
         { startedAt: arrange時刻(9), endedAt: arrange時刻(10), concurrentCount: 1 },
         { startedAt: arrange時刻(10), endedAt: arrange時刻(11), concurrentCount: 2 },
-      ])
+      ]])
     tested.filter(it => it.record === 設計の記録)
-      .should.have.lengthOf(1).and.have.deep.nested.property('[0].periods', [
+      .map(it => it.periods).should.deep.equal([[
         { startedAt: arrange時刻(10), endedAt: arrange時刻(11), concurrentCount: 2 },
         { startedAt: arrange時刻(11), endedAt: arrange時刻(12), concurrentCount: 1 },
-      ])
+      ]])
   })
 })
 

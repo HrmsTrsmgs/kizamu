@@ -29,7 +29,6 @@ export class TimeRecordApportionment {
         record,
         start: record.startedAt.epochNanoseconds,
         end: endedAt.epochNanoseconds,
-        apportionedNanoseconds: 0n,
         periods: new Array<TimeRecordApportionmentPeriod>(),
       }
     })
@@ -40,7 +39,6 @@ export class TimeRecordApportionment {
       const intervalEnd = boundaries[index + 1]
       const active = allocations.filter(({ start, end }) => start <= intervalStart && end >= intervalEnd)
       for (const allocation of active) {
-        allocation.apportionedNanoseconds += (intervalEnd - intervalStart) / BigInt(active.length)
         allocation.periods.push({
           startedAt: Temporal.Instant.fromEpochNanoseconds(intervalStart),
           endedAt: Temporal.Instant.fromEpochNanoseconds(intervalEnd),
@@ -49,13 +47,17 @@ export class TimeRecordApportionment {
       }
     }
 
-    return allocations.map(({ record, apportionedNanoseconds, periods }) => ({
-      record,
-      periods,
-      duration: Temporal.Duration.from({
-        seconds: Number(apportionedNanoseconds / 1_000_000_000n),
-        nanoseconds: Number(apportionedNanoseconds % 1_000_000_000n),
-      }),
-    }))
+    return allocations.map(({ record, periods }) => {
+      const apportionedNanoseconds = periods.reduce((total, period) =>
+        total + (period.endedAt.epochNanoseconds - period.startedAt.epochNanoseconds) / BigInt(period.concurrentCount), 0n)
+      return {
+        record,
+        periods,
+        duration: Temporal.Duration.from({
+          seconds: Number(apportionedNanoseconds / 1_000_000_000n),
+          nanoseconds: Number(apportionedNanoseconds % 1_000_000_000n),
+        }),
+      }
+    })
   }
 }
