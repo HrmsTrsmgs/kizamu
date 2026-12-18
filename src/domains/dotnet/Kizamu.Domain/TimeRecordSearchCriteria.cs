@@ -1,7 +1,7 @@
 namespace Kizamu.Domain;
 
 /// <summary>作業記録を期間とプロジェクトで探すための条件を表します。指定していない項目では絞り込みません。</summary>
-/// <remarks>条件を加える操作は新しい検索条件を返します。プロジェクトを指定すると識別子が同じ記録だけに一致します。所属のない記録との照合は未対応で、プロジェクトを指定した条件で所属のない記録を照合すると例外になります。<see langword="null"/> を指定しても絞り込みません。</remarks>
+/// <remarks>条件を加える操作は新しい検索条件を返します。プロジェクトを指定すると識別子が同じ記録だけに一致し、所属のない記録には一致しません。<see langword="null"/> を指定しても絞り込みません。</remarks>
 public sealed class TimeRecordSearchCriteria
 {
     /// <summary>期間の始まりを取得します。指定していない場合は <see langword="null"/> です。</summary>
@@ -34,5 +34,5 @@ public sealed class TimeRecordSearchCriteria
     public bool Matches(TimeRecord record) =>
         (PeriodStart is null || record.StartedAt >= PeriodStart)
         && (PeriodEnd is null || record.StartedAt < PeriodEnd)
-        && (Project is null || record.Project!.Id == Project.Id);
+        && (Project is null || (record.Project is not null && record.Project.Id == Project.Id));
 }

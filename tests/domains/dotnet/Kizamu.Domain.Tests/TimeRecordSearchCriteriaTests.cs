@@ -80,7 +80,7 @@ public sealed class TimeRecordSearchCriteriaTests
     }
 
     /// <summary>プロジェクトを指定すると所属のない記録は検索に一致しません。</summary>
-    [Fact(Skip = "記録検索・C#のDomain 8: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void プロジェクトを指定すると所属のない記録は検索に一致しません()
     {
         tested.BelongingTo(開発).Matches(Arrange記録()).Should().BeFalse();
