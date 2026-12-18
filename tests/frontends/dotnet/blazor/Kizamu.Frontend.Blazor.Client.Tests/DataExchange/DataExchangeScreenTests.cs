@@ -26,7 +26,7 @@ using static TimeRecords.TimeRecordGatewayMocks;
 public sealed class DataExchangeScreenTests : IDisposable
 {
     /// <summary>Excelダウンロードの画面とJavaScriptの代役を、テスト終了まで保持します。</summary>
-    BunitContext? context;
+    readonly BunitContext context = new();
 
     /// <summary>選んだ形式で空の標準ひな型を取得できることを確認します。</summary>
     /// <param name="形式">ダウンロードするファイルの形式。</param>
@@ -65,10 +65,7 @@ public sealed class DataExchangeScreenTests : IDisposable
     /// <summary>本人の認証結果で画面を開き、ブラウザーへ渡る内容を受け取れるダウンロード操作を用意します。</summary>
     async Task<Func<Task<byte[]>>> ArrangeFor本人のデータを標準Excelでダウンロードすると本人の全作業記録と全登録プロジェクトが入ります()
     {
-        context = new();
-        const string 本人の認証結果 = "signed-in-user";
-        ArrangeExcel出力に使うサービス(context, 本人の認証結果);
-        var tested = await Arrange本人として開いた画面(context, 本人の認証結果);
+        var tested = await Arrange本人として開いた画面();
         return Arrangeブラウザーのダウンロード受け取り(context, tested);
     }
 
@@ -100,10 +97,7 @@ public sealed class DataExchangeScreenTests : IDisposable
     async Task<(IRenderedComponent<Client.App>, InputFileContent, JSRuntimeInvocationHandler, Func<Task<byte[]>>)>
         ArrangeFor終了日時列を削ったExcelひな型を選択して出力すると残した開始日時欄に値が入ります()
     {
-        context = new();
-        const string 本人の認証結果 = "signed-in-user";
-        ArrangeExcel出力に使うサービス(context, 本人の認証結果);
-        var tested = await Arrange本人として開いた画面(context, 本人の認証結果);
+        var tested = await Arrange本人として開いた画面();
         const string ファイル名 = "CustomTimeRecordTemplateWithoutEndedAt.xlsx";
         var ひな型 = InputFileContent.CreateFromBinary(
             File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "DataExchange", "TestData", ファイル名)),
@@ -160,7 +154,7 @@ public sealed class DataExchangeScreenTests : IDisposable
             $"{画面}を{業務API}につなぎ、本人の作業記録とプロジェクトを{形式}に出力します。取り込み後に元の値と所属が保存されることを確認します。");
 
     /// <summary>ケース内で使った描画環境を解放します。</summary>
-    public void Dispose() => context?.Dispose();
+    public void Dispose() => context.Dispose();
 
     /// <summary>標準ひな型と、認証結果ごとに異なる作業記録および登録プロジェクトを返すサービスを用意します。</summary>
     static void ArrangeExcel出力に使うサービス(BunitContext context, string 本人の認証結果)
@@ -186,9 +180,11 @@ public sealed class DataExchangeScreenTests : IDisposable
                 Task.FromResult(token == 本人の認証結果 ? 本人のプロジェクト : [別の利用者のプロジェクト])));
     }
 
-    /// <summary>画面を描画し、認証欄から本人の認証結果を返した状態にします。</summary>
-    static async Task<IRenderedComponent<Client.App>> Arrange本人として開いた画面(BunitContext context, string 本人の認証結果)
+    /// <summary>Excel出力に必要なサービスを用意し、本人の認証結果で画面を開きます。</summary>
+    async Task<IRenderedComponent<Client.App>> Arrange本人として開いた画面()
     {
+        const string 本人の認証結果 = "signed-in-user";
+        ArrangeExcel出力に使うサービス(context, 本人の認証結果);
         context.ComponentFactories.AddStub<AuthenticationControls>();
         context.ComponentFactories.AddStub<ProjectTabs>();
         context.ComponentFactories.AddStub<TimeRecorderView>();

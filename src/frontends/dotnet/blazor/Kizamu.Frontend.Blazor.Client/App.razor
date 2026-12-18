@@ -72,9 +72,10 @@
     async Task DownloadExcelAsync(RecordingViewSession session)
     {
         var (records, projects) = await session.GetExportDataAsync();
-        using var template = selectedTemplate is { } file
-            ? await ReadTemplateAsync(file)
-            : await Http.GetStreamAsync(StandardExcelTemplatePath);
+        using var template =
+            selectedTemplate is { } file
+                ? await ReadTemplateAsync(file)
+                : await Http.GetStreamAsync(StandardExcelTemplatePath);
         using var output = new MemoryStream();
         ExcelTimeRecordExporter.Export(records, projects, template, output);
         output.Position = 0;
