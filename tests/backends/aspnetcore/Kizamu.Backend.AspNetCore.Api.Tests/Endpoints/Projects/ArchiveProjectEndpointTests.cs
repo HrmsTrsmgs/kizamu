@@ -57,7 +57,7 @@ public sealed class ArchiveProjectEndpointTests : ProjectEndpointTestBase
     [Fact(Skip = "06-HTTP-07 アーカイブAPIは未実装です。過去の完了記録と所属を維持するRedで解除します。")]
     public async Task プロジェクトをアーカイブしても一覧JSONに以前の完了記録と所属が残ります()
     {
-        var 完了記録 = ArrangeForプロジェクトをアーカイブしても一覧JSONに以前の完了記録と所属が残ります(開発);
+        var 完了記録 = Arrange完了記録(開発);
 
         await 本人がアーカイブする();
 
@@ -72,15 +72,33 @@ public sealed class ArchiveProjectEndpointTests : ProjectEndpointTestBase
         (record["projectId"]?.GetValue<string>()).Should().Be(開発.Id);
     }
 
-    /// <summary>本人の作業記録に、指定のプロジェクトで完了した一件を保存します。</summary>
-    /// <param name="project">記録時点の所属先。</param>
-    /// <returns>アーカイブ後の一覧と照合する完了記録。</returns>
-    TimeRecord ArrangeForプロジェクトをアーカイブしても一覧JSONに以前の完了記録と所属が残ります(Project project)
+    /// <summary>アーカイブしていない本人の別のプロジェクトには記録を開始できることを確認します。</summary>
+    /// <returns>開始応答のステータスと所属先を確認するまでのタスク。</returns>
+    [Fact(Skip = "06-アーカイブ-13 アーカイブ後の開始制限は未実装です。別のプロジェクトでの開始を確認するRedで解除します。")]
+    public async Task アーカイブ後も別のプロジェクトへの開始要求にはHTTPCreatedを返し応答JSONの所属は指定したプロジェクトです()
     {
-        var 開始時刻 = new DateTimeOffset(2026, 8, 1, 9, 0, 0, TimeSpan.Zero);
-        var 記録 = new TimeRecord(Guid.NewGuid(), 開始時刻, 開始時刻.AddHours(1), project);
-        記録の保存先.Add(記録);
-        return 記録;
+        var 調査 = new Project("調査", "research");
+        Arrange保存済みのプロジェクト(既定の利用者, 調査);
+        await 本人がアーカイブする();
+
+        using var response = await 本人が記録の開始を要求する(調査);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        var json = await response.Content.ReadFromJsonAsync<JsonObject>(CancellationToken);
+        (json?["projectId"]?.GetValue<string>()).Should().Be(調査.Id);
+    }
+
+    /// <summary>過去の完了記録がある場合にも、本人のアーカイブ後は同じ所属先に記録を開始できません。</summary>
+    /// <returns>アーカイブの成功と開始要求への応答を確認するまでのタスク。</returns>
+    [Fact(Skip = "06-アーカイブ-15 アーカイブ後の開始制限は未実装です。完了記録がある場合の開始拒否を確認するRedで解除します。")]
+    public async Task 完了記録のあるプロジェクトを本人がアーカイブすると同じプロジェクトへの開始要求にはHTTPConflictを返します()
+    {
+        Arrange完了記録(開発);
+        await 本人がアーカイブする();
+
+        using var response = await 本人が記録の開始を要求する(開発);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
     }
 
     /// <summary>他の利用者のアーカイブを拒否した直後に本人が同じプロジェクトで記録を開始できることを確かめます。</summary>
@@ -115,6 +133,17 @@ public sealed class ArchiveProjectEndpointTests : ProjectEndpointTestBase
         開始応答.StatusCode.Should().Be(HttpStatusCode.Created);
         var json = await 開始応答.Content.ReadFromJsonAsync<JsonObject>(CancellationToken);
         (json?["projectId"]?.GetValue<string>()).Should().Be(開発.Id);
+    }
+
+    /// <summary>本人の作業記録に、指定のプロジェクトで完了した一件を保存します。</summary>
+    /// <param name="project">記録時点の所属先。</param>
+    /// <returns>アーカイブ後の一覧と照合する完了記録。</returns>
+    TimeRecord Arrange完了記録(Project project)
+    {
+        var 開始時刻 = new DateTimeOffset(2026, 8, 1, 9, 0, 0, TimeSpan.Zero);
+        var 記録 = new TimeRecord(Guid.NewGuid(), 開始時刻, 開始時刻.AddHours(1), project);
+        記録の保存先.Add(記録);
+        return 記録;
     }
 
     /// <summary>アーカイブ前の完了記録を用意する本人の保存先です。</summary>

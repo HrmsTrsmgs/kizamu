@@ -47,14 +47,9 @@ public sealed class ProjectOperationsTests
     [Fact]
     public void 保存済みのプロジェクトの一覧では各プロジェクトの名前を取得できます()
     {
-        ArrangeFor保存済みのプロジェクトの一覧では各プロジェクトの名前を取得できます(開発, 調査);
+        repository.ArrangeRegisteredProjects([開発, 調査]);
         tested.GetProjects().Select(it => it.Name).Should().BeEquivalentTo("開発", "調査");
     }
-
-    /// <summary>指定したプロジェクトが保存されている一覧取得の前提を用意します。</summary>
-    /// <param name="projects">一覧取得で保存済みとして返すプロジェクト群。</param>
-    void ArrangeFor保存済みのプロジェクトの一覧では各プロジェクトの名前を取得できます(params Project[] projects) =>
-        repository.SetupGet(it => it.All).Returns(projects);
 
     /// <summary>登録で発行された識別子を、同じ保存先の一覧から取得できることを確かめます。</summary>
     [Fact]
@@ -89,11 +84,38 @@ public sealed class ProjectOperationsTests
         repository.ShouldHaveReplacedProject("製品開発", "development", Times.Once());
     }
 
+    /// <summary>本人の保存先に対して、指定した二件目だけをアーカイブ済みに置き換えることを確認します。</summary>
+    [Fact(Skip = "06-アーカイブ-07 アーカイブ操作は未実装です。指定したプロジェクトだけの置き換えを確認するRedで解除します。")]
+    public void 本人の二件のうち二件目を指定するとそのプロジェクトだけがアーカイブ済みに置き換えられます()
+    {
+        var 置き換え要求 =
+            ArrangeFor本人の二件のうち二件目を指定するとそのプロジェクトだけがアーカイブ済みに置き換えられます(
+                new("開発", "development"), new("調査", "research"));
+
+        tested.Archive("research");
+
+        var 保存対象 = 置き換え要求.Should().ContainSingle().Which;
+        保存対象.Id.Should().Be("research");
+        保存対象.IsArchived().Should().BeTrue();
+    }
+
+    /// <summary>本人の登録済みプロジェクトを用意し、保存先への置き換え要求を記録します。</summary>
+    /// <param name="projects">登録順に並べた本人のプロジェクト。</param>
+    /// <returns>置き換えを要求されたプロジェクトの一覧。</returns>
+    List<Project> ArrangeFor本人の二件のうち二件目を指定するとそのプロジェクトだけがアーカイブ済みに置き換えられます(
+        params Project[] projects)
+    {
+        List<Project> replacements = [];
+        repository.ArrangeRegisteredProjects(projects);
+        repository.Setup(it => it.Replace(It.IsAny<Project>())).Callback<Project>(replacements.Add);
+        return replacements;
+    }
+
     /// <summary>登録したプロジェクトが後の一覧取得にも含まれる保存先を用意します。</summary>
     void Arrange登録を保持する保存先()
     {
         List<Project> projects = [];
         repository.Setup(it => it.Add(It.IsAny<Project>())).Callback<Project>(projects.Add);
-        repository.SetupGet(it => it.All).Returns(projects);
+        repository.ArrangeRegisteredProjects(projects);
     }
 }

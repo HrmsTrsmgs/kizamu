@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Kizamu.Backend.AspNetCore.Application.Projects;
+using Kizamu.Backend.AspNetCore.Application.Tests.Projects;
 using Kizamu.Backend.AspNetCore.Application.TimeRecords;
 using Kizamu.Domain;
 using Microsoft.Extensions.Time.Testing;
@@ -121,6 +122,19 @@ public sealed class TimeRecordOperationsTests
         追加された記録.Should().BeEmpty();
     }
 
+    /// <summary>アーカイブ済みの所属先を指定した開始要求が拒否され、保存先に記録が追加されないことを確認します。</summary>
+    [Fact(Skip = "06-アーカイブ-11 アーカイブ後の開始制限は未実装です。開始の拒否と追加がないことを確認するRedで解除します。")]
+    public void アーカイブ済みのプロジェクトでは記録の開始が拒否され記録は追加されません()
+    {
+        projects.ArrangeRegisteredProjects([開発.Archive()]);
+        Arrange記録を追加できる保存先();
+
+        var 開始する = () => tested.Start(開発.Id);
+
+        開始する.Should().ThrowExactly<ProjectArchivedException>();
+        追加された記録.Should().BeEmpty();
+    }
+
     /// <summary>別のプロジェクトで記録中でも、開始要求で指定したプロジェクトの記録を一件追加することを確かめます。</summary>
     [Fact]
     public void 別のプロジェクトが記録中でも指定したプロジェクトの記録を開始できます()
@@ -154,7 +168,7 @@ public sealed class TimeRecordOperationsTests
     /// <param name="record">同じプロジェクトに属する既存の終了済み記録。</param>
     void ArrangeFor終了済みの記録があるプロジェクトで再び記録を開始できます(Project project, TimeRecord record)
     {
-        projects.SetupGet(it => it.All).Returns([project]);
+        projects.ArrangeRegisteredProjects([project]);
         Arrange保存済みの一覧([record]);
         Arrange開始要求(遅い時刻);
     }
@@ -295,7 +309,7 @@ public sealed class TimeRecordOperationsTests
     /// <param name="登録済み">本人のプロジェクト保存先に用意する登録済みのプロジェクト群。</param>
     void Arrange進行中のプロジェクト記録(Project 記録中, Project[] 登録済み)
     {
-        projects.SetupGet(it => it.All).Returns(登録済み);
+        projects.ArrangeRegisteredProjects(登録済み);
         Arrange保存済みの一覧([TimeRecord.Start(早い時刻, 記録中)]);
         Arrange開始要求(中間の時刻);
     }

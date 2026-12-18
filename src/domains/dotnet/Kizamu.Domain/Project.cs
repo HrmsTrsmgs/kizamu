@@ -17,4 +17,14 @@ public sealed class Project(string name)
 
     /// <summary>保存済みプロジェクトの識別子を取得します。名前だけで作成した場合は <see langword="null"/> です。</summary>
     public string? Id { get; }
+
+    /// <summary>このプロジェクトがアーカイブ済みかどうかを確認します。</summary>
+    /// <returns>アーカイブ済みなら <see langword="true"/>。</returns>
+    /// <exception cref="NotImplementedException">アーカイブ状態の照会は未実装です。</exception>
+    public bool IsArchived() => throw new NotImplementedException();
+
+    /// <summary>保存済みのプロジェクトをアーカイブします。</summary>
+    /// <returns>元の識別子と名前を保持したアーカイブ済みのプロジェクト。</returns>
+    /// <exception cref="NotImplementedException">アーカイブは未実装です。</exception>
+    public Project Archive() => throw new NotImplementedException();
 }

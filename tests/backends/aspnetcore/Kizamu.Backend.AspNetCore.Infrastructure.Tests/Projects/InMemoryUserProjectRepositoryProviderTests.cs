@@ -72,4 +72,18 @@ public sealed class InMemoryUserProjectRepositoryProviderTests
         tested.For(本人).Add(開発);
         tested.For(本人).Add(調査);
     }
+
+    /// <summary>本人の識別子で保存先を取り直しても、置き換えたプロジェクトのアーカイブ状態が残ります。</summary>
+    [Fact(Skip = "06-アーカイブ-09 アーカイブ状態は未実装です。保存後に取り直した状態を確認するRedで解除します。")]
+    public void アーカイブ済みに置き換えたプロジェクトは本人の保存先を取り直してもアーカイブ済みです()
+    {
+        var 保存先 = tested.For(本人);
+        保存先.Add(開発);
+
+        保存先.Replace(開発.Archive());
+
+        var 保存後 = tested.For(new(本人.Id)).All.Should().ContainSingle().Which;
+        保存後.Id.Should().Be(開発.Id);
+        保存後.IsArchived().Should().BeTrue();
+    }
 }
