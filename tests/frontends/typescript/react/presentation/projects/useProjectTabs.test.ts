@@ -42,6 +42,31 @@ describe('useProjectTabs', () => {
     一覧を取得する.should.have.callCount(1)
   })
 
+  describe('StrictModeで初回プロジェクト一覧を取得するとき', () => {
+    /** 初回一覧の応答を制御し、要求回数と取得結果を観測するフック。 */
+    let 初回一覧: ReturnType<typeof arrangePendingProjectList>
+
+    beforeEach(() => {
+      初回一覧 = arrangePendingProjectList(undefined, true)
+    })
+
+    // StrictModeプロジェクト一覧 01 StrictModeの初回一覧要求回数は未検証のため、Issue #72 でこの通信回数を検証するときに解除する。
+    it.skip('初回プロジェクト一覧は一度だけ要求します', async () => {
+      await 初回一覧.応答を返す()
+
+      初回一覧.一覧を取得する.should.have.callCount(1)
+    })
+
+    // StrictModeプロジェクト一覧 02 StrictModeでの一覧反映は未検証のため、Issue #72 でこの取得結果を検証するときに解除する。
+    it.skip('取得した保存済みプロジェクト一件をタブへ一度だけ反映します', async () => {
+      /** 初回一覧に含まれる保存済みプロジェクト。 */
+      const 保存済み = new Project('開発', 'development')
+      await 初回一覧.応答を返す([保存済み])
+
+      初回一覧.tested.current.tabs.should.toStrictEqual([null, 保存済み])
+    })
+  })
+
   describe('入力中の名前と異なる登録結果を返す登録ダイアログ', () => {
     /** 登録する名前と確定したプロジェクトが異なる条件で、タブの公開状態を観測するフックの結果。 */
     let tested: ReturnType<typeof arrangeNamedRegistration>['result']
@@ -318,9 +343,10 @@ describe('useProjectTabs', () => {
   /**
    * 初回一覧の到着時点を制御し、再描画前後のタブ状態と取得回数を観測できるフックを用意します。
    * @param gateway 一覧取得以外の操作に使用するプロジェクト通信。
+   * @param reactStrictMode 再取り付けを含むStrictModeで描画する場合はtrue。
    * @returns タブの公開状態、再描画、初回一覧の完了操作と取得を観測するモック。
    */
-  function arrangePendingProjectList(gateway = createProjectGatewayStub()) {
+  function arrangePendingProjectList(gateway = createProjectGatewayStub(), reactStrictMode = false) {
     /** 初回一覧を返すタイミングを呼び出し側から決めるための保留中の応答。 */
     const 応答 = Promise.withResolvers<readonly Project[]>()
     /** 一覧応答を保留し、その間に要求された回数を記録する取得処理。 */
@@ -332,7 +358,7 @@ describe('useProjectTabs', () => {
       getProjects: 一覧を取得する
     }
     /** 一覧取得の途中で状態の観測と再描画を行うフックの結果。 */
-    const { result: tested, rerender: 再描画する } = arrangeProjectTabs(一覧だけを保留する通信)
+    const { result: tested, rerender: 再描画する } = arrangeProjectTabs(一覧だけを保留する通信, reactStrictMode)
     /**
      * 一覧を返し、Reactへの状態反映まで待ちます。
      * @param 一覧 保留中の要求に返すプロジェクト一覧。
@@ -446,9 +472,10 @@ describe('useProjectTabs', () => {
   /**
    * 指定の接続先、または既定の正常応答を持つ接続先を利用するプロジェクトタブのフックを用意します。
    * @param gateway タブ一覧の取得と登録に使用する接続先。
+   * @param reactStrictMode 再取り付けを含むStrictModeで描画する場合はtrue。
    * @returns プロジェクトタブの公開状態と操作を観測するフックの描画結果。
    */
-  function arrangeProjectTabs(gateway: ProjectGateway = createProjectGatewayStub()) {
-    return renderHook(() => useProjectTabs(gateway))
+  function arrangeProjectTabs(gateway: ProjectGateway = createProjectGatewayStub(), reactStrictMode = false) {
+    return renderHook(() => useProjectTabs(gateway), { reactStrictMode })
   }
 })
