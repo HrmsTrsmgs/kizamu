@@ -2,7 +2,7 @@ using Kizamu.Domain;
 
 namespace Kizamu.Backend.AspNetCore.Application.Projects;
 
-/// <summary>一人の利用者のプロジェクトの登録、名前の変更、一覧取得を行います。</summary>
+/// <summary>一人の利用者のプロジェクトの登録、名前の変更、アーカイブ、一覧取得を行います。</summary>
 /// <param name="repository">操作対象の利用者に対応する保存先。</param>
 public sealed class ProjectOperations(IProjectRepository repository)
 {
