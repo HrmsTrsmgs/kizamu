@@ -75,6 +75,81 @@ describe('ログイン後に両方の通信クライアントで一覧を取得�
   /** 一覧と開始のHTTP要求を外部へ送らず、各ケースの応答に差し替えます。 */
   const http = setupFetchMock()
 
+  describe('プロジェクト一覧と照合する記録一覧の通信', () => {
+    /** 最初の所属付き記録の識別子。 */
+    const 記録ID = '019cde5b-4c00-7000-8000-000000000001'
+    /** 二件目の所属付き記録の識別子。 */
+    const 次の記録ID = '019cdeac-b600-7000-8000-000000000002'
+    /** 所属が明示的にnullの記録の識別子。 */
+    const nullの記録ID = '019cdeac-b600-7000-8000-000000000003'
+    /** 所属の項目がない記録の識別子。 */
+    const 省略した記録ID = '019cdeac-b600-7000-8000-000000000004'
+
+    // 07-通信-02 取得済みのプロジェクトと横断一覧の照合は未検証です。Reactで所属の識別子と名前を復元するときに解除します。
+    it.skip('一覧JSONのprojectIdで取得済みプロジェクトの識別子と名前を復元しnullと省略は未指定になります', async () => {
+      const { ログインする, 一覧応答を待つ } = arrangeRecordList('research', 'development')
+
+      ログインする()
+      const { 取得結果 } = await 一覧応答を待つ()
+
+      ;(await 取得結果).map(({ id, project }) => ({ id, project })).should.have.deep.members([
+        { id: 記録ID, project: new Project('調査', 'research') },
+        { id: 次の記録ID, project: new Project('開発', 'development') },
+        { id: nullの記録ID, project: undefined },
+        { id: 省略した記録ID, project: undefined },
+      ])
+    })
+
+    // 07-通信-09 未知の所属に対する処理は未検証です。Reactで未知のprojectIdを含む一覧全体を取得失敗にするときに解除します。
+    it.skip('一覧JSONに既知と未知のprojectIdが混在すると一覧全体の取得に失敗します', async () => {
+      const { ログインする, 一覧応答を待つ } = arrangeRecordList('development', 'unknown')
+
+      ログインする()
+      const { 取得結果 } = await 一覧応答を待つ()
+
+      await 取得結果.should.rejects.toThrow()
+      await 取得結果.should.rejects.not.toThrow(AuthenticationRequiredError)
+    })
+
+    /**
+     * 開発、調査の一覧と、二つの所属、null、項目省略を含む記録一覧を返し、記録クライアントの戻り値を観測します。
+     * @param firstProjectId 一件目の記録の所属先。
+     * @param secondProjectId 二件目の記録の所属先。
+     * @returns ログイン操作と、両方の一覧取得を確認して実際の記録取得結果を受け取る操作。
+     */
+    function arrangeRecordList(firstProjectId: string, secondProjectId: string) {
+      const timeRecords = createTimeRecordApiClient('google-id-token')
+      const 記録一覧の取得 = vi.spyOn(timeRecords, 'getTimeRecords')
+      const 終了済み = { startedAt: '2026-08-01T09:00:00Z', endedAt: '2026-08-01T10:30:00Z' }
+      const ログインする = arrangeSignInWithApiClients([
+        { ...終了済み, id: 記録ID, projectId: firstProjectId },
+        { ...終了済み, id: 次の記録ID, projectId: secondProjectId },
+        { ...終了済み, id: nullの記録ID, projectId: null },
+        { ...終了済み, id: 省略した記録ID },
+      ], () => timeRecords)
+
+      /**
+       * プロジェクト一覧が反映され、横断一覧の要求が送られたことを確かめます。
+       * @returns 記録クライアントが返した成功または失敗のPromiseを包むオブジェクト。
+       * @throws Error 記録一覧の取得がPromiseを返さなかった場合。
+       */
+      async function 一覧応答を待つ() {
+        await screen.findByRole('tab', { name: /調査/ })
+        await waitFor(() => http.request.should.have.callCount(2))
+        http.request.mock.calls.map(readFetchRequest).map(({ url, method }) => ({ url, method })).should.have.deep.members([
+          { url: '/api/projects', method: 'GET' },
+          { url: '/api/time-records', method: 'GET' },
+        ])
+        記録一覧の取得.should.have.callCount(1)
+        const [呼び出し] = 記録一覧の取得.mock.results
+        if (呼び出し.type !== 'return') throw new Error('記録一覧の取得がPromiseを返しませんでした。')
+        return { 取得結果: 呼び出し.value }
+      }
+
+      return { ログインする, 一覧応答を待つ }
+    }
+  })
+
   // 07-接続-06 一覧の所属と画面の接続は未検証です。Reactの通信クライアントを通したタブ別表示を確認するときに解除します。
   it.skip('ログイン後にタブを選ぶと一覧のprojectIdが選んだプロジェクトと一致する記録だけが表示されます', async () => {
     const 調査の開始時刻 = '2026-08-01T10:30:00.000Z'
@@ -134,9 +209,10 @@ describe('ログイン後に両方の通信クライアントで一覧を取得�
   /**
    * 開発と調査の一覧、記録一覧をそれぞれの通信クライアントで取得できる画面を用意します。
    * @param records 記録一覧APIが返す、所属と時刻を含むJSONの各要素。
+   * @param createTimeRecords 記録一覧の戻り値を観測するときに指定する通信クライアントの生成元。
    * @returns 初回の一覧取得を開始するログイン操作。
    */
-  function arrangeSignInWithApiClients(records: readonly object[]) {
+  function arrangeSignInWithApiClients(records: readonly object[], createTimeRecords = createTimeRecordApiClient) {
     http.request.mockImplementation(async url => {
       switch (url) {
         case '/api/projects':
@@ -147,7 +223,7 @@ describe('ログイン後に両方の通信クライアントで一覧を取得�
           throw new Error('一覧以外の要求を受け取りました。')
       }
     })
-    return arrangeSignInApp(createProjectApiClient, createTimeRecordApiClient)
+    return arrangeSignInApp(createProjectApiClient, createTimeRecords)
   }
 })
 

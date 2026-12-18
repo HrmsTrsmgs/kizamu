@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { Project, TimeRecord } from 'kizamu-domain-typescript'
 import { Temporal } from 'temporal-polyfill'
 import { afterEach, beforeEach, describe, it, vi, type Mock } from 'vitest'
@@ -8,6 +8,48 @@ import { createTimeRecordGatewayStub } from '../../test/createTimeRecordGatewayS
 
 describe('プロジェクトごとの記録画面', () => {
   afterEach(() => vi.useRealTimers())
+
+  describe('ログイン時の初回取得', () => {
+    /** 初回のプロジェクト一覧に応答する操作と、作業記録一覧の取得要求の観測先。 */
+    let 初回取得: ReturnType<typeof arrangePendingProjectList>
+
+    beforeEach(async () => {
+      初回取得 = arrangePendingProjectList()
+      await waitFor(() => 初回取得.プロジェクト一覧要求.mock.calls.should.not.be.empty)
+    })
+
+    // 07-初回取得-02 初回の一覧取得順は未検証です。Reactでプロジェクト一覧の成功後に記録を取得することを確認するときに解除します。
+    it.skip('ログイン時はプロジェクト一覧の応答を待ち空でも成功後に作業記録全体を一度だけ取得します', async () => {
+      const { 応答, 記録一覧要求 } = 初回取得
+      記録一覧要求.should.have.callCount(0)
+
+      await act(async () => 応答.resolve([]))
+
+      記録一覧要求.should.have.callCount(1)
+    })
+
+    // 07-初回取得-04 初回の通信失敗時の要求は未検証です。Reactでプロジェクト一覧の通信失敗後に記録を取得しないことを確認するときに解除します。
+    it.skip('ログイン時にプロジェクト一覧の通信に失敗すると作業記録を取得しません', async () => {
+      const { 応答, 記録一覧要求 } = 初回取得
+
+      await act(async () => 応答.reject(new Error('通信失敗')))
+      await screen.findByRole('alert')
+
+      記録一覧要求.should.have.callCount(0)
+    })
+
+    /**
+     * ログイン直後の画面を開き、プロジェクト一覧への応答を保留します。
+     * @returns 一覧応答の完了操作と、二つの一覧要求の観測先。
+     */
+    function arrangePendingProjectList() {
+      const 応答 = Promise.withResolvers<readonly Project[]>()
+      const プロジェクト一覧要求 = vi.fn(() => 応答.promise)
+      const 記録一覧要求 = vi.fn(createTimeRecordGatewayStub().getTimeRecords)
+      renderRecordingScreen(プロジェクト一覧要求, { getTimeRecords: 記録一覧要求 })
+      return { 応答, プロジェクト一覧要求, 記録一覧要求 }
+    }
+  })
 
   it('記録中と待機中のプロジェクトをタブから区別できます', async () => {
     arrangeRecordingAndWaitingProjects({ 記録中: '開発', 待機中: '調査' })
@@ -158,9 +200,21 @@ describe('プロジェクトごとの記録画面', () => {
     records: readonly TimeRecord[],
     overrides: Parameters<typeof createTimeRecordGatewayStub>[0] = {},
   ) {
+    renderRecordingScreen(async () => [...projects], { getTimeRecords: async () => [...records], ...overrides })
+  }
+
+  /**
+   * 指定した通信の代役を使ってログイン直後の画面を描画します。
+   * @param getProjects プロジェクト一覧の取得要求に応答する操作。
+   * @param timeRecords 記録サービスの既定動作から差し替える操作。
+   */
+  function renderRecordingScreen(
+    getProjects: ReturnType<typeof createProjectGatewayStubWith>['getProjects'],
+    timeRecords: Parameters<typeof createTimeRecordGatewayStub>[0],
+  ) {
     render(<AuthenticatedTimeRecordsView
-      projectGateway={createProjectGatewayStubWith({ getProjects: async () => [...projects] })}
-      timeRecords={createTimeRecordGatewayStub({ getTimeRecords: async () => [...records], ...overrides })}
+      projectGateway={createProjectGatewayStubWith({ getProjects })}
+      timeRecords={createTimeRecordGatewayStub(timeRecords)}
       onSignOut={vi.fn()}
       onAuthenticationRequired={vi.fn()}
     />)
