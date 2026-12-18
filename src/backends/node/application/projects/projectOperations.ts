@@ -24,12 +24,14 @@ export class ProjectOperations {
 
   /**
    * 本人の保存済みプロジェクトのうち、指定された一件をアーカイブします。
-   * @param _id アーカイブするプロジェクトの識別子。
-   * @throws {Error} アーカイブは未実装です。
+   * @param id アーカイブするプロジェクトの識別子。
    */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  archive(_id: string): void {
-    throw new Error('Not implemented')
+  archive(id: string): void {
+    /** 保存先から取得したアーカイブ対象のプロジェクト。 */
+    const project = this.repository.all().find(
+      /** @param savedProject 本人の保存済みプロジェクト。 */
+      savedProject => savedProject.id === id)
+    if (project) this.repository.replace(project.archive())
   }
 
   /**
