@@ -65,8 +65,7 @@ it('ログアウトした利用者の遅い一覧応答は再ログイン後の�
     tab => tab.textContent).should.deep.equal(['未指定', '今の一覧'])
 })
 
-// StrictModeプロジェクト一覧 03 同じ資格情報での再ログイン時の初回一覧要求は未検証のため、Issue #72 で新セッションの要求回数を検証するときに解除する。
-it.skip('StrictModeで同じ資格情報を使って再ログインすると新しいセッションで一覧を一度取得します', async () => {
+it('StrictModeで同じ資格情報を使って再ログインすると新しいセッションで一覧を一度取得します', async () => {
   /** 初回ログインと再ログインに共通する認証結果。 */
   const 認証結果 = 'same-token'
   const { ログインする, 一覧を取得する } = arrangeStrictModeAppWithProjectList()
