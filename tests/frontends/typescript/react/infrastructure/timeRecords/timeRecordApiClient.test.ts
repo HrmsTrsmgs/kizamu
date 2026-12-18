@@ -181,11 +181,32 @@ describe('timeRecordApiClient', () => {
     記録.should.have.nested.property('project.name', '開発')
   })
 
+  // 07-通信-14 指定と異なる所属への開始応答は未検証です。Reactで所属の不一致を開始失敗とするときに解除します。
+  it.skip('プロジェクトを指定した開始要求が成功しても応答のprojectIdが指定と異なる場合は呼び出し元にエラーを返します', async () => {
+    arrangeProjectStartResponse('research')
+
+    await tested.startTimeRecord(new Project('開発', 'development')).should.rejects.toThrow()
+  })
+
+  // 07-通信-15 所属を明示的にnullとした開始応答は未検証です。Reactで指定時のnullを開始失敗とするときに解除します。
+  it.skip('プロジェクトを指定した開始要求が成功しても応答のprojectIdがnullなら呼び出し元にエラーを返します', async () => {
+    arrangeProjectStartResponse(null)
+
+    await tested.startTimeRecord(new Project('開発', 'development')).should.rejects.toThrow()
+  })
+
+  // 07-通信-16 所属を省略した開始応答は未検証です。Reactで指定時の省略を開始失敗とするときに解除します。
+  it.skip('プロジェクトを指定した開始要求が成功しても応答にprojectIdがなければ呼び出し元にエラーを返します', async () => {
+    http.arrangeJsonResponse(記録中の応答, HttpStatus.HTTP_STATUS_CREATED)
+
+    await tested.startTimeRecord(new Project('開発', 'development')).should.rejects.toThrow()
+  })
+
   /**
-   * 記録の開始要求に、指定した所属先の識別子を持つ進行中の記録を返します。
-   * @param projectId 開始応答に含める所属先の識別子。
+   * 記録の開始要求に、指定した所属先の識別子またはnullを明示した進行中の記録を返します。
+   * @param projectId 開始応答に含める所属先の識別子またはnull。
    */
-  function arrangeProjectStartResponse(projectId: string) {
+  function arrangeProjectStartResponse(projectId: string | null) {
     http.arrangeJsonResponse({ ...記録中の応答, projectId }, HttpStatus.HTTP_STATUS_CREATED)
   }
 

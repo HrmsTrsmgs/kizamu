@@ -202,6 +202,42 @@ public sealed class TimeRecordApiClientTests : IDisposable
         受信した記録.Project.Name.Should().Be("開発");
     }
 
+    /// <summary>プロジェクト指定の開始の成功応答で所属が指定と異なる場合は、不正な応答として扱います。</summary>
+    /// <returns>開始要求と失敗の検証が完了するまでのタスク。</returns>
+    [Fact(Skip = "07-通信-11 開始応答の所属の不一致は未検証です。Blazorで指定と異なるprojectIdを不正応答として扱うときに解除します。")]
+    public async Task プロジェクトを指定した開始応答のJSONのprojectIdが指定と異なるとInvalidDataExceptionが発生します()
+    {
+        Arrangeプロジェクト指定の開始応答("research");
+
+        var 操作 = () => tested.StartTimeRecordAsync(new Project("開発", "development"));
+
+        await 操作.Should().ThrowAsync<InvalidDataException>();
+    }
+
+    /// <summary>プロジェクト指定の開始の成功応答で所属が明示的なnullの場合は、不正な応答として扱います。</summary>
+    /// <returns>開始要求と失敗の検証が完了するまでのタスク。</returns>
+    [Fact(Skip = "07-通信-12 開始応答の所属のnullは未検証です。Blazorで指定時のnullのprojectIdを不正応答として扱うときに解除します。")]
+    public async Task プロジェクトを指定した開始応答のJSONのprojectIdがnullだとInvalidDataExceptionが発生します()
+    {
+        Arrangeプロジェクト指定の開始応答(null);
+
+        var 操作 = () => tested.StartTimeRecordAsync(new Project("開発", "development"));
+
+        await 操作.Should().ThrowAsync<InvalidDataException>();
+    }
+
+    /// <summary>プロジェクト指定の開始の成功応答で所属の項目がなくても、不正な応答として扱います。</summary>
+    /// <returns>開始要求と失敗の検証が完了するまでのタスク。</returns>
+    [Fact(Skip = "07-通信-13 開始応答の所属の省略は未検証です。Blazorで指定時のprojectIdの省略を不正応答として扱うときに解除します。")]
+    public async Task プロジェクトを指定した開始応答のJSONにprojectIdがないとInvalidDataExceptionが発生します()
+    {
+        Arrange開始応答(HttpStatusCode.Created);
+
+        var 操作 = () => tested.StartTimeRecordAsync(new Project("開発", "development"));
+
+        await 操作.Should().ThrowAsync<InvalidDataException>();
+    }
+
     /// <summary>記録開始APIのJSON応答を作業記録へ変換します。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
@@ -481,8 +517,8 @@ public sealed class TimeRecordApiClientTests : IDisposable
         handler.RespondWithJson(開始した記録, statusCode);
 
     /// <summary>通常の開始結果に、指定した所属先の識別子を加えた応答を返します。</summary>
-    /// <param name="projectId">開始応答に含める所属先の識別子。</param>
-    void Arrangeプロジェクト指定の開始応答(string projectId) =>
+    /// <param name="projectId">開始応答に含める所属先の識別子。nullの場合も項目を含めます。</param>
+    void Arrangeプロジェクト指定の開始応答(string? projectId) =>
         handler.RespondWithJson(new { id = 記録ID, startedAt = 開始時刻, endedAt = (DateTimeOffset?)null, projectId }, HttpStatusCode.Created);
 
     /// <summary>通常の終了結果を含む応答に指定したHTTP状態を設定します。</summary>
