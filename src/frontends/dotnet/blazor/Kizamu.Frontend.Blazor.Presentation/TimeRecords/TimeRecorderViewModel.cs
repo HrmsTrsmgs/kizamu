@@ -45,6 +45,25 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
     public TimeRecord? ActiveRecordFor(Project? project) =>
         RecordsFor(project).FirstOrDefault(it => it.IsRecording);
 
+    /// <summary>記録パネルに表示する進行中の作業と操作可否を取得します。プロジェクト選択中は終了だけを受け付けます。</summary>
+    /// <param name="project">選択中のプロジェクト。未指定の場合はnull。</param>
+    /// <returns>未指定なら一覧全体、指定時はそのプロジェクトの進行中の作業と、操作を受け付けるかどうか。</returns>
+    public (TimeRecord? ActiveRecord, bool CanOperate) PanelStateFor(Project? project)
+    {
+        if (project is null) return (ActiveRecord, CanOperate);
+
+        var active = ActiveRecordFor(project);
+        return (active, CanOperate && active is not null);
+    }
+
+    /// <summary>操作時点のパネルの状態を確認し、選択したプロジェクトの記録を終了します。</summary>
+    /// <param name="project">終了対象のプロジェクト。</param>
+    /// <returns>記録の終了と状態更新の完了。操作できない場合は何もせず完了します。</returns>
+    internal Task EndProjectRecordingAsync(Project project) =>
+        PanelStateFor(project) is { CanOperate: true, ActiveRecord: { } active }
+            ? RunOperationAsync(() => EndRecordingAsync(active))
+            : Task.CompletedTask;
+
     /// <summary>初回一覧の取得が完了し、記録操作を受け付ける状態かどうかを取得します。</summary>
     public bool CanOperate => state == State.Ready;
 

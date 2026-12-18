@@ -45,6 +45,14 @@ public sealed class RecordingSessionViewModel(
         RequireAuthenticationIfNeeded(currentSession);
     }
 
+    /// <summary>選択中のプロジェクトでは進行中の記録を終了し、未指定なら記録を開始または終了します。</summary>
+    /// <param name="currentSession">タブの選択と記録操作を扱うセッション。</param>
+    /// <returns>記録操作とセッション状態の更新の完了。</returns>
+    public Task ToggleSelectedRecordingAsync(RecordingViewSession currentSession) =>
+        currentSession.ProjectTabs.SelectedProject is { } project
+            ? EndRecordingAsync(currentSession, project)
+            : ToggleRecordingAsync(currentSession);
+
     /// <summary>指定したセッションで記録を開始または終了し、それが現在のセッションで認証切れの場合は再ログインを求めます。</summary>
     /// <param name="currentSession">記録を操作するセッション。</param>
     /// <returns>記録操作とセッション状態の更新の完了。</returns>
@@ -60,8 +68,7 @@ public sealed class RecordingSessionViewModel(
     /// <returns>記録操作とセッション状態の更新の完了。</returns>
     public async Task EndRecordingAsync(RecordingViewSession currentSession, Project project)
     {
-        if (currentSession.Recorder.ActiveRecordFor(project) is not null)
-            await currentSession.Recorder.ToggleRecordingAsync(project);
+        await currentSession.Recorder.EndProjectRecordingAsync(project);
         RequireAuthenticationIfNeeded(currentSession);
     }
 

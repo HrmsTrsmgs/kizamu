@@ -1,6 +1,5 @@
 @using Kizamu.Frontend.Blazor.Client.Authentication
 @using Kizamu.Frontend.Blazor.Client.Projects
-@using Kizamu.Domain
 @using Kizamu.Frontend.Blazor.Presentation
 @using Kizamu.Frontend.Blazor.Presentation.Authentication
 @using Kizamu.Frontend.Blazor.Presentation.Projects
@@ -35,7 +34,7 @@
             <TimeRecorderView ViewModel="currentSession.Recorder"
                               SelectedProject="tabs.SelectedProject"
                               OnLoad="() => Sessions.LoadRecordsAsync(currentSession)"
-                              OnToggleRecording="() => ToggleRecordingAsync(currentSession, tabs.SelectedProject)" />
+                              OnToggleRecording="() => Sessions.ToggleSelectedRecordingAsync(currentSession)" />
         </div>
         @if (tabs.Registration.IsOpen)
         {
@@ -53,14 +52,6 @@
 @code {
     /// <summary>この画面のログイン状態とセッションを管理するモデルを取得します。画面の存続中は同じモデルです。</summary>
     RecordingSessionViewModel Sessions => field ??= new(CreateAuthenticatedTimeRecords, CreateAuthenticatedProjects);
-    /// <summary>未指定なら既存の記録操作を行い、プロジェクト選択中は進行中の記録を終了します。</summary>
-    /// <param name="currentSession">操作対象の記録画面セッション。</param>
-    /// <param name="project">選択中のプロジェクト。未指定の場合はnull。</param>
-    /// <returns>選択中の記録操作が完了するタスク。</returns>
-    Task ToggleRecordingAsync(RecordingViewSession currentSession, Project? project) =>
-        project is null
-            ? Sessions.ToggleRecordingAsync(currentSession)
-            : Sessions.EndRecordingAsync(currentSession, project);
     /// <summary>選択タブから記録画面の表示領域を参照する固有のIDです。</summary>
     readonly string timeRecorderPanelId = $"time-recorder-panel-{Guid.NewGuid():N}";
 }
