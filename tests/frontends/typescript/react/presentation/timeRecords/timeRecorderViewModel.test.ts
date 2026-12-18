@@ -64,6 +64,15 @@ describe('TimeRecorderViewModel', () => {
         tested.recordsFor(new Project('別の名前', 'development')).should.toStrictEqual([開発の記録])
       })
 
+      it('別のプロジェクトの記録と重なった時間はそれぞれの実質時間に半分ずつ数えます', async () => {
+        const 開発の重なる記録 = new TimeRecord('development-record', 開始時刻, 開始時刻.add({ hours: 2 }), 開発)
+        const 調査の重なる記録 = new TimeRecord('research-record', 開始時刻.add({ hours: 1 }), 開始時刻.add({ hours: 3 }), 調査)
+        await arrangeLoadedRecords([開発の重なる記録, 調査の重なる記録])
+
+        should.equal(tested.apportionedDurationFor(開発の重なる記録)?.total('minutes'), 90)
+        should.equal(tested.apportionedDurationFor(調査の重なる記録)?.total('minutes'), 90)
+      })
+
       it('未指定を選ぶと所属のない記録だけを取得できます', async () => {
         await arrangeLoadedRecords([所属付きの記録, 過去の記録])
 

@@ -1,4 +1,5 @@
-import type { Project, TimeRecord } from 'kizamu-domain-typescript'
+import { TimeRecordApportionment, type Project, type TimeRecord } from 'kizamu-domain-typescript'
+import type { Temporal } from 'temporal-polyfill'
 import { AuthenticationRequiredError } from '../authentication/authenticationRequiredError'
 import type { TimeRecordGateway } from './timeRecordGateway'
 
@@ -48,6 +49,15 @@ export class TimeRecorderViewModel {
    */
   activeRecordFor(project: Project | undefined): TimeRecord | null {
     return this.findActiveRecord(this.recordsFor(project))
+  }
+
+  /**
+   * 指定した記録の実質時間を返します。
+   * @param record 実質時間を取得する記録。
+   */
+  apportionedDurationFor(record: TimeRecord): Temporal.Duration | null {
+    return TimeRecordApportionment.calculate(this.snapshot.records.filter(current => !current.isRecording))
+      .find(allocation => allocation.record.id === record.id)?.duration ?? null
   }
 
   /** セッションの最初の一度だけ記録一覧を取得します。 */
