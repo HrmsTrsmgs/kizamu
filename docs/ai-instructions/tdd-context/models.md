@@ -1,5 +1,12 @@
 # Model selection
 
+## Current common policy (2026-12-19.4 / TDD 2026-12-19.2)
+
+Apply this section before older instructions on the same topics. Preserve project-specific requirements.
+
+Codex coordinator default is `gpt-6.1-terra` at `medium`. Explicit role-specific user/project overrides prevail. Fixed phase assignments do not follow coordinator or conversation settings. Set `model`, `reasoning_effort` and `fork_turns: "none"` explicitly at launch. Compare arguments and actual settings, including replacements and reassignments. On mismatch, stop reuse and dependent phases, report, then stop the worker and descendants and hand off at the correct settings; retain changes and approvals. Preserve assessment floors.
+
+
 Bundled TDD reference from `codex-workflows/skills/tdd-workflow/references/models.md`.
 
 The coordinator reads this policy before starting stages. Delegate only from a coordinator with functioning delegation tools to models those tools can actually launch. Check supported IDs, reasoning settings and permissions in the available tools. A model family or name alone does not establish support.

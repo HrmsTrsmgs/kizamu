@@ -1,5 +1,12 @@
 # Shared project instructions
 
+## Current common policy (2026-12-19.4 / TDD 2026-12-19.2)
+
+Apply this section before older instructions on the same topics. Preserve project-specific requirements.
+
+Routine general work defaults to `gpt-6-luna` at `medium`; diagnosis, impact analysis, research, environment, documents and settings default to `gpt-6.1-terra` at `medium`. Honor role-specific explicit overrides. The conversation owner retains requirements, decisions and approvals. After approval, delegate routine Git and Project operations to the routine general worker. Verify launch and actual settings and retain approved scope during replacement.
+
+
 Use this fallback when the installed personal AGENTS does not [match the required version](../../AGENTS.md#select-the-shared-version). For project constraints and record locations, see [AGENTS](../../AGENTS.md) and [the project rules](kizamu.md). The shared Japanese source is maintained in `codex-workflows/instructions/AGENTS.ja.md`.
 
 Project defaults. Give the user's latest explicit instructions priority and respect project-specific specifications, constraints and workflows. Explain conflicts between technical and workflow rules against the current goal. Keep temporary logs and unapproved proposals out of policy.

@@ -1,5 +1,12 @@
 # RGR token usage
 
+## Current common policy (2026-12-19.4 / TDD 2026-12-19.2)
+
+Apply this section before older instructions on the same topics. Preserve project-specific requirements.
+
+For each delegated phase, log the actual model and reasoning effort from launch/result evidence, not inferred requested values. Compare with the governing assignment, including overrides. Flag mismatches and missing evidence separately. Hold dependent stages for unverified mandatory prerequisites such as assessment floors. Avoid duplicate logging of the same run.
+
+
 Bundled TDD reference from `codex-workflows/skills/tdd-workflow/references/usage.md`.
 
 For each run of a phase or subphase, the coordinator appends tool-reported usage to the task log. Record test-refactoring assessment, cleanup and reassessment, the Green check, and retries after handback separately. Use the same procedure when the coordinator performs the phase.
