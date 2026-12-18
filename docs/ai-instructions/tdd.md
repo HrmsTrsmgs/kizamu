@@ -26,6 +26,6 @@ Give the refactoring assessor the baseline, pre-existing changes, target revisio
 
 ## Waiting for subagents
 
-Continue independent work when available. When the result is needed, use an interruptible wait of up to 60 seconds. Set timeout_ms to 60000 for wait_agent. Wait for multiple required agents together when supported.
+Continue independent work when available. When the result is needed, use an interruptible wait of up to 60 minutes. Set timeout_ms to 3600000 for wait_agent. Wait for multiple required agents together when supported.
 
 Act on completion, failure, or decision requests. Ask the user when their decision is needed. If a timeout brings no change, wait again with the same limit. Check status or logs when there is a concrete sign of interruption or a missed message.
