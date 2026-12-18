@@ -12,6 +12,12 @@ public interface IProjectGateway
     /// <exception cref="ProjectListUnavailableException">通信でプロジェクト一覧を取得できなかった場合。</exception>
     Task<ImmutableArray<Project>> GetProjectsAsync();
 
+    /// <summary>指定したプロジェクトの名前を変更します。</summary>
+    /// <param name="project">名前を変更する登録済みプロジェクト。</param>
+    /// <param name="name">変更後の名前。</param>
+    /// <returns>名前変更要求の完了。</returns>
+    Task RenameProjectAsync(Project project, string name);
+
     /// <summary>指定した名前のプロジェクトを登録します。</summary>
     /// <param name="name">登録する名前。</param>
     /// <returns>登録されたプロジェクト。</returns>

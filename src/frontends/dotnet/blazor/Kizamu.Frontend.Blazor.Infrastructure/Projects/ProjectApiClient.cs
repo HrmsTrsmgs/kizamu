@@ -44,6 +44,13 @@ public sealed class ProjectApiClient(HttpClient client, string token) : IProject
         }
     }
 
+    /// <summary>登録済みプロジェクトの名前変更を要求します。</summary>
+    /// <param name="project">名前を変更するプロジェクト。</param>
+    /// <param name="name">変更後の名前。</param>
+    /// <returns>未実装のためタスクは返しません。</returns>
+    /// <exception cref="NotImplementedException">名前変更APIへの要求は未実装です。</exception>
+    public Task RenameProjectAsync(Project project, string name) => throw new NotImplementedException();
+
     /// <summary>指定した名前のプロジェクトを登録します。</summary>
     /// <param name="name">プロジェクトの名前。</param>
     /// <returns>サーバーが登録したプロジェクト。</returns>

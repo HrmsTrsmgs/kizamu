@@ -44,6 +44,16 @@ public static class HttpMessageHandlerMocks
                 .Setup<Task<HttpResponseMessage>>(SendAsyncMethod, ItExpr.IsAny<HttpRequestMessage>(), ItExpr.IsAny<CancellationToken>())
                 .Returns(createResponse);
 
+        /// <summary>指定したメソッドとパスを持つ要求だけが期待回数送られたことを確認します。</summary>
+        /// <param name="method">送信された要求に期待するHTTPメソッド。</param>
+        /// <param name="path">送信された要求URIの絶対パス部分として期待する値。</param>
+        /// <param name="times">指定条件に一致する要求と全体の要求の両方に期待する回数。</param>
+        public void ShouldHaveReceivedOnlyRequests(HttpMethod method, string path, Times times) =>
+            ShouldHaveReceivedOnlyMatchingRequests(
+                self,
+                it => it.Method == method && it.RequestUri != null && it.RequestUri.AbsolutePath == path,
+                times);
+
         /// <summary>指定したメソッド・パス・認証ヘッダーを持つ要求だけが期待回数送られたことを確認します。</summary>
         /// <param name="method">送信された要求に期待する HTTP メソッド。</param>
         /// <param name="path">送信された要求 URI の絶対パス部分として期待する値。</param>

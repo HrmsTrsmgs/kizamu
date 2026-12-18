@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
@@ -6,9 +7,11 @@ using AwesomeAssertions;
 using Bunit;
 using Kizamu.Domain;
 using Kizamu.Frontend.Blazor.Client.Health;
+using Kizamu.Frontend.Blazor.Presentation.Projects;
 using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 using Kizamu.Frontend.Blazor.TestSupport;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Time.Testing;
 using Moq;
 
@@ -19,6 +22,8 @@ using static TimeRecords.TimeRecordGatewayMocks;
 /// <summary>管理画面で選んだ対象への更新要求と、アーカイブ後に開始できるプロジェクトを確認します。</summary>
 public sealed class ProjectManagementFlowTests : IDisposable
 {
+    /// <summary>名前変更・アーカイブの対象となる登録済みプロジェクトです。</summary>
+    readonly Project 開発 = new("開発", "development");
     /// <summary>アーカイブ後も記録先として使えるプロジェクトです。</summary>
     readonly Project 調査 = new("調査", "research");
     /// <summary>各ケースで独立したログイン画面と操作対象を提供する描画環境です。</summary>
@@ -46,22 +51,42 @@ public sealed class ProjectManagementFlowTests : IDisposable
         context.ComponentFactories.AddStub<HealthStatusView>();
     }
 
-    /// <summary>管理画面で変更した名前が、選択した開発プロジェクト宛ての変更要求に含まれます。</summary>
+    /// <summary>管理画面の保存操作で、選んだプロジェクトと入力した名前がプロジェクトサービスに渡されます。</summary>
     /// <returns>保存操作と名前変更要求の確認が完了するまでのタスク。</returns>
-    [Fact(Skip = "06-画面-01 管理画面の名前変更は未実装です。フォームから名前変更APIへの接続を確認するRedで解除します。")]
-    public async Task 管理画面で名前を変更すると選んだプロジェクトへ新しい名前をJSONで送ります()
+    [Fact(Skip = "06-画面-01 管理画面から名前変更操作への接続は未検証です。選んだプロジェクトと入力した名前で要求することを確認するRedで解除します。")]
+    public async Task 管理画面で名前を変更すると選んだプロジェクトと新しい名前で変更を要求します()
     {
-        var tested = await Arrangeログインした記録画面();
+        var (tested, gateway) = await ArrangeFor管理画面で名前を変更すると選んだプロジェクトと新しい名前で変更を要求します();
         await ボタン(tested, "プロジェクト管理").ClickAsync(new());
         await ボタン(tested, "開発の名前を変更").ClickAsync(new());
         tested.Find("[role=dialog] input").Change("製品開発");
 
         await ボタン(tested, "保存").ClickAsync(new());
 
-        var request = 変更要求.Should().ContainSingle().Which;
-        request.Method.Should().Be(HttpMethod.Patch);
-        request.Path.Should().Be("/api/projects/development");
-        (request.Body?["name"]?.GetValue<string>()).Should().Be("製品開発");
+        名前変更要求を確認する(gateway, 開発, "製品開発", Times.Once());
+    }
+
+    /// <summary>開発と調査を持ち、名前変更が成功するプロジェクトサービスでログインした画面を用意します。</summary>
+    /// <returns>ログイン済みの画面と名前変更を確認するプロジェクトサービスを返すタスク。</returns>
+    async Task<(IRenderedComponent<Client.App> Tested, IProjectGateway Gateway)>
+        ArrangeFor管理画面で名前を変更すると選んだプロジェクトと新しい名前で変更を要求します()
+    {
+        var gateway = ProjectGatewayMocks.CreateWithListResponse(Task.FromResult<ImmutableArray<Project>>([調査, 開発]));
+        Mock.Get(gateway).Setup(it => it.RenameProjectAsync(It.IsAny<Project>(), It.IsAny<string>())).Returns(Task.CompletedTask);
+        context.Services.Replace(ServiceDescriptor.Singleton<Func<string, IProjectGateway>>(_ => gateway));
+        return (await Arrangeログインした記録画面(), gateway);
+    }
+
+    /// <summary>選択したプロジェクトと入力された名前による名前変更要求が期待回数だけ行われたことを確認します。</summary>
+    /// <param name="gateway">名前変更を観測するプロジェクトサービス。</param>
+    /// <param name="project">選択したプロジェクト。</param>
+    /// <param name="name">入力した新しい名前。</param>
+    /// <param name="times">指定された変更要求と全変更要求に期待する回数。</param>
+    static void 名前変更要求を確認する(IProjectGateway gateway, Project project, string name, Times times)
+    {
+        var mock = Mock.Get(gateway);
+        mock.Verify(it => it.RenameProjectAsync(It.Is<Project>(target => target.Id == project.Id && target.Name == project.Name), name), times);
+        mock.Verify(it => it.RenameProjectAsync(It.IsAny<Project>(), It.IsAny<string>()), times);
     }
 
     /// <summary>個別のアーカイブボタンから選んだ開発プロジェクトだけに要求が届きます。</summary>
@@ -167,7 +192,7 @@ public sealed class ProjectManagementFlowTests : IDisposable
         if (request.Method == HttpMethod.Get && path == "/api/projects")
         {
             var archived = 変更要求.Any(it => it.Method == HttpMethod.Post && it.Path == "/api/projects/development/archive");
-            Project[] projects = archived ? [調査] : [調査, new("開発", "development")];
+            Project[] projects = archived ? [調査] : [調査, 開発];
             return new(HttpStatusCode.OK)
             {
                 Content = JsonContent.Create(projects.Select(it => new { id = it.Id, name = it.Name })),

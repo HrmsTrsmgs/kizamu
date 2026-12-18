@@ -11,7 +11,7 @@ using Moq;
 
 namespace Kizamu.Frontend.Blazor.Infrastructure.Tests.Projects;
 
-/// <summary>登録・一覧APIへの認証付き要求、応答のプロジェクトへの復元、認証切れや不正な応答の扱いを検証します。</summary>
+/// <summary>登録・一覧APIへの認証付き要求、名前変更APIへの要求、応答のプロジェクトへの復元、認証切れや不正な応答の扱いを検証します。</summary>
 public sealed class ProjectApiClientTests : IDisposable
 {
     /// <summary>指定したAPI応答を返し、実際に送られたHTTP要求を検証するためのハンドラーです。</summary>
@@ -65,17 +65,27 @@ public sealed class ProjectApiClientTests : IDisposable
 
     /// <summary>登録要求のメディアタイプと本文を捕捉し、確認用に返すタスクを用意します。</summary>
     /// <returns>登録要求の本文が到着した時点で、そのメディアタイプと内容を返すタスク。</returns>
-    Task<(string? MediaType, string Body)> ArrangeForプロジェクト登録APIへ認証付きPOSTで名前をJSONで送ります()
+    Task<(string? MediaType, string Body)> ArrangeForプロジェクト登録APIへ認証付きPOSTで名前をJSONで送ります() =>
+        ArrangeJSON要求を捕捉する(() => new(HttpStatusCode.Created) { Content = JsonContent.Create(new { name = "開発" }) });
+
+    /// <summary>名前変更APIに対象の識別子を含むPATCH要求を送信し、変更後の名前をJSON本文に含めます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact(Skip = "06-通信-01 名前変更APIへの要求は未検証です。対象URL、PATCH、新しい名前のJSONを確認するRedで解除します。")]
+    public async Task プロジェクト名前変更APIへ対象の識別子を指定してPATCHで新しい名前をJSONで送ります()
     {
-        var captured = new TaskCompletionSource<(string?, string)>();
-        handler.RespondWith(async (request, cancellationToken) =>
-        {
-            var content = request.Content ?? throw new InvalidOperationException("Registration requires request content.");
-            captured.SetResult((content.Headers.ContentType?.MediaType, await content.ReadAsStringAsync(cancellationToken)));
-            return new(HttpStatusCode.Created) { Content = JsonContent.Create(new { name = "開発" }) };
-        });
-        return captured.Task;
+        var request = ArrangeForプロジェクト名前変更APIへ対象の識別子を指定してPATCHで新しい名前をJSONで送ります();
+
+        await tested.RenameProjectAsync(new("開発", "development"), "製品開発");
+
+        handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Patch, "/api/projects/development", Times.Once());
+        var (_, body) = await request;
+        JsonSerializer.Deserialize<Dictionary<string, string>>(body).Should().Contain("name", "製品開発");
     }
+
+    /// <summary>名前変更APIの成功応答と、送信されたJSON本文を確認する手段を用意します。</summary>
+    /// <returns>変更要求の送信内容を返すタスク。</returns>
+    Task<(string? MediaType, string Body)> ArrangeForプロジェクト名前変更APIへ対象の識別子を指定してPATCHで新しい名前をJSONで送ります() =>
+        ArrangeJSON要求を捕捉する(() => new(HttpStatusCode.NoContent));
 
     /// <summary>登録要求に指定した名前と応答の名前が異なる場合でも、応答の名前を持つプロジェクトが返ることを確かめます。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
@@ -294,4 +304,19 @@ public sealed class ProjectApiClientTests : IDisposable
     /// <summary>JSONの必須項目である名前がないプロジェクトを一件含む一覧応答を用意します。</summary>
     void Arrange名前がない一覧のJSON応答() =>
         handler.RespondWithJson(new[] { new { } });
+
+    /// <summary>送信された要求のメディアタイプと本文を捕捉し、指定されたHTTP応答を返します。</summary>
+    /// <param name="createResponse">要求ごとに返すHTTP応答の生成処理。</param>
+    /// <returns>送信された要求のメディアタイプと本文を返すタスク。</returns>
+    Task<(string? MediaType, string Body)> ArrangeJSON要求を捕捉する(Func<HttpResponseMessage> createResponse)
+    {
+        var captured = new TaskCompletionSource<(string?, string)>();
+        handler.RespondWith(async (request, cancellationToken) =>
+        {
+            var content = request.Content ?? throw new InvalidOperationException("The request requires content.");
+            captured.SetResult((content.Headers.ContentType?.MediaType, await content.ReadAsStringAsync(cancellationToken)));
+            return createResponse();
+        });
+        return captured.Task;
+    }
 }
