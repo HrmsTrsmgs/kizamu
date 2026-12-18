@@ -1,7 +1,7 @@
 import { beforeEach, describe, test, vi } from 'vitest'
 import { Temporal } from 'temporal-polyfill'
 import { Project, TimeRecord } from 'kizamu-domain-typescript'
-import { TimeRecordAlreadyEndedError, TimeRecordOperations } from '../../../../../src/backends/node/application/timeRecords/timeRecordOperations.js'
+import { TimeRecordAlreadyEndedError, TimeRecordOperations, TimeRecordOverlapError } from '../../../../../src/backends/node/application/timeRecords/timeRecordOperations.js'
 import { TimeRecordNotFoundError } from '../../../../../src/backends/node/application/timeRecords/timeRecordRepository.js'
 import { createTimeRecordRepositoryMock } from '../../test/createTimeRecordRepositoryMock.js'
 
@@ -186,6 +186,85 @@ test('本人の保存先にない記録の時刻修正を要求すると不在�
   const 時刻を修正する = () => tested.correctTimes('missing-id', 開始時刻, 終了時刻)
 
   時刻を修正する.should.throw(TimeRecordNotFoundError)
+})
+
+describe('別の完了記録が保存されている場合の時刻修正', () => {
+  /** 修正対象の所属先。 */
+  let 開発: Project
+  /** 09:00から10:00までの完了記録。 */
+  let 先の完了記録: TimeRecord
+  /** 10:30から11:00までの完了記録。 */
+  let 後の完了記録: TimeRecord
+
+  beforeEach(() => {
+    開発 = new Project('開発', 'development')
+    先の完了記録 = new TimeRecord('first', 開始時刻, 開始時刻.add({ hours: 1 }), 開発)
+    後の完了記録 = new TimeRecord('next', 終了時刻, 再終了時刻, 開発)
+  })
+
+  describe('先の完了記録を修正する場合', () => {
+    beforeEach(() => {
+      arrangeListedRecords([先の完了記録, 後の完了記録])
+      arrangeSavedRecordForUpdate(先の完了記録)
+    })
+
+    test('時刻修正で同じプロジェクトの別の完了記録と一部重なると重複を通知し元の記録を変更しません', () => {
+      /** 後の記録と15分重なる終了時刻。 */
+      const 修正後の終了時刻 = 後の完了記録.startedAt.add({ minutes: 15 })
+
+      /** 重複する期間への修正操作。 */
+      const 時刻を修正する = () => tested.correctTimes(先の完了記録.id, 開始時刻, 修正後の終了時刻)
+
+      時刻を修正する.should.throw(TimeRecordOverlapError)
+      repository.update.should.have.returnedTimes(0)
+    })
+
+    // 02-時刻修正-01 別の完了記録より前の修正を後続の例として登録する。この一件を対象にするテスト準備で解除する。
+    test.skip('修正後の終了時刻が同じプロジェクトの別の完了記録の開始より前なら修正を保存します', () => {
+      /** 後の記録の開始より15分前に修正する終了時刻。 */
+      const 修正後の終了時刻 = 後の完了記録.startedAt.subtract({ minutes: 15 })
+
+      tested.correctTimes(先の完了記録.id, 開始時刻, 修正後の終了時刻)
+
+      repository.update.mock.results.should.toStrictEqual([{
+        type: 'return',
+        value: new TimeRecord(先の完了記録.id, 開始時刻, 修正後の終了時刻, 開発),
+      }])
+    })
+
+  })
+
+  // 02-時刻修正-02 別の完了記録より後の修正を後続の例として登録する。01の後、この一件を対象にするテスト準備で解除する。
+  test.skip('修正後の開始時刻が同じプロジェクトの別の完了記録の終了より後なら修正を保存します', () => {
+    arrangeListedRecords([先の完了記録, 後の完了記録])
+    arrangeSavedRecordForUpdate(後の完了記録)
+    /** 先の記録の終了より後に修正する開始時刻。 */
+    const 修正後の開始時刻 = 後の完了記録.startedAt.subtract({ minutes: 15 })
+
+    tested.correctTimes(後の完了記録.id, 修正後の開始時刻, 再終了時刻)
+
+    repository.update.mock.results.should.toStrictEqual([{
+      type: 'return',
+      value: new TimeRecord(後の完了記録.id, 修正後の開始時刻, 再終了時刻, 開発),
+    }])
+  })
+
+  // 02-時刻修正-03 異なるプロジェクトと重なる修正を後続の例として登録する。02の後、この一件を対象にするテスト準備で解除する。
+  test.skip('修正後の期間が異なるプロジェクトの完了記録と一部重なっても修正を保存します', () => {
+    /** 修正対象とは異なるプロジェクトの完了記録。 */
+    const 資料作成の完了記録 = new TimeRecord('next', 終了時刻, 再終了時刻, new Project('資料作成', 'documentation'))
+    arrangeListedRecords([先の完了記録, 資料作成の完了記録])
+    arrangeSavedRecordForUpdate(先の完了記録)
+    /** 異なるプロジェクトの記録と15分重なる終了時刻。 */
+    const 修正後の終了時刻 = 資料作成の完了記録.startedAt.add({ minutes: 15 })
+
+    tested.correctTimes(先の完了記録.id, 開始時刻, 修正後の終了時刻)
+
+    repository.update.mock.results.should.toStrictEqual([{
+      type: 'return',
+      value: new TimeRecord(先の完了記録.id, 開始時刻, 修正後の終了時刻, 開発),
+    }])
+  })
 })
 
 test.each([
