@@ -84,7 +84,7 @@ public sealed class TimeRecorderViewModelTests
 
     /// <summary>複数のプロジェクトが記録中でも、パネルには選んだプロジェクトの記録と終了できる状態を返します。</summary>
     /// <returns>一覧取得と選択中のパネル状態の検証が完了するまでのタスク。</returns>
-    [Fact(Skip = "07-パネル-01 指定先が記録中の表示は未検証です。選んだ記録と操作可否を直接確認するときに解除します。")]
+    [Fact]
     public async Task 記録中のプロジェクトを選ぶとパネルはその記録を表示して終了を受け付けます()
     {
         var 調査の進行中記録 = Arrange進行中の記録(調査);
