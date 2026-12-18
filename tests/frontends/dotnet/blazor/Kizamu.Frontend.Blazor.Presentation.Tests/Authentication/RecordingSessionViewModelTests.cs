@@ -470,7 +470,7 @@ public sealed class RecordingSessionViewModelTests
 
     /// <summary>終了対象のプロジェクトに進行中の記録がないとき、開始要求を送らないことを確かめます。</summary>
     /// <returns>終了操作と開始要求の有無の検証が完了するまでのタスク。</returns>
-    [Fact(Skip = "07-セッション-01 待機中の指定終了は未検証です。開始要求を送らないことを直接確認するときに解除します。")]
+    [Fact]
     public async Task 待機中のプロジェクトを指定して終了しても記録を開始しません()
     {
         var 記録サービス = await Arrange調査の記録一覧を取得したセッション(記録中: false);
