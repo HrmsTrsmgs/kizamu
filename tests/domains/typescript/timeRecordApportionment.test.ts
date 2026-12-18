@@ -61,8 +61,7 @@ describe('TimeRecordApportionment', () => {
       ]])
   })
 
-  // 均等按分のC#対応例 1: C#で確定した契約のTypeScript側の段階的な確認のため、単独記録の時間帯の確認に着手するときに解除する。
-  test.skip('単独の記録は記録全体を並行数1の一つの時間帯として取得できます', () => {
+  test('単独の記録は記録全体を並行数1の一つの時間帯として取得できます', () => {
     const tested = TimeRecordApportionment.calculate([開発の記録])
 
     tested.map(it => it.periods).should.deep.equal([[
