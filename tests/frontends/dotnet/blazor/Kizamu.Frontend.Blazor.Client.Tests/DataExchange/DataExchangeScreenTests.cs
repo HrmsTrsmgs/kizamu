@@ -128,6 +128,7 @@ public sealed class DataExchangeScreenTests : IDisposable
     }
 
     /// <summary>本人として開いた画面と、全項目のある取り込み用Excelの記入例を用意します。</summary>
+    /// <returns>本人として開いた画面と取り込み用Excelファイル。</returns>
     async Task<(IRenderedComponent<Client.App>, InputFileContent)> ArrangeForExcelの取り込みを始めると初期状態では再構築が選ばれています()
         => (await Arrange本人として開いた画面(), ArrangeExcelファイル("KizamuDataSample.xlsx"));
 
@@ -171,6 +172,7 @@ public sealed class DataExchangeScreenTests : IDisposable
 
     /// <summary>テストデータのExcelをブラウザーのファイル選択に渡せる形で用意します。</summary>
     /// <param name="ファイル名">テストデータのファイル名。</param>
+    /// <returns>指定したExcelファイルを表すファイル選択用データ。</returns>
     static InputFileContent ArrangeExcelファイル(string ファイル名) =>
         InputFileContent.CreateFromBinary(
             File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "DataExchange", "TestData", ファイル名)),
@@ -178,6 +180,8 @@ public sealed class DataExchangeScreenTests : IDisposable
             contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
 
     /// <summary>標準ひな型と、認証結果ごとに異なる作業記録および登録プロジェクトを返すサービスを用意します。</summary>
+    /// <param name="context">サービスを登録する描画環境。</param>
+    /// <param name="本人の認証結果">本人のデータを取得するための認証結果。</param>
     static void Arrange本人の画面に使うサービス(BunitContext context, string 本人の認証結果)
     {
         const string 開発ID = "development";
@@ -198,6 +202,7 @@ public sealed class DataExchangeScreenTests : IDisposable
     }
 
     /// <summary>画面で使うサービスを用意し、本人の認証結果で画面を開きます。</summary>
+    /// <returns>本人の認証結果を渡す操作が完了した画面。</returns>
     async Task<IRenderedComponent<Client.App>> Arrange本人として開いた画面()
     {
         const string 本人の認証結果 = "signed-in-user";
@@ -213,6 +218,9 @@ public sealed class DataExchangeScreenTests : IDisposable
     }
 
     /// <summary>画面のラベルが指すファイル入力欄から、指定したExcelを選びます。</summary>
+    /// <param name="tested">操作する画面。</param>
+    /// <param name="ラベル">ファイル入力欄を内包するラベルの表示文字列。</param>
+    /// <param name="ファイル">選択するExcelファイル。</param>
     static void Excelファイルを選択する(IRenderedComponent<Client.App> tested, string ラベル, InputFileContent ファイル)
     {
         var 入力欄 = ラベルの付いた入力欄(tested, ラベル);
@@ -221,14 +229,15 @@ public sealed class DataExchangeScreenTests : IDisposable
             it => it.Find("input").Id == 入力欄.Id).Which.UploadFiles(ファイル);
     }
 
-    /// <summary>画面に表示されるラベルから、内包またはfor属性で関連付けられた入力欄を取得します。</summary>
+    /// <summary>画面に表示されるラベルが一意で、その中の入力欄も一意であることを確認して取得します。</summary>
+    /// <param name="tested">対象の画面。</param>
+    /// <param name="ラベル">入力欄を内包するラベルの表示文字列。</param>
+    /// <returns>ラベルに内包された入力欄。</returns>
     static IHtmlInputElement ラベルの付いた入力欄(IRenderedComponent<Client.App> tested, string ラベル)
     {
         var label = tested.FindAll("label").OfType<IHtmlLabelElement>().Should().ContainSingle(
             it => it.TextContent.Trim() == ラベル).Which;
-        if (string.IsNullOrEmpty(label.HtmlFor))
-            return label.QuerySelectorAll("input").OfType<IHtmlInputElement>().Should().ContainSingle().Which;
-        return tested.FindAll("input").OfType<IHtmlInputElement>().Should().ContainSingle(it => it.Id == label.HtmlFor).Which;
+        return label.QuerySelectorAll("input").OfType<IHtmlInputElement>().Should().ContainSingle().Which;
     }
 
     /// <summary>画面のExcel出力ボタンから、ブラウザーに渡されるファイルを受け取る操作を用意します。</summary>
