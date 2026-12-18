@@ -129,7 +129,7 @@ public sealed class TimeRecorderViewModelTests
 
     /// <summary>未指定では所属を問わず一覧で最初の進行中の記録をパネルに返し、記録操作を受け付けます。</summary>
     /// <returns>一覧取得と未指定のパネル状態の検証が完了するまでのタスク。</returns>
-    [Fact(Skip = "07-パネル-04 未指定時の表示は未検証です。一覧全体から選ぶ表示対象と操作可否を直接確認するときに解除します。")]
+    [Fact]
     public async Task 未指定のパネルは一覧全体で最初の進行中の記録を表示して操作を受け付けます()
     {
         var 開発の進行中記録 = Arrange進行中の記録(開発);
