@@ -26,7 +26,7 @@ public sealed class ExcelImportViewModelTests
     }
 
     /// <summary>モデルで取り込みを始めるときの初期選択を確認します。</summary>
-    [Fact(Skip = "[Excel取り込みモデル 1] 取り込み方法の選択状態をモデルに実装するときに解除します。")]
+    [Fact]
     public void 取り込みを始めると再構築が選ばれています()
     {
         tested.Method.Should().Be(ExcelImportMethod.Rebuild);
