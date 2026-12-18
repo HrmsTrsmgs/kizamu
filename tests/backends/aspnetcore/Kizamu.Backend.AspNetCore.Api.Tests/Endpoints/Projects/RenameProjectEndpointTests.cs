@@ -62,7 +62,7 @@ public sealed class RenameProjectEndpointTests : ProjectEndpointTestBase
 
     /// <summary>認証情報のない名前変更要求を拒否し、本人の一覧JSONに元の識別子と名前が残ることを確かめます。</summary>
     /// <returns>名前変更の応答を確認するまでのタスク。</returns>
-    [Fact(Skip = "06-認証-01 名前変更の認証は未検証です。未認証の変更を拒否するRedで解除します。")]
+    [Fact]
     public async Task 認証情報なしの名前変更要求にはHTTPUnauthorizedを返し本人の一覧JSONの識別子と名前は変わりません()
     {
         using var response = await 名前変更を要求する(authorization: null);
