@@ -69,8 +69,7 @@ describe('TimeRecordApportionment', () => {
     ]])
   })
 
-  // 均等按分のC#対応例 2: C#で確定した契約のTypeScript側の段階的な確認のため、1の確認後に空き時間のある記録の按分に着手するときに解除する。
-  test.skip('時間の重ならない二件の記録を按分すると空き時間を除いて各記録に自分の時間を計上します', () => {
+  test('時間の重ならない二件の記録を按分すると空き時間を除いて各記録に自分の時間を計上します', () => {
     const 記録A = arrange記録('A', arrange時刻(9), arrange時刻(10))
     const 記録B = arrange記録('B', arrange時刻(11), arrange時刻(12))
 
