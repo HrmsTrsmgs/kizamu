@@ -56,8 +56,7 @@ describe('useProjectTabs', () => {
       初回一覧.一覧を取得する.should.have.callCount(1)
     })
 
-    // StrictModeプロジェクト一覧 02 StrictModeでの一覧反映は未検証のため、Issue #72 でこの取得結果を検証するときに解除する。
-    it.skip('取得した保存済みプロジェクト一件をタブへ一度だけ反映します', async () => {
+    it('取得した保存済みプロジェクト一件をタブへ一度だけ反映します', async () => {
       /** 初回一覧に含まれる保存済みプロジェクト。 */
       const 保存済み = new Project('開発', 'development')
       await 初回一覧.応答を返す([保存済み])
