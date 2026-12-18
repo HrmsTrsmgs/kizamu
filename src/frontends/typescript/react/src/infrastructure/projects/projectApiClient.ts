@@ -4,9 +4,9 @@ import type { ProjectGateway } from '../../presentation/projects/projectGateway'
 import { requestAuthenticatedJson } from '../authentication/authenticatedJsonApiClient'
 
 /**
- * 指定したトークンの利用者に対するプロジェクト一覧取得・登録の接続先を作ります。
+ * 指定したトークンの利用者に対するプロジェクト一覧取得・登録・名前変更の接続先を作ります。
  * @param token 認証結果として Google から受け取る ID トークン。
- * @returns このトークンでプロジェクト一覧を取得し、新規登録を要求する接続先。
+ * @returns このトークンでプロジェクト一覧を取得し、新規登録と名前変更を要求する接続先。
  */
 export function createProjectApiClient(token: string): ProjectGateway {
   return {
@@ -21,11 +21,23 @@ export function createProjectApiClient(token: string): ProjectGateway {
       return body.map(readProjectResponse)
     },
     /**
-     * 名前変更操作の仮実装です。
-     * @returns 未実装エラーで拒否されるPromise。
+     * 指定したプロジェクトの名前変更を要求します。
+     * @param project 名前を変更する登録済みのプロジェクト。
+     * @param name 変更後の名前。
+     * @returns 名前変更が完了する Promise。通信に失敗した場合は拒否されます。
      */
-    async renameProject() {
-      throw new Error('プロジェクト名の変更は未実装です。')
+    async renameProject(project, name) {
+      await requestAuthenticatedJson(`/api/projects/${project.id}`, token, {
+        method: 'PATCH',
+        headers: {
+          /** プロジェクト名を JSON で送ることを示すメディアタイプ。 */
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          /** 変更後のプロジェクト名。 */
+          name
+        } satisfies ProjectRegistrationRequest),
+      })
     },
     /**
      * 指定した名前のプロジェクトの新規登録を要求します。

@@ -8,7 +8,7 @@ const unauthorizedStatus = 401
  * @param path 呼び出す API のパス。
  * @param token 認証結果として Google から受け取る ID トークン。
  * @param options HTTP メソッド・本文・追加ヘッダーなどの要求設定。Authorization ヘッダーには指定のトークンが優先されます。
- * @returns 成功応答の JSON を読み取った値。通信や JSON の読み取りに失敗した場合は Promise が拒否されます。
+ * @returns 成功応答の JSON を読み取った値。204 応答では undefined を返します。通信や JSON の読み取りに失敗した場合は Promise が拒否されます。
  * @throws {AuthenticationRequiredError} サーバーが HTTP 401 を返した場合。
  * @throws {Error} サーバーが 401 以外の失敗ステータスを返した場合。
  */
@@ -24,5 +24,6 @@ export async function requestAuthenticatedJson(path: string, token: string, opti
   if (!response.ok) {
     throw new Error()
   }
+  if (response.status === 204) return undefined
   return response.json()
 }
