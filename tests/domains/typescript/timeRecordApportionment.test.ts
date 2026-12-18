@@ -60,6 +60,29 @@ describe('TimeRecordApportionment', () => {
         { startedAt: arrange時刻(10, 15), endedAt: arrange時刻(10, 45), concurrentCount: 3 },
       ]])
   })
+
+  // 均等按分のC#対応例 1: C#で確定した契約のTypeScript側の段階的な確認のため、単独記録の時間帯の確認に着手するときに解除する。
+  test.skip('単独の記録は記録全体を並行数1の一つの時間帯として取得できます', () => {
+    const tested = TimeRecordApportionment.calculate([開発の記録])
+
+    tested.map(it => it.periods).should.deep.equal([[
+      { startedAt: arrange時刻(9), endedAt: arrange時刻(11), concurrentCount: 1 },
+    ]])
+  })
+
+  // 均等按分のC#対応例 2: C#で確定した契約のTypeScript側の段階的な確認のため、1の確認後に空き時間のある記録の按分に着手するときに解除する。
+  test.skip('時間の重ならない二件の記録を按分すると空き時間を除いて各記録に自分の時間を計上します', () => {
+    const 記録A = arrange記録('A', arrange時刻(9), arrange時刻(10))
+    const 記録B = arrange記録('B', arrange時刻(11), arrange時刻(12))
+
+    const tested = TimeRecordApportionment.calculate([記録A, 記録B])
+
+    tested.should.have.lengthOf(2)
+    tested.filter(it => it.record === 記録A)
+      .map(it => it.duration.total('minutes')).should.deep.equal([60])
+    tested.filter(it => it.record === 記録B)
+      .map(it => it.duration.total('minutes')).should.deep.equal([60])
+  })
 })
 
 /** 指定時刻に行ったプロジェクトの作業記録を用意します。 */
