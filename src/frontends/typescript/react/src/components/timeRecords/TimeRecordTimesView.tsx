@@ -7,6 +7,8 @@ import { formatHtmlDateTime } from './htmlDateTime'
 type TimeRecordTimesViewProps = {
   /** 表示する作業記録。終了時刻がない間は記録中と表示します。 */
   record: TimeRecord
+  /** 重複を按分した実質時間。未確定の場合は表示しません。 */
+  apportionedDuration?: Temporal.Duration | null | undefined
   /** 操作欄で開始・終了の時刻要素に個別のアクセシブル名を付ける指定。 */
   labelled?: boolean
 }
@@ -14,6 +16,7 @@ type TimeRecordTimesViewProps = {
 /** 開始・終了時刻と所要時間を表示し、進行中は終了時刻の位置に記録中と表示します。 */
 export default function TimeRecordTimesView({
   record,
+  apportionedDuration,
   labelled = false,
 }: TimeRecordTimesViewProps) {
   /** この記録について画面に表示する日時と作業時間の文字列。 */
@@ -33,6 +36,9 @@ export default function TimeRecordTimesView({
     )
   }
 
+  /** 表示用に時間と分に揃えた按分時間。 */
+  const displayDuration = apportionedDuration?.round({ largestUnit: 'hours', smallestUnit: 'nanoseconds' })
+
   return (
     <div className="time-record-times">
       <div className="record-time">
@@ -51,6 +57,12 @@ export default function TimeRecordTimesView({
           {times.durationText}
         </span>
       </div>
+      {displayDuration && (
+        <div className="record-time">
+          <span>実質時間</span>
+          <span>{displayDuration.hours}時間{displayDuration.minutes}分</span>
+        </div>
+      )}
     </div>
   )
 }

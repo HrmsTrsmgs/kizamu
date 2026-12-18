@@ -1,11 +1,14 @@
+import type { Temporal } from 'temporal-polyfill'
 import { useId } from 'react'
 import type { TimeRecord } from 'kizamu-domain-typescript'
 import TimeRecordTimesView from './TimeRecordTimesView'
 
 /** 記録件数と、各記録の状態・時刻を渡された順に一覧表示します。 */
-export default function TimeRecordListView({ records }: {
+export default function TimeRecordListView({ records, apportionedDurationFor }: {
   /** 表示順に並んだ作業記録。 */
   records: readonly TimeRecord[]
+  /** 各記録の実質時間を取得します。 */
+  apportionedDurationFor?: (record: TimeRecord) => Temporal.Duration | null
 }) {
   /** 一覧のセクションが名前として参照する見出しの ID。 */
   const titleId = useId()
@@ -21,7 +24,7 @@ export default function TimeRecordListView({ records }: {
         {records.map(/** @param record 処理の対象となる一件の時間記録。 */ record => (
           <li key={record.id}>
             <span className={`record-status ${record.isRecording ? 'is-active' : ''}`} aria-hidden="true" />
-            <TimeRecordTimesView record={record} />
+            <TimeRecordTimesView record={record} apportionedDuration={apportionedDurationFor?.(record)} />
           </li>
         ))}
       </ul>

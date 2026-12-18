@@ -18,6 +18,8 @@ export function useTimeRecorder(timeRecords: TimeRecordGateway) {
 
   return {
     ...snapshot,
+    /** 全記録を基に指定した記録の実質時間を返す。 */
+    apportionedDurationFor: (record: Parameters<typeof viewModel.apportionedDurationFor>[0]) => viewModel.apportionedDurationFor(record),
     /** 選択した所属の記録を取得する。 */
     recordsFor: (project: Parameters<typeof viewModel.recordsFor>[0]) => viewModel.recordsFor(project),
     /** 指定した所属に進行中の記録がある場合に返す。 */
