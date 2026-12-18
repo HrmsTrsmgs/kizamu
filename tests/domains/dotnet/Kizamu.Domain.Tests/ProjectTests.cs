@@ -2,7 +2,7 @@ using AwesomeAssertions;
 
 namespace Kizamu.Domain.Tests;
 
-/// <summary>プロジェクトの名前と、復元時に指定した識別子の保持を検証します。</summary>
+/// <summary>プロジェクトの名前、識別子の保持、アーカイブ状態を検証します。</summary>
 public sealed class ProjectTests
 {
     /// <summary>プロジェクトを作成すると指定した名前が設定されます。</summary>
