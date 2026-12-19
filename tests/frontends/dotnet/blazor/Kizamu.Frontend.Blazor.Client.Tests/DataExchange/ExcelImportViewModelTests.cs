@@ -33,7 +33,7 @@ public sealed class ExcelImportViewModelTests
     }
 
     /// <summary>取り込み方法を追記へ変更できることを確認します。</summary>
-    [Fact(Skip = "[Excel取り込みモデル 2] 取り込み方法の選択操作をモデルに実装するときに解除します。")]
+    [Fact]
     public void 追記を選ぶと選択中の取り込み方法が追記になります()
     {
         tested.SelectMethod(ExcelImportMethod.Append);

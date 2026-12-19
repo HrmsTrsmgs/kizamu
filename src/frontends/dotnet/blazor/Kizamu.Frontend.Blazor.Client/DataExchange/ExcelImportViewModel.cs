@@ -20,7 +20,7 @@ sealed class ExcelImportViewModel
     public ExcelImportViewModel(IDataImportGateway gateway) { }
 
     /// <summary>選択中の取り込み方法を取得します。</summary>
-    public ExcelImportMethod Method { get; } = ExcelImportMethod.Rebuild;
+    public ExcelImportMethod Method { get; private set; } = ExcelImportMethod.Rebuild;
 
     /// <summary>選択状態で取り込みを実行できるかを取得します。</summary>
     /// <exception cref="NotImplementedException">現段階ではこの操作は未実装です。</exception>
@@ -33,8 +33,7 @@ sealed class ExcelImportViewModel
 
     /// <summary>取り込み方法を選択します。</summary>
     /// <param name="method">選択する取り込み方法。</param>
-    /// <exception cref="NotImplementedException">現段階ではこの操作は未実装です。</exception>
-    public void SelectMethod(ExcelImportMethod method) => throw new NotImplementedException();
+    public void SelectMethod(ExcelImportMethod method) => Method = method;
 
     /// <summary>選択中の方法とファイルで本人のデータを取り込みます。</summary>
     /// <returns>選択内容の保存操作が完了したことを示すタスク。</returns>
