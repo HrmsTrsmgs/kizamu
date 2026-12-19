@@ -89,7 +89,7 @@ public sealed class ProjectRecordingFlowTests : IDisposable
 
     /// <summary>選んだ待機中のタブで開始に成功すると、そのタブに記録中と表示します。</summary>
     /// <returns>タブの選択、開始操作と記録状態表示の検証が完了するまでのタスク。</returns>
-    [Fact(Skip = "07-画面-03 開始成功後のタブの記録状態は未検証です。Blazorの待機中タブからの開始要求を接続した後に解除します。")]
+    [Fact]
     public async Task 別のプロジェクトが記録中に待機中のタブで開始に成功すると選んだタブに記録中と表示されます()
     {
         var (tested, _) = await Arrange開発のみ記録中で調査の開始応答を用意した画面();
