@@ -1,5 +1,20 @@
 $ErrorActionPreference = 'Stop'
 
+<#
+.SYNOPSIS
+手動確認スクリプトを検証するための、ケース専用の一時環境を用意します。
+.PARAMETER Root
+このケース専用に作成した一時ディレクトリ。
+.PARAMETER Frontend
+確認するフロントエンドの起動条件と必要なファイルの設定。
+.PARAMETER Scenario
+依存関係などを失敗条件に応じて用意するシナリオ。
+.OUTPUTS
+System.String
+テスト環境へ複製した手動確認スクリプトのパス。
+.NOTES
+ポート確認・画面表示の要求は記録されますが、実際の操作は行いません。
+#>
 function Copy-FrontendCheckFixture {
     param([System.IO.DirectoryInfo]$Root, [hashtable]$Frontend, [hashtable]$Scenario)
 
@@ -33,6 +48,15 @@ function Show-FrontendForManualCheck {
     Join-Path $scripts.FullName $Frontend.Script
 }
 
+<#
+.SYNOPSIS
+実際のビルドやMSBuildの照会を行わず、要求された操作を記録するdotnetの代役です。
+.OUTPUTS
+System.String
+起動用DLLの照会ではテスト用のパスを返し、失敗・空のケースでは出力しません。
+.NOTES
+ビルドや起動用DLLの照会について、シナリオで指定した終了コードを再現します。
+#>
 function dotnet {
     if ($args[0] -eq 'msbuild') {
         $fixtureState.TargetPathQueries.Add(($args -join ' '))
@@ -48,11 +72,28 @@ function dotnet {
     & cmd.exe /d /c exit ([int]$fail)
 }
 
+<#
+.SYNOPSIS
+要求されたビルドコマンドを記録し、シナリオで指定した終了コードを再現するNode.jsの代役です。
+.NOTES
+実際のNode.jsは起動せず、フロントエンドのビルド失敗を再現できます。
+#>
 function node {
     $fixtureState.Builds.Add(('node ' + ($args -join ' ')))
     & cmd.exe /d /c exit ([int]($kind -eq 'frontend-build'))
 }
 
+<#
+.SYNOPSIS
+ヘルス確認先を記録し、シナリオに応じたHTTP応答を返す代役です。
+.PARAMETER Uri
+サーバーのヘルス確認先URL。
+.PARAMETER TimeoutSec
+元のコマンドのタイムアウト秒数。ここでは実通信を行わないため使用しません。
+.OUTPUTS
+System.Collections.Hashtable
+観測するHTTP状態コード。
+#>
 function Invoke-WebRequest {
     param([string]$Uri, [int]$TimeoutSec)
 
@@ -64,8 +105,37 @@ function Invoke-WebRequest {
     }
 }
 
+<#
+.SYNOPSIS
+ヘルス確認の再試行で実時間の待機を行わない代役です。
+.PARAMETER Milliseconds
+元の待機コマンドへ渡された時間（ミリ秒）。
+#>
 function Start-Sleep { param([int]$Milliseconds) }
 
+<#
+.SYNOPSIS
+指定された起動条件を記録し、テスト専用のPowerShell子プロセスで指定された起動・終了の状態を再現します。
+.PARAMETER FilePath
+検証対象のスクリプトが起動要求した実行ファイル。
+.PARAMETER ArgumentList
+検証対象が渡した起動引数。
+.PARAMETER WorkingDirectory
+起動時の作業ディレクトリ。
+.PARAMETER RedirectStandardOutput
+子プロセスの標準出力を書き込むログパス。
+.PARAMETER RedirectStandardError
+標準エラーのログパス。ファイル名から起動対象を識別します。
+.PARAMETER WindowStyle
+維持するプロセスの表示方式。
+.PARAMETER PassThru
+子プロセスの監視用オブジェクトを返す指定。
+.OUTPUTS
+System.Diagnostics.Process
+代役として起動したPowerShellのプロセス。
+.NOTES
+起動例外・即時終了のケースを再現します。片付けの観測対象となるのは起動中のテスト用子プロセスだけです。
+#>
 function Start-Process {
     param(
         [string]$FilePath, [string]$ArgumentList, [string]$WorkingDirectory,
@@ -92,6 +162,15 @@ function Start-Process {
     $process
 }
 
+<#
+.SYNOPSIS
+停止要求がテスト専用の子プロセスツリーに限定されているか確認する代役です。
+.OUTPUTS
+System.Object
+確認後に実行したプロセス停止コマンドの出力。
+.NOTES
+テストで起動したプロセス以外、またはツリー全体の停止でない要求は、対象を停止せず例外とします。
+#>
 function taskkill.exe {
     $target = $fixtureState.Children | Where-Object Id -eq ([int]$args[1])
     if (-not $target -or ($args -join ' ') -ne "/PID $($target.Id) /T /F") {
@@ -101,6 +180,19 @@ function taskkill.exe {
     & (Join-Path $env:WINDIR 'System32/taskkill.exe') @args
 }
 
+<#
+.SYNOPSIS
+一時環境で一つの手動確認ケースを実行し、起動・失敗・片付け状態を観測します。
+.PARAMETER Frontend
+ReactまたはBlazorの手動確認に関する設定。
+.PARAMETER Scenario
+検証する正常・異常条件。
+.OUTPUTS
+System.Collections.Hashtable
+手動確認スクリプトの検証に必要な観測結果。
+.NOTES
+ポート確認、ビルド、HTTP応答、ブラウザー表示などは代役に置き換え、サーバーの代わりにテスト専用の子プロセスを実際に起動します。成否にかかわらずテスト用の子プロセスと一時領域を片付けます。
+#>
 function Invoke-CheckFixture {
     param([hashtable]$Frontend, [hashtable]$Scenario)
 
@@ -122,6 +214,13 @@ function Invoke-CheckFixture {
     }
 }
 
+<#
+.SYNOPSIS
+手動確認の呼び出し順序、診断、資源管理を観測する独立した状態を作ります。
+.OUTPUTS
+System.Collections.Hashtable
+ポート照会・ビルド・起動・HTTP要求・子プロセス・画面表示等の空の履歴と観測領域。
+#>
 function New-FrontendCheckState {
     @{
         CheckedPorts = @()
@@ -138,6 +237,17 @@ function New-FrontendCheckState {
     }
 }
 
+<#
+.SYNOPSIS
+確認スクリプトの失敗と片付け前に表示された診断を観測します。
+.PARAMETER Check
+一時テスト環境に複製した確認スクリプトのパス。
+.PARAMETER FixtureState
+このケースで利用する起動やログの観測領域。
+.OUTPUTS
+System.Collections.Hashtable
+実行で受け取った失敗メッセージと、片付け前の診断。
+#>
 function Invoke-FrontendCheckScript {
     param([string]$Check, [hashtable]$FixtureState)
 
@@ -160,6 +270,19 @@ function Invoke-FrontendCheckScript {
     }
 }
 
+<#
+.SYNOPSIS
+片付けが期待どおりか検証できるよう、確認スクリプトの実行直後の状態を集めます。
+.PARAMETER Root
+ケース専用のリポジトリ代役のディレクトリ。
+.PARAMETER FixtureState
+実行中に記録した起動・ログ・HTTP要求等の情報。
+.PARAMETER Execution
+Invoke-FrontendCheckScriptが返した実行結果。
+.OUTPUTS
+System.Collections.Hashtable
+照合用の実行履歴、プロセス・ログの残存状況と失敗・診断内容。
+#>
 function Get-FrontendCheckResult {
     param([System.IO.DirectoryInfo]$Root, [hashtable]$FixtureState, [hashtable]$Execution)
 
@@ -183,6 +306,16 @@ function Get-FrontendCheckResult {
     }
 }
 
+<#
+.SYNOPSIS
+ケース専用の子プロセスと一時ファイル・ディレクトリを片付けます。
+.PARAMETER Root
+このケース専用の作業ディレクトリ。
+.PARAMETER FixtureState
+今回起動した子プロセスとログの観測領域。
+.NOTES
+まだ動作中の子プロセスを停止してハンドルを解放し、残った一時ログと作業ディレクトリを削除します。
+#>
 function Remove-FrontendCheckFixture {
     param([System.IO.DirectoryInfo]$Root, [hashtable]$FixtureState)
 
@@ -196,6 +329,24 @@ function Remove-FrontendCheckFixture {
     $Root.Delete($true)
 }
 
+<#
+.SYNOPSIS
+ポート番号とヘルス確認先の順序、プロセス起動回数、および指定された場合のビルド回数を照合します。
+.PARAMETER Tested
+Invoke-CheckFixtureが返した観測結果。
+.PARAMETER ExpectedPorts
+事前に空きを確認するポート番号の期待順序。
+.PARAMETER ExpectedStarts
+実行中に要求するサーバー起動回数。
+.PARAMETER ExpectedHealthUris
+期待するヘルス確認URLの順序付き配列。
+.PARAMETER ExpectedBuildCount
+期待するビルド回数。nullの場合はこの回数を照合しません。
+.PARAMETER CaseName
+失敗したシナリオを特定するための表示名。
+.NOTES
+指定された回数やポート・ヘルス確認先の不一致を例外として報告します。ビルド・起動コマンドの内容はこの検証の対象外です。
+#>
 function Assert-StartupAttempts {
     param(
         [hashtable]$Tested, [int[]]$ExpectedPorts, [int]$ExpectedStarts,
@@ -210,6 +361,18 @@ function Assert-StartupAttempts {
     }
 }
 
+<#
+.SYNOPSIS
+起動用DLLのパスを取得したプロジェクトとMSBuildの引数を期待順に照合します。
+.PARAMETER Tested
+Invoke-CheckFixtureが返した観測結果。
+.PARAMETER ExpectedProjects
+照会するプロジェクトのテストルートからの相対パスの配列。
+.PARAMETER CaseName
+失敗したシナリオを特定するための表示名。
+.NOTES
+照会先や順序が異なる場合は例外とします。
+#>
 function Assert-TargetPathQueries {
     param([hashtable]$Tested, [string[]]$ExpectedProjects, [string]$CaseName)
 
@@ -223,6 +386,22 @@ function Assert-TargetPathQueries {
     }
 }
 
+<#
+.SYNOPSIS
+起動した子プロセスと一時ログの片付けを確認します。
+.PARAMETER Tested
+Invoke-CheckFixtureが返した観測結果。
+.PARAMETER ExpectedChildren
+テスト中に作成した子プロセス数の期待値。
+.PARAMETER ExpectedTreeStopIndices
+プロセスツリーごと停止する子プロセスの起動順の添字。
+.PARAMETER ExpectedLogsCreated
+一時ログ領域が作られるケースならtrue。
+.PARAMETER CaseName
+失敗したシナリオを特定するための表示名。
+.NOTES
+まだ動作している子プロセスや残存ログ、期待しない停止要求・ログ生成を例外とします。
+#>
 function Assert-StartupCleanup {
     param(
         [hashtable]$Tested, [int]$ExpectedChildren, [int[]]$ExpectedTreeStopIndices,
@@ -237,6 +416,18 @@ function Assert-StartupCleanup {
     } elseif ($Tested.LogDirectory -or $Tested.LogsRemain) { throw "$CaseName - 起動前に一時ログが作成されました。" }
 }
 
+<#
+.SYNOPSIS
+ビルド対象と各プロセスの起動条件が期待どおりであることを確認します。
+.PARAMETER Tested
+Invoke-CheckFixtureが返した観測結果。
+.PARAMETER Expected
+期待するビルドコマンドと起動設定を保持する表。
+.PARAMETER CaseName
+失敗したシナリオを特定するための表示名。
+.NOTES
+ビルド・起動引数・実行場所が期待と異なる場合は例外とします。
+#>
 function Assert-StartupCommands {
     param([hashtable]$Tested, [hashtable]$Expected, [string]$CaseName)
 
@@ -251,6 +442,17 @@ function Assert-StartupCommands {
     }
 }
 
+<#
+.SYNOPSIS
+テスト用API起動コマンドの期待値を作ります。
+.PARAMETER Root
+テスト用リポジトリのルートディレクトリ。
+.PARAMETER Name
+起動対象の識別に期待するAPIの名前。
+.OUTPUTS
+System.Collections.Hashtable
+APIの名前、実行ファイル、作業ディレクトリと起動引数。
+#>
 function Get-ExpectedApiStart {
     param([string]$Root, [string]$Name)
 
@@ -262,6 +464,15 @@ function Get-ExpectedApiStart {
     }
 }
 
+<#
+.SYNOPSIS
+Reactの手動確認が実行するビルド・起動順序の期待値を作ります。
+.PARAMETER Root
+テスト用リポジトリのルートディレクトリ。
+.OUTPUTS
+System.Collections.Hashtable
+APIと共有Domainのビルド、およびAPIとViteの起動設定。
+#>
 function Get-ExpectedReactStartup {
     param([string]$Root)
 
@@ -281,6 +492,15 @@ function Get-ExpectedReactStartup {
     }
 }
 
+<#
+.SYNOPSIS
+Blazorの手動確認が実行するビルド・起動順序の期待値を作ります。
+.PARAMETER Root
+テスト用リポジトリのルートディレクトリ。
+.OUTPUTS
+System.Collections.Hashtable
+APIとBlazorのビルド・起動設定。
+#>
 function Get-ExpectedBlazorStartup {
     param([string]$Root)
 
@@ -299,6 +519,18 @@ function Get-ExpectedBlazorStartup {
     }
 }
 
+<#
+.SYNOPSIS
+起動直後の終了を観測した診断と、呼び出し元に表示する失敗診断を照合します。
+.PARAMETER Tested
+Invoke-CheckFixtureが返した観測結果。
+.PARAMETER Expected
+終了コード、標準エラー、含有・パターン一致・非含有の期待診断を保持する表。
+.PARAMETER CaseName
+失敗したシナリオを特定するための表示名。
+.NOTES
+いずれかの診断が期待と異なる場合は例外とします。
+#>
 function Assert-ExitDiagnostics {
     param([hashtable]$Tested, [hashtable]$Expected, [string]$CaseName)
 
@@ -314,6 +546,20 @@ function Assert-ExitDiagnostics {
     }
 }
 
+<#
+.SYNOPSIS
+画面として開くよう要求したURLと、呼び出し元に通知された失敗の内容を照合します。
+.PARAMETER Tested
+Invoke-CheckFixtureが返した観測結果。
+.PARAMETER ExpectedFailure
+失敗時に含まれるべき例外メッセージ。成功を期待するときは空にします。
+.PARAMETER ExpectedShownUri
+表示を期待する画面URL。開かない条件では空にします。
+.PARAMETER CaseName
+失敗したシナリオを特定するための表示名。
+.NOTES
+観測した表示先や終了理由が期待と異なれば例外とします。
+#>
 function Assert-StartupOutcome {
     param([hashtable]$Tested, [string]$ExpectedFailure, [string]$ExpectedShownUri, [string]$CaseName)
 

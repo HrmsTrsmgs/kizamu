@@ -47,6 +47,7 @@ public sealed class ProjectRecordingFlowTests : IDisposable
     }
 
     /// <summary>プロジェクトのタブを選ぶとそのプロジェクトの作業記録だけが一覧に表示されます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task プロジェクトのタブを選ぶとそのプロジェクトの作業記録だけが一覧に表示されます()
     {
@@ -60,6 +61,7 @@ public sealed class ProjectRecordingFlowTests : IDisposable
     }
 
     /// <summary>記録中と待機中のプロジェクトをタブから区別できます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 記録中と待機中のプロジェクトをタブから区別できます()
     {
@@ -71,7 +73,39 @@ public sealed class ProjectRecordingFlowTests : IDisposable
             .TextContent.Should().NotContain("記録中");
     }
 
+    /// <summary>別のプロジェクトが記録中でも、選んだ待機中のタブの開始操作が選んだプロジェクトに届きます。</summary>
+    /// <returns>タブの選択、開始操作と開始要求の検証が完了するまでのタスク。</returns>
+    [Fact]
+    public async Task 別のプロジェクトが記録中に待機中のタブで開始すると選んだプロジェクトへ開始を要求します()
+    {
+        var (tested, 開始要求) = await Arrange開発のみ記録中で調査の開始応答を用意した画面();
+        tested.FindAll("[role=tab]").Single(it => it.TextContent.Contains("調査", StringComparison.Ordinal)).Click();
+        開始要求.Should().BeEmpty();
+
+        await tested.FindAll("button").Single(it => it.TextContent == "記録を開始").ClickAsync(new());
+
+        開始要求.Should().Equal(調査);
+    }
+
+    /// <summary>選んだ待機中のタブで開始に成功すると、そのタブに記録中と表示します。</summary>
+    /// <returns>タブの選択、開始操作と記録状態表示の検証が完了するまでのタスク。</returns>
+    [Fact]
+    public async Task 別のプロジェクトが記録中に待機中のタブで開始に成功すると選んだタブに記録中と表示されます()
+    {
+        var (tested, _) = await Arrange開発のみ記録中で調査の開始応答を用意した画面();
+        tested.FindAll("[role=tab]").Single(it => it.TextContent.Contains("調査", StringComparison.Ordinal)).Click();
+        tested.FindAll("[role=tab]").Single(it => it.TextContent.Contains("調査", StringComparison.Ordinal))
+            .TextContent.Should().NotContain("記録中");
+
+        await tested.FindAll("button").Single(it => it.TextContent == "記録を開始").ClickAsync(new());
+
+        tested.WaitForAssertion(() =>
+            tested.FindAll("[role=tab]").Single(it => it.TextContent.Contains("調査", StringComparison.Ordinal))
+                .TextContent.Should().Contain("記録中"));
+    }
+
     /// <summary>タブを切り替えると選んだプロジェクトの記録中の経過時間が表示されます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task タブを切り替えると選んだプロジェクトの記録中の経過時間が表示されます()
     {
@@ -85,6 +119,7 @@ public sealed class ProjectRecordingFlowTests : IDisposable
     }
 
     /// <summary>タブを切り替えるだけでは進行中の記録を終了しません。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task タブを切り替えるだけでは進行中の記録を終了しません()
     {
@@ -97,24 +132,84 @@ public sealed class ProjectRecordingFlowTests : IDisposable
     }
 
     /// <summary>両方のプロジェクトが記録中の画面と、その終了要求を観測できる記録サービスを用意します。</summary>
+    /// <returns>ログイン済みで両方のプロジェクトが記録中の画面と、終了要求を観測できる記録サービスの代役を返すタスク。</returns>
     async Task<(IRenderedComponent<Client.App> Tested, Mock<ITimeRecordGateway> Gateway)> ArrangeForタブを切り替えるだけでは進行中の記録を終了しません()
     {
         var 記録サービス = 一覧を返す記録サービスを用意する(両方の進行中の記録);
         return (await Arrange記録画面を開く(() => 記録サービス.Object), 記録サービス);
     }
 
+    /// <summary>調査の終了ボタンで調査だけを終了し、開発では終了操作を引き続き選べることを確認します。</summary>
+    /// <returns>終了要求とタブ切り替え後の検証が完了するまでのタスク。</returns>
+    [Fact]
+    public async Task 選んだタブの記録だけを終了しても別のタブの記録は引き続き終了できます()
+    {
+        var (tested, 終了要求) = await ArrangeFor選んだタブの記録だけを終了しても別のタブの記録は引き続き終了できます();
+        tested.FindAll("[role=tab]").Single(it => it.TextContent.Contains("調査", StringComparison.Ordinal)).Click();
+        var 調査の操作ボタン = tested.Find(".record-button");
+        調査の操作ボタン.TextContent.Should().Be("記録を終了");
+        調査の操作ボタン.HasAttribute("disabled").Should().BeFalse();
+
+        await 調査の操作ボタン.ClickAsync(new());
+
+        終了要求.Should().Equal(調査の進行中の記録.Id);
+        tested.Find(".record-button").TextContent.Should().Be("記録を開始");
+        tested.FindAll("[role=tab]").Single(it => it.TextContent.Contains("開発", StringComparison.Ordinal)).Click();
+        var 開発の操作ボタン = tested.Find(".record-button");
+        開発の操作ボタン.TextContent.Should().Be("記録を終了");
+        開発の操作ボタン.HasAttribute("disabled").Should().BeFalse();
+    }
+
+    /// <summary>どちらの記録も終了できる画面を開き、終了を要求した記録IDを順に観測できるようにします。</summary>
+    /// <returns>両方が記録中の画面と、終了要求の対象となった記録IDの一覧を返すタスク。</returns>
+    async Task<(IRenderedComponent<Client.App> Tested, IReadOnlyList<Guid> EndRequests)>
+        ArrangeFor選んだタブの記録だけを終了しても別のタブの記録は引き続き終了できます()
+    {
+        List<Guid> 終了要求 = [];
+        var 記録サービス = 一覧を返す記録サービスを用意する(両方の進行中の記録);
+        記録サービス.Setup(it => it.EndTimeRecordAsync(It.IsAny<TimeRecord>()))
+            .Callback<TimeRecord>(it => 終了要求.Add(it.Id))
+            .ReturnsAsync((TimeRecord it) => it.End(調査の開始時刻.AddMinutes(30)));
+        return (await Arrange記録画面を開く(() => 記録サービス.Object), 終了要求);
+    }
+
     /// <summary>描画環境を解放します。</summary>
     public void Dispose() => context.Dispose();
 
-    /// <summary>通常の一覧を取得して両方のプロジェクトが記録中になった画面を開きます。</summary>
+    /// <summary>開発だけが記録中の画面を開き、調査の開始応答を返す記録サービスを用意します。</summary>
+    /// <returns>一覧を取得済みの画面と、全開始要求の対象を順に並べた一覧を返すタスク。所属未指定の開始要求はnullで表します。</returns>
+    async Task<(IRenderedComponent<Client.App> Tested, IReadOnlyList<Project?> StartRequests)>
+        Arrange開発のみ記録中で調査の開始応答を用意した画面()
+    {
+        List<Project?> 開始要求 = [];
+        var 記録サービス = 一覧を返す記録サービスを用意する([開発の進行中の記録]);
+        記録サービス.Setup(it => it.StartTimeRecordAsync())
+            .Callback(() => 開始要求.Add(null))
+            .ReturnsAsync(TimeRecord.Start(調査の開始時刻));
+        記録サービス.Setup(it => it.StartTimeRecordAsync(It.IsAny<Project>()))
+            .Callback<Project>(it => 開始要求.Add(it))
+            .ReturnsAsync(調査の進行中の記録);
+        var tested = await Arrange記録画面を開く(() => 記録サービス.Object);
+        tested.WaitForAssertion(() =>
+            tested.FindAll("[role=tab]").Single(it => it.TextContent.Contains("開発", StringComparison.Ordinal))
+                .TextContent.Should().Contain("記録中"));
+        return (tested, 開始要求);
+    }
+
+    /// <summary>開発と調査がともに記録中でログイン済みの画面を用意します。</summary>
+    /// <returns>ログインし、開発と調査が両方とも記録中の状態になる画面を返すタスク。</returns>
     Task<IRenderedComponent<Client.App>> Arrange両方のプロジェクトが記録中の画面() =>
         Arrange記録画面を開く(両方の進行中の記録);
 
     /// <summary>開発と調査のプロジェクト、指定された所属付き記録を返す画面をログイン後の状態で開きます。</summary>
+    /// <param name="records">ログイン後に作業記録一覧として返す記録群。各記録の所属や時刻を表示の検証に使います。</param>
+    /// <returns>指定された作業記録を使用してログインした画面を返すタスク。</returns>
     Task<IRenderedComponent<Client.App>> Arrange記録画面を開く(ImmutableArray<TimeRecord> records) =>
         Arrange記録画面を開く(() => 一覧を返す記録サービスを用意する(records).Object);
 
     /// <summary>開発と調査のプロジェクト、指定された記録サービスを使う画面をログイン後の状態で開きます。</summary>
+    /// <param name="createService">ログイン時に利用者の記録サービスとして設定する代役を生成する関数。</param>
+    /// <returns>開発と調査のタブがあり、指定した記録サービスでログイン済みの画面を返すタスク。</returns>
     async Task<IRenderedComponent<Client.App>> Arrange記録画面を開く(Func<ITimeRecordGateway> createService)
     {
         var projectsGateway =

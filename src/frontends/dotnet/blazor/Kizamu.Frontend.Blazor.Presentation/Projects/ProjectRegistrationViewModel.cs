@@ -19,7 +19,7 @@ public sealed class ProjectRegistrationViewModel
 
     /// <summary>直前の登録結果。通常の失敗と再認証要求を区別して画面に伝えます。</summary>
     RegistrationResult result;
-    /// <summary>応答待ちの間に同じ登録要求を重ねて送ることを防ぎます。</summary>
+    /// <summary>登録要求への応答を待っているかどうかを表します。</summary>
     bool isRegistering;
     /// <summary>このログインに対応するプロジェクトサービスです。</summary>
     readonly IProjectGateway gateway;
@@ -50,11 +50,11 @@ public sealed class ProjectRegistrationViewModel
     /// <summary>下書きを保ったまま追加ダイアログを開きます。</summary>
     public void Open() => IsOpen = true;
 
-    /// <summary>下書きを空にして追加ダイアログを閉じます。</summary>
+    /// <summary>追加ダイアログを閉じ、下書きを空にして登録失敗と再認証の通知を解除します。</summary>
     public void Cancel() => Close();
 
-    /// <summary>入力した名前で登録します。登録中の重複した操作は無視し、成功時は下書きを破棄して閉じ、失敗時は入力を保持します。</summary>
-    /// <returns>登録操作の完了。</returns>
+    /// <summary>入力した名前でプロジェクトを登録します。登録中の重複操作は無視し、成功時は結果を一覧へ通知して入力を消し、ダイアログを閉じます。失敗時は入力を保持します。</summary>
+    /// <returns>登録結果がダイアログや一覧の状態に反映された時点で完了するタスク。</returns>
     public async Task RegisterAsync()
     {
         if (isRegistering) return;
@@ -82,7 +82,7 @@ public sealed class ProjectRegistrationViewModel
         Close();
     }
 
-    /// <summary>ダイアログを閉じ、次回に備えて下書きと登録結果を初期化します。</summary>
+    /// <summary>ダイアログを閉じ、下書きを空にして登録失敗と再認証の通知を解除します。</summary>
     void Close()
     {
         ProjectName = "";

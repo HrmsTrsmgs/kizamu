@@ -9,9 +9,9 @@ namespace Kizamu.Backend.AspNetCore.Application.TimeRecords;
 public interface ITimeRecordRepository
 {
     /// <summary>
-    /// 保存した作業記録を保存順に列挙します。
+    /// 保存した作業記録を列挙します。
     /// </summary>
-    /// <remarks>記録の追加・更新と並行した列挙は保証しません。</remarks>
+    /// <remarks>列挙順は未定義です。記録の追加・更新と並行した列挙は保証しません。</remarks>
     IEnumerable<TimeRecord> All { get; }
 
     /// <summary>

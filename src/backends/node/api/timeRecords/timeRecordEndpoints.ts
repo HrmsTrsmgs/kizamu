@@ -30,7 +30,7 @@ export function registerTimeRecordEndpoints(app: FastifyInstance, timeRecords: T
 
   /**
    * 末尾にスラッシュを付けない一覧経路を登録します。
-   * @param timeRecordApp 時間記録 API のプレフィックスを引き継ぐ Fastify インスタンス。
+   * @param timeRecordApp 時間記録一覧の経路を登録するサーバー。
    */
   function registerRecordList(timeRecordApp: FastifyInstance) {
     timeRecordApp.get('/', { prefixTrailingSlash: 'no-slash' }, (
@@ -41,17 +41,24 @@ export function registerTimeRecordEndpoints(app: FastifyInstance, timeRecords: T
     ) =>
       withAuthenticatedUser(request.headers.authorization, reply, verifier,
         /** @param user 一覧の取得先を決める認証済みの利用者。 */
-        user => timeRecords.for(user).getRecords().map(toTimeRecordListResponse)),
+        async user => (await timeRecords.for(user).getRecords()).map(toTimeRecordListResponse)),
     )
   }
 
   /**
-   * 記録を変更する経路に同一オリジンの検査を設定し、開始と終了を登録します。
+   * 同一オリジンからの記録の開始・終了要求を受け付ける経路を登録します。
    * @param sameOriginApp 同一オリジンの要求を受け付ける記録操作の登録先。
+   * @returns 開始・終了の経路登録が完了する Promise。
    */
   async function registerRecordingOperations(sameOriginApp: FastifyInstance) {
     sameOriginApp.addHook('preHandler', requireSameOrigin)
-    sameOriginApp.post<{ Body?: { projectId?: string } }>('/start', (
+    sameOriginApp.post<{
+      /** 開始する作業の所属を指定する要求本文。省略時は所属なしで開始します。 */
+      Body?: {
+        /** 記録先のプロジェクトの識別子。未指定の場合は省略します。 */
+        projectId?: string
+      }
+    }>('/start', (
       /** クライアントから受け取った HTTP 要求。 */
       request,
       /** ハンドラーがステータスと応答本文を返すための Fastify の応答。 */
@@ -59,18 +66,18 @@ export function registerTimeRecordEndpoints(app: FastifyInstance, timeRecords: T
     ) =>
       withAuthenticatedUser(request.headers.authorization, reply, verifier,
         /** @param user 記録とプロジェクトの保存先を決める認証済みの利用者。 */
-        user => {
+        async user => {
           /** 要求本文で指定された記録先。 */
           const projectId = request.body?.projectId
           /** 本人の保存先で識別子が一致したプロジェクト。 */
           const project = projectId === undefined
             ? undefined
-            : projects.for(user).getProjects().find(candidate => candidate.id === projectId)
+            : (await projects.for(user).getProjects()).find(candidate => candidate.id === projectId)
           if (projectId !== undefined && project === undefined) return reply.code(HttpStatus.HTTP_STATUS_NOT_FOUND).send()
           /** 指定された所属を含めて保存した記録。 */
           let startedRecord
           try {
-            startedRecord = timeRecords.for(user).start(project)
+            startedRecord = await timeRecords.for(user).start(project)
           } catch (/** 同じプロジェクトの記録が進行中の場合だけ HTTP 応答に対応付けます。 */ error) {
             if (error instanceof TimeRecordAlreadyRecordingError) return reply.code(HttpStatus.HTTP_STATUS_CONFLICT).send()
             throw error
@@ -101,14 +108,16 @@ export function registerTimeRecordEndpoints(app: FastifyInstance, timeRecords: T
 }
 
 /**
- * 終了した記録を応答に変換します。対象がなければ 404、終了済みなら 409 を返します。
+ * 指定した記録を終了します。対象がなければ 404、終了済みなら 409 を返します。
  * @param operations 認証した利用者の保存先に結び付いた記録操作。
  * @param id 時間記録を特定する識別子。
  * @param reply ハンドラーがステータスと応答本文を返すための Fastify の応答。
+ * @returns 終了した記録の応答データ、または送信したエラー応答。
+ * @throws 記録の不在・終了済み以外の理由で終了処理が失敗した場合、元の例外を伝えます。
  */
-function endRecord(operations: TimeRecordOperations, id: string, reply: FastifyReply) {
+async function endRecord(operations: TimeRecordOperations, id: string, reply: FastifyReply) {
   try {
-    return toTimeRecordResponse(operations.end(id))
+    return toTimeRecordResponse(await operations.end(id))
   } catch (/** 不在・終了済みを HTTP 応答に対応付けるための例外。その他の例外は呼び出し元に伝えます。 */ error) {
     if (error instanceof TimeRecordNotFoundError) return reply.code(HttpStatus.HTTP_STATUS_NOT_FOUND).send()
     if (error instanceof TimeRecordAlreadyEndedError) return reply.code(HttpStatus.HTTP_STATUS_CONFLICT).send()

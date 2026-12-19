@@ -30,6 +30,8 @@ public sealed class TimeRecordTimesFormatterTests
     }
 
     /// <summary>作業時間を通算の時間と分で表示します。</summary>
+    /// <param name="経過分">作業時間として書式化する通算の分数。24 時間を超える値も含みます。</param>
+    /// <param name="表示">通算の時間と分に変換した期待文言。</param>
     [Theory]
     [InlineData(90, "1時間30分")]
     [InlineData(135, "2時間15分")]

@@ -17,7 +17,7 @@ public sealed class InMemoryUserProjectRepositoryProvider : IUserProjectReposito
     /// <summary>一人の利用者が登録したプロジェクトを追加順に保持します。</summary>
     sealed class InMemoryProjectRepository : IProjectRepository
     {
-        /// <summary>登録順に保持する不変の一覧です。登録時は一覧の参照を原子的に置き換えます。</summary>
+        /// <summary>登録順のプロジェクト一覧です。更新時も読取側に一貫した一覧を提供します。</summary>
         ImmutableList<Project> projects = [];
 
         /// <inheritdoc />

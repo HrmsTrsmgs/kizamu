@@ -109,8 +109,9 @@ describe('登録とキャンセルの通知を観測するダイアログ', () =
 })
 
 /**
- * 空の名前と成功状態でダイアログを描画し、ケースに必要な Props だけを差し替えます。
+ * 既定では名前が未入力で登録失敗のない、指定の条件を反映したダイアログを用意します。
  * @param overrides このケースで既定値から変更するコンポーネントのプロパティ。
+ * @returns 描画済みのダイアログへ実際に渡されたProps。
  */
 function arrangeDialog(overrides: Partial<ComponentProps<typeof ProjectRegistrationDialog>> = {}) {
   /** 描画時に実際に使用したProps。 */
@@ -119,20 +120,26 @@ function arrangeDialog(overrides: Partial<ComponentProps<typeof ProjectRegistrat
   return props
 }
 
-/** 登録とキャンセルの通知を順番に記録できるダイアログを描画します。 */
+/**
+ * 登録とキャンセルの通知を順番に記録できるダイアログを描画します。
+ * @returns 画面から親へ届いた登録・キャンセルの通知を順に蓄積する配列。
+ */
 function arrangeDialogWithTrackedOperations() {
   /** ダイアログから親に通知された操作の名前。 */
   const operations: string[] = []
   arrangeDialog({
+    /** 登録通知を観測履歴に残す通知先。 */
     onRegister: () => { operations.push('登録') },
+    /** キャンセル通知を観測履歴に残す通知先。 */
     onCancel: () => { operations.push('キャンセル') },
   })
   return operations
 }
 
 /**
- * 各ケースで独立した既定Propsを用意し、必要な入力・通知先だけを差し替えます。
+ * 名前が未入力で登録失敗のない、ケース固有のダイアログの入力条件と通知先を用意します。
  * @param overrides このケースで変更するプロパティ。
+ * @returns 既定では各通知を観測でき、指定された上書きを優先するProps。
  */
 function createDialogProps(overrides: Partial<ComponentProps<typeof ProjectRegistrationDialog>> = {}) {
   return {

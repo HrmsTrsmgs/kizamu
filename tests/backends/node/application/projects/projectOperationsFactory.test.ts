@@ -24,8 +24,8 @@ beforeEach(() => {
   tested = new ProjectOperationsFactory(repositories)
 })
 
-test('利用者を指定すると本人の保存先に登録する操作が得られます', () => {
-  tested.for(本人).register('開発')
+test('利用者を指定すると本人の保存先に登録する操作が得られます', async () => {
+  await tested.for(本人).register('開発')
 
   repositories.for.mock.calls.should.toStrictEqual([[本人]])
   repository.add.mock.calls.map(([project]) => project.name).should.toStrictEqual(['開発'])

@@ -1,4 +1,22 @@
 #Requires -Version 7.0
+
+<#
+.SYNOPSIS
+指定されたWindows開発プロファイルの準備とリポジトリの検証を実行します。Visual Studio専用以外のプロファイルでは、共通項目と選択した言語の工程、設定に応じてPowerShellのテストも実行します。
+.PARAMETER Profile
+Project.psd1で定義した標準工程または選択した言語・Visual Studioのプロファイル。省略時はStandard。
+.PARAMETER Plan
+実行する工程と導入項目だけを計画として出力し、導入・ビルド・検証・エディター起動を行いません。
+.PARAMETER NoInstall
+ツールや拡張機能の導入を省略します。依存関係の復元・ビルド・検証は計画に従って実行します。
+.PARAMETER NoEditor
+セットアップ終了後にVS Codeを起動しません。
+.OUTPUTS
+System.Object
+Plan指定時は導入項目と工程の計画、通常実行時は進捗・検証結果。
+.NOTES
+Windows専用です。既存環境や対象プロジェクトの条件が合わない場合は例外を通知します。
+#>
 [CmdletBinding()]
 param(
     [ValidateSet('Standard', 'CSharp', 'TypeScript', 'Ruby', 'VisualStudio')]
@@ -12,6 +30,15 @@ $ErrorActionPreference = 'Stop'
 $repositoryRoot = Split-Path $PSScriptRoot -Parent
 $projectSettingsPath = Join-Path $PSScriptRoot 'Project.psd1'
 
+<#
+.SYNOPSIS
+このリポジトリに対応する開発環境設定を読み込みます。
+.OUTPUTS
+System.Collections.Hashtable
+Project.psd1から読み込んだ設定。
+.NOTES
+設定ファイルがなければ処理を中断します。
+#>
 function Get-ProjectSettings {
     if (-not (Test-Path -LiteralPath $projectSettingsPath -PathType Leaf)) {
         throw 'このリポジトリ用の設定 Project.psd1 がありません。'
@@ -19,6 +46,19 @@ function Get-ProjectSettings {
     Import-PowerShellDataFile -LiteralPath $projectSettingsPath
 }
 
+<#
+.SYNOPSIS
+指定したプロファイルの導入・確認工程を、共通項目を重複させずに組み立てます。
+.PARAMETER settings
+Project.psd1の開発環境設定。
+.PARAMETER selectedProfile
+計画を作る対象プロファイル。
+.OUTPUTS
+System.Management.Automation.PSCustomObject
+プロファイル名、パッケージ、拡張機能、確認工程と必要な場合のNode.jsインストーラーURI。
+.NOTES
+実際のインストールは行いません。必要な設定・OSアーキテクチャを検証します。
+#>
 function Get-SetupPlan($settings, [string] $selectedProfile) {
     Assert-ProfileSettings $settings $selectedProfile
     $commonPackages = @(
@@ -78,6 +118,16 @@ function Get-SetupPlan($settings, [string] $selectedProfile) {
     }
 }
 
+<#
+.SYNOPSIS
+選択したプロファイルを実行できる設定があることを確認します。
+.PARAMETER settings
+検証するProject.psd1の設定。
+.PARAMETER selectedProfile
+個別の対象または標準工程のプロファイル名。
+.NOTES
+必須項目の欠落や定義されていない工程を例外として報告します。
+#>
 function Assert-ProfileSettings($settings, [string] $selectedProfile) {
     if ($selectedProfile -eq 'Standard') {
         if (-not $settings.ContainsKey('Standard') -or $settings.Standard -isnot [array]) {
@@ -113,28 +163,83 @@ function Assert-ProfileSettings($settings, [string] $selectedProfile) {
     }
 }
 
+<#
+.SYNOPSIS
+C#用のSDK、VS Code拡張機能と検証工程を計画へ追加します。
+.PARAMETER packages
+パッケージIDを蓄積する変更可能なリスト。
+.PARAMETER extensions
+拡張機能IDを蓄積する変更可能なリスト。
+.PARAMETER steps
+検証工程を蓄積する変更可能なリスト。
+.PARAMETER settings
+共通のプロファイル設定。指定値によって追加項目は変わりません。
+.NOTES
+既に追加された項目を重複させません。
+#>
 function Add-CSharpPlan($packages, $extensions, $steps, $settings) {
     if (-not $packages.Contains('Microsoft.DotNet.SDK.11')) { $packages.Add('Microsoft.DotNet.SDK.11') }
     if (-not $extensions.Contains('ms-dotnettools.csdevkit')) { $extensions.Add('ms-dotnettools.csdevkit') }
     if (-not $steps.Contains('CSharp')) { $steps.Add('CSharp') }
 }
 
+<#
+.SYNOPSIS
+TypeScript用のVS Code拡張機能と検証工程を計画へ追加します。
+.PARAMETER extensions
+拡張機能IDを蓄積する変更可能なリスト。
+.PARAMETER steps
+検証工程を蓄積する変更可能なリスト。
+.NOTES
+既に追加された項目を重複させません。
+#>
 function Add-TypeScriptPlan($extensions, $steps) {
     if (-not $extensions.Contains('dbaeumer.vscode-eslint')) { $extensions.Add('dbaeumer.vscode-eslint') }
     if (-not $steps.Contains('TypeScript')) { $steps.Add('TypeScript') }
 }
 
+<#
+.SYNOPSIS
+Ruby用のパッケージと検証工程を計画へ追加します。
+.PARAMETER packages
+パッケージIDを蓄積する変更可能なリスト。
+.PARAMETER steps
+検証工程を蓄積する変更可能なリスト。
+.NOTES
+既に追加された項目を重複させません。
+#>
 function Add-RubyPlan($packages, $steps) {
     if (-not $packages.Contains('RubyInstallerTeam.RubyWithDevKit.3.4')) { $packages.Add('RubyInstallerTeam.RubyWithDevKit.3.4') }
     if (-not $steps.Contains('Ruby')) { $steps.Add('Ruby') }
 }
 
+<#
+.SYNOPSIS
+セットアップ内で一つの外部コマンドを実行し、異常終了を工程の失敗として扱います。
+.PARAMETER stepName
+進捗と失敗診断に表示する工程名。
+.PARAMETER command
+工程で起動する外部コマンドの名前またはパス。
+.PARAMETER arguments
+外部コマンドへ渡す引数を実行順に並べた配列。
+.OUTPUTS
+System.Object
+工程名を含む進捗と外部コマンドの出力。
+.NOTES
+終了コードが0でなければ例外を通知します。
+#>
 function Invoke-NativeStep([string] $stepName, [string] $command, [string[]] $arguments) {
     Write-Output "開始: $stepName"
     & $command @arguments
     if ($LASTEXITCODE -ne 0) { throw "工程 '$stepName' が終了コード $LASTEXITCODE で失敗しました。" }
 }
 
+<#
+.SYNOPSIS
+現在のプロセスのPATHにユーザーとシステムの設定値を取り込みます。
+.NOTES
+現在のセッションで利用可能な項目を残しながら重複を除きます。ユーザー・システムの保存済み設定自体は変更しません。
+#>
 function Refresh-ProcessPath {
     $userPath = [Environment]::GetEnvironmentVariable('Path', 'User') -split [IO.Path]::PathSeparator
     $machinePath = [Environment]::GetEnvironmentVariable('Path', 'Machine') -split [IO.Path]::PathSeparator
@@ -142,6 +247,21 @@ function Refresh-ProcessPath {
     $env:Path = ($pathEntries | Select-Object -Unique) -join [IO.Path]::PathSeparator
 }
 
+<#
+.SYNOPSIS
+計画したパッケージのうち利用可能でないものをWinGetで導入します。
+.PARAMETER packageIds
+確認・導入するWinGetパッケージID。
+.PARAMETER versions
+版を固定するパッケージIDとその版の対応表。
+.PARAMETER skipInstall
+指定時は導入せず、スキップした項目を表示します。
+.OUTPUTS
+System.Object
+既存ツールの利用、スキップまたは導入の進捗。
+.NOTES
+導入失敗時は例外を通知します。skipInstallを指定しない場合は処理後に現在のセッションのPATHを更新します。
+#>
 function Install-WinGetPackages([string[]] $packageIds, [hashtable] $versions, [switch] $skipInstall) {
     if ($skipInstall) {
         foreach ($packageId in $packageIds) { Write-Output "WinGetによる導入は -NoInstall によりスキップしました: $packageId" }
@@ -166,6 +286,15 @@ function Install-WinGetPackages([string[]] $packageIds, [hashtable] $versions, [
     Refresh-ProcessPath
 }
 
+<#
+.SYNOPSIS
+WinGetパッケージに対応する既存の実行環境が利用可能か確認します。
+.PARAMETER packageId
+導入計画に含まれるWinGetパッケージID。
+.OUTPUTS
+System.Boolean
+対応する実行環境が使える場合はtrue。SDKとRubyは必要な版の条件も確認し、未導入・未対応または版の条件を満たさない場合はfalse。
+#>
 function Test-PackageAvailable([string] $packageId) {
     switch ($packageId) {
         'Microsoft.PowerShell' { return $true }
@@ -179,6 +308,15 @@ function Test-PackageAvailable([string] $packageId) {
     }
 }
 
+<#
+.SYNOPSIS
+現在のPATHで使用するNode.jsが指定した版であるか確認します。
+.PARAMETER expectedVersion
+v接頭辞を付けない必要なNode.jsの版。
+.OUTPUTS
+System.Boolean
+実行時の版が一致する場合はtrue。コマンドがないか失敗・不一致の場合はfalse。
+#>
 function Test-NodeVersion([string] $expectedVersion) {
     $node = Get-Command node.exe -ErrorAction SilentlyContinue
     if (-not $node) { return $false }
@@ -186,6 +324,17 @@ function Test-NodeVersion([string] $expectedVersion) {
     return ($LASTEXITCODE -eq 0 -and $version -eq "v$expectedVersion")
 }
 
+<#
+.SYNOPSIS
+指定したNode.jsのインストーラーを取得し、署名確認後に導入します。
+.PARAMETER installerUri
+必要版・アーキテクチャに対応するインストーラーの取得URI。
+.OUTPUTS
+System.Object
+ダウンロードとセットアップの進捗。
+.NOTES
+署名または導入結果が正常でなければ例外を通知します。必要な再起動を案内し、導入成功時は現在のセッションのPATHを更新します。使用した一時インストーラーは削除します。
+#>
 function Install-NodeJs([string] $installerUri) {
     $installerPath = Join-Path ([IO.Path]::GetTempPath()) "node-install-$([guid]::NewGuid()).msi"
     try {
@@ -211,6 +360,13 @@ function Install-NodeJs([string] $installerUri) {
     }
 }
 
+<#
+.SYNOPSIS
+現在のPATHで使用するRubyが対応する版か確認します。
+.OUTPUTS
+System.Boolean
+Rubyの版取得が正常終了し、3.2以降の3.xの場合はtrue。コマンドがないか版の取得に失敗、または版条件を満たさない場合はfalse。
+#>
 function Test-RubyVersion {
     $ruby = Get-Command ruby.exe -ErrorAction SilentlyContinue
     if (-not $ruby) { return $false }
@@ -218,6 +374,15 @@ function Test-RubyVersion {
     return ($LASTEXITCODE -eq 0 -and $version -match '^3\.(\d+)\.' -and [int]$Matches[1] -ge 2)
 }
 
+<#
+.SYNOPSIS
+リポジトリのSDK選択を使って必要な.NET SDKが利用可能か確認します。
+.OUTPUTS
+System.Boolean
+リポジトリ内でのdotnetの版取得が正常終了し、11.0.1xxの場合はtrue。それ以外はfalse。
+.NOTES
+確認後も呼び出し元の作業場所は変わりません。
+#>
 function Test-RepositoryDotNetSdk {
     $dotnet = Get-Command dotnet.exe -ErrorAction SilentlyContinue
     if (-not $dotnet) { return $false }
@@ -229,6 +394,19 @@ function Test-RepositoryDotNetSdk {
     finally { Pop-Location }
 }
 
+<#
+.SYNOPSIS
+計画したVS Code拡張機能のうち未導入のものを追加します。
+.PARAMETER extensionIds
+確認・導入するVS Code拡張機能ID。
+.PARAMETER skipInstall
+指定時はVS Codeや拡張機能の状態を確認・変更せず、スキップを表示します。
+.OUTPUTS
+System.Object
+既存拡張機能の利用、スキップまたは導入の進捗。
+.NOTES
+skipInstallを指定しない場合、VS Codeが利用できないか拡張機能の取得・導入が失敗した場合は中断します。
+#>
 function Install-VSCodeExtensions([string[]] $extensionIds, [switch] $skipInstall) {
     if ($skipInstall) {
         foreach ($extensionId in $extensionIds) { Write-Output "VS Code拡張の導入は -NoInstall によりスキップしました: $extensionId" }
@@ -244,6 +422,17 @@ function Install-VSCodeExtensions([string[]] $extensionIds, [switch] $skipInstal
     }
 }
 
+<#
+.SYNOPSIS
+リポジトリ設定に記載したPowerShellテストを順番に実行します。
+.PARAMETER settings
+PowerShellTestsに相対パスでテストを指定した設定。
+.OUTPUTS
+System.Object
+各テストの実行結果。
+.NOTES
+テストファイルの欠落またはいずれかの失敗で後続工程を止めます。
+#>
 function Invoke-PowerShellTests($settings) {
     foreach ($relativePath in @($settings.PowerShellTests)) {
         $testPath = Join-Path $repositoryRoot $relativePath
@@ -254,6 +443,17 @@ function Invoke-PowerShellTests($settings) {
     }
 }
 
+<#
+.SYNOPSIS
+C#の依存関係を準備し、指定ソリューションをビルドして必要なテスト工程を実行します。
+.PARAMETER settings
+CSharpにソリューション、依存関係、テスト条件を指定した設定。
+.OUTPUTS
+System.Object
+依存復元・初期化・ビルド・テストの各工程の出力。
+.NOTES
+設定に応じてテストの実行、一覧表示、省略を選びます。失敗を報告し、元の作業場所を復元します。
+#>
 function Invoke-CSharpSetup($settings) {
     $configuration = $settings.CSharp
     $solutionPath = Join-Path $repositoryRoot $configuration.Solution
@@ -296,6 +496,19 @@ function Invoke-CSharpSetup($settings) {
     finally { Pop-Location }
 }
 
+<#
+.SYNOPSIS
+指定ソリューションが使うローカル開発依存のパッケージを準備し、そのソリューションを復元します。
+.PARAMETER dependencyName
+対象リポジトリの隣に配置する依存リポジトリ名。
+.PARAMETER solutionPath
+依存関係を復元するソリューションのパス。
+.OUTPUTS
+System.Object
+ローカル依存の準備、Releaseビルド、復元の進捗。
+.NOTES
+依存リポジトリにはExpressionTreeParserCombinators.slnxが必要です。未配置なら対象リポジトリのGitHub originと同じ所有者の依存リポジトリを取得します。取得した依存リポジトリとこのリポジトリに隣接するmarimo-packagesローカルフィードは処理後も残ります。取得・ビルド・復元が失敗した場合は例外を通知します。
+#>
 function Invoke-LocalDependencyBuild([string] $dependencyName, [string] $solutionPath) {
     $repository = Split-Path $solutionPath -Parent
     $dependencyRepository = Join-Path (Split-Path $repository -Parent) $dependencyName
@@ -326,6 +539,21 @@ function Invoke-LocalDependencyBuild([string] $dependencyName, [string] $solutio
     Write-Output "ローカル依存 $dependencyName をReleaseビルドし、../marimo-packages から復元しました。"
 }
 
+<#
+.SYNOPSIS
+指定版Node.jsを準備し、npmの依存復元・Lint・ビルド・テストを行います。
+.PARAMETER settings
+TypeScriptに必要なNode.jsの版を指定した設定。
+.PARAMETER installerUri
+Node.jsが不足する場合に使用するインストーラーの取得URI。
+.PARAMETER skipInstall
+指定時はNode.jsの導入を省略し、版の一致を確認します。
+.OUTPUTS
+System.Object
+ランタイム準備とnpmの各検証工程の出力。
+.NOTES
+必要版やnpmを使えない場合、または検証に失敗した場合は停止します。元の作業場所を復元します。
+#>
 function Invoke-TypeScriptSetup($settings, [string] $installerUri, [switch] $skipInstall) {
     $nodeVersion = [string] $settings.TypeScript.NodeVersion
     if (-not (Test-NodeVersion $nodeVersion)) {
@@ -346,6 +574,17 @@ function Invoke-TypeScriptSetup($settings, [string] $installerUri, [switch] $ski
     finally { Pop-Location }
 }
 
+<#
+.SYNOPSIS
+Rubyプロジェクトの依存復元とテストを実行します。
+.PARAMETER settings
+Rubyに対象ディレクトリを指定した設定。
+.OUTPUTS
+System.Object
+依存復元とRSpecの実行結果。
+.NOTES
+対象ディレクトリと必要なRubyの版を確認し、失敗時は後続工程へ進みません。元の作業場所を復元します。
+#>
 function Invoke-RubySetup($settings) {
     $directory = Join-Path $repositoryRoot ([string]$settings.Ruby.Directory)
     if (-not (Test-Path -LiteralPath $directory -PathType Container)) { throw "Rubyプロジェクトのフォルダーがありません: $($settings.Ruby.Directory)" }
@@ -361,6 +600,19 @@ function Invoke-RubySetup($settings) {
     finally { Pop-Location }
 }
 
+<#
+.SYNOPSIS
+必要なVisual Studioの版とワークロードを確認し、不足する場合に準備します。
+.PARAMETER settings
+VisualStudioに必要なワークロードIDを指定した設定。
+.PARAMETER skipInstall
+指定時は導入・ワークロード追加を行わず、不足を例外として報告します。
+.OUTPUTS
+System.Object
+既存環境の確認や導入の進捗。
+.NOTES
+既に対応版があれば必要なワークロードを確認・追加します。旧版しかない場合は置き換えず、必要な版の準備を案内します。
+#>
 function Invoke-VisualStudioSetup($settings, [switch] $skipInstall) {
     $workload = [string]$settings.VisualStudio.Workload
     if (-not $workload) { throw 'VisualStudio.Workload にワークロードIDがありません。' }

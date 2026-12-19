@@ -42,7 +42,7 @@ public sealed class TimeRecorderViewTests : IDisposable
     IReadOnlyList<TimeRecord> 一覧の記録 =>
         Tested.FindComponent<Stub<TimeRecordListView>>().Instance.Parameters.Get(it => it.Records);
 
-    /// <summary>表示部品をスタブにし、通常の作業記録の終了結果を設定します。</summary>
+    /// <summary>一覧と操作欄に渡された記録・状態を観測でき、既定の進行中記録の終了要求に終了結果が返る前提を用意します。</summary>
     public TimeRecorderViewTests()
     {
         context.ComponentFactories.AddStub<TimeRecorderPanel>();
@@ -63,6 +63,7 @@ public sealed class TimeRecorderViewTests : IDisposable
     }
 
     /// <summary>パネルから記録を終了すると操作対象を解除し終了した記録を一覧に渡します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task パネルから記録を終了すると操作対象を解除し終了した記録を一覧に渡します()
     {
@@ -101,9 +102,9 @@ public sealed class TimeRecorderViewTests : IDisposable
         service.ShouldHaveReceivedListRequest(Times.Once());
     }
 
-    /// <summary>プロジェクト選択中は対象と操作不可をパネルに渡し未指定に戻ると元の進行中の記録を渡します。</summary>
+    /// <summary>未指定で記録中に待機中のプロジェクトを選ぶと、選択先、進行中の記録がない状態、開始可能をパネルに渡し、未指定に戻ると元の進行中の記録を渡します。</summary>
     [Fact]
-    public void プロジェクト選択中は対象と操作不可をパネルに渡し未指定に戻ると元の進行中の記録を渡します()
+    public void 未指定で記録中に待機中のプロジェクトを選ぶとパネルに選択先と開始可能な状態を渡し未指定に戻ると元の進行中の記録を渡します()
     {
         Arrange進行中の記録を含む一覧();
 
@@ -111,21 +112,23 @@ public sealed class TimeRecorderViewTests : IDisposable
 
         操作パネル.Get(it => it.SelectedProject).Should().BeSameAs(Tested.Instance.SelectedProject);
         操作パネル.Get(it => it.ActiveRecord).Should().BeNull();
-        操作パネル.Get(it => it.CanOperate).Should().BeFalse();
+        操作パネル.Get(it => it.CanOperate).Should().BeTrue();
 
         Tested.Render(parameters => parameters.Add(it => it.SelectedProject, (Project?)null));
 
         操作パネル.Get(it => it.ActiveRecord).Should().BeSameAs(開始した記録);
     }
 
-    /// <summary>操作欄へ渡された開始・終了コールバックを呼び、画面側の処理を実行します。</summary>
+    /// <summary>パネルからの開始・終了操作を通知し、記録画面に反映します。</summary>
+    /// <returns>パネルの開始または終了通知から画面側の記録操作を処理するタスク。</returns>
     Task パネルの記録操作を呼ぶ() =>
         Tested.InvokeAsync(() => 操作パネル.Get(it => it.OnToggleRecording).InvokeAsync());
 
     /// <summary>ケース内で描画したコンポーネントとその描画環境を解放します。</summary>
     public void Dispose() => context.Dispose();
 
-    /// <summary>同じモデルを表示と初回取得に使う記録画面を描画します。</summary>
+    /// <summary>初回一覧と記録操作の応答を制御でき、子表示部品に渡る状態を観測できる記録画面を用意します。</summary>
+    /// <returns>描画済みの記録画面。設定した記録サービスの応答に応じて状態が変わります。</returns>
     IRenderedComponent<TimeRecorderView> Arrange記録画面の描画()
     {
         var recorder = new TimeRecorderViewModel(service.Object);

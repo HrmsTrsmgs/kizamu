@@ -1,38 +1,106 @@
-import type { TimeRecord } from 'kizamu-domain-typescript'
-import type { TimeRecordRepository } from '../../application/timeRecords/timeRecordRepository.js'
+import { EntitySchema } from 'typeorm'
+import type { TimeRecord, User } from 'kizamu-domain-typescript'
+import { TimeRecordNotFoundError, type TimeRecordRepository } from '../../application/timeRecords/timeRecordRepository.js'
+import { LazySqliteDataSource } from '../sqlite/lazySqliteDataSource.js'
+import { toStoredTimeRecord, toTimeRecord, type StoredTimeRecord } from './storedTimeRecordMapping.js'
 
-/** 将来のDB保存先の呼び出し契約です。現在は構築時を含め、各操作が未実装エラーを送出します。 */
+interface StoredUserTimeRecord extends StoredTimeRecord {
+  userId: string | null
+}
+
+const storedTimeRecordSchema = new EntitySchema<StoredUserTimeRecord>({
+  name: 'StoredTimeRecord',
+  columns: {
+    id: { type: 'text', primary: true },
+    startedAt: { type: 'text' },
+    endedAt: { type: 'text', nullable: true },
+    projectId: { type: 'text', nullable: true },
+    projectName: { type: 'text', nullable: true },
+    userId: { type: 'text', nullable: true },
+  },
+})
+
+/** 作業記録をSQLiteへ保存します。 */
 export class DatabaseTimeRecordRepository implements TimeRecordRepository {
+  private readonly database: LazySqliteDataSource
+  /** このインスタンスで受け付けた更新の末尾。失敗した更新があっても後続を止めません。 */
+  private updateQueue: Promise<void> = Promise.resolve()
+
   /**
-   * DB保存先を指定するための契約です。現在は接続を開始せず、未実装エラーを送出します。
-   * @param _connectionString 記録の保存先データベースへの接続文字列。
+   * SQLiteデータベースを操作時に初期化します。
+   * @param connectionString SQLiteデータベースの保存先。
    */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  constructor(_connectionString: string) {
-    throw new Error('Not implemented')
+  constructor(connectionString: string) {
+    this.database = new LazySqliteDataSource(connectionString, [storedTimeRecordSchema])
   }
 
   /**
-   * 作業記録を追加するための契約です。現在は未実装エラーを送出します。
-   * @param _record 保存を要求された時間記録。
+   * 作業記録を所属するプロジェクトとともに新規保存します。
+   * @param record 保存する作業記録。
+   * @param user 省略時は利用者を指定せずに保存します。
    */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  add(_record: TimeRecord): void {
-    throw new Error('Not implemented')
+  async add(record: TimeRecord, user?: User): Promise<void> {
+    const database = await this.database.get()
+    await database.getRepository(storedTimeRecordSchema).insert({ ...toStoredTimeRecord(record), userId: user?.id ?? null })
   }
 
   /**
-   * 識別子で選んだ作業記録に変換を適用する契約です。現在は未実装エラーを送出します。
-   * @param _id 更新を要求された記録の識別子。
-   * @param _update 保存済みの記録から更新後の記録を作る関数。
+   * 識別子で記録を検索し、変更を適用して保存します。
+   * 同じインスタンスへの更新は呼び出し順に一件ずつ適用し、先行する更新が失敗しても後続を実行します。
+   * @param id 更新を要求された記録の識別子。
+   * @param update 対象が存在する場合に適用する更新処理。
+   * @param user 指定した場合は本人の記録だけを更新対象として検索します。
    */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  update(_id: string, _update: (/** 更新処理に渡す保存済みの時間記録。 */ record: TimeRecord) => TimeRecord): TimeRecord {
-    throw new Error('Not implemented')
+  async update(
+    id: string,
+    update: (/** 更新処理に渡す保存済みの時間記録。 */ record: TimeRecord) => TimeRecord,
+    user?: User,
+  ): Promise<TimeRecord> {
+    const pendingUpdate = this.updateQueue.then(() => this.applyUpdate(id, update, user))
+    this.updateQueue = pendingUpdate.then(() => undefined, () => undefined)
+    return pendingUpdate
   }
 
-  /** 保存済みの記録を取得する契約です。現在は未実装エラーを送出します。 */
-  all(): readonly TimeRecord[] {
-    throw new Error('Not implemented')
+  /**
+   * 順番が来た一件の更新を、検索、変更の適用、保存の順に実行し、保存の完了後に解決します。
+   * @param id 更新を要求された記録の識別子。
+   * @param update 対象が存在する場合に適用する更新処理。
+   * @param user 指定した場合は本人の記録だけを検索し、undefinedの場合は利用者を問いません。
+   * @returns 更新して保存した記録。
+   * @throws {TimeRecordNotFoundError} 対象の記録がない場合。
+   * @throws update が投げた例外。保存状態は変えません。
+   */
+  private async applyUpdate(
+    id: string,
+    update: Parameters<TimeRecordRepository['update']>[1],
+    user: User | undefined,
+  ): Promise<TimeRecord> {
+    const database = await this.database.get()
+    const record = await database.getRepository(storedTimeRecordSchema).findOneBy(
+      user === undefined ? { id } : { id, userId: user.id },
+    )
+    if (record === null) throw new TimeRecordNotFoundError()
+    const updated = update(toTimeRecord(record))
+    const { startedAt, endedAt } = toStoredTimeRecord(updated)
+    await database.getRepository(storedTimeRecordSchema).update({ id }, { startedAt, endedAt })
+    return updated
+  }
+
+  /**
+   * 保存済みの記録を取得します。
+   * @param user 指定した場合は本人の記録を取得し、省略した場合は全件を取得します。
+   */
+  async all(user?: User): Promise<readonly TimeRecord[]> {
+    const database = await this.database.get()
+    const records = await database.getRepository(storedTimeRecordSchema).find(
+      user === undefined ? undefined : { where: { userId: user.id } },
+    )
+
+    return records.map(toTimeRecord)
+  }
+
+  /** このインスタンスのSQLite接続を閉じます。 */
+  [Symbol.asyncDispose](): Promise<void> {
+    return this.database[Symbol.asyncDispose]()
   }
 }

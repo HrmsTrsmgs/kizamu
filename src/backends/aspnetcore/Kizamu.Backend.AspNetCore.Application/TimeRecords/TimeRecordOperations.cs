@@ -12,7 +12,7 @@ public sealed class TimeRecordOperations(
     ITimeRecordRepository repository,
     IProjectRepository projects)
 {
-    /// <summary>利用者の保存先に新しい記録を追加します。</summary>
+    /// <summary>利用者の新しい作業記録を開始し、保存します。</summary>
     /// <param name="projectId">記録先のプロジェクト識別子。省略時は未指定の記録を開始します。</param>
     /// <returns>開始した作業記録。</returns>
     /// <exception cref="ProjectNotFoundException">この利用者のプロジェクト保存先に指定したプロジェクトがない場合。</exception>
@@ -28,7 +28,7 @@ public sealed class TimeRecordOperations(
         return TimeRecordResultMapper.ToStartResult(timeRecord);
     }
 
-    /// <summary>指定した利用者プロジェクトに記録中の作業がなければ、新しい記録を生成します。</summary>
+    /// <summary>指定した利用者のプロジェクトで記録を開始できる場合に、保存前の新しい作業記録を返します。</summary>
     /// <param name="startedAt">開始要求時の時刻。</param>
     /// <param name="projectId">記録先の利用者プロジェクト識別子。</param>
     /// <returns>記録先プロジェクトに属する新しい作業記録。</returns>
@@ -65,8 +65,8 @@ public sealed class TimeRecordOperations(
         }
     }
 
-    /// <summary>取得時点で利用者が所有する記録を保存順に取得します。</summary>
-    /// <returns>利用者の記録一覧。記録がなければ空です。記録中の終了時刻はnullです。</returns>
+    /// <summary>取得時点で利用者が所有する記録を取得します。</summary>
+    /// <returns>利用者の記録一覧。順序は未定義です。記録がなければ空です。記録中の終了時刻はnullです。</returns>
     public GetTimeRecordResult[] GetRecords() =>
         [.. from record in repository.All
             select TimeRecordResultMapper.ToGetResult(record)];

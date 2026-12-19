@@ -1,3 +1,14 @@
+<#
+.SYNOPSIS
+Node APIとReactのローカル配布用イメージを順にビルドします。
+.PARAMETER Distribution
+WindowsでDocker CLIを実行するWSLディストリビューション名。省略した場合はUbuntu。
+.OUTPUTS
+System.Object
+Dockerの標準出力。
+.NOTES
+後続のビルドに失敗しても先に作成したイメージは残ります。
+#>
 param(
     [string]$Distribution = 'Ubuntu'
 )

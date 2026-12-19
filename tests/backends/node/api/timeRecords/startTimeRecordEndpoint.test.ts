@@ -22,7 +22,7 @@ test('未認証の利用者が記録の開始を要求すると HTTP Unauthorize
   const response = await postWithoutAuthorization(api.app, '/api/time-records/start')
 
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
-  api.repository().all().should.toStrictEqual([])
+  ;(await api.repository().all()).should.toStrictEqual([])
 })
 
 test('記録の開始要求には HTTP Created と発行済みの識別子・開始時刻・nullの終了時刻を含むJSONが返されます', async () => {
@@ -53,7 +53,10 @@ test('本人のプロジェクトに記録中の記録があるとき同じプ�
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_CONFLICT)
 })
 
-/** 指定したプロジェクトと、そのプロジェクトに属する記録中の記録を保存しておきます。 */
+/**
+ * 指定したプロジェクトと、そのプロジェクトに属する記録中の記録を保存しておきます。
+ * @param project 開始要求でも指定する、記録中の作業を持つプロジェクト。
+ */
 function arrangeProjectWithRunningRecord(project: Project) {
   api.arrangeSavedProject(project)
   api.arrangeSavedRecords(new TimeRecord(記録ID, 開始時刻, null, project))
@@ -68,6 +71,6 @@ test.each(同一オリジンを示さないヘッダー値)(
 
     response.statusCode.should.equal(HttpStatus.HTTP_STATUS_FORBIDDEN)
     api.verifyToken.should.not.toHaveBeenCalled()
-    api.repository().all().should.toStrictEqual([])
+    ;(await api.repository().all()).should.toStrictEqual([])
   },
 )

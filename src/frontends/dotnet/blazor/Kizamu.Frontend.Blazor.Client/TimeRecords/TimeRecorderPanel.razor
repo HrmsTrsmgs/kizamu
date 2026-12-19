@@ -25,7 +25,7 @@
     /// <summary>このコンポーネントの領域とその見出しを結び付ける固有のIDです。</summary>
     readonly string titleId = $"recorder-title-{Guid.NewGuid():N}";
 
-    /// <summary>進行中の記録が渡されたとき、終了操作と記録中の表示に切り替えます。</summary>
+    /// <summary>操作対象となる進行中の記録が設定されているかどうかを取得します。</summary>
     bool IsRecording => ActiveRecord is not null;
 
     /// <summary>開始・終了ボタンを押せるかどうかを取得または設定します。</summary>

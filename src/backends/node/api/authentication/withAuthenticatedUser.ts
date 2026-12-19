@@ -10,6 +10,8 @@ import { getAuthenticatedUser, type IdTokenVerifier } from './bearerAuthenticati
  * @param reply HTTP 401 の応答を返すための Fastify の応答。
  * @param verifier Bearer トークンから利用者を特定する検証器。
  * @param operation 本人確認が成功した後、その利用者に対して実行する処理。
+ * @returns 認証後の操作結果、または認証失敗応答の送信完了を待つ Promise。
+ * @throws 検証処理や本人確認後の操作が失敗した場合、元の例外で Promise が拒否されます。
  */
 export async function withAuthenticatedUser<TResult>(
   authorization: string | undefined,

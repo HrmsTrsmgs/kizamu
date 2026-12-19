@@ -12,6 +12,8 @@ namespace Kizamu.Backend.AspNetCore.Api.Tests.Endpoints.Projects;
 using static Kizamu.TestSupport.TestCancellation;
 
 /// <summary>プロジェクト一覧の認証と、本人の保存済みプロジェクトの JSON 応答を検証します。</summary>
+/// <param name="factory">業務 API のテストホストを生成する共有ファクトリー。</param>
+/// <param name="signingKey">認証付き要求のテストに用いる署名鍵と公開鍵取得先を提供する共有フィクスチャ。</param>
 [Collection<AuthenticatedEndpointTestCollection>]
 public sealed class GetProjectsEndpointTests(
     WebApplicationFactory<Program> factory,
@@ -23,7 +25,8 @@ public sealed class GetProjectsEndpointTests(
     /// <summary>別の利用者の保存先に用意する通常のプロジェクトです。</summary>
     readonly Project 調査 = new("調査", "second-project");
 
-    /// <summary>二人の保存先を直接用意し、一方の一覧に本人の識別子と名前だけが含まれることを確かめます。</summary>
+    /// <summary>異なる利用者がプロジェクトを保存していても、一覧要求者本人のプロジェクトの識別子と名前だけがJSONで返ることを確かめます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task プロジェクトを登録した利用者が一覧を要求すると本人が登録したプロジェクトだけがJSON配列で返ります()
     {
@@ -41,6 +44,7 @@ public sealed class GetProjectsEndpointTests(
     }
 
     /// <summary>一覧は保存順で各要素の名前と識別子を返し、識別子がなければ id を JSON の null として返すことを確かめます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task プロジェクト一覧は保存順の名前と識別子をJSONで返し識別子がなければidはnullになります()
     {
@@ -56,7 +60,9 @@ public sealed class GetProjectsEndpointTests(
         JsonNode.DeepEquals(json, expected).Should().BeTrue("保存順、名前、識別子の値とキーの有無が一致するため");
     }
 
-    /// <summary>登録用のHTTP要求を経由せず、指定利用者の保存済みプロジェクトを用意します。</summary>
+    /// <summary>指定利用者の保存済みプロジェクトを用意します。</summary>
+    /// <param name="user">用意したプロジェクトの所有者となる利用者識別子。</param>
+    /// <param name="project">保存済みとして用意するプロジェクト。</param>
     void Arrange保存済みのプロジェクト(string user, Project project) =>
         ConfiguredFactory.Services.GetRequiredService<IUserProjectRepositoryProvider>().For(new User(user)).Add(project);
 }

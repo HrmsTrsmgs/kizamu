@@ -65,7 +65,7 @@ paths:
       summary: 利用者の時間記録を一覧する
       responses:
         '200':
-          description: 記録中のものも含む利用者の時間記録です。
+          description: 記録中のものも含む利用者の時間記録です。一覧の順序は未定義です。
           content:
             application/json:
               schema:

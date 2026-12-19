@@ -16,6 +16,7 @@ public sealed class BlazorHostingTests(WebApplicationFactory<Program> factory)
 
     /// <summary>画面、CSS、Blazor の起動スクリプトを業務 API に要求すると、それぞれ 404 になることを確かめます。</summary>
     /// <param name="path">画面または静的ファイルの要求パス。</param>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Theory]
     [InlineData("/")]
     [InlineData("/app.css")]

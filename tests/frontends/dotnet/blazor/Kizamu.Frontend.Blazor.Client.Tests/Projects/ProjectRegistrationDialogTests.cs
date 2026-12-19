@@ -93,6 +93,7 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
     }
 
     /// <summary>登録とキャンセルをそれぞれクリックし、選んだ操作のコールバックだけが一度呼ばれることを確かめます。</summary>
+    /// <param name="ボタン名">クリックし、親への通知を照合する登録またはキャンセルのボタン表示名。</param>
     [Theory]
     [InlineData("登録")]
     [InlineData("キャンセル")]
@@ -107,6 +108,9 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
     public void Dispose() => context.Dispose();
 
     /// <summary>下書きと失敗状態を指定し、親への入力・ボタン操作通知を記録するフォームを描画します。</summary>
+    /// <param name="projectName">名前入力欄に表示する登録フォームの下書き。</param>
+    /// <param name="isRegistrationFailed">登録失敗を示す通知を表示する場合は true。</param>
+    /// <returns>指定の下書きと失敗状態を反映し、名前・ボタン操作の通知を記録する登録ダイアログの描画結果。</returns>
     IRenderedComponent<ProjectRegistrationDialog> Arrangeダイアログ(
         string projectName = "",
         bool isRegistrationFailed = false) =>

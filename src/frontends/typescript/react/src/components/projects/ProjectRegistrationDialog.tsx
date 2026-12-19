@@ -6,15 +6,22 @@ type ProjectRegistrationDialogProps = {
   projectName: string
   /** 登録結果を確認できず、ダイアログに通知を表示する状態。 */
   isRegistrationFailed: boolean
-  /** 入力欄が変更されたとき、新しい文字列を親に渡します。 */
-  onProjectNameChange: (/** 登録または入力するプロジェクト名。 */ name: string) => void
+  /**
+   * 入力欄が変更されたとき、新しい文字列を親に渡します。
+   * @param name 利用者が編集したプロジェクト名の下書き。
+   */
+  onProjectNameChange: (name: string) => void
   /** 登録ボタンが押されたときに呼ぶ処理。 */
   onRegister: () => void
   /** キャンセルボタンが押されたときに呼ぶ処理。 */
   onCancel: () => void
 }
 
-/** プロジェクト名の入力欄、登録・キャンセルの操作と登録失敗の通知を表示します。 */
+/**
+ * プロジェクト名の入力欄、登録・キャンセルの操作と登録失敗の通知を表示します。
+ * @param props 登録ダイアログの現在の下書き・失敗状態と、親に通知する各操作。
+ * @returns プロジェクト名の入力と登録操作を受け付けるダイアログ。
+ */
 export default function ProjectRegistrationDialog({
   projectName,
   isRegistrationFailed,
