@@ -101,7 +101,7 @@ public sealed class ExcelImportStreamViewModelTests
     }
 
     /// <summary>位置の移動ができないExcelの入力からも記録を取り込めることを確認します。</summary>
-    [Fact(Skip = "[Excel取り込みStream 5] 位置の変更ができない入力を取り込む契約の実装時に解除します。")]
+    [Fact]
     public async Task 位置を戻せないExcelの入力も追記で取り込めます()
     {
         ArrangeExcelの追記(forwardOnly: true);
