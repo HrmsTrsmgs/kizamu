@@ -20,11 +20,14 @@ export function createTimeRecordApiClient(token: string): TimeRecordGateway {
       return readTimeRecordListResponse(body)
     },
     /**
-     * 所属未指定の作業記録の開始を要求します。現在は所属先を指定した開始に対応していません。
+     * 作業記録の開始を要求し、指定された所属先を記録に引き継ぎます。
+     * @param project 新しい記録の所属先。未指定の場合は省略します。
      * @returns サーバーで開始が確定した作業記録を返す Promise。
      */
-    startTimeRecord() {
-      return postTimeRecord('/api/time-records/start', token)
+    async startTimeRecord(project) {
+      /** サーバーで開始が確定した作業記録。 */
+      const record = await postTimeRecord('/api/time-records/start', token)
+      return project ? record.assignProject(project) : record
     },
     /**
      * 指定した記録の終了を要求します。別の ID や未終了の応答はエラーにします。

@@ -9,7 +9,7 @@ namespace Kizamu.Frontend.Blazor.Infrastructure;
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     GenerationMode = JsonSourceGenerationMode.Metadata)]
 [JsonSerializable(typeof(HealthResponse))]
-[JsonSerializable(typeof(ImmutableArray<TimeRecordResponse>))]
+[JsonSerializable(typeof(ImmutableArray<TimeRecordListResponse>))]
 [JsonSerializable(typeof(TimeRecordResponse))]
 [JsonSerializable(typeof(StartTimeRecordRequest))]
 [JsonSerializable(typeof(ProjectRegistrationRequest))]

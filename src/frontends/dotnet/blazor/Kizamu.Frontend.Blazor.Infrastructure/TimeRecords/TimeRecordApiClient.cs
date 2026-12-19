@@ -24,12 +24,15 @@ public sealed class TimeRecordApiClient(HttpClient client, string token) : ITime
         var responseRecords =
             await RequestJsonAsync(
                 HttpMethod.Get, "api/time-records",
-                ApiJsonContext.Default.ImmutableArrayTimeRecordResponse);
+                ApiJsonContext.Default.ImmutableArrayTimeRecordListResponse);
 
         return
             [.. from record in responseRecords
-                select TimeRecordResponseMapper.ToDomain(
-                    record ?? throw new JsonException("時間記録の一覧にnullが含まれています。"))];
+                let response = record ?? throw new JsonException("時間記録の一覧にnullが含まれています。")
+                let project = response.ProjectId is { } projectId
+                    ? new Project(projectId, projectId)
+                    : null
+                select new TimeRecord(response.Id, response.StartedAt, response.EndedAt, project)];
     }
 
     /// <summary>プロジェクト未指定の記録を開始します。</summary>

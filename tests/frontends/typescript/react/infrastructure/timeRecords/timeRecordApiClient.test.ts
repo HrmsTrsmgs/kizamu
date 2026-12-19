@@ -171,8 +171,7 @@ describe('timeRecordApiClient', () => {
     })
   })
 
-  // 07-通信-06 プロジェクト指定の開始応答は未検証です。Reactで開始した記録の所属を確認するときに解除します。
-  it.skip('開始応答のJSONのprojectIdが指定と一致すると記録は指定したプロジェクトの識別子と名前を保持します', async () => {
+  it('開始応答のJSONのprojectIdが指定と一致すると記録は指定したプロジェクトの識別子と名前を保持します', async () => {
     arrangeProjectStartResponse('development')
 
     const 記録 = await tested.startTimeRecord(new Project('開発', 'development'))

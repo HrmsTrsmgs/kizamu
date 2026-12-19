@@ -69,7 +69,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
 
     /// <summary>一覧JSONで指定された所属を記録ごとに復元し、nullと省略は未指定として扱います。</summary>
     /// <returns>記録一覧の受信と所属の検証が完了するまでのタスク。</returns>
-    [Fact(Skip = "07-通信-01 一覧での所属の復元は未検証です。Blazorの通信クライアントで記録ごとの所属を確認するときに解除します。")]
+    [Fact]
     public async Task 一覧JSONでは記録ごとにprojectIdで所属を区別しnullと省略は未指定になります()
     {
         var (nullの記録ID, 省略した記録ID) = Arrange所属と未指定を含む一覧応答("development", "research");
