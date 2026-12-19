@@ -70,6 +70,7 @@ describe('formatApportionedPercentage', () => {
     [1, '100%'],
     [2, '50%'],
     [3, '33%'],
+    [6, '17%'],
   ] as const)('並行数が%iの場合は%sと表示します', (concurrentCount, expected) => {
     formatApportionedPercentage(concurrentCount).should.equal(expected)
   })
