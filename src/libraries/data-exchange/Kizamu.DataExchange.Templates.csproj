@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="Marimo.DocumentAsData" PrivateAssets="contentfiles;analyzers;build;buildTransitive" />
+    <PackageReference Include="Marimo.SpreadsheetAsData" PrivateAssets="contentfiles;analyzers;build;buildTransitive" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <DocumentAsData Include="templates/KizamuData.docx" />
+    <SpreadsheetAsData Include="templates/KizamuData.xlsx" Namespace="Kizamu.DataExchange.Templates.Spreadsheets" />
+    <None Update="templates/KizamuData.docx" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="templates/distribution/KizamuData.xlsx"
+          CopyToOutputDirectory="PreserveNewest"
+          TargetPath="templates/KizamuData.xlsx" />
+    <UpToDateCheckInput Include="@(DocumentAsData);@(SpreadsheetAsData);templates/KizamuData.spreadsheetasdata.json" />
+  </ItemGroup>
+
+  <Target Name="ExcludeSpreadsheetGenerationSourceFromOutput" BeforeTargets="AssignTargetPaths">
+    <ItemGroup>
+      <Content Update="templates/KizamuData.xlsx" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
+    </ItemGroup>
+  </Target>
+
+</Project>

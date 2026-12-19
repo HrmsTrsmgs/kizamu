@@ -15,6 +15,9 @@ public sealed class Project(string name)
     /// <summary>プロジェクトの名前を取得します。</summary>
     public string Name { get; } = name;
 
+    /// <summary>プロジェクトがアーカイブ済みかどうかを取得または初期化します。</summary>
+    public bool IsArchived { get; init; }
+
     /// <summary>保存済みプロジェクトの識別子を取得します。名前だけで作成した場合は <see langword="null"/> です。</summary>
     public string? Id { get; }
 }

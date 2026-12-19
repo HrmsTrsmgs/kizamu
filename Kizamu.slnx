@@ -64,6 +64,9 @@
             <Deploy />
         </Project>
     </Folder>
+    <Folder Name="/Libraries/Data Exchange/">
+        <Project Path="src/libraries/data-exchange/Kizamu.DataExchange.Templates.csproj" />
+    </Folder>
     <Folder Name="/TestSupport/">
         <Project Path="tests/TestSupport/Kizamu.TestSupport.csproj" />
     </Folder>
