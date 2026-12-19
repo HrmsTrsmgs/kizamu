@@ -102,9 +102,9 @@ public sealed class TimeRecorderViewTests : IDisposable
         service.ShouldHaveReceivedListRequest(Times.Once());
     }
 
-    /// <summary>プロジェクト選択中は対象と操作不可をパネルに渡し未指定に戻ると元の進行中の記録を渡します。</summary>
+    /// <summary>未指定で記録中に待機中のプロジェクトを選ぶと、選択先、進行中の記録がない状態、開始可能をパネルに渡し、未指定に戻ると元の進行中の記録を渡します。</summary>
     [Fact]
-    public void プロジェクト選択中は対象と操作不可をパネルに渡し未指定に戻ると元の進行中の記録を渡します()
+    public void 未指定で記録中に待機中のプロジェクトを選ぶとパネルに選択先と開始可能な状態を渡し未指定に戻ると元の進行中の記録を渡します()
     {
         Arrange進行中の記録を含む一覧();
 
@@ -112,7 +112,7 @@ public sealed class TimeRecorderViewTests : IDisposable
 
         操作パネル.Get(it => it.SelectedProject).Should().BeSameAs(Tested.Instance.SelectedProject);
         操作パネル.Get(it => it.ActiveRecord).Should().BeNull();
-        操作パネル.Get(it => it.CanOperate).Should().BeFalse();
+        操作パネル.Get(it => it.CanOperate).Should().BeTrue();
 
         Tested.Render(parameters => parameters.Add(it => it.SelectedProject, (Project?)null));
 

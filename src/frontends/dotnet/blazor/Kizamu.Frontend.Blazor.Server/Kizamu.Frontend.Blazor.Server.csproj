@@ -3,6 +3,14 @@
         <StaticWebAssetEndpointExclusionPattern>$(StaticWebAssetEndpointExclusionPattern);appsettings*.json</StaticWebAssetEndpointExclusionPattern>
     </PropertyGroup>
     <ItemGroup>
+        <Content Include="../../../../libraries/data-exchange/templates/distribution/KizamuData.xlsx"
+                 Link="wwwroot/templates/%(Filename)%(Extension)"
+                 ContentRoot="$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)/../../../../libraries/data-exchange/templates/distribution'))" />
+        <Content Include="../../../../libraries/data-exchange/templates/KizamuData.docx"
+                 Link="wwwroot/templates/%(Filename)%(Extension)"
+                 ContentRoot="$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)/../../../../libraries/data-exchange/templates'))" />
+    </ItemGroup>
+    <ItemGroup>
         <PackageReference Include="Yarp.ReverseProxy" />
         <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" />
     </ItemGroup>

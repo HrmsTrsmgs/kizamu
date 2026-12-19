@@ -215,6 +215,8 @@ ReactとNodeのイメージを作る場合は `./scripts/Build-ReactNodeImages.p
 
 各段階の詳しい達成条件、作業項目、開発の進捗は [GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) で確認できます。
 
+[Wordの標準ひな型](src/libraries/data-exchange/templates/KizamuData.docx)と[Excelの標準ひな型](src/libraries/data-exchange/templates/distribution/KizamuData.xlsx)には、作業記録の開始・終了日時とプロジェクト名の欄があります。画面からの入出力は開発中です。
+
 ## ライセンス
 
 Kizamuは [MIT License](LICENSE) で公開しています。依存ライブラリには、それぞれのライセンスが適用されます。

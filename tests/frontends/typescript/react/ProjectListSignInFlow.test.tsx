@@ -1,3 +1,4 @@
+import { constants as HttpStatus } from 'node:http2'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Project } from 'kizamu-domain-typescript'
 import { beforeEach, describe, it, vi } from 'vitest'
@@ -5,8 +6,13 @@ import App from '../../../../src/frontends/typescript/react/src/App'
 import { createGoogleSignInButtonMock } from './test/createGoogleSignInButtonMock'
 import { AuthenticationRequiredError } from '../../../../src/frontends/typescript/react/src/presentation/authentication/authenticationRequiredError'
 import type { ProjectGateway } from '../../../../src/frontends/typescript/react/src/presentation/projects/projectGateway'
+import type { TimeRecordGateway } from '../../../../src/frontends/typescript/react/src/presentation/timeRecords/timeRecordGateway'
 import { createProjectGatewayStubWith } from './test/createProjectGatewayStub'
 import { createTimeRecordGatewayStub } from './test/createTimeRecordGatewayStub'
+import { createProjectApiClient } from '../../../../src/frontends/typescript/react/src/infrastructure/projects/projectApiClient'
+import { createTimeRecordApiClient } from '../../../../src/frontends/typescript/react/src/infrastructure/timeRecords/timeRecordApiClient'
+import { setupFetchMock } from './infrastructure/fetchMock'
+import { readFetchRequest } from './infrastructure/httpRequest'
 
 describe('開発プロジェクトを取得できる利用者', () => {
   /** 通常の一覧応答に含めるプロジェクト。 */
@@ -63,6 +69,86 @@ it('ログアウトした利用者の遅い一覧応答は再ログイン後の�
   screen.getAllByRole('tab').map(
     /** @param tab 表示名や選択状態を確認するタブ要素。 */
     tab => tab.textContent).should.deep.equal(['未指定', '今の一覧'])
+})
+
+describe('ログイン後に両方の通信クライアントで一覧を取得する画面', () => {
+  /** 一覧と開始のHTTP要求を外部へ送らず、各ケースの応答に差し替えます。 */
+  const http = setupFetchMock()
+
+  // 07-接続-06 一覧の所属と画面の接続は未検証です。Reactの通信クライアントを通したタブ別表示を確認するときに解除します。
+  it.skip('ログイン後にタブを選ぶと一覧のprojectIdが選んだプロジェクトと一致する記録だけが表示されます', async () => {
+    const 調査の開始時刻 = '2026-08-01T10:30:00.000Z'
+    // プロジェクト一覧の「開発、調査」と逆の順で記録を返します。
+    const ログインする = arrangeProjectRecords('research', 'development', 調査の開始時刻)
+
+    ログインする()
+    fireEvent.click(await screen.findByRole('tab', { name: /調査/ }))
+
+    const list = await screen.findByRole('list', { name: '作業記録一覧' })
+    await waitFor(() => Array.from(list.querySelectorAll('li time'), it => it.getAttribute('datetime'))
+      .should.deep.equal([調査の開始時刻]))
+  })
+
+  /**
+   * 指定した順で二件の記録を返し、未指定の記録も含めます。
+   * @param firstProjectId 一件目の記録の所属先。
+   * @param secondProjectId 二件目の記録の所属先。
+   * @param researchStart 選択した調査タブの一覧で他の二件と区別する開始時刻。
+   * @returns 初回の一覧取得を開始するログイン操作。
+   */
+  function arrangeProjectRecords(firstProjectId: string, secondProjectId: string, researchStart: string) {
+    return arrangeSignInWithApiClients([
+      { id: '019cdeac-b600-7000-8000-000000000003', startedAt: researchStart, endedAt: null, projectId: firstProjectId },
+      { id: '019cdeac-b600-7000-8000-000000000002', startedAt: '2026-08-01T09:00:00Z', endedAt: null, projectId: secondProjectId },
+      { id: '019cdeac-b600-7000-8000-000000000001', startedAt: '2026-08-01T08:00:00Z', endedAt: null },
+    ])
+  }
+
+  // 07-接続-08 タブからの開始要求は未検証です。Reactの開始ボタンから送るJSONの所属を確認するときに解除します。
+  it.skip('プロジェクトタブで記録を開始すると選んだ識別子をJSONで送ります', async () => {
+    const ログインする = arrangeSignInWithApiClients([])
+    ログインする()
+    fireEvent.click(await screen.findByRole('tab', { name: /調査/ }))
+    const 開始ボタン = await screen.findByRole('button', { name: '記録を開始' })
+    await waitFor(() => 開始ボタン.should.toBeEnabled())
+    arrangeStartResponse()
+
+    fireEvent.click(開始ボタン)
+
+    await waitFor(() => http.request.should.have.callCount(1))
+    const request = readFetchRequest(http.request.mock.calls[0])
+    request.should.include({
+      url: '/api/time-records/start', method: 'POST', authorization: 'Bearer google-id-token', contentType: 'application/json',
+    })
+    JSON.parse(String(request.body)).should.deep.equal({ projectId: 'research' })
+  })
+
+  /** 一覧取得後の要求だけを観測し、調査プロジェクトで開始した記録を返します。 */
+  function arrangeStartResponse() {
+    http.request.mockClear()
+    http.arrangeNextJsonResponse({
+      id: '019cdeac-b600-7000-8000-000000000004', startedAt: '2026-08-01T11:00:00Z', endedAt: null, projectId: 'research',
+    }, HttpStatus.HTTP_STATUS_CREATED)
+  }
+
+  /**
+   * 開発と調査の一覧、記録一覧をそれぞれの通信クライアントで取得できる画面を用意します。
+   * @param records 記録一覧APIが返す、所属と時刻を含むJSONの各要素。
+   * @returns 初回の一覧取得を開始するログイン操作。
+   */
+  function arrangeSignInWithApiClients(records: readonly object[]) {
+    http.request.mockImplementation(async url => {
+      switch (url) {
+        case '/api/projects':
+          return Response.json([{ id: 'development', name: '開発' }, { id: 'research', name: '調査' }])
+        case '/api/time-records':
+          return Response.json(records)
+        default:
+          throw new Error('一覧以外の要求を受け取りました。')
+      }
+    })
+    return arrangeSignInApp(createProjectApiClient, createTimeRecordApiClient)
+  }
 })
 
 /**
@@ -124,17 +210,22 @@ function arrangeAppWithFailedList(error: Error) {
 }
 
 /**
- * 指定のプロジェクトサービスを利用する、ログイン前の画面を用意します。
+ * 指定のプロジェクトサービスと記録サービスを利用する、ログイン前の画面を用意します。
  * @param createProjects 受け取った ID トークンに対応するプロジェクトサービスを作る関数。
+ * @param createTimeRecords 記録サービスを作る関数。省略すると空の一覧を返す代役を使います。
  * @returns 描画済みのログイン入口へ認証結果を通知する操作。トークンを省略した場合は既定のテスト用資格情報を通知します。
  */
-function arrangeSignInApp(createProjects: (/** 認証結果として Google から受け取る ID トークン。 */ token: string) => ProjectGateway) {
+function arrangeSignInApp(
+  createProjects: (/** 認証結果として Google から受け取る ID トークン。 */ token: string) => ProjectGateway,
+  createTimeRecords: (/** 認証結果として Google から受け取る ID トークン。 */ token: string) => TimeRecordGateway =
+    () => createTimeRecordGatewayStub(),
+) {
   /** ログイン入口の描画と認証結果の通知に使う代役。 */
   const google = createGoogleSignInButtonMock()
   render(
     <App
       health={{ checkHealth: async () => true }}
-      createTimeRecords={() => createTimeRecordGatewayStub()}
+      createTimeRecords={createTimeRecords}
       createProjects={createProjects}
       renderGoogleButton={google.renderGoogleButton}
     />,
