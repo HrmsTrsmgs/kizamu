@@ -263,7 +263,7 @@ public sealed class TimeRecordOperationsTests
     }
 
     /// <summary>同じプロジェクトの前の完了記録が終わった後まで開始時刻を早められることを確かめます。</summary>
-    [Fact(Skip = "02-時刻修正-02 別の完了記録より後の修正を後続の例として登録します。この一件を対象にするテスト準備で解除します。")]
+    [Fact]
     public void 修正後の開始時刻が同じプロジェクトの別の完了記録の終了より後なら修正を保存します()
     {
         var 別の完了記録 = TimeRecord.Start(早い時刻, 開発).End(早い時刻.AddHours(1));
