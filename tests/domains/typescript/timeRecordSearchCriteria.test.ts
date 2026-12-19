@@ -122,8 +122,7 @@ describe('TimeRecordSearchCriteria', () => {
     })
   })
 
-  // 記録検索・TypeScriptのDomain 14: このグループのRGRで、この番号のRedに着手するときに解除する。
-  it.skip('検索条件にプロジェクトを加えても元の検索条件は絞り込まれません', () => {
+  it('検索条件にプロジェクトを加えても元の検索条件は絞り込まれません', () => {
     tested.belongingTo(開発)
 
     tested.matches(arrangeRecord({ project: 調査 })).should.equal(true)
