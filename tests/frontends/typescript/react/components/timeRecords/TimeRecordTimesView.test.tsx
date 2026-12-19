@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { TimeRecord } from 'kizamu-domain-typescript'
 import { Temporal } from 'temporal-polyfill'
 import { beforeEach, describe, it, vi } from 'vitest'
+import { should } from '../../../../../should.mjs'
 import TimeRecordTimesView from '../../../../../../src/frontends/typescript/react/src/components/timeRecords/TimeRecordTimesView'
 import { useTimeRecordTimes } from '../../../../../../src/frontends/typescript/react/src/presentation/timeRecords/useTimeRecordTimes'
 
@@ -40,6 +41,11 @@ describe('TimeRecordTimesView', () => {
 
     it('時刻を整形するフックへ渡した記録を引き渡します', () => {
       vi.mocked(useTimeRecordTimes).should.have.been.calledOnceWith(終了済み記録)
+    })
+
+    it('実質時間がなければ時間の欄の見出しは作業時間のままです', () => {
+      screen.getByText('作業時間', { exact: true }).should.toBeInTheDocument()
+      should.not.exist(screen.queryByText('実時間', { exact: true }))
     })
 
     it('整形済み時刻を開始・終了・作業時間に表示します', () => {
