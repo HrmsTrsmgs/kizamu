@@ -1,15 +1,17 @@
 # Azure共有デモのCI/CD
 
-現在の4画面・2 APIをGitHub ActionsとBicepで構成する。この定義は共有メモリによるデモを対象にする。Googleログインに使用する既存のWebクライアントIDを4画面と2 APIへ渡す。DBは別作業とする。
+現在の4画面・2 APIをGitHub ActionsとBicepで構成する。公開デモ向けにSQLiteをAzure Filesへ保存する構成を実装した。Googleログインに使用する既存のWebクライアントIDを4画面と2 APIへ渡す。この構成はAzureにまだ配備しておらず、実際のマウントとデータ保持は未確認である。
 
 ## 構成と更新
 
-- PRではnpmのlint・build・testと.NETのbuild・test、Bicepのコンパイルを実行する。
+- PRではnpmのlint・build・testと.NETのbuild・test、Bicepのコンパイルを実行する。コンパイル後、架空のIDによるローカルのスナップショット検証でDBパス・マウント・共有の構造を確認し、再デプロイ前後の共有IDと共有直下のSQLiteファイル名を照合する。Azureでの動作検証ではない。
 - mainへのpushとmainを選んだ手動実行では、検証成功後にAzureへデプロイする。
 - レジストリ、ログ、Container Apps環境、取得用IDを構成し、4種類のイメージをコミットSHAで登録する。
 - ReactとBlazorの各イメージを二つの画面へ配置する。画面の接続先は環境変数で固定し、APIは各実装につき1サービスとする。
 - 画面はHTTPSで公開し、APIのingressは環境内に限定する。画面の `/api` 中継は外部から利用できる。
 - 最後に4画面のHTTP応答とAPI healthを確認する。失敗はworkflowの失敗となる。デプロイ全体の自動ロールバックは行わない。
+
+ストレージアカウントはリソースグループIDから決定的に名前を生成し、StorageV2・Standard_LRSを使う。両APIにそれぞれ別のAzure Files SMB共有を用意し、各APIの `/data` にマウントして `kizamu.db` を保存する。4画面はこの共有を使わず、API間でもデータを共有しない。同じリソースグループ・アプリ名・共有を維持する再デプロイで保持する構成であり、リソースグループや共有を削除するとデータも失われる。ファイルのバックアップ・復元は任意で、今回の提供範囲外とする。
 
 通常のデプロイは `azure-demo` Environmentを使用する。同時デプロイは1件に制限し、実行中のデプロイを新しいpushで中断しない。
 
@@ -37,7 +39,7 @@ az bicep install --version v0.49.2
 ./scripts/Initialize-AzureDemo.ps1
 ```
 
-初回の実行者には、対象グループの作成・リソース管理・ロール割り当てと、GitHub Environment・変数の設定権限が必要となる。未登録のAzureリソースプロバイダーも登録する。
+初回の実行者には、対象グループの作成・リソース管理・ロール割り当てと、GitHub Environment・変数の設定権限が必要となる。初回セットアップは `Microsoft.Storage` を含む必要なAzureリソースプロバイダーを確認し、未登録なら登録完了まで待つ。既存環境でも永続化の初回デプロイ前に、登録権限のある実行者が初回セットアップを再実行する。`-Preview` は変更を行わず、未登録プロバイダーへの配備プレビューの成功は保証しない。今回、実際のAzureへの登録はまだ行っていない。
 
 セットアップでは以下を設定する。
 
@@ -94,6 +96,8 @@ Bicep CLI 0.49.2と公式Actionsを使用する。Actionsは確認したリリ�
 
 ## 現在の制約
 
-記録はAPIのメモリ上にある。イメージ更新やスケール停止で記録が消える。全サービスは最小0・最大1レプリカとし、アクセスがないと0台まで停止できる。
+全サービスはSingle active revision、最小0・最大1レプリカとし、アクセスがないと0台まで停止できる。ただし更新時に新旧revisionが一時的に並存し得るため、完全な単一書き込みを保証しない。
 
-Googleログインは、ReactとBlazorの公開用イメージをビルドするときにクライアントIDを含め、両APIには配置時に `GOOGLE_CLIENT_ID` を渡す。IDが未指定または形式不正なら、Azureの変更を始める前にデプロイスクリプトを停止する。公開前にGoogle側の4画面の承認済みJavaScript生成元、公開環境でのログインと利用者別の操作を確認する。ページ・healthの検証だけではログインの動作を保証しない。DB・カスタムドメイン・ポートフォリオのポータルサイトはこの構成の対象外である。
+SQLiteはネットワークファイルシステム上の同期・ロックの問題によりデータが破損する恐れがあり、公開デモではそのリスクを許容する。WALはネットワークファイルシステムに対応しない。両バックエンドのローカルで `PRAGMA journal_mode` が `delete` であることは確認済みだが、Azure Files上の安全性を保証するものではない。[SQLiteのネットワーク利用](https://sqlite.org/useovernet.html)、[WALの制約](https://sqlite.org/wal.html)、[Container Appsのストレージマウント](https://learn.microsoft.com/en-us/azure/container-apps/storage-mounts)
+
+Googleログインは、ReactとBlazorの公開用イメージをビルドするときにクライアントIDを含め、両APIには配置時に `GOOGLE_CLIENT_ID` を渡す。IDが未指定または形式不正なら、Azureの変更を始める前にデプロイスクリプトを停止する。公開前にGoogle側の4画面の承認済みJavaScript生成元、公開環境でのログインと利用者別の操作を確認する。ページ・healthの検証だけではログインの動作を保証しない。自分用SQL Server実運用・カスタムドメイン・ポートフォリオのポータルサイトはこの構成の対象外である。
