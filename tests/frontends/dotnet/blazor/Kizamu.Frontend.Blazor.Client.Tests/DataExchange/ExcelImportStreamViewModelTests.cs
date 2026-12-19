@@ -89,7 +89,7 @@ public sealed class ExcelImportStreamViewModelTests
     }
 
     /// <summary>入力を指定しただけでは読み取りが始まらないことを確認します。</summary>
-    [Fact(Skip = "[Excel取り込みStream 4] Stream入力を実行時まで開かない契約の実装時に解除します。")]
+    [Fact]
     public void Excelの入力を指定しただけではストリームを開きません()
     {
         var (開く, 開いた入力) = Arrange取り込み用Excel();
