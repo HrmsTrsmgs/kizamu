@@ -34,7 +34,7 @@ export default function AuthenticatedTimeRecordsView({ timeRecords, projectGatew
   /** タブの一覧と選択操作、および登録ダイアログが使う状態と操作。 */
   const { tabs, isListUnconfirmed, selectedProject, selectProject, getAdjacentTabIndex, registration } = useProjectTabs(projectGateway)
   /** 各タブの操作欄と一覧に渡す記録状態と切り替え操作。 */
-  const { recordsFor, activeRecordFor, endRecording, ...recorder } = useTimeRecorder(timeRecords)
+  const { recordsFor, activeRecordFor, endRecording, startRecordingFor, ...recorder } = useTimeRecorder(timeRecords)
   /** 選択中のプロジェクトに属する進行中の記録。 */
   const selectedActiveRecord = selectedProject ? activeRecordFor(selectedProject) : null
 
@@ -66,10 +66,11 @@ export default function AuthenticatedTimeRecordsView({ timeRecords, projectGatew
             <TimeRecorderPanel
               heading={selectedProject.name}
               activeRecord={selectedActiveRecord}
-              canOperate={recorder.canOperate && selectedActiveRecord !== null}
+              canOperate={recorder.canOperate}
               isStateUnconfirmed={recorder.isStateUnconfirmed}
               toggleRecording={() => {
                 if (selectedActiveRecord) void endRecording(selectedActiveRecord)
+                else void startRecordingFor(selectedProject)
               }}
             />
             <TimeRecordListView records={recordsFor(selectedProject)} />

@@ -46,8 +46,7 @@ describe('プロジェクトごとの記録画面', () => {
       await screen.findByRole('tab', { name: /開発.*記録中/ })
     })
 
-    // 07-画面-02 待機中のタブからの開始操作は未検証です。Reactで選択先のプロジェクトへ開始要求を接続するときに解除します。
-    it.skip('別のプロジェクトが記録中に待機中のタブで開始すると選んだプロジェクトへ開始を要求します', async () => {
+    it('別のプロジェクトが記録中に待機中のタブで開始すると選んだプロジェクトへ開始を要求します', async () => {
       fireEvent.click(screen.getByRole('tab', { name: /調査/ }))
       開始要求.should.have.callCount(0)
 

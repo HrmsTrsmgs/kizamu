@@ -38,6 +38,12 @@ export function useTimeRecorder(timeRecords: TimeRecordGateway) {
      */
     endRecording: (record: Parameters<typeof viewModel.endRecording>[0]) => viewModel.endRecording(record),
     /**
+     * 指定したプロジェクトの記録開始を要求します。
+     * @param project 記録を開始する所属先。
+     * @returns 開始要求とモデルの状態更新が完了する Promise。操作できない状態では要求せずに完了します。
+     */
+    startRecordingFor: (project: Parameters<typeof viewModel.startRecordingFor>[0]) => viewModel.startRecordingFor(project),
+    /**
      * 記録中なら終了を、待機中なら開始を要求します。
      * @returns 操作とモデルの状態更新が完了する Promise。操作できない状態では要求せずに完了します。
      */
