@@ -1,4 +1,4 @@
-import { TimeRecordApportionment, type Project, type TimeRecord } from 'kizamu-domain-typescript'
+import { TimeRecordApportionment, type Project, type TimeRecord, type TimeRecordApportionmentResult } from 'kizamu-domain-typescript'
 import type { Temporal } from 'temporal-polyfill'
 import { AuthenticationRequiredError } from '../authentication/authenticationRequiredError'
 import type { TimeRecordGateway } from './timeRecordGateway'
@@ -59,6 +59,17 @@ export class TimeRecorderViewModel {
   apportionedDurationFor(record: TimeRecord): Temporal.Duration | null {
     return TimeRecordApportionment.calculate(this.snapshot.records.filter(current => !current.isRecording))
       .find(allocation => allocation.record.id === record.id)?.duration ?? null
+  }
+
+  /**
+   * 指定した記録の時間帯ごとの並行数を時系列で返す仮宣言です。
+   * @param record 時間帯を取得する記録。
+   * @returns 按分の時間帯。記録中の場合は null。
+   * @throws 実質時間14で実装するまで呼び出すと未実装エラーになります。
+   */
+  apportionedPeriodsFor(record: TimeRecord): TimeRecordApportionmentResult['periods'] | null {
+    void record
+    throw new Error('時間帯ごとの並行数の取得は未実装です。')
   }
 
   /** セッションの最初の一度だけ記録一覧を取得します。 */

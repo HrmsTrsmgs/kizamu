@@ -75,6 +75,21 @@ describe('TimeRecorderViewModel', () => {
         should.equal(tested.apportionedDurationFor(調査の重なる記録)?.total('minutes'), 90)
       })
 
+      // 実質時間 14: 終了済みの記録の時間帯ごとの並行数を時系列で画面へ渡す契約です。公開APIは仮宣言です。
+      // Domainの時間帯ごとの並行数の取得（実質時間5）の契約を画面へ接続するときに解除する。
+      it.skip('重なり方が途中で変わる記録の時間帯ごとの並行数を時系列で取得できます', async () => {
+        /** 開始時刻から2時間の開発の記録。 */
+        const 開発の重なる記録 = new TimeRecord('development-record', 開始時刻, 開始時刻.add({ hours: 2 }), 開発)
+        /** 開発の記録の1時間後に始まり、1時間重なる調査の記録。 */
+        const 調査の重なる記録 = new TimeRecord('research-record', 開始時刻.add({ hours: 1 }), 開始時刻.add({ hours: 3 }), 調査)
+        await arrangeLoadedRecords([開発の重なる記録, 調査の重なる記録])
+
+        ;[tested.apportionedPeriodsFor(開発の重なる記録)].should.toStrictEqual([[
+          { startedAt: 開始時刻, endedAt: 開始時刻.add({ hours: 1 }), concurrentCount: 1 },
+          { startedAt: 開始時刻.add({ hours: 1 }), endedAt: 開始時刻.add({ hours: 2 }), concurrentCount: 2 },
+        ]])
+      })
+
       it('未指定を選ぶと所属のない記録だけを取得できます', async () => {
         await arrangeLoadedRecords([所属付きの記録, 過去の記録])
 
@@ -92,6 +107,20 @@ describe('TimeRecorderViewModel', () => {
       should.equal(tested.apportionedDurationFor(調査の終了済み記録)?.total('minutes'), 120)
     })
 
+    // 実質時間 16: 記録中の記録は按分の対象に含めず、終了済みの記録の時間帯を重なりで分けない契約です。公開APIは仮宣言です。
+    // 実質時間14の時間帯ごとの並行数の取得ができ、記録中の記録の扱いを固定するときに解除する。
+    it.skip('記録中の記録と重なる終了済みの記録の時間帯は重なりで分けず並行数1の一つです', async () => {
+      /** 開始時刻から2時間の調査の記録。 */
+      const 調査の終了済み記録 = new TimeRecord('research-record', 開始時刻, 開始時刻.add({ hours: 2 }), 調査)
+      /** 調査の記録の1時間後に始まり、まだ終了していない開発の記録。 */
+      const 開発の進行中記録 = new TimeRecord('development-record', 開始時刻.add({ hours: 1 }), null, 開発)
+      await arrangeLoadedRecords([調査の終了済み記録, 開発の進行中記録])
+
+      ;[tested.apportionedPeriodsFor(調査の終了済み記録)].should.toStrictEqual([[
+        { startedAt: 開始時刻, endedAt: 開始時刻.add({ hours: 2 }), concurrentCount: 1 },
+      ]])
+    })
+
     describe('進行中の記録', () => {
       let 開発の記録: TimeRecord
       let 調査の記録: TimeRecord
@@ -105,6 +134,14 @@ describe('TimeRecorderViewModel', () => {
         await arrangeLoadedRecords([開発の記録])
 
         should.equal(tested.apportionedDurationFor(開発の記録), null)
+      })
+
+      // 実質時間 15: 記録中の記録には時間帯ごとの並行数を出さず、nullで表す契約です。公開APIは仮宣言です。
+      // 実質時間14の時間帯ごとの並行数の取得ができ、記録中の記録の扱いを固定するときに解除する。
+      it.skip('記録中の記録の時間帯ごとの並行数はnullです', async () => {
+        await arrangeLoadedRecords([開発の記録])
+
+        should.equal(tested.apportionedPeriodsFor(開発の記録), null)
       })
 
       it('複数のプロジェクトで記録中ならそれぞれの操作対象を取得できます', async () => {

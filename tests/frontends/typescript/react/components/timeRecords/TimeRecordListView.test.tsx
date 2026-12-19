@@ -33,6 +33,20 @@ describe('TimeRecordListView', () => {
       .should.toStrictEqual([進行中の記録, 終了済み記録])
   })
 
+  // 実質時間・部品契約 1: Blazorの各行の時刻表示にはその行の記録の実質時間を渡す契約に対応します。
+  // Reactの一覧から各行への実質時間の受け渡しを確認する工程で解除する。
+  it.skip('各行の時刻表示にはその行の記録の実質時間を渡します', () => {
+    /** 実質時間45分を渡す、1時間の終了済み記録。 */
+    const 一時間の終了済み記録 = new TimeRecord('one-hour-record', 終了済み記録.startedAt, 進行中の記録.startedAt)
+    render(<TimeRecordListView
+      records={[進行中の記録, 一時間の終了済み記録]}
+      apportionedDurationFor={record => record.isRecording ? null : Temporal.Duration.from({ minutes: 45 })}
+    />)
+
+    vi.mocked(TimeRecordTimesView).mock.calls.map(([props]) => props.apportionedDuration)
+      .should.toStrictEqual([null, Temporal.Duration.from({ minutes: 45 })])
+  })
+
   it('一覧では進行中の記録だけに記録中の印を付けます', () => {
     render(<TimeRecordListView records={[終了済み記録, 進行中の記録]} />)
 
