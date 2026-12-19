@@ -18,8 +18,7 @@ afterEach(async () => {
   await tested.close()
 })
 
-// 07-本人取得-02 本人情報取得は未実装です。Nodeで本人のプロジェクトを返すときに解除します。
-test.skip('プロジェクトを登録した利用者が本人情報を要求すると本人の全プロジェクトだけが識別子と名前を含むJSONのprojects配列で返ります', async () => {
+test('プロジェクトを登録した利用者が本人情報を要求すると本人の全プロジェクトだけが識別子と名前を含むJSONのprojects配列で返ります', async () => {
   /** 本人が登録した開発プロジェクトの識別子。 */
   const 開発ID = await arrangeRegisteredProject('first-user', '開発')
   /** 本人が登録した確認プロジェクトの識別子。 */
