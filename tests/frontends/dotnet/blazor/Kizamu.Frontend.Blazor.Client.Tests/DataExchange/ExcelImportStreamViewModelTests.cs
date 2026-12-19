@@ -117,7 +117,7 @@ public sealed class ExcelImportStreamViewModelTests
     }
 
     /// <summary>追記が完了したモデルが所有していた入力を破棄することを確認します。</summary>
-    [Fact(Skip = "[Excel取り込みStream 6] 正常完了時の入力の破棄契約の実装時に解除します。")]
+    [Fact]
     public async Task 追記が完了すると取り込みモデルが開いた入力は閉じられます()
     {
         var 開いた入力 = ArrangeExcelの追記();
