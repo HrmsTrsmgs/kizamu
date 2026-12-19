@@ -13,7 +13,7 @@ public sealed class ProjectTabsViewModel
     Task? projectLoad;
 
     /// <summary>未指定タブだけがある状態でプロジェクトタブを初期化します。</summary>
-    /// <param name="gateway">プロジェクトの取得と登録を行うサービス。</param>
+    /// <param name="gateway">プロジェクトの取得、登録、名前変更を行うサービス。</param>
     public ProjectTabsViewModel(IProjectGateway gateway)
     {
         this.gateway = gateway;

@@ -5,7 +5,10 @@
 @if (isOpen)
 {
     <section aria-label="プロジェクト管理">
-        @foreach (var project in ViewModel.Tabs.OfType<Project>())
+        @foreach (var project in
+            (from project in ViewModel.Tabs
+             where project is not null
+             select project))
         {
             <button type="button" aria-label="@($"{project.Name}の名前を変更")"
                     @onclick="() => OpenProjectRename(project)">@project.Name の名前を変更</button>
