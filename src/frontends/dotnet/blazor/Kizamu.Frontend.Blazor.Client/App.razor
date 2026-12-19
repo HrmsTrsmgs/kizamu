@@ -4,8 +4,12 @@
 @using Kizamu.Frontend.Blazor.Presentation.Authentication
 @using Kizamu.Frontend.Blazor.Presentation.Projects
 @using Kizamu.Frontend.Blazor.Client.DataExchange
+@using Kizamu.Frontend.Blazor.Infrastructure.DataExchange
+@using Kizamu.Frontend.Blazor.Presentation.DataExchange
+@using Microsoft.Extensions.DependencyInjection
 @using Microsoft.AspNetCore.Components.Forms
 @using Microsoft.JSInterop
+@inject IServiceProvider Services
 @inject HttpClient Http
 @inject IJSRuntime JS
 @inject Func<string, ITimeRecordGateway> CreateAuthenticatedTimeRecords
@@ -44,12 +48,16 @@
         <a href="@ExcelExportViewModel.StandardExcelTemplatePath" download>Excelひな型をダウンロード</a>
         <label>出力に使うExcelひな型<InputFile OnChange="args => ExcelExport.SelectTemplate(args.File)" accept=".xlsx" /></label>
         <button type="button" @onclick="() => ExcelExport.DownloadAsync(currentSession)">本人のデータをExcelでダウンロード</button>
-        <label>取り込むExcelファイル<InputFile id="excel-import-file" accept=".xlsx" /></label>
+        <label>取り込むExcelファイル<InputFile id="excel-import-file" accept=".xlsx" OnChange="args => importFile = args.File" /></label>
         <fieldset>
             <legend>取り込み方法</legend>
-            <label><input type="radio" name="excel-import-method" checked />再構築</label>
-            <label><input type="radio" name="excel-import-method" />追記</label>
+            <label><input type="radio" name="excel-import-method" checked @onchange="() => append = false" />再構築</label>
+            <label><input type="radio" name="excel-import-method" @onchange="() => append = true" />追記</label>
         </fieldset>
+        @if (importGateway is not null)
+        {
+            <button type="button" disabled="@(importFile is null || !append)" @onclick="AppendAsync">Excelを取り込む</button>
+        }
         @if (tabs.Registration.IsOpen)
         {
             <ProjectRegistrationDialog @bind-ProjectName="tabs.Registration.ProjectName"
@@ -65,10 +73,44 @@
 
 @code {
     /// <summary>この画面のログイン状態とセッションの終了を管理するモデルです。</summary>
-    RecordingSessionViewModel Sessions => field ??= new(CreateAuthenticatedTimeRecords, CreateAuthenticatedProjects);
+    RecordingSessionViewModel Sessions => field ??= new(CreateTimeRecords, CreateAuthenticatedProjects);
 
     /// <summary>この画面のExcelひな型選択と出力操作を管理するモデルです。</summary>
     ExcelExportViewModel ExcelExport => field ??= new(Http, JS);
+
+    /// <summary>本人の認証結果に対応する取り込み先です。未接続の場合は取り込み操作を表示しません。</summary>
+    IDataImportGateway? importGateway;
+
+    /// <summary>取り込むExcelファイルです。</summary>
+    IBrowserFile? importFile;
+
+    /// <summary>追記が選択されているかどうかを保持します。</summary>
+    bool append;
+
+    /// <summary>新しいセッションの記録サービスと取り込み先を同じ認証結果に結び付け、選択状態を初期化します。</summary>
+    /// <param name="token">新しいセッションの認証結果。</param>
+    /// <returns>同じ本人の記録サービス。</returns>
+    ITimeRecordGateway CreateTimeRecords(string token)
+    {
+        var records = CreateAuthenticatedTimeRecords(token);
+        importGateway = Services.GetService<Func<string, IDataImportGateway>>()?.Invoke(token);
+        importFile = null;
+        append = false;
+        return records;
+    }
+
+    /// <summary>選択したExcelのプロジェクトと作業記録を本人の保存先へ一括で渡します。</summary>
+    async Task AppendAsync()
+    {
+        var file = importFile!;
+        var gateway = importGateway!;
+        using var source = file.OpenReadStream(file.Size);
+        using var workbook = new MemoryStream();
+        await source.CopyToAsync(workbook);
+        workbook.Position = 0;
+        var (records, projects) = ExcelTimeRecordImporter.Import(workbook);
+        await gateway.AppendAsync(projects, records);
+    }
 
     /// <summary>選択タブから記録画面の表示領域を参照する固有のIDです。</summary>
     readonly string timeRecorderPanelId = $"time-recorder-panel-{Guid.NewGuid():N}";
