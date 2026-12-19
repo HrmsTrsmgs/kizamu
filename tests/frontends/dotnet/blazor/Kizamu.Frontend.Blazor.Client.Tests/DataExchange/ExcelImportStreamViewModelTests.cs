@@ -49,28 +49,43 @@ public sealed class ExcelImportStreamViewModelTests
     }
 
     /// <summary>入力を開いて追記操作を実行するとExcelの全データと所属を一つの要求に渡すことを確認します。</summary>
-    [Fact(Skip = "[Excel取り込みStream 3] Stream入力からの追記操作の実装時に解除します。")]
+    [Fact]
     public async Task Excelの入力を追記で取り込むと保存先に全プロジェクトと所属記録を一括で渡します()
     {
         ArrangeExcelの追記();
 
         await tested.ImportAsync();
 
-        var (プロジェクト一覧, 作業記録一覧) = 保存要求.Should().ContainSingle().Which;
+        var (プロジェクト一覧, 作業記録一覧) = 保存要求.Single();
         プロジェクト一覧.Select(it => (it.Name, it.IsArchived)).Should().BeEquivalentTo(
             new[] { ("資料作成", false), ("調査", false) });
         var 資料作成 = プロジェクト一覧.Single(it => it.Name == "資料作成");
 
         作業記録一覧.Should().HaveCount(2);
-        var 完了した記録 = 作業記録一覧.Should().ContainSingle(
-            it => it.StartedAt == new DateTimeOffset(2026, 11, 30, 9, 15, 20, TimeSpan.FromHours(9))).Which;
+        var 完了した記録 = 作業記録一覧.Single(
+            it => it.StartedAt == new DateTimeOffset(2026, 11, 30, 9, 15, 20, TimeSpan.FromHours(9)));
         完了した記録.EndedAt.Should().Be(new DateTimeOffset(2026, 11, 30, 10, 45, 31, TimeSpan.FromHours(9)));
         完了した記録.Project.Should().BeSameAs(資料作成);
 
-        var 進行中の記録 = 作業記録一覧.Should().ContainSingle(
-            it => it.StartedAt == new DateTimeOffset(2026, 11, 30, 13, 0, 0, TimeSpan.FromHours(9))).Which;
+        var 進行中の記録 = 作業記録一覧.Single(
+            it => it.StartedAt == new DateTimeOffset(2026, 11, 30, 13, 0, 0, TimeSpan.FromHours(9)));
         進行中の記録.EndedAt.Should().BeNull();
         進行中の記録.Project.Should().BeNull();
+    }
+
+    /// <summary>再構築を選んで取り込むときに追記要求を送らないことを確認します。</summary>
+    [Fact]
+    public async Task 再構築を選んでExcelを取り込んでも追記要求を送りません()
+    {
+        var (開く, _) = Arrange取り込み用Excel();
+        tested.SelectFile(開く);
+        tested.SelectMethod(ExcelImportMethod.Rebuild);
+
+        var 例外 = await Record.ExceptionAsync(tested.ImportAsync);
+        if (例外 is not null)
+            例外.Should().BeOfType<NotImplementedException>();
+
+        保存要求.Should().BeEmpty();
     }
 
     /// <summary>入力を指定しただけでは読み取りが始まらないことを確認します。</summary>
@@ -93,7 +108,7 @@ public sealed class ExcelImportStreamViewModelTests
 
         await tested.ImportAsync();
 
-        var (_, 作業記録一覧) = 保存要求.Should().ContainSingle().Which;
+        var (_, 作業記録一覧) = 保存要求.Single();
         作業記録一覧.Select(it => it.StartedAt).Should().BeEquivalentTo(
             [
                 new DateTimeOffset(2026, 11, 30, 9, 15, 20, TimeSpan.FromHours(9)),
@@ -109,7 +124,7 @@ public sealed class ExcelImportStreamViewModelTests
 
         await tested.ImportAsync();
 
-        開いた入力.Should().ContainSingle().Which.CanRead.Should().BeFalse();
+        開いた入力.Single().CanRead.Should().BeFalse();
     }
 
     /// <summary>入力の読み取りが失敗しても、開いたストリームを破棄することを確認します。</summary>
@@ -122,7 +137,7 @@ public sealed class ExcelImportStreamViewModelTests
 
         _ = await Record.ExceptionAsync(tested.ImportAsync);
 
-        var 入力 = 開いた入力.Should().ContainSingle().Which;
+        var 入力 = 開いた入力.Single();
         入力.Failed.Should().BeTrue();
         入力.CanRead.Should().BeFalse();
     }
