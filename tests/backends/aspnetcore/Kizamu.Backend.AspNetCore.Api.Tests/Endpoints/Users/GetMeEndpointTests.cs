@@ -40,7 +40,7 @@ public sealed class GetMeEndpointTests(
 
     /// <summary>別の利用者のプロジェクトが保存済みでも、本人にプロジェクトがなければ空配列を含む成功応答になることを確かめます。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
-    [Fact(Skip = "07-本人取得-03 プロジェクト未登録の本人情報取得は未検証です。ASP.NET Coreでプロジェクトが0件のときの応答を確認するときに解除します。")]
+    [Fact]
     public async Task プロジェクトを登録していない利用者が本人情報を要求するとHTTPOKとprojectsが空配列のJSONが返ります()
     {
         Arrange保存済みのプロジェクト("second-user", new Project("調査", "third-project"));
