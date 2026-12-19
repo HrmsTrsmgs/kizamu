@@ -69,4 +69,8 @@ describe('formatApportionedPercentage', () => {
   it('並行数が1の場合は100%と表示します', () => {
     formatApportionedPercentage(1).should.equal('100%')
   })
+
+  it('並行数が2の場合は50%と表示します', () => {
+    formatApportionedPercentage(2).should.equal('50%')
+  })
 })
