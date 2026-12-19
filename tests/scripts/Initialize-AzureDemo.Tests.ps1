@@ -153,7 +153,7 @@ function Expect-Role([string]$Principal, [string]$Role, [string]$Scope, [bool]$E
 必要なプロバイダー登録が全て済んでいるケースならtrue。
 #>
 function Expect-AzureSetup([bool]$ExistingRoles, [bool]$Registered) {
-    foreach ($provider in @('Microsoft.App', 'Microsoft.ContainerRegistry', 'Microsoft.ManagedIdentity', 'Microsoft.OperationalInsights')) {
+    foreach ($provider in @('Microsoft.App', 'Microsoft.ContainerRegistry', 'Microsoft.ManagedIdentity', 'Microsoft.OperationalInsights', 'Microsoft.Storage')) {
         Expect-Cli "az provider show --namespace $provider --query registrationState -o tsv" ($Registered ? 'Registered' : 'NotRegistered')
         if (-not $Registered) { Expect-Cli "az provider register --namespace $provider --wait --output none" }
     }
