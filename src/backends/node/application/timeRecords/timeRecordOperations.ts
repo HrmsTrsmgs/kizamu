@@ -68,13 +68,13 @@ export class TimeRecordOperations {
    * @param startedAt 修正後の開始時刻。
    * @param endedAt 修正後の終了時刻。
    * @throws {TimeRecordNotFoundError} この利用者の保存先に指定した記録がない場合。
-   * @throws {TimeRecordOverlapError} 修正対象以外の保存済み記録がある場合。
+   * @throws {TimeRecordOverlapError} 修正対象以外の記録の開始時刻より修正後の終了時刻が後の場合。
    */
   correctTimes(id: string, startedAt: Temporal.Instant, endedAt: Temporal.Instant): void {
     this.repository.update(id,
       /** @param record 処理の対象となる一件の時間記録。 */
       (record) => {
-        if (this.repository.all().some((other) => other.id !== record.id)) {
+        if (this.repository.all().some((other) => other.id !== record.id && endedAt.epochNanoseconds > other.startedAt.epochNanoseconds)) {
           throw new TimeRecordOverlapError()
         }
         return record.correctTimes(startedAt, endedAt)
@@ -101,5 +101,5 @@ export class TimeRecordAlreadyRecordingError extends Error {
   }
 }
 
-/** 修正対象以外の保存済み記録があることを示します。 */
+/** 修正対象以外の記録の開始時刻より修正後の終了時刻が後であることを示します。 */
 export class TimeRecordOverlapError extends Error {}
