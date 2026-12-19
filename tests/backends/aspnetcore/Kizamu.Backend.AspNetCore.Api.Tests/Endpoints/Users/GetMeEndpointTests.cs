@@ -22,7 +22,7 @@ public sealed class GetMeEndpointTests(
 {
     /// <summary>本人情報取得の JSON 応答には、本人に属する全プロジェクトの識別子と名前が含まれることを確かめます。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
-    [Fact(Skip = "07-本人取得-01 本人情報取得は未実装です。ASP.NET Coreで本人のプロジェクトを返すときに解除します。")]
+    [Fact]
     public async Task プロジェクトを登録した利用者が本人情報を要求すると本人の全プロジェクトだけが識別子と名前を含むJSONのprojects配列で返ります()
     {
         Arrange保存済みのプロジェクト("first-user", new Project("開発", "first-project"), new Project("確認", "second-project"));
@@ -64,6 +64,44 @@ public sealed class GetMeEndpointTests(
         var json = await response.Content.ReadFromJsonAsync<JsonObject>(CancellationToken);
         json.Should().NotBeNull();
         json.Select(it => it.Key).Should().Equal("projects");
+    }
+
+    /// <summary>認証済みでも同一オリジンを示さない要求が拒否されることを確かめます。</summary>
+    /// <param name="origin">Sec-Fetch-Site の値。null は省略を表します。</param>
+    /// <returns>テスト操作と検証の完了を表すタスク。</returns>
+    [Theory(Skip = "07-本人取得-13 要求元の検証は未実装です。ASP.NET Coreで同一オリジンを示さない要求を確認するときに解除します。")]
+    [MemberData(nameof(同一オリジンを示さないヘッダー値))]
+    public async Task 認証済みでも同一オリジンを示さずに本人情報を要求するとHTTPForbiddenが返ります(string? origin)
+    {
+        using var response = await HTTP要求を送る(HttpMethod.Get, "/api/me", 認証情報を用意する(), origin);
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    /// <summary>認証と要求元の両条件を満たさない場合、要求元の拒否が優先されることを確かめます。</summary>
+    /// <returns>テスト操作と検証の完了を表すタスク。</returns>
+    [Fact(Skip = "07-本人取得-15 要求元と認証の優先順は未検証です。ASP.NET Coreで両条件を満たさない要求を確認するときに解除します。")]
+    public async Task 認証情報と同一オリジンを欠く本人情報要求にはHTTPForbiddenが返ります()
+    {
+        using var response = await HTTP要求を送る(HttpMethod.Get, "/api/me", null);
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    /// <summary>同一オリジンでも認証情報のない要求が拒否されることを確かめます。</summary>
+    /// <returns>テスト操作と検証の完了を表すタスク。</returns>
+    [Fact(Skip = "07-本人取得-17 認証失敗は未検証です。ASP.NET Coreで認証情報の欠落を確認するときに解除します。")]
+    public async Task 同一オリジンでも認証情報なしで本人情報を要求するとHTTPUnauthorizedが返ります()
+    {
+        using var response = await HTTP要求を送る(HttpMethod.Get, "/api/me", null, 同一オリジン);
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    /// <summary>同一オリジンでも無効な認証情報による要求が拒否されることを確かめます。</summary>
+    /// <returns>テスト操作と検証の完了を表すタスク。</returns>
+    [Fact(Skip = "07-本人取得-19 認証失敗は未検証です。ASP.NET Coreで無効な認証情報を確認するときに解除します。")]
+    public async Task 同一オリジンでも無効な認証情報で本人情報を要求するとHTTPUnauthorizedが返ります()
+    {
+        using var response = await HTTP要求を送る(HttpMethod.Get, "/api/me", new("Bearer", "invalid"), 同一オリジン);
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
     /// <summary>指定した利用者に対応する保存先へプロジェクトを登録します。</summary>

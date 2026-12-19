@@ -2,13 +2,16 @@ import { constants as HttpStatus } from 'node:http2'
 import type { FastifyInstance } from 'fastify'
 import { afterEach, beforeEach, test } from 'vitest'
 import { createApp } from '../../../../../src/backends/node/app.js'
-import { authorization, createTokenVerifierMock } from '../authentication/endpointAuthenticationTestSupport.js'
+import { arrangeNextUnidentifiedUser, authorization, createTokenVerifierMock, 同一オリジンを示さないヘッダー値 } from '../authentication/endpointAuthenticationTestSupport.js'
 
 /** 各ケースで本人の認証とプロジェクトの保存先を独立させた業務API。 */
 let tested: FastifyInstance
+/** 本人確認の結果と呼び出しをケースごとに観測する検証器。 */
+let verifyToken: ReturnType<typeof createTokenVerifierMock>
 
 beforeEach(() => {
-  tested = createApp({ verify: createTokenVerifierMock() })
+  verifyToken = createTokenVerifierMock()
+  tested = createApp({ verify: verifyToken })
 })
 
 afterEach(async () => {
@@ -60,6 +63,52 @@ test.skip('認証済み利用者が本人情報を要求するとJSONのルー�
 
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
   response.json().should.be.an('object').and.have.all.keys('projects')
+})
+
+// 07-本人取得-14 要求元の検証は未実装です。Nodeで同一オリジンを示さない要求を確認するときに解除します。
+test.skip.each(同一オリジンを示さないヘッダー値)('認証済みでも同一オリジンを示さずに本人情報を要求するとHTTP Forbiddenが返ります (%s)', async (
+  /** Sec-Fetch-Siteの値。 */
+  origin
+) => {
+  /** 有効な資格情報と指定した要求元による応答。 */
+  const response = await tested.inject({ method: 'GET', url: '/api/me', headers: {
+    authorization: authorization(), ...(origin === undefined ? {} : { 'sec-fetch-site': origin }),
+  } })
+  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_FORBIDDEN)
+})
+
+// 07-本人取得-16 要求元と認証の優先順は未検証です。Nodeで両条件を満たさない要求を確認するときに解除します。
+test.skip('認証情報と同一オリジンを欠く本人情報要求にはHTTP Forbiddenが返ります', async () => {
+  /** 認証情報と要求元のヘッダーを欠く要求の応答。 */
+  const response = await tested.inject({ method: 'GET', url: '/api/me' })
+  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_FORBIDDEN)
+})
+
+// 07-本人取得-18 認証失敗は未検証です。Nodeで認証情報の欠落を確認するときに解除します。
+test.skip('同一オリジンでも認証情報なしで本人情報を要求するとHTTP Unauthorizedが返ります', async () => {
+  /** 同一オリジンで認証情報を欠く要求の応答。 */
+  const response = await tested.inject({ method: 'GET', url: '/api/me', headers: { 'sec-fetch-site': 'same-origin' } })
+  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
+})
+
+// 07-本人取得-20 認証失敗は未検証です。Nodeで無効な認証情報を確認するときに解除します。
+test.skip('同一オリジンでも無効なBearer認証情報で本人情報を要求するとHTTP Unauthorizedが返ります', async () => {
+  arrangeNextUnidentifiedUser(verifyToken)
+
+  /** 同一オリジンで無効な認証情報を渡した要求の応答。 */
+  const response = await tested.inject({ method: 'GET', url: '/api/me', headers: {
+    authorization: 'Bearer invalid', 'sec-fetch-site': 'same-origin',
+  } })
+  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
+})
+
+// 07-本人取得-21 要求元の検証と本人確認の処理順は未検証です。Nodeで同一オリジンを示さない要求時の検証器呼び出しを確認するときに解除します。
+test.skip('同一オリジンを示さない本人情報要求では本人確認の検証器を呼び出しません', async () => {
+  /** 有効な資格情報を持ち、要求元を示さない本人情報要求の応答。 */
+  const response = await tested.inject({ method: 'GET', url: '/api/me', headers: { authorization: authorization() } })
+
+  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_FORBIDDEN)
+  verifyToken.should.not.toHaveBeenCalled()
 })
 
 /**

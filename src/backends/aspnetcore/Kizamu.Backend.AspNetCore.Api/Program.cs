@@ -6,6 +6,7 @@ using Kizamu.Backend.AspNetCore.Infrastructure.Projects;
 using Kizamu.Backend.AspNetCore.Api.Endpoints.Health;
 using Kizamu.Backend.AspNetCore.Api.Endpoints.TimeRecords;
 using Kizamu.Backend.AspNetCore.Api.Endpoints.Projects;
+using Kizamu.Backend.AspNetCore.Api.Endpoints.Users;
 
 var app = CreateApplication(args);
 app.Run();
@@ -24,6 +25,8 @@ static WebApplication CreateApplication(string[] args)
 
     var app = builder.Build();
     app.MapHealthEndpoint();
+
+    app.MapGroup("/api/me").MapGetMeEndpoint();
 
     var projectEndpoints = app.MapGroup("/api/projects").AddEndpointFilter(RequireSameOrigin);
     projectEndpoints.MapRegisterProjectEndpoint();
