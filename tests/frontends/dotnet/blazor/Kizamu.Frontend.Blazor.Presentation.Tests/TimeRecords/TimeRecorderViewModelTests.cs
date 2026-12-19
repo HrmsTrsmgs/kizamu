@@ -96,17 +96,17 @@ public sealed class TimeRecorderViewModelTests
         操作可能.Should().BeTrue();
     }
 
-    /// <summary>別のプロジェクトが記録中でも、指定先が待機中なら表示対象はなく記録操作もできません。</summary>
+    /// <summary>別のプロジェクトが記録中でも、指定先が待機中ならパネルに進行中の記録がなく開始可能な状態を返します。</summary>
     /// <returns>一覧取得と待機中のパネル状態の検証が完了するまでのタスク。</returns>
     [Fact]
-    public async Task 待機中のプロジェクトを選ぶとパネルには進行中の記録がなく操作できません()
+    public async Task 別のプロジェクトが記録中でも待機中のプロジェクトを選ぶとパネルに進行中の記録がなく開始可能な状態を返します()
     {
         await Arrange初回一覧([Arrange進行中の記録(開発), 調査の記録]);
 
         var (進行中の記録, 操作可能) = tested.PanelStateFor(調査);
 
         進行中の記録.Should().BeNull();
-        操作可能.Should().BeFalse();
+        操作可能.Should().BeTrue();
     }
 
     /// <summary>終了応答が届くまで対象の記録をパネルに残し、追加の操作を受け付けないことを確認します。</summary>

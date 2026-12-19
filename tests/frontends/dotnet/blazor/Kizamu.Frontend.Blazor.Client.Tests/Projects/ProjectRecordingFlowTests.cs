@@ -75,7 +75,7 @@ public sealed class ProjectRecordingFlowTests : IDisposable
 
     /// <summary>別のプロジェクトが記録中でも、選んだ待機中のタブの開始操作が選んだプロジェクトに届きます。</summary>
     /// <returns>タブの選択、開始操作と開始要求の検証が完了するまでのタスク。</returns>
-    [Fact(Skip = "07-画面-01 待機中のタブからの開始操作は未検証です。Blazorで選択先のプロジェクトへ開始要求を接続するときに解除します。")]
+    [Fact]
     public async Task 別のプロジェクトが記録中に待機中のタブで開始すると選んだプロジェクトへ開始を要求します()
     {
         var (tested, 開始要求) = await Arrange開発のみ記録中で調査の開始応答を用意した画面();
