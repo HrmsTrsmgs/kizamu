@@ -71,13 +71,8 @@ describe('formatApportionedPercentage', () => {
     [2, '50%'],
     [3, '33%'],
     [6, '17%'],
+    [8, '13%'],
   ] as const)('並行数が%iの場合は%sと表示します', (concurrentCount, expected) => {
     formatApportionedPercentage(concurrentCount).should.equal(expected)
-  })
-
-  // 実質時間 13-5: 並行数8の12.5%を四捨五入して13%と表示する契約です。
-  // 実質時間13の残りの割合表示の例を扱うときに解除する。
-  it.skip('並行数が8の場合は13%と表示します', () => {
-    formatApportionedPercentage(8).should.equal('13%')
   })
 })
