@@ -32,8 +32,17 @@ function createProjectRepository(): ProjectRepository {
      */
     add:
       (project) => { projects.push(project) },
-    /** @throws {Error} 保存済みプロジェクトの置き換えは未実装です。 */
-    replace: () => { throw new Error('Not implemented') },
+    /**
+     * 同じ識別子のプロジェクトを登録位置で置き換えます。
+     * @param project 保存済みプロジェクトの置き換え後の値。
+     * @returns 置き換えた場合は true。
+     */
+    replace: (project) => {
+      const index = projects.findIndex(saved => saved.id === project.id)
+      if (index < 0) return false
+      projects[index] = project
+      return true
+    },
     /**
      * 呼び出し時点のプロジェクト一覧を取得します。
      * @returns 取得時点のプロジェクトを登録順に並べた一覧。後から追加したプロジェクトは反映されません。

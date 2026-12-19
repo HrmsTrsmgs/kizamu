@@ -47,14 +47,29 @@ describe('本人のプロジェクトを保存したとき', () => {
     tested.for(new User(本人.id)).all().should.toStrictEqual([開発])
   })
 
-  // 06-アーカイブ-10 保存済みプロジェクトの更新は未実装です。保存先の再取得後もアーカイブ状態を保つRedで解除します。
-  test.skip('アーカイブしたプロジェクトを保存すると本人の保存先を再取得してもアーカイブ済みです', () => {
+  test('アーカイブしたプロジェクトを保存すると本人の保存先を再取得してもアーカイブ済みです', () => {
     tested.for(本人).replace(開発.archive())
 
     tested.for(new User(本人.id)).all().map(project => ({
       id: project.id,
       isArchived: project.isArchived,
     })).should.toStrictEqual([{ id: 'development', isArchived: true }])
+  })
+
+  // 06-保存-02 成功時の戻り値が未確認のため登録。06-保存の成功時の戻り値を検証するときに解除する。
+  test.skip('本人の保存済みプロジェクトを置き換えると成功を返します', () => {
+    arrangeSavedProjects(本人, 調査)
+
+    tested.for(本人).replace(new Project('製品開発', 'development')).should.equal(true)
+  })
+
+  // 06-保存-03 同じ識別子だけを置換し他の要素と順序を保つことが未確認のため登録。その保存動作を検証するときに解除する。
+  test.skip('本人の保存済みプロジェクトのうち同じ識別子だけを順序を保って置き換えます', () => {
+    arrangeSavedProjects(本人, 調査)
+
+    tested.for(本人).replace(new Project('製品開発', 'development'))
+
+    tested.for(本人).all().should.toStrictEqual([new Project('製品開発', 'development'), 調査])
   })
 
   test('それぞれの保存先から本人のプロジェクトだけを取得できます', () => {
