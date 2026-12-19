@@ -12,6 +12,43 @@ describe('projectApiClient', () => {
   /** 各ケースの通信を観測し、既定では登録済みのプロジェクトを返す代役。 */
   const http = setupFetchMock(() => Response.json({ name: '登録済み', id: 'registered' }, { status: HttpStatus.HTTP_STATUS_CREATED }))
 
+  // 07-本人取得-08 本人情報からのプロジェクト一覧取得は未実装です。ReactでGET /api/meへの移行と一覧の復元を行うときに解除します。
+  it.skip('認証付きの本人情報取得APIから本人の全プロジェクトを識別子と名前で復元できます', async () => {
+    http.arrangeNextJsonResponse({
+      projects: [
+        { id: 'development', name: '開発' },
+        { id: 'research', name: '調査' },
+      ],
+    })
+
+    /** 本人情報の応答から復元されたプロジェクトの一覧。 */
+    const projects = await tested.getProjects()
+
+    http.request.should.have.callCount(1)
+    readFetchRequest(http.request.mock.calls[0]).should.include({
+      url: '/api/me',
+      method: 'GET',
+      authorization: 'Bearer id-token',
+    })
+    projects.should.toStrictEqual([new Project('開発', 'development'), new Project('調査', 'research')])
+  })
+
+  // 07-本人取得-10 本人情報の空のプロジェクト一覧は未検証です。Reactで本人情報のprojects配列が空の場合を確認するときに解除します。
+  it.skip('本人情報取得APIのJSON応答のprojectsが空配列の場合も空のプロジェクト一覧を取得できます', async () => {
+    http.arrangeNextJsonResponse({ projects: [] })
+
+    /** 本人情報の応答から復元されたプロジェクトの一覧。 */
+    const projects = await tested.getProjects()
+
+    http.request.should.have.callCount(1)
+    readFetchRequest(http.request.mock.calls[0]).should.include({
+      url: '/api/me',
+      method: 'GET',
+      authorization: 'Bearer id-token',
+    })
+    projects.should.toStrictEqual([])
+  })
+
   describe('プロジェクト一覧APIが空の一覧を返すとき', () => {
     beforeEach(() => {
       http.arrangeNextJsonResponse([])

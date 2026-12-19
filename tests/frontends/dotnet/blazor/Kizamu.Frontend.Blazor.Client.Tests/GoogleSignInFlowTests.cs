@@ -10,6 +10,7 @@ using Kizamu.Frontend.Blazor.TestSupport;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using Moq;
+using Moq.Protected;
 
 namespace Kizamu.Frontend.Blazor.Client.Tests;
 
@@ -57,6 +58,55 @@ public sealed class GoogleSignInFlowTests : IDisposable
         Tested.WaitForAssertion(
             () => handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Get, "/api/time-records", "Bearer next-id-token", Times.Once()));
     }
+
+    /// <summary>ログイン時の本人情報から本人のプロジェクトをタブに表示し、旧一覧APIにはGETを送らないことを確認します。</summary>
+    /// <returns>ログイン後のタブ表示とHTTP要求の確認が完了するまでのタスク。</returns>
+    [Fact(Skip = "07-本人取得-11 本人情報取得と画面の接続は未検証です。Blazorのログイン後にGET /api/meの応答からタブが表示されることを確認するときに解除します。")]
+    public async Task ログインすると本人情報のプロジェクトがタブに表示され旧一覧APIは呼び出しません()
+    {
+        Arrange本人情報と空の記録一覧(new
+        {
+            projects = new[] { new { id = "development", name = "開発" }, new { id = "research", name = "調査" } },
+        });
+
+        await Tested.InvokeAsync(() => google.NotifyCredentialAsync("google-id-token"));
+
+        Tested.WaitForAssertion(
+            () => Tested.FindAll("[role=tab]").Select(it => it.TextContent).Should().Equal("未指定", "開発", "調査"));
+        ShouldHaveReceivedRequest(HttpMethod.Get, "/api/me", "Bearer google-id-token", Times.AtLeastOnce());
+        ShouldHaveReceivedRequest(HttpMethod.Get, "/api/projects", null, Times.Never());
+    }
+
+    /// <summary>指定した本人情報と空の記録一覧をHTTPで返す画面を用意します。</summary>
+    /// <param name="user">本人情報APIが返すJSON本文。</param>
+    void Arrange本人情報と空の記録一覧(object user)
+    {
+        context.Services.AddProjectGatewayFactory();
+        handler.RespondWith(
+            (request, _) => Task.FromResult(
+                new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = request.RequestUri?.AbsolutePath switch
+                    {
+                        "/api/me" => JsonContent.Create(user),
+                        "/api/time-records" => JsonContent.Create(Array.Empty<object>()),
+                        _ => throw new InvalidOperationException("本人情報と記録一覧以外の要求を受け取りました。"),
+                    },
+                }));
+    }
+
+    /// <summary>指定したHTTP要求が期待回数送られたことを確認します。</summary>
+    /// <param name="method">期待するHTTPメソッド。</param>
+    /// <param name="path">期待する要求先のパス。</param>
+    /// <param name="authorization">期待する認証ヘッダー。nullの場合は認証を条件に含めません。</param>
+    /// <param name="times">条件に一致する要求の期待回数。</param>
+    void ShouldHaveReceivedRequest(HttpMethod method, string path, string? authorization, Times times) =>
+        handler.Protected().Verify(
+            "SendAsync", times,
+            ItExpr.Is<HttpRequestMessage>(it => it.Method == method && it.RequestUri != null
+                && it.RequestUri.AbsolutePath == path && (authorization == null
+                    || it.Headers.Authorization != null && it.Headers.Authorization.ToString() == authorization)),
+            ItExpr.IsAny<CancellationToken>());
 
     /// <summary>別々の一覧APIから受け取ったプロジェクトと記録を、並び順に依存せず所属で対応付けます。</summary>
     /// <returns>ログイン、タブ選択と一覧表示の確認が完了するまでのタスク。</returns>

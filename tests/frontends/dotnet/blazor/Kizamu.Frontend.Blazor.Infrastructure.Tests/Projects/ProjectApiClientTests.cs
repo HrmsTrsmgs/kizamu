@@ -106,6 +106,37 @@ public sealed class ProjectApiClientTests : IDisposable
         await 操作.Should().ThrowAsync<JsonException>();
     }
 
+    /// <summary>本人情報の取得 API に認証付き GET を送り、本人の全プロジェクトを名前と識別子から復元します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact(Skip = "07-本人取得-07 本人情報からのプロジェクト一覧取得は未実装です。BlazorでGET /api/meへの移行と一覧の復元を行うときに解除します。")]
+    public async Task 認証付きの本人情報取得APIから本人の全プロジェクトを識別子と名前で復元できます()
+    {
+        handler.RespondWithJson(new
+        {
+            projects = new[] { new { id = "development", name = "開発" }, new { id = "research", name = "調査" } }
+        });
+
+        var projects = await tested.GetProjectsAsync();
+
+        handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Get, "/api/me", "Bearer id-token", Times.Once());
+        projects.Should().BeEquivalentTo(
+            [new Project("開発", "development"), new Project("調査", "research")],
+            it => it.WithStrictOrdering());
+    }
+
+    /// <summary>本人情報の projects 配列が空でも一覧取得は成功し、空の一覧を返すことを確かめます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact(Skip = "07-本人取得-09 本人情報の空のプロジェクト一覧は未検証です。Blazorで本人情報のprojects配列が空の場合を確認するときに解除します。")]
+    public async Task 本人情報取得APIのJSON応答のprojectsが空配列の場合も空のプロジェクト一覧を取得できます()
+    {
+        handler.RespondWithJson(new { projects = Array.Empty<object>() });
+
+        var projects = await tested.GetProjectsAsync();
+
+        handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Get, "/api/me", "Bearer id-token", Times.Once());
+        projects.Should().BeEmpty();
+    }
+
     /// <summary>一覧応答の各プロジェクトの識別子を、サーバーの応答順で取得できることを確かめます。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
