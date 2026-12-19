@@ -37,5 +37,8 @@ public sealed class TimeRecordSearchCriteria
     public bool Matches(TimeRecord record) =>
         (PeriodStart is null || record.StartedAt >= PeriodStart)
         && (PeriodEnd is null || record.StartedAt < PeriodEnd)
-        && (!HasProjectCondition || (Project is null ? record.Project is null : record.Project is not null && record.Project.Id == Project.Id));
+        && (!HasProjectCondition
+            || (Project is null
+                ? record.Project is null
+                : record.Project is not null && record.Project.Id == Project.Id));
 }
