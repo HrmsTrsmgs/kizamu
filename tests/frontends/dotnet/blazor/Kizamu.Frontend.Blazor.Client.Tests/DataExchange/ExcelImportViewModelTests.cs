@@ -60,7 +60,7 @@ public sealed class ExcelImportViewModelTests
     }
 
     /// <summary>追記を選択していても、ファイルがなければ取り込みを開始できないことを確認します。</summary>
-    [Fact(Skip = "[Excel取り込みモデル 5] 未選択ファイルでの追記の実行可否をモデルに実装するときに解除します。")]
+    [Fact]
     public void 追記を選んでもファイルが選ばれていないと取り込みはできません()
     {
         tested.SelectMethod(ExcelImportMethod.Append);
