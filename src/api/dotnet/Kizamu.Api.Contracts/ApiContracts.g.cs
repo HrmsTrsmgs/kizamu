@@ -66,10 +66,10 @@ namespace Kizamu.Api.Contracts
     {
 
         /// <summary>
-        /// 保存先で割り当てた識別子。識別子がない場合はnullまたは省略です。
+        /// 保存先で割り当てた識別子。
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("id")]
-        public string? Id { get; init; }
+        public required string Id { get; init; }
 
         /// <summary>
         /// 登録済みのプロジェクト名。

@@ -23,8 +23,8 @@ export interface ProjectRegistrationRequest {
 
 /** プロジェクトの登録結果または一覧の要素です。 */
 export interface ProjectResponse {
-    /** 保存先で割り当てた識別子。識別子がない場合はnullまたは省略です。 */
-    id?: string | null;
+    /** 保存先で割り当てた識別子。 */
+    id: string;
     /** 登録済みのプロジェクト名。 */
     name: string;
 }
