@@ -1,8 +1,11 @@
+@{
+    var panel = ViewModel.PanelStateFor(SelectedProject);
+}
 <div class="time-recorder">
     <TimeRecorderPanel SelectedProject="SelectedProject"
-                       CanOperate="SelectedProject is null && ViewModel.CanOperate"
+                       CanOperate="panel.CanOperate"
                        IsStateUnconfirmed="ViewModel.IsStateUnconfirmed"
-                       ActiveRecord="SelectedProject is null ? ViewModel.ActiveRecord : ViewModel.ActiveRecordFor(SelectedProject)"
+                       ActiveRecord="panel.ActiveRecord"
                        OnToggleRecording="ToggleRecordingAsync" />
     <TimeRecordListView Records="ViewModel.RecordsFor(SelectedProject)" />
 </div>

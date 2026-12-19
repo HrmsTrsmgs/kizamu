@@ -3,6 +3,7 @@ using AwesomeAssertions;
 using Kizamu.Domain;
 using Kizamu.Frontend.Blazor.Presentation.Authentication;
 using Kizamu.Frontend.Blazor.Presentation.Projects;
+using Kizamu.Frontend.Blazor.Presentation.Tests.TimeRecords;
 using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 using Kizamu.Frontend.Blazor.TestSupport;
 using Moq;
@@ -18,6 +19,8 @@ public sealed class RecordingSessionViewModelTests
     const string 次のトークン = "next-token";
     /// <summary>通常の一覧取得で返すプロジェクトです。</summary>
     readonly Project 開発 = new("開発");
+    /// <summary>終了対象として指定する登録済みのプロジェクトです。</summary>
+    readonly Project 調査 = new("調査", "research");
     /// <summary>終了操作を検証する場合に一覧から取得する通常の進行中の記録です。</summary>
     readonly TimeRecord 進行中の記録 = TimeRecord.Start(DateTimeOffset.Parse("2026-08-01T09:00:00Z"));
 
@@ -465,6 +468,81 @@ public sealed class RecordingSessionViewModelTests
         await tested.LoadRecordsAsync(CurrentSession);
     }
 
+    /// <summary>終了対象のプロジェクトに進行中の記録がないとき、開始要求を送らないことを確かめます。</summary>
+    /// <returns>終了操作と開始要求の有無の検証が完了するまでのタスク。</returns>
+    [Fact]
+    public async Task 待機中のプロジェクトを指定して終了しても記録を開始しません()
+    {
+        var 記録サービス = await Arrange調査の記録一覧を取得したセッション(記録中: false);
+
+        await tested.EndRecordingAsync(CurrentSession, 調査);
+
+        記録サービス.StartProjectRequests.Should().BeEmpty();
+    }
+
+    /// <summary>指定したプロジェクトの終了要求で現在の認証が失効したとき、セッションを閉じて再ログインを案内します。</summary>
+    /// <returns>終了要求に対する認証エラーとセッション状態の検証が完了するまでのタスク。</returns>
+    [Fact]
+    public async Task 現在のセッションでプロジェクトを指定して終了するときに認証が切れるとセッションを閉じ再ログインを案内します()
+    {
+        var 記録サービス = await Arrange調査の記録一覧を取得したセッション(記録中: true);
+        記録サービス.EndResponse = Task.FromException<TimeRecord>(new AuthenticationRequiredException());
+
+        await tested.EndRecordingAsync(CurrentSession, 調査);
+
+        tested.Session.Should().BeNull();
+        tested.IsAuthenticationRequired.Should().BeTrue();
+    }
+
+    /// <summary>以前のセッションで要求したプロジェクトの終了が再ログイン後に認証エラーになっても、新しいセッションを保ちます。</summary>
+    /// <returns>以前の終了応答と再ログイン後のセッション状態の検証が完了するまでのタスク。</returns>
+    [Fact]
+    public async Task 以前のセッションでプロジェクトを指定した終了が後から認証エラーになっても新しいセッションを保ちます()
+    {
+        var 記録サービス = await Arrange調査の記録一覧を取得したセッション(記録中: true);
+        var 応答 = 記録サービス.DelayEndResponse();
+
+        var 前の終了 = tested.EndRecordingAsync(CurrentSession, 調査);
+        記録サービス.EndRequests.Should().Equal(記録サービス.StartedRecord);
+        tested.SignOut();
+        await tested.SignInAsync(次のトークン);
+        var 今のセッション = CurrentSession;
+
+        応答.SetException(new AuthenticationRequiredException());
+        await 前の終了;
+
+        CurrentSession.Should().BeSameAs(今のセッション);
+        tested.IsAuthenticationRequired.Should().BeFalse();
+    }
+
+    /// <summary>未指定の記録が先頭にあっても、選択したプロジェクトの記録だけに終了を要求します。</summary>
+    /// <returns>選択中の記録操作と終了要求の検証が完了するまでのタスク。</returns>
+    [Fact]
+    public async Task プロジェクトを選んで記録を操作すると選んだプロジェクトの記録だけに終了を要求します()
+    {
+        var 調査の記録 = TimeRecord.Start(進行中の記録.StartedAt, 調査);
+        var 記録サービス = await Arrange記録一覧を取得したセッション([進行中の記録, 調査の記録], 調査の記録);
+        CurrentSession.ProjectTabs.SelectProject(調査);
+
+        await tested.ToggleSelectedRecordingAsync(CurrentSession);
+
+        記録サービス.EndRequests.Should().Equal(調査の記録);
+        記録サービス.StartProjectRequests.Should().BeEmpty();
+    }
+
+    /// <summary>プロジェクトを選択せず待機中に操作すると、所属を指定せず記録の開始を要求します。</summary>
+    /// <returns>未指定での記録操作と開始要求の検証が完了するまでのタスク。</returns>
+    [Fact]
+    public async Task プロジェクト未指定で待機中に記録を操作すると所属を指定せずに開始を要求します()
+    {
+        var 記録サービス = await Arrange記録一覧を取得したセッション([], 進行中の記録);
+
+        await tested.ToggleSelectedRecordingAsync(CurrentSession);
+
+        記録サービス.StartProjectRequests.Should().ContainSingle().Which.Should().BeNull();
+        記録サービス.EndRequests.Should().BeEmpty();
+    }
+
     /// <summary>プロジェクト登録が認証切れになると現在のセッションを閉じ、再ログインを案内することを確かめます。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
@@ -571,6 +649,30 @@ public sealed class RecordingSessionViewModelTests
                     ? ProjectGatewayMocks.Create()
                 : ProjectGatewayMocks.CreateWithListResponse(Task.FromResult(nextProjects));
         return response;
+    }
+
+    /// <summary>調査プロジェクトを利用できる最初のセッションで記録一覧を読み込みます。</summary>
+    /// <param name="記録中">調査に進行中の記録を一件用意する場合はtrue、待機中にする場合はfalse。</param>
+    /// <returns>一覧取得後に開始要求を確認し、終了応答を設定できる最初のセッションの記録サービス。</returns>
+    Task<StubTimeRecordGateway> Arrange調査の記録一覧を取得したセッション(bool 記録中)
+    {
+        var 記録 = TimeRecord.Start(進行中の記録.StartedAt, 調査);
+        return Arrange記録一覧を取得したセッション(記録中 ? [記録] : [], 記録);
+    }
+
+    /// <summary>調査タブのあるセッションで指定した一覧を読み込み、記録操作の要求を観測できるようにします。</summary>
+    /// <param name="records">最初のセッションで読み込む記録一覧。</param>
+    /// <param name="record">開始時に返す記録。終了時にはこの記録に終了時刻を付けて返します。</param>
+    /// <returns>一覧取得後に開始・終了の要求と応答を扱える最初のセッションの記録サービス。</returns>
+    async Task<StubTimeRecordGateway> Arrange記録一覧を取得したセッション(ImmutableArray<TimeRecord> records, TimeRecord record)
+    {
+        var 記録サービス = new StubTimeRecordGateway(record, record.End(record.StartedAt.AddMinutes(30))) { Records = records };
+
+        createTimeRecords = token => token == 最初のトークン ? 記録サービス : Mock.Of<ITimeRecordGateway>();
+        createProjects = _ => ProjectGatewayMocks.CreateWithListResponse(Task.FromResult<ImmutableArray<Project>>([調査]));
+        await Arrangeログイン済みのセッション();
+        await tested.LoadRecordsAsync(CurrentSession);
+        return 記録サービス;
     }
 
     /// <summary>登録要求に指定された失敗を返すセッションを用意します。</summary>

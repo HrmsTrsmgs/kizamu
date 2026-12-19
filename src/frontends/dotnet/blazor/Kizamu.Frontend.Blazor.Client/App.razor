@@ -1,5 +1,6 @@
 @using Kizamu.Frontend.Blazor.Client.Authentication
 @using Kizamu.Frontend.Blazor.Client.Projects
+@using Kizamu.Frontend.Blazor.Presentation
 @using Kizamu.Frontend.Blazor.Presentation.Authentication
 @using Kizamu.Frontend.Blazor.Presentation.Projects
 @inject Func<string, ITimeRecordGateway> CreateAuthenticatedTimeRecords
@@ -33,7 +34,7 @@
             <TimeRecorderView ViewModel="currentSession.Recorder"
                               SelectedProject="tabs.SelectedProject"
                               OnLoad="() => Sessions.LoadRecordsAsync(currentSession)"
-                              OnToggleRecording="() => Sessions.ToggleRecordingAsync(currentSession)" />
+                              OnToggleRecording="() => Sessions.ToggleSelectedRecordingAsync(currentSession)" />
         </div>
         @if (tabs.Registration.IsOpen)
         {
