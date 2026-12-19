@@ -37,7 +37,7 @@ public sealed class ExcelImportStreamViewModelTests
     }
 
     /// <summary>Excelの入力指定後に追記を選んでも取り込めることを確認します。</summary>
-    [Fact(Skip = "[Excel取り込みStream 2] Stream入力の選択後に追記を選ぶ契約の実装時に解除します。Excel取り込みモデル7の置換候補です。")]
+    [Fact]
     public void Excelの入力を指定してから追記を選ぶと取り込みができます()
     {
         var (開く, _) = Arrange取り込み用Excel();
@@ -49,7 +49,7 @@ public sealed class ExcelImportStreamViewModelTests
     }
 
     /// <summary>入力を開いて追記操作を実行するとExcelの全データと所属を一つの要求に渡すことを確認します。</summary>
-    [Fact(Skip = "[Excel取り込みStream 3] Stream入力からの追記操作の実装時に解除します。Excel取り込みモデル8の置換候補です。")]
+    [Fact(Skip = "[Excel取り込みStream 3] Stream入力からの追記操作の実装時に解除します。")]
     public async Task Excelの入力を追記で取り込むと保存先に全プロジェクトと所属記録を一括で渡します()
     {
         ArrangeExcelの追記();
