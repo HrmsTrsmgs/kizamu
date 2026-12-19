@@ -15,21 +15,21 @@ import TimeRecordListView from './TimeRecordListView'
 type AuthenticatedTimeRecordsViewProps = {
   /** ログイン中の利用者の作業記録を読み書きする接続先。 */
   timeRecords: TimeRecordGateway
-  /** 同じ利用者のプロジェクトを取得・登録する接続先。 */
+  /** 同じ利用者のプロジェクトを取得・登録・名前変更する接続先。 */
   projectGateway: ProjectGateway
   /** ログアウトボタンが押されたときに呼びます。 */
   onSignOut: () => void
   /**
-   * 操作に再認証が必要になったとき、そのセッションの記録サービスを親へ渡します。
+   * 記録操作またはプロジェクトの一覧取得・登録で再認証が必要になったとき、そのセッションの記録サービスを親へ渡します。
    * @param expiredSession 再認証が必要になったセッションの記録サービス。現在のセッションとの照合に使います。
    */
   onAuthenticationRequired: (expiredSession: TimeRecordGateway) => void
 }
 
 /**
- * ログイン中の利用者に、プロジェクト選択・登録、記録操作欄と一覧を提供します。再認証が必要になると親へ通知します。
+ * ログイン中の利用者に、プロジェクト選択・登録・名前変更、記録操作欄と一覧を提供します。記録操作またはプロジェクトの一覧取得・登録で再認証が必要になると親へ通知します。
  * @param props ログイン中の各サービスと、ログアウト・再認証を親へ通知する操作。
- * @returns 現在のタブやダイアログの状態に応じた記録画面。再認証が必要なら null。
+ * @returns 現在のタブやダイアログの状態に応じた記録画面。記録操作またはプロジェクトの一覧取得・登録で再認証が必要なら null。
  */
 export default function AuthenticatedTimeRecordsView({ timeRecords, projectGateway, onSignOut, onAuthenticationRequired }: AuthenticatedTimeRecordsViewProps) {
   /** タブの一覧と選択操作、および登録ダイアログが使う状態と操作。 */
@@ -43,7 +43,7 @@ export default function AuthenticatedTimeRecordsView({ timeRecords, projectGatew
   /** 選択中のプロジェクトに属する進行中の記録。 */
   const selectedActiveRecord = selectedProject ? activeRecordFor(selectedProject) : null
 
-  /** 記録またはプロジェクトの通信から、再ログインが必要と判明した状態。 */
+  /** 記録操作またはプロジェクトの一覧取得・登録から、再ログインが必要と判明した状態。 */
   const isAuthenticationRequired = recorder.isAuthenticationRequired || registration.isAuthenticationRequired
 
   useEffect(() => {
