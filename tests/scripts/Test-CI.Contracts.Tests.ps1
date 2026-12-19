@@ -16,7 +16,7 @@ function Test-CiPreparesTypeScriptContractsBeforeNpm {
         $env:NUGET_PACKAGES = Join-Path $fixture 'nuget-packages'
         Push-Location $fixture
         try {
-            $script:npmReached = $false
+            $npmObservation = @{ Reached = $false }
             try {
                 & (Join-Path $fixture 'scripts/Test-CI.ps1')
                 throw 'npm検証に到達せずにCIスクリプトが終了しました。'
@@ -24,7 +24,7 @@ function Test-CiPreparesTypeScriptContractsBeforeNpm {
             catch {
                 if ($_.Exception.Message -ne 'npm検証の観測完了') { throw }
             }
-            if (-not $script:npmReached) { throw 'npm検証に到達しませんでした。' }
+            if (-not $npmObservation.Reached) { throw 'npm検証に到達しませんでした。' }
         }
         finally { Pop-Location }
     }
@@ -43,7 +43,7 @@ CI入口から渡されたnpmの引数。
 #>
 function npm {
     param([Parameter(ValueFromRemainingArguments)][string[]]$Arguments)
-    $script:npmReached = $true
+    $npmObservation.Reached = $true
     if (-not (Test-Path -LiteralPath 'src/api/typescript/apiContracts.d.ts' -PathType Leaf)) {
         throw '最初のnpm検証より前にTypeScript DTOが生成されていません。'
     }
