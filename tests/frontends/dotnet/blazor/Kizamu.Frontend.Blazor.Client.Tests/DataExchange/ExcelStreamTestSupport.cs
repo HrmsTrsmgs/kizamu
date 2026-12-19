@@ -8,7 +8,7 @@ static class ExcelStreamTestSupport
     /// <returns>入力を開く関数と、開いたストリームの一覧。</returns>
     public static (Func<Stream> Open, List<Stream> Opened) Arrange取り込み用Excel(bool forwardOnly = false) =>
         ArrangeStream(
-            File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "DataExchange", "TestData", "KizamuDataSample.xlsx")),
+            ReadSample(),
             forwardOnly);
 
     /// <summary>配布される標準Excelを実行時に開けるように準備します。</summary>
@@ -40,16 +40,23 @@ static class ExcelStreamTestSupport
         }, opened);
     }
 
-    /// <summary>読み取り時に必ず失敗する入力を開き、取得した入力を記録します。</summary>
+    /// <summary>記入例のExcelを内容とし、読み取り時に失敗する入力を開いて記録します。</summary>
     /// <returns>入力を開く関数と、開いた入力の一覧。</returns>
     public static (Func<Stream> Open, List<FailingReadStream> Opened) Arrange読み取りに失敗する入力()
     {
+        var bytes = ReadSample();
         List<FailingReadStream> opened = [];
-        return (() => { var stream = new FailingReadStream(); opened.Add(stream); return stream; }, opened);
+        return (() => { var stream = new FailingReadStream(bytes); opened.Add(stream); return stream; }, opened);
     }
 
+    /// <summary>記入例のExcelを読み込みます。</summary>
+    /// <returns>記入例の内容。</returns>
+    static byte[] ReadSample() =>
+        File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "DataExchange", "TestData", "KizamuDataSample.xlsx"));
+
     /// <summary>読み取りの失敗を記録するストリームです。</summary>
-    public sealed class FailingReadStream : MemoryStream
+    /// <param name="content">入力の内容。</param>
+    public sealed class FailingReadStream(byte[] content) : MemoryStream(content, writable: false)
     {
         /// <summary>読み取りが失敗したかどうか。</summary>
         public bool Failed { get; private set; }

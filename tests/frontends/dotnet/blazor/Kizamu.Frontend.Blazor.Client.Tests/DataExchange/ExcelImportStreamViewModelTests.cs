@@ -128,7 +128,7 @@ public sealed class ExcelImportStreamViewModelTests
     }
 
     /// <summary>入力の読み取りが失敗しても、開いたストリームを破棄することを確認します。</summary>
-    [Fact(Skip = "[Excel取り込みStream 7] 入力読み取り失敗時の取得済みストリームの破棄契約の実装時に解除します。")]
+    [Fact]
     public async Task 読み取りが失敗した入力でも取り込みモデルが開いた入力は閉じられます()
     {
         var (開く, 開いた入力) = Arrange読み取りに失敗する入力();
