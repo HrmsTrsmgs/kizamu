@@ -9,7 +9,7 @@
 
 新版のTDDでは、会話担当とTDD進行役を分ける。Codexの担当は旧割り当て表に優先して新版のモデル方針で決める。ユーザーの明示指定、Claude Codeの固有の担当表、複数実装の進め方、レビューと承認の条件は維持する。
 
-Issueの発生元分類と未分類を含む検索には、共通指示 `2026-12-16.1`（`codex-workflows` の `c0468083fb1aa416a41f91fe6d98e0233b987372`）の該当規則を適用する。導入版にこの規則がなければ[同梱版](docs/ai-instructions/common.md)を参照する。
+Issueの発生元分類と未分類を含む検索には、共通指示 `2026-12-16.1`（`codex-workflows` の `c0468083fb1aa416a41f91fe6d98e0233b987372`）の該当規則を適用する。導入版にこの規則がなければ[同梱版](docs/ai-instructions/common-guidance.md)を参照する。
 
 ## 今回の共通版
 
@@ -17,18 +17,18 @@ Issueの発生元分類と未分類を含む検索には、共通指示 `2026-12
 
 ## 読むべき指示
 
-* 文書だけの変更は [共通の文書変更ルール](docs/ai-instructions/common.md#gitと作業ツリー) に従う。
-* 主担当は、作業の登録・進捗・完了とPRとの関連を [GitHub Projectsによる作業管理](docs/ai-instructions/common.md#github-projectsによる作業管理) に従って扱う。
-* 方針の検討が必要な場合や、未確認の前提が大きな手戻りにつながる場合は [方針の検討と前提の確認](docs/ai-instructions/common.md#方針の検討と前提の確認) に従う。
-* クラス・型・モジュールと公開APIの設計・検証では [設計と依存関係](docs/ai-instructions/common.md#設計と依存関係)、全体の精査では [調査と検証](docs/ai-instructions/common.md#調査と検証) に従う。Greenで既存コードを再利用する場合は [適用先での確認](docs/ai-instructions/tdd-context/green.md#既存コードを再利用するときの確認) に従う。
-* Refactor担当は、型・モジュールの設計と対応テストも [Refactorの手順](docs/ai-instructions/tdd-context/refactor.md) に従って確認し、作業単位ごとに [変更箇所のルール確認と規約化の検討](docs/ai-instructions/tdd-context/refactor.md#変更箇所のルール確認) を完了前に行う。対応版を確認できない場合は、同梱のRefactor手順を使う。
+* 文書だけの変更は [共通の文書変更ルール](docs/ai-instructions/common-guidance.md#gitと作業ツリー) に従う。
+* 主担当は、作業の登録・進捗・完了とPRとの関連を [GitHub Projectsによる作業管理](docs/ai-instructions/common-guidance.md#github-projectsによる作業管理) に従って扱う。
+* 方針の検討が必要な場合や、未確認の前提が大きな手戻りにつながる場合は [方針の検討と前提の確認](docs/ai-instructions/common-guidance.md#方針の検討と前提の確認) に従う。
+* クラス・型・モジュールと公開APIの設計・検証では [設計と依存関係](docs/ai-instructions/common-guidance.md#設計と依存関係)、全体の精査では [調査と検証](docs/ai-instructions/common-guidance.md#調査と検証) に従う。Greenで既存コードを再利用する場合は [適用先での確認](docs/ai-instructions/tdd-workflow/green.md#既存コードを再利用するときの確認) に従う。
+* Refactor担当は、型・モジュールの設計と対応テストも [Refactorの手順](docs/ai-instructions/tdd-workflow/refactor.md) に従って確認し、作業単位ごとに [変更箇所のルール確認と規約化の検討](docs/ai-instructions/tdd-workflow/refactor.md#変更箇所のルール確認) を完了前に行う。対応版を確認できない場合は、同梱のRefactor手順を使う。
 * TypeScriptの型・分岐・テストの書き方は技術別指示に従う。 [コードとテスト](docs/ai-instructions/typescript-react.md#コードとテスト) · [Reactのテスト境界](docs/ai-instructions/typescript-react.md#reactのテスト境界)
-* テストの追加・整理・レビューでは、Kizamuの責務分担と記述方針を確認する。共通規則は選んだ版の「テストの設計と準備」に従う。 [テストの責務](docs/ai-instructions/kizamu.md#domain画面テストの責務) · [テストの記述方針](docs/testing-style.md) · [テストの設計と準備](docs/ai-instructions/common.md#テストの設計と準備)
-* 処理・画面部品・状態を共用するときは、既存の責務と契約を照合する。 [共通化の判断](docs/ai-instructions/common.md#共通化の判断) · [画面部品と状態の共用](docs/ai-instructions/kizamu.md#画面部品と状態の共用)
+* テストの追加・整理・レビューでは、Kizamuの責務分担と記述方針を確認する。共通規則は選んだ版の「テストの設計と準備」に従う。 [テストの責務](docs/ai-instructions/kizamu.md#domain画面テストの責務) · [テストの記述方針](docs/testing-style.md) · [テストの設計と準備](docs/ai-instructions/common-guidance.md#テストの設計と準備)
+* 処理・画面部品・状態を共用するときは、既存の責務と契約を照合する。 [共通化の判断](docs/ai-instructions/common-guidance.md#共通化の判断) · [画面部品と状態の共用](docs/ai-instructions/kizamu.md#画面部品と状態の共用)
 * 進行役は、委任の可否・TDD進行役による代行を選んだ共通版のモデル方針で確認する。CodexとClaude Codeの担当モデル・推論レベルと受け渡しでは、[Kizamuのモデル割り当てと引き継ぎ](docs/ai-instructions/tdd.md#モデル割り当てと引き継ぎ) の該当箇所を優先する。
 * CodexまたはClaude Codeで委任した担当の結果を待つときは、[サブエージェントの待機](docs/ai-instructions/tdd.md#サブエージェントの待機) に従う。
 * 共通方針は [共通版の選び方](#共通版の選び方) に従う。
-* 新しいCodexチャットまたはClaude Codeのセッションで作業ツリーを使う場合は、[作業ツリー付きチャットの共通指示](docs/ai-instructions/common.md#gitと作業ツリー) を確認する。Claude Codeでの操作の対応は [CLAUDE.md](CLAUDE.md#claude-codeでの対応) に従う。
+* 新しいCodexチャットまたはClaude Codeのセッションで作業ツリーを使う場合は、[作業ツリー付きチャットの共通指示](docs/ai-instructions/common-guidance.md#gitと作業ツリー) を確認する。Claude Codeでの操作の対応は [CLAUDE.md](CLAUDE.md#claude-codeでの対応) に従う。
 * 振る舞い追加・仕様変更・不具合修正、および挙動を維持するリファクタリングは [TDDの入口](docs/ai-instructions/tdd.md) から始める。運用文書の編集や性能調査・計測だけでは製品TDDを起動しない。
 * C#/.NETは共通Skill `csharp-conventions` と [プロジェクトの補足](docs/ai-instructions/csharp.md#プロジェクトの補足) を使う。未導入時だけ同文書の参照版を読む。
 * TypeScript/Reactは共通Skill `typescript-react-conventions` と [プロジェクトの補足](docs/ai-instructions/typescript-react.md#プロジェクトの補足) を使う。未導入時だけ同文書の参照版を読む。
@@ -50,15 +50,15 @@ Issueの発生元分類と未分類を含む検索には、共通指示 `2026-12
 
 ## 共通版の選び方
 
-サブエージェントの原則委任・継続利用は、導入済み共通AGENTSを使う場合も [開発環境とセキュリティ](docs/ai-instructions/common.md#開発環境とセキュリティ) の該当規則を適用する。
+サブエージェントの原則委任・継続利用は、導入済み共通AGENTSを使う場合も [開発環境とセキュリティ](docs/ai-instructions/common-guidance.md#開発環境とセキュリティ) の該当規則を適用する。
 
 共通AGENTSの対応版は `2026-12-06.2`、出典は `codex-workflows` のコミット `e00ce391bd5f34198f8b41971d037bb7252d10a0`。TDDの対応版は `2026-12-16.3`、出典はコミット `5888d239df2b9ceaf36bd1bc8a2906e116f4baca`。
 
-共通AGENTSのファイル名固定の規則は `2026-12-03.4` の差分を適用する。出典は `codex-workflows` の `ebfa4f1ce4a90e863210f459b7fd599325672eb4`。導入済み共通AGENTSを使う場合も [指示の解釈](docs/ai-instructions/common.md#指示の解釈) の該当規則を適用する。
+共通AGENTSのファイル名固定の規則は `2026-12-03.4` の差分を適用する。出典は `codex-workflows` の `ebfa4f1ce4a90e863210f459b7fd599325672eb4`。導入済み共通AGENTSを使う場合も [指示の解釈](docs/ai-instructions/common-guidance.md#指示の解釈) の該当規則を適用する。
 
 共通AGENTSの参照版の「テストの設計と準備」は、共通正本 `43b33d6d32ef1a2f02487a0cbd8176b891809608`（版 `2026-12-03.3`）に同期している。この節の規則は導入済みの共通AGENTSを使う場合にも優先して適用する。
 
-個人共通AGENTSと `tdd-workflow` は、それぞれ入口に記載された版が一致する場合に使う。未導入・版違い・版不明の場合は、その用途を [同梱の共通指示](docs/ai-instructions/common.md) または [同梱のTDD手順](docs/ai-instructions/tdd-context/run.md) で完結させる。私用の共通リポジトリへのアクセスは不要。
+個人共通AGENTSと `tdd-workflow` は、それぞれ入口に記載された版が一致する場合に使う。未導入・版違い・版不明の場合は、その用途を [同梱の共通指示](docs/ai-instructions/common-guidance.md) または [同梱のTDD手順](docs/ai-instructions/tdd-workflow/run.md) で完結させる。私用の共通リポジトリへのアクセスは不要。
 
 進行役は選んだ側の進行手順とモデル方針を使い、担当には同じ側の工程共通と担当工程だけを渡す。再開時に担当の入口を再実行しない。モデルの指定、技術・製品の補足、IDE、作業管理先はこのプロジェクトの指示に従う。
 

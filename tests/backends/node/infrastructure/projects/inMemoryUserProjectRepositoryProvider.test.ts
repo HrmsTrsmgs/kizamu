@@ -27,45 +27,45 @@ test('別の利用者には異なる保存先が提供されます', () => {
   tested.for(本人).should.not.equal(tested.for(別の利用者))
 })
 
-test('初めて取得した保存先にはプロジェクトがありません', () => {
-  tested.for(本人).all().should.toStrictEqual([])
+test('初めて取得した保存先にはプロジェクトがありません', async () => {
+  await tested.for(本人).all().should.resolves.toStrictEqual([])
 })
 
-test('プロジェクトは登録した順に一覧に並びます', () => {
-  tested.for(本人).add(調査)
-  tested.for(本人).add(開発)
+test('プロジェクトは登録した順に一覧に並びます', async () => {
+  await tested.for(本人).add(調査)
+  await tested.for(本人).add(開発)
 
-  tested.for(本人).all().should.toStrictEqual([調査, 開発])
+  await tested.for(本人).all().should.resolves.toStrictEqual([調査, 開発])
 })
 
 describe('本人のプロジェクトを保存したとき', () => {
-  beforeEach(() => {
-    arrangeSavedProjects(本人, 開発)
+  beforeEach(async () => {
+    await arrangeSavedProjects(本人, 開発)
   })
 
-  test('同じ識別子の別の利用者インスタンスでも保存済みプロジェクトを取得できます', () => {
-    tested.for(new User(本人.id)).all().should.toStrictEqual([開発])
+  test('同じ識別子の別の利用者インスタンスでも保存済みプロジェクトを取得できます', async () => {
+    await tested.for(new User(本人.id)).all().should.resolves.toStrictEqual([開発])
   })
 
-  test('それぞれの保存先から本人のプロジェクトだけを取得できます', () => {
-    arrangeSavedProjects(別の利用者, 調査)
+  test('それぞれの保存先から本人のプロジェクトだけを取得できます', async () => {
+    await arrangeSavedProjects(別の利用者, 調査)
 
-    tested.for(本人).all().should.toStrictEqual([開発])
-    tested.for(別の利用者).all().should.toStrictEqual([調査])
+    await tested.for(本人).all().should.resolves.toStrictEqual([開発])
+    await tested.for(別の利用者).all().should.resolves.toStrictEqual([調査])
   })
 
-  test('一覧の取得後にプロジェクトを追加しても取得済み一覧は変わりません', () => {
+  test('一覧の取得後にプロジェクトを追加しても取得済み一覧は変わりません', async () => {
     /** 一件だけ登録済みの時点で取得した一覧。 */
-    const 一覧 = tested.for(本人).all()
+    const 一覧 = await tested.for(本人).all()
 
-    tested.for(本人).add(調査)
+    await tested.for(本人).add(調査)
 
     一覧.should.toStrictEqual([開発])
-    tested.for(本人).all().should.toStrictEqual([開発, 調査])
+    await tested.for(本人).all().should.resolves.toStrictEqual([開発, 調査])
   })
 
-  test('同じ利用者でも別のプロバイダーの保存先には元のプロジェクトが入りません', () => {
-    new InMemoryUserProjectRepositoryProvider().for(本人).all().should.toStrictEqual([])
+  test('同じ利用者でも別のプロバイダーの保存先には元のプロジェクトが入りません', async () => {
+    await new InMemoryUserProjectRepositoryProvider().for(本人).all().should.resolves.toStrictEqual([])
   })
 })
 
@@ -74,6 +74,6 @@ describe('本人のプロジェクトを保存したとき', () => {
  * @param user プロジェクトを所有する利用者。
  * @param project 本人の保存先に加えるプロジェクト。
  */
-function arrangeSavedProjects(user: User, project: Project) {
-  tested.for(user).add(project)
+async function arrangeSavedProjects(user: User, project: Project) {
+  await tested.for(user).add(project)
 }

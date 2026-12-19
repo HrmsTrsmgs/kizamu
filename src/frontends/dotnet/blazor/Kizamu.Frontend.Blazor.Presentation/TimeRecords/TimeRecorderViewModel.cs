@@ -25,7 +25,7 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
     /// <summary>確定した作業記録を表示順で保持する一覧です。</summary>
     List<TimeRecord> records = [];
 
-    /// <summary>取得した順序に、新たに開始した記録を追加した一覧を取得します。</summary>
+    /// <summary>取得した記録と、この画面で新たに開始した記録の一覧を取得します。</summary>
     public IReadOnlyList<TimeRecord> Records => records;
 
     /// <summary>指定したプロジェクトと同じ所属識別子を持つ記録を取得します。</summary>

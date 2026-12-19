@@ -55,7 +55,7 @@ public sealed class GetTimeRecordsEndpointTests(
                         ["GOOGLE_CLIENT_ID"] = null
                     })));
 
-    /// <summary>各利用者の一覧に本人の記録だけが保存順で返り、記録中と終了済みの時刻が区別されることを確かめます。</summary>
+    /// <summary>各利用者の一覧に本人の記録だけが返り、記録中と終了済みの時刻が区別されることを確かめます。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 記録が保存済みの二人が一覧を要求すると各自の記録だけがJSON配列で返ります()
@@ -69,9 +69,9 @@ public sealed class GetTimeRecordsEndpointTests(
 
         firstResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         secondResponse.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await firstResponse.Content.ReadFromJsonAsync<TimeRecordResponse[]>(CancellationToken)).Should().Equal(
+        (await firstResponse.Content.ReadFromJsonAsync<TimeRecordResponse[]>(CancellationToken)).Should().BeEquivalentTo([
             new TimeRecordResponse(firstRecord.Id, 遅い時刻, null),
-            new TimeRecordResponse(endedRecord.Id, 早い時刻, 遅い時刻));
+            new TimeRecordResponse(endedRecord.Id, 早い時刻, 遅い時刻)]);
         (await secondResponse.Content.ReadFromJsonAsync<TimeRecordResponse[]>(CancellationToken)).Should().Equal(
             new TimeRecordResponse(secondRecord.Id, 早い時刻, null));
     }

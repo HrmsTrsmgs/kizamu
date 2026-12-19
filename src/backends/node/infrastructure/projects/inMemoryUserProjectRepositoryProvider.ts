@@ -31,11 +31,11 @@ function createProjectRepository(): ProjectRepository {
      * @param project この保存先の一覧に追加するプロジェクト。
      */
     add:
-      (project) => { projects.push(project) },
+      async (project) => { projects.push(project) },
     /**
      * 呼び出し時点のプロジェクト一覧を取得します。
      * @returns 取得時点のプロジェクトを登録順に並べた一覧。後から追加したプロジェクトは反映されません。
      */
-    all: () => [...projects],
+    all: async () => [...projects],
   }
 }

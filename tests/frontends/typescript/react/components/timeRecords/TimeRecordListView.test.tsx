@@ -7,7 +7,7 @@ import TimeRecordTimesView from '../../../../../../src/frontends/typescript/reac
 
 vi.mock('../../../../../../src/frontends/typescript/react/src/components/timeRecords/TimeRecordTimesView', () => ({
   /** 一覧に表示する記録と時刻表示の条件の受け渡しを観測する代役。 */
-  default: vi.fn(() => null)
+  default: vi.fn<typeof TimeRecordTimesView>(({ record }) => <span data-testid="record-id">{record.id}</span>)
 }))
 
 /** 終了時刻がなく、一覧に記録中の印を付ける対象。 */
@@ -36,10 +36,11 @@ describe('TimeRecordListView', () => {
   it('一覧では進行中の記録だけに記録中の印を付けます', () => {
     render(<TimeRecordListView records={[終了済み記録, 進行中の記録]} />)
 
-    /** 各行に記録中の印があるかを表示順に確認するための DOM 要素。 */
+    /** 記録と記録中の印を結び付けて確認するための一覧行。 */
     const rows = within(screen.getByRole('list', { name: '作業記録一覧' })).getAllByRole('listitem')
     rows.map(
-      /** @param row 記録中の印が付いているかを調べる一覧行。 */
-      row => row.querySelector('.record-status.is-active') !== null).should.deep.equal([false, true])
+      /** @param row 記録IDと記録中の印を調べる一覧行。 */
+      row => [within(row).getByTestId('record-id').textContent, row.querySelector('.record-status.is-active') !== null])
+      .should.have.deep.members([[終了済み記録.id, false], [進行中の記録.id, true]])
   })
 })

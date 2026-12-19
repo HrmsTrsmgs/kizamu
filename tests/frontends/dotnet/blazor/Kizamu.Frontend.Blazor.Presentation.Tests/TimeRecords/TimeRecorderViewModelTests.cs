@@ -211,17 +211,17 @@ public sealed class TimeRecorderViewModelTests
         tested.CanOperate.Should().BeTrue();
     }
 
-    /// <summary>記録を開始すると確定した記録を一覧の末尾と操作欄に反映します。</summary>
+    /// <summary>記録を開始すると確定した記録を一覧と操作欄に反映します。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
-    public async Task 記録を開始すると確定した記録を一覧の末尾と操作欄に反映します()
+    public async Task 記録を開始すると確定した記録を一覧と操作欄に反映します()
     {
         await Arrange初回一覧(履歴だけの一覧);
 
         await tested.ToggleRecordingAsync();
 
         service.StartCount.Should().Be(1);
-        tested.Records.Should().Equal(過去の記録, service.StartedRecord);
+        tested.Records.Should().BeEquivalentTo([過去の記録, service.StartedRecord]);
         tested.ActiveRecord.Should().Be(service.StartedRecord);
     }
 
@@ -307,7 +307,7 @@ public sealed class TimeRecorderViewModelTests
         service.StartedRecord = 次の記録;
         await tested.ToggleRecordingAsync();
 
-        tested.Records.Should().Equal(過去の記録, service.EndedRecord, service.StartedRecord);
+        tested.Records.Should().BeEquivalentTo([過去の記録, service.EndedRecord, service.StartedRecord]);
         tested.ActiveRecord.Should().Be(service.StartedRecord);
     }
 
@@ -392,7 +392,7 @@ public sealed class TimeRecorderViewModelTests
         await tested.ToggleRecordingAsync();
 
         service.ListCount.Should().Be(1);
-        tested.Records.Should().Equal(過去の記録, service.StartedRecord);
+        tested.Records.Should().BeEquivalentTo([過去の記録, service.StartedRecord]);
         tested.IsStateUnconfirmed.Should().BeTrue();
         tested.IsAuthenticationRequired.Should().BeFalse();
         tested.CanOperate.Should().BeFalse();
@@ -488,7 +488,7 @@ public sealed class TimeRecorderViewModelTests
         service.ListCount.Should().Be(1);
         service.StartCount.Should().Be(0);
         service.EndRequests.Should().Equal(service.StartedRecord);
-        tested.Records.Should().Equal(過去の記録, service.StartedRecord);
+        tested.Records.Should().BeEquivalentTo([過去の記録, service.StartedRecord]);
         tested.ActiveRecord.Should().Be(service.StartedRecord);
         tested.CanOperate.Should().BeFalse();
         tested.IsAuthenticationRequired.Should().BeTrue();

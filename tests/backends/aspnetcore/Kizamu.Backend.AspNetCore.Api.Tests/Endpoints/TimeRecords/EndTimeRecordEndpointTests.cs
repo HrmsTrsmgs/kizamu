@@ -98,7 +98,7 @@ public sealed class EndTimeRecordEndpointTests : TimeRecordEndpointTestBase
         using var response = await 同一オリジンの認証済みPOST要求を送る($"/api/time-records/{終了済みの記録.Id}/end");
 
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        保存先().All.Should().Equal(終了済みの記録, 別の記録);
+        保存先().All.Should().BeEquivalentTo([終了済みの記録, 別の記録]);
     }
 
     /// <summary>指定した時刻に終了済みの記録と別の進行中の記録が保存済みで、再終了要求時刻も指定値となる前提を用意します。</summary>

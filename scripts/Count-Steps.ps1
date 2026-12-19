@@ -43,15 +43,41 @@ System.String
 #>
 function Get-LineKinds([string[]]$Lines, [string]$Language) {
     $syntax = Get-LexicalSyntax $Language
-    # 継続中のブロックコメントまたは文字列の構文と、その終了の文字列。どちらの中でもなければ$openはnull。
+    # 継続中のブロックコメント・文字列・HTMLのタグの構文と、ブロックコメントと文字列の終了の文字列。
+    # どの中でもなければ$openはnull。タグは終了の文字列を持たず、タグを閉じる>と属性値の引用符で判断する。
     $open = $null
     $end = $null
+    # HTMLのタグ内で開いている属性値の引用符。タグ外や属性値の外ではnull。
+    $quote = $null
+    # HTMLのタグの内側で、タグの終了または属性値の開始を表す文字。
+    $tagDelimiters = [char[]]('>', '"', "'")
     $kinds = [Collections.Generic.List[string]]::new()
 
     foreach ($line in $Lines) {
         $hasCode = $false
         $i = 0
         while ($i -lt $line.Length) {
+            $inTag = $null -ne $open -and $open.Kind -eq 'Tag'
+            if ($inTag -and $null -ne $quote) {
+                # 属性値の途中。同じ引用符で閉じるまでの文字はすべてコード。
+                $hasCode = $true
+                $close = $line.IndexOf($quote, $i)
+                if ($close -lt 0) { break }
+                $quote = $null
+                $i = $close + 1
+                continue
+            }
+            if ($inTag) {
+                # 属性値の外。>でタグを閉じ、引用符で属性値を始める。
+                $delimiter = $line.IndexOfAny($tagDelimiters, $i)
+                $textEnd = if ($delimiter -lt 0) { $line.Length } else { $delimiter }
+                if (-not [string]::IsNullOrWhiteSpace($line.Substring($i, $textEnd - $i))) { $hasCode = $true }
+                if ($delimiter -lt 0) { break }
+                $hasCode = $true
+                if ($line[$delimiter] -eq '>') { $open = $null } else { $quote = $line[$delimiter] }
+                $i = $delimiter + 1
+                continue
+            }
             if ($null -ne $open) {
                 if ($open.Kind -eq 'String') { $hasCode = $true }
                 $close = $line.IndexOf($end, $i, [StringComparison]::Ordinal)
@@ -73,9 +99,9 @@ function Get-LineKinds([string[]]$Lines, [string]$Language) {
             if (-not $match.Success) { break }
             $rule = Find-MatchedRule $match $syntax.Rules
             if ($rule.Kind -eq 'LineComment') { break }
-            if ($rule.Kind -eq 'String') { $hasCode = $true }
-            $open = $rule
-            $end = $rule.End ?? $match.Value
+            if ($rule.Kind -in 'String', 'Tag', 'Literal') { $hasCode = $true }
+            # 正規表現リテラルは一致した範囲で完結し、継続中の構文にはならない。
+            if ($rule.Kind -ne 'Literal') { $open = $rule; $end = $rule.End ?? $match.Value }
             $i = $match.Index + $match.Length
         }
         if ($null -ne $open -and -not $open.Multiline) { $open = $null }
@@ -92,9 +118,10 @@ function Get-LineKinds([string[]]$Lines, [string]$Language) {
 .OUTPUTS
 System.Collections.Hashtable
 Rulesは構文の一覧で、同じ位置で複数が当てはまる場合は先の構文を優先します。
-各構文は種類(Kind: LineComment、BlockCommentまたはString)と開始の正規表現(Start)を持ちます。
-ブロックコメントと文字列は、終了の文字列(End。nullは開始に一致した文字列と同じ)、
-逆斜線のエスケープの有無(AllowsEscape)と複数行の可否(Multiline)も持ちます。
+各構文は種類(Kind: LineComment、BlockComment、String、HTMLのタグのTag、または一つの字句として扱う正規表現リテラルのLiteral)と開始の正規表現(Start)を持ちます。
+ブロックコメント、文字列、タグは、複数行の可否(Multiline)も持ちます。
+ブロックコメントと文字列は、終了の文字列(End。nullは開始に一致した文字列と同じ)と
+逆斜線のエスケープの有無(AllowsEscape)も持ちます。タグは終了の文字列を持ちません。
 Openingは構文の開始に一致する正規表現です。
 #>
 function Get-LexicalSyntax([string]$Language) {
@@ -107,21 +134,29 @@ function Get-LexicalSyntax([string]$Language) {
     $verbatimString = @{ Kind = 'String'; Start = '@"'; End = '"'; AllowsEscape = $false; Multiline = $false }
     $rawString = @{ Kind = 'String'; Start = '"{3,}'; AllowsEscape = $false; Multiline = $true }
     $templateString = @{ Kind = 'String'; Start = '`'; AllowsEscape = $true; Multiline = $true }
-    # 引用符の文字列は全言語に共通です。
+    # 引用符の文字列は、HTML以外の言語に共通です。HTMLではタグの内側の属性値だけを文字列にします。
     $quotedString = @{ Kind = 'String'; Start = '["'']'; AllowsEscape = $true; Multiline = $false }
+    # HTMLのタグ。タグの内側だけで引用符を文字列として扱い、タグの外の引用符は文字列の開始ではありません。
+    $markupTag = @{ Kind = 'Tag'; Start = '<[/!]?[A-Za-z]'; Multiline = $true }
+    # TypeScript/JavaScriptの正規表現リテラルを、一つの字句として扱う近似です。
+    # 対象は直前が=（空白を挟んでもよい）の位置だけです。他の文脈（(、,、return、行頭など）は未対応で、
+    # 正規表現リテラルと認識しないため、中の/*や引用符は通常のコメントや文字列の開始として解釈します。
+    # 閉じる/とフラグまでを字句にし、文字クラス[...]の中の/は終端にしません。同じ行に閉じる/がなければ字句にしません。
+    $regexLiteral = @{ Kind = 'Literal'; Start = '(?<==\s*)/(?![/*])(?:[^\\/\[\r\n]|\\.|\[(?:[^\\\]\r\n]|\\.)*\])+/[A-Za-z]*' }
 
     $slashComments = $slashLine, $slashBlock
-    $ecmaScript = $slashComments + $templateString
+    $ecmaScript = $slashComments + $templateString + $regexLiteral
     $languageRules = @{
         'C#' = $slashComments + $verbatimString + $rawString
         'TypeScript' = $ecmaScript
         'JavaScript' = $ecmaScript
-        'CSS' = $slashComments
+        'CSS' = , $slashBlock
         'Razor' = $slashComments + $markupBlock + $razorBlock
-        'HTML' = , $markupBlock
+        'HTML' = $markupBlock, $markupTag
         'PowerShell' = $hashLine, $hashBlock
     }
-    $rules = @($languageRules[$Language] + $quotedString)
+    $rules = @($languageRules[$Language])
+    if ($Language -ne 'HTML') { $rules += $quotedString }
     $alternatives = for ($index = 0; $index -lt $rules.Count; $index++) { "(?<rule$index>$($rules[$index].Start))" }
     @{ Rules = $rules; Opening = [regex]::new($alternatives -join '|') }
 }

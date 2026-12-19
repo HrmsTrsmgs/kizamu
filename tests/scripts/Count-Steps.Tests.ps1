@@ -509,6 +509,64 @@ Total,All,1,3,0,0,3
 
 <#
 .SYNOPSIS
+TypeScriptの正規表現リテラルの文字クラスにあるコメント開始記号はコードであり、続く行をコメントにしないことを検証します。
+#>
+function Test-TreatsCommentMarkerInTypeScriptRegexLiteralAsCode {
+    $repository = Arrange-CounterRepository @{ 'src/separators.ts' = @'
+const separators = /[/*]/;
+const next = 1;
+'@ }
+
+    $actual = & $repository.ScriptPath -AsObject
+
+    Assert-Report $actual @'
+src,TypeScript,1,2,0,0,2
+Total,All,1,2,0,0,2
+'@
+    Write-Output '正規表現リテラル内のコメント記号は正規表現の一部です。'
+}
+
+<#
+.SYNOPSIS
+TypeScriptの正規表現リテラルの文字クラス外でエスケープした/は終端ではなく、続く*をコメント開始にしないことを検証します。
+#>
+function Test-DoesNotEndTypeScriptRegexLiteralAtEscapedSlash {
+    $repository = Arrange-CounterRepository @{ 'src/slashes.ts' = @'
+const pattern = /\/*/;
+const next = 1;
+'@ }
+
+    $actual = & $repository.ScriptPath -AsObject
+
+    Assert-Report $actual @'
+src,TypeScript,1,2,0,0,2
+Total,All,1,2,0,0,2
+'@
+    Write-Output 'エスケープした/では正規表現リテラルが閉じません。'
+}
+
+<#
+.SYNOPSIS
+TypeScriptの=の直後のブロックコメントは、正規表現リテラルではなくコメントであることを検証します。
+#>
+function Test-TreatsBlockCommentAfterAssignmentInTypeScriptAsComment {
+    $repository = Arrange-CounterRepository @{ 'src/ratio.ts' = @'
+const ratio = /* a/b
+の比 */
+1;
+'@ }
+
+    $actual = & $repository.ScriptPath -AsObject
+
+    Assert-Report $actual @'
+src,TypeScript,1,3,0,1,2
+Total,All,1,3,0,1,2
+'@
+    Write-Output '=の直後の/*はブロックコメントの開始です。'
+}
+
+<#
+.SYNOPSIS
 CSSの複数行のブロックコメントはコメント行であることを検証します。
 #>
 function Test-ClassifiesCssBlockCommentLines {
@@ -524,6 +582,25 @@ src,CSS,1,2,0,2,0
 Total,All,1,2,0,2,0
 '@
     Write-Output 'CSSのブロックコメントはコメントです。'
+}
+
+<#
+.SYNOPSIS
+CSSには行コメントがないため、//の後ろで始まるブロックコメントもコメントとして分類することを検証します。
+#>
+function Test-DoesNotStartLineCommentAtDoubleSlashInCss {
+    $repository = Arrange-CounterRepository @{ 'src/site.css' = @'
+.a { background: url(//example.com/a.png); } /* Background
+image */
+'@ }
+
+    $actual = & $repository.ScriptPath -AsObject
+
+    Assert-Report $actual @'
+src,CSS,1,2,0,1,1
+Total,All,1,2,0,1,1
+'@
+    Write-Output 'CSSの//は行コメントの開始ではありません。'
 }
 
 <#
@@ -545,6 +622,105 @@ src,HTML,1,4,0,3,1
 Total,All,1,4,0,3,1
 '@
     Write-Output 'HTMLのコメントを分類します。'
+}
+
+<#
+.SYNOPSIS
+HTMLのタグの外にある引用符は文字列の開始ではないため、同じ行の後ろで始まるコメントも続く行までコメントとして分類することを検証します。
+#>
+function Test-DoesNotStartStringAtQuoteInHtmlText {
+    $repository = Arrange-CounterRepository @{ 'src/Page.html' = @'
+<p>It's here</p> <!-- note
+for editors -->
+'@ }
+
+    $actual = & $repository.ScriptPath -AsObject
+
+    Assert-Report $actual @'
+src,HTML,1,2,0,1,1
+Total,All,1,2,0,1,1
+'@
+    Write-Output 'HTMLの本文にある引用符は文字列の開始ではありません。'
+}
+
+<#
+.SYNOPSIS
+HTMLのタグ内の属性値にあるコメント開始記号はコードであり、続く行をコメントにしないことを検証します。
+#>
+function Test-TreatsCommentMarkerInHtmlAttributeValueAsCode {
+    $repository = Arrange-CounterRepository @{ 'src/Page.html' = @'
+<a title="<!-- x">link</a>
+<p>next</p>
+'@ }
+
+    $actual = & $repository.ScriptPath -AsObject
+
+    Assert-Report $actual @'
+src,HTML,1,2,0,0,2
+Total,All,1,2,0,0,2
+'@
+    Write-Output 'HTMLの属性値内のコメント開始記号は文字列の一部です。'
+}
+
+<#
+.SYNOPSIS
+引用符で囲んだHTMLの属性値が複数行にまたがる場合は、後の行にあるコメント開始記号も属性値の一部であり、続く行をコメントにしないことを検証します。
+#>
+function Test-TreatsCommentMarkerOnLaterLineOfMultilineHtmlAttributeValueAsCode {
+    $repository = Arrange-CounterRepository @{ 'src/Page.html' = @'
+<a title="first
+second <!-- x">link</a>
+<p>next</p>
+'@ }
+
+    $actual = & $repository.ScriptPath -AsObject
+
+    Assert-Report $actual @'
+src,HTML,1,3,0,0,3
+Total,All,1,3,0,0,3
+'@
+    Write-Output 'HTMLの複数行の属性値は、後の行のコメント開始記号も文字列の一部です。'
+}
+
+<#
+.SYNOPSIS
+HTMLの属性値の中にある>はタグを閉じないため、その後ろのコメント開始記号も属性値の一部であることを検証します。
+#>
+function Test-DoesNotCloseHtmlTagAtGreaterThanInAttributeValue {
+    $repository = Arrange-CounterRepository @{ 'src/Page.html' = @'
+<a title="a> <!-- x">link</a>
+<p>next</p>
+'@ }
+
+    $actual = & $repository.ScriptPath -AsObject
+
+    Assert-Report $actual @'
+src,HTML,1,2,0,0,2
+Total,All,1,2,0,0,2
+'@
+    Write-Output 'HTMLの属性値内の>ではタグは閉じません。'
+}
+
+<#
+.SYNOPSIS
+複数行にまたがるHTMLのタグの途中にある空白だけの行も、空行であることを検証します。
+#>
+function Test-CountsWhitespaceOnlyLineInsideHtmlTagAsBlank {
+    $repository = Arrange-CounterRepository @{
+        'src/Page.html' = @(
+            '<a'
+            '   '
+            'href="x">link</a>'
+        ) -join "`n"
+    }
+
+    $actual = & $repository.ScriptPath -AsObject
+
+    Assert-Report $actual @'
+src,HTML,1,3,1,0,2
+Total,All,1,3,1,0,2
+'@
+    Write-Output 'HTMLのタグの途中にある空白だけの行は空行です。'
 }
 
 <#
@@ -934,8 +1110,17 @@ try {
     Test-TreatsCommentMarkerInTypeScriptSingleQuotedStringAsCode
     Test-TreatsCommentMarkersInTypeScriptTemplateAsCode
     Test-KeepsTypeScriptTemplateOpenAtEscapedBacktick
+    Test-TreatsCommentMarkerInTypeScriptRegexLiteralAsCode
+    Test-DoesNotEndTypeScriptRegexLiteralAtEscapedSlash
+    Test-TreatsBlockCommentAfterAssignmentInTypeScriptAsComment
     Test-ClassifiesCssBlockCommentLines
+    Test-DoesNotStartLineCommentAtDoubleSlashInCss
     Test-ClassifiesHtmlCommentLines
+    Test-DoesNotStartStringAtQuoteInHtmlText
+    Test-TreatsCommentMarkerInHtmlAttributeValueAsCode
+    Test-TreatsCommentMarkerOnLaterLineOfMultilineHtmlAttributeValueAsCode
+    Test-DoesNotCloseHtmlTagAtGreaterThanInAttributeValue
+    Test-CountsWhitespaceOnlyLineInsideHtmlTagAsBlank
     Test-ClassifiesRazorCommentLines
     Test-ClassifiesHtmlCommentLinesInRazor
     Test-ClassifiesPowerShellCommentAndCodeLines

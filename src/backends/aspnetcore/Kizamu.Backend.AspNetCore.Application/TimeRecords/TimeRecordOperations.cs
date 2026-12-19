@@ -65,8 +65,8 @@ public sealed class TimeRecordOperations(
         }
     }
 
-    /// <summary>取得時点で利用者が所有する記録を保存順に取得します。</summary>
-    /// <returns>利用者の記録一覧。記録がなければ空です。記録中の終了時刻はnullです。</returns>
+    /// <summary>取得時点で利用者が所有する記録を取得します。</summary>
+    /// <returns>利用者の記録一覧。順序は未定義です。記録がなければ空です。記録中の終了時刻はnullです。</returns>
     public GetTimeRecordResult[] GetRecords() =>
         [.. from record in repository.All
             select TimeRecordResultMapper.ToGetResult(record)];
