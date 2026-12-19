@@ -1,7 +1,7 @@
 namespace Kizamu.Domain;
 
 /// <summary>作業記録を期間とプロジェクトで探すための条件を表します。指定していない項目では絞り込みません。</summary>
-/// <remarks>条件を加える操作は新しい検索条件を返します。非 <see langword="null"/> のプロジェクトを指定すると識別子が同じ記録だけに一致し、所属のない記録には一致しません。<see langword="null"/> を指定すると、プロジェクトに属する記録には一致しません。</remarks>
+/// <remarks>条件を加える操作は新しい検索条件を返します。非 <see langword="null"/> のプロジェクトを指定すると識別子が同じ記録だけに一致し、所属のない記録には一致しません。<see langword="null"/> を指定すると、所属のない記録だけに一致し、プロジェクトに属する記録には一致しません。</remarks>
 public sealed class TimeRecordSearchCriteria
 {
     /// <summary>期間の始まりを取得します。指定していない場合は <see langword="null"/> です。</summary>
@@ -27,7 +27,7 @@ public sealed class TimeRecordSearchCriteria
     public TimeRecordSearchCriteria StartedBefore(DateTimeOffset instant) => new() { PeriodEnd = instant };
 
     /// <summary>指定した所属の記録だけに絞る条件を加えます。</summary>
-    /// <param name="project">記録の所属先。識別子で照合します。<see langword="null"/> は所属のない記録を表します。</param>
+    /// <param name="project">記録の所属先。識別子で照合します。<see langword="null"/> は所属のない記録だけに一致する条件を表します。</param>
     /// <returns>この条件を加えた新しい検索条件。</returns>
     public TimeRecordSearchCriteria BelongingTo(Project? project) => new() { Project = project, HasProjectCondition = true };
 
@@ -37,5 +37,5 @@ public sealed class TimeRecordSearchCriteria
     public bool Matches(TimeRecord record) =>
         (PeriodStart is null || record.StartedAt >= PeriodStart)
         && (PeriodEnd is null || record.StartedAt < PeriodEnd)
-        && (!HasProjectCondition || (Project is not null && record.Project is not null && record.Project.Id == Project.Id));
+        && (!HasProjectCondition || (Project is null ? record.Project is null : record.Project is not null && record.Project.Id == Project.Id));
 }

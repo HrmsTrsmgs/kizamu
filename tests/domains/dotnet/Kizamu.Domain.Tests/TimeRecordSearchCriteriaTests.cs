@@ -94,7 +94,7 @@ public sealed class TimeRecordSearchCriteriaTests
     }
 
     /// <summary>未指定を指定すると所属のない記録は検索に一致します。</summary>
-    [Fact(Skip = "記録検索・C#のDomain 10: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void 未指定を指定すると所属のない記録は検索に一致します()
     {
         tested.BelongingTo(null).Matches(Arrange記録()).Should().BeTrue();
