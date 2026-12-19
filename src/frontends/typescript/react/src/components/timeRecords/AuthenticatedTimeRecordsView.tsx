@@ -1,5 +1,6 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useProjectTabs } from '../../presentation/projects/useProjectTabs'
+import type { Project } from 'kizamu-domain-typescript'
 import type { ProjectGateway } from '../../presentation/projects/projectGateway'
 import type { TimeRecordGateway } from '../../presentation/timeRecords/timeRecordGateway'
 import ProjectRegistrationDialog from '../projects/ProjectRegistrationDialog'
@@ -33,6 +34,10 @@ type AuthenticatedTimeRecordsViewProps = {
 export default function AuthenticatedTimeRecordsView({ timeRecords, projectGateway, onSignOut, onAuthenticationRequired }: AuthenticatedTimeRecordsViewProps) {
   /** タブの一覧と選択操作、および登録ダイアログが使う状態と操作。 */
   const { tabs, isListUnconfirmed, selectedProject, selectProject, getAdjacentTabIndex, registration } = useProjectTabs(projectGateway)
+  /** プロジェクト管理の表示状態。 */
+  const [isManagementOpen, setManagementOpen] = useState(false)
+  /** 名前変更の対象プロジェクト。 */
+  const [renamingProject, setRenamingProject] = useState<Project | null>(null)
   /** 各タブの操作欄と一覧に渡す記録状態と切り替え操作。 */
   const { recordsFor, activeRecordFor, ...recorder } = useTimeRecorder(timeRecords)
   /** 選択中のプロジェクトに属する進行中の記録。 */
@@ -51,6 +56,34 @@ export default function AuthenticatedTimeRecordsView({ timeRecords, projectGatew
     <>
       <button type="button" onClick={onSignOut}>ログアウト</button>
       {isListUnconfirmed && <p role="alert">プロジェクト一覧を確認できませんでした。</p>}
+      <button type="button" onClick={() => setManagementOpen(true)}>プロジェクト管理</button>
+      {isManagementOpen && (
+        <section aria-label="プロジェクト管理">
+          {tabs.map(project => project && (
+            <button
+              key={project.id}
+              type="button"
+              aria-label={`${project.name}の名前を変更`}
+              onClick={() => setRenamingProject(project)}
+            >
+              {project.name} の名前を変更
+            </button>
+          ))}
+        </section>
+      )}
+      {renamingProject && (
+        <div role="dialog" aria-label="プロジェクトの名前を変更">
+          <form onSubmit={event => {
+            event.preventDefault()
+            const name = String(new FormData(event.currentTarget).get('projectName'))
+            void projectGateway.renameProject(renamingProject, name)
+          }}>
+            <label htmlFor="project-rename-name">プロジェクト名</label>
+            <input id="project-rename-name" name="projectName" />
+            <button type="submit">保存</button>
+          </form>
+        </div>
+      )}
       <ProjectTabs
         tabs={tabs}
         selectedProject={selectedProject}
