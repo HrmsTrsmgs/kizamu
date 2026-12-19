@@ -40,6 +40,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           az bicep build --file infra/azure/apps.bicep --stdout > $null
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tests/scripts/AzurePersistence.Tests.ps1
 
   deploy:
     needs: verify
