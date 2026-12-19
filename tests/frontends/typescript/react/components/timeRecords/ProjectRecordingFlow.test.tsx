@@ -55,8 +55,7 @@ describe('プロジェクトごとの記録画面', () => {
       await waitFor(() => 開始要求.should.have.been.calledOnceWith(調査))
     })
 
-    // 07-画面-04 開始成功後のタブの記録状態は未検証です。Reactの待機中タブからの開始要求を接続した後に解除します。
-    it.skip('別のプロジェクトが記録中に待機中のタブで開始に成功すると選んだタブに記録中と表示されます', async () => {
+    it('別のプロジェクトが記録中に待機中のタブで開始に成功すると選んだタブに記録中と表示されます', async () => {
       fireEvent.click(screen.getByRole('tab', { name: /調査/ }))
       screen.getByRole('tab', { name: /調査/ }).should.not.toHaveTextContent('記録中')
 
