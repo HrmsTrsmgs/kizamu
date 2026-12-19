@@ -46,6 +46,21 @@ public sealed class DataImportPersistenceTests : IDisposable
         ファイル.Dispose();
     }
 
+    /// <summary>本人への一括追記後、既存データと追加したデータを所属を含めて一覧から取得できることを確かめます。</summary>
+    [Fact]
+    public void 本人に一括追記すると既存と追加したプロジェクトと記録を一覧から取得できます()
+    {
+        var 新規プロジェクト = new Project("新規", "imported");
+        var 新規記録 = Arrange新規プロジェクトに属する終了済み記録(新規プロジェクト);
+
+        tested.AppendFor(本人, [新規プロジェクト], [新規記録]);
+
+        new DatabaseUserProjectRepositoryProvider(プロジェクト保存先).For(本人).All
+            .Should().BeEquivalentTo([既存プロジェクト, 新規プロジェクト]);
+        new DatabaseUserTimeRecordRepositoryProvider(記録保存先).For(本人).All
+            .Should().BeEquivalentTo([既存記録, 新規記録]);
+    }
+
     /// <summary>新しいプロジェクトと作業記録を一括で追記する途中に失敗した場合に、既存データが両方とも維持されることを確かめます。</summary>
     [Fact]
     public void 追記の一括保存中に失敗するとプロジェクトと作業記録の両方が取り込み前のままです()
