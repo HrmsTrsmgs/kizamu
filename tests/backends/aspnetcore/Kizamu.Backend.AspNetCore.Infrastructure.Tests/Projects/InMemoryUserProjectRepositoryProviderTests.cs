@@ -72,7 +72,7 @@ public sealed class InMemoryUserProjectRepositoryProviderTests
             select new Project($"プロジェクト{index}", $"project-{index}")];
 
     /// <summary>一覧取得と登録が並行しても、取得完了後の登録は取得済みの一覧に混入せず、取得時点の全件が登録順に得られることを確かめます。</summary>
-    [Fact(Skip = "Issue #74 02: 01の並行登録の検証が完了してから、一覧取得のスナップショットを検証する工程で解除する")]
+    [Fact]
     public void 登録と一覧取得が並行しても取得時点の一貫したスナップショットが得られます()
     {
         tested.For(本人).Add(開発);
