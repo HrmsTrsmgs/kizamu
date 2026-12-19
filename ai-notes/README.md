@@ -13,6 +13,7 @@ Kizamuの開発に使う調査資料や計画を探すためのページです�
 | [基準版 49bce6e のリファクタリングレビュー](refactoring-review-49bce6e.md) | 製品・テスト・スクリプト・設定の修正箇所、手順と維持する仕様 |
 | [ViewとViewModelの部品化の判断](view-viewmodel-componentization-plan.md) | タイマー共用を見送った理由と現行設計の参照先 |
 | [判断記録](../docs/decisions.md) | 確定した判断と理由 |
+| [初期コンセプト](../docs/concept.md) | 初期構想と根拠を確認できた方針の区別 |
 | [開発候補](development-candidates.md) | 未確定事項・検討候補 |
 
 ## 整理の手順
