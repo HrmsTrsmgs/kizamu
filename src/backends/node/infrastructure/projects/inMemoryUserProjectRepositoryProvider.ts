@@ -38,6 +38,7 @@ function createProjectRepository(): ProjectRepository {
      * @returns 置き換えた場合は true。
      */
     replace: (project) => {
+      /** 置き換え対象のプロジェクトの保存位置。 */
       const index = projects.findIndex(saved => saved.id === project.id)
       if (index < 0) return false
       projects[index] = project
