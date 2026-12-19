@@ -110,7 +110,7 @@ public sealed class TimeRecordSearchCriteriaTests
     }
 
     /// <summary>期間内に開始していても別のプロジェクトの記録は検索に一致しません。</summary>
-    [Fact(Skip = "記録検索・C#のDomain 11: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void 期間内に開始していても別のプロジェクトの記録は検索に一致しません()
     {
         期間内の開発.Matches(Arrange記録(project: 調査)).Should().BeFalse();
