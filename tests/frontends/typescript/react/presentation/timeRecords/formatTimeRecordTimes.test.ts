@@ -66,11 +66,11 @@ describe('formatTimeRecordTimes', () => {
 })
 
 describe('formatApportionedPercentage', () => {
-  it('並行数が1の場合は100%と表示します', () => {
-    formatApportionedPercentage(1).should.equal('100%')
-  })
-
-  it('並行数が2の場合は50%と表示します', () => {
-    formatApportionedPercentage(2).should.equal('50%')
+  it.each([
+    [1, '100%'],
+    [2, '50%'],
+    [3, '33%'],
+  ] as const)('並行数が%iの場合は%sと表示します', (concurrentCount, expected) => {
+    formatApportionedPercentage(concurrentCount).should.equal(expected)
   })
 })

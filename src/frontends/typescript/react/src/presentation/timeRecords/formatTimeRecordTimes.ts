@@ -43,10 +43,10 @@ export function formatDurationHoursAndMinutes(duration: Temporal.Duration) {
 }
 
 /**
- * 同じ区間の記録に均等に割り当てる割合を百分率で表示します。
+ * 同じ区間の記録に均等に割り当てる割合を百分率に換算し、四捨五入した整数に「%」を付けて表示します。
  * @param concurrentCount 同じ区間で並行している記録数。正の整数を指定します。
  * @returns 按分割合の表示文字列。
  */
 export function formatApportionedPercentage(concurrentCount: number): string {
-  return `${100 / concurrentCount}%`
+  return `${Math.round(100 / concurrentCount)}%`
 }
