@@ -53,7 +53,7 @@ public sealed class ExcelImportViewModelTests
     }
 
     /// <summary>再構築を含む初期状態でも、ファイルがなければ取り込みを開始できないことを確認します。</summary>
-    [Fact(Skip = "[Excel取り込みモデル 4] 初期状態の取り込み可否をモデルに実装するときに解除します。")]
+    [Fact]
     public void ファイルが選ばれていない初期状態で取り込みはできません()
     {
         tested.CanImport.Should().BeFalse();

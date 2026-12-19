@@ -23,8 +23,7 @@ sealed class ExcelImportViewModel
     public ExcelImportMethod Method { get; private set; } = ExcelImportMethod.Rebuild;
 
     /// <summary>選択状態で取り込みを実行できるかを取得します。</summary>
-    /// <exception cref="NotImplementedException">現段階ではこの操作は未実装です。</exception>
-    public bool CanImport => throw new NotImplementedException();
+    public bool CanImport => false;
 
     /// <summary>取り込むExcelファイルを選択します。</summary>
     /// <param name="file">取り込み対象のブラウザーファイル。</param>
