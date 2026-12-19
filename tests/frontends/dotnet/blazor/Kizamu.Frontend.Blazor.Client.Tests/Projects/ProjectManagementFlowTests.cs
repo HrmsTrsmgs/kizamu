@@ -53,7 +53,7 @@ public sealed class ProjectManagementFlowTests : IDisposable
 
     /// <summary>管理画面の保存操作で、選んだプロジェクトと入力した名前がプロジェクトサービスに渡されます。</summary>
     /// <returns>保存操作と名前変更要求の確認が完了するまでのタスク。</returns>
-    [Fact(Skip = "06-画面-01 管理画面から名前変更操作への接続は未検証です。選んだプロジェクトと入力した名前で要求することを確認するRedで解除します。")]
+    [Fact]
     public async Task 管理画面で名前を変更すると選んだプロジェクトと新しい名前で変更を要求します()
     {
         var (tested, gateway) = await ArrangeFor管理画面で名前を変更すると選んだプロジェクトと新しい名前で変更を要求します();

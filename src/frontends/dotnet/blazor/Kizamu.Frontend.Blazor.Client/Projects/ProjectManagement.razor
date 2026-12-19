@@ -1,0 +1,44 @@
+@using Kizamu.Domain
+@using Kizamu.Frontend.Blazor.Presentation.Projects
+
+<button type="button" @onclick="OpenProjectManagement">プロジェクト管理</button>
+@if (isOpen)
+{
+    <section aria-label="プロジェクト管理">
+        @foreach (var project in ViewModel.Tabs.OfType<Project>())
+        {
+            <button type="button" aria-label="@($"{project.Name}の名前を変更")"
+                    @onclick="() => OpenProjectRename(project)">@project.Name の名前を変更</button>
+        }
+    </section>
+    @if (renamingProject is { } projectToRename)
+    {
+        <div class="project-dialog-overlay">
+            <div class="project-dialog" role="dialog" aria-label="プロジェクトの名前を変更">
+                <label for="project-rename-name">プロジェクト名</label>
+                <input id="project-rename-name" @bind="newProjectName" />
+                <button type="button" @onclick="() => ViewModel.RenameProjectAsync(projectToRename, newProjectName)">保存</button>
+            </div>
+        </div>
+    }
+}
+
+@code {
+    /// <summary>ログイン中のプロジェクト一覧と名前変更操作を提供するモデルを取得または設定します。</summary>
+    [Parameter, EditorRequired]
+    public ProjectTabsViewModel ViewModel { get; set; } = default!;
+
+    /// <summary>管理画面を表示しているかどうかです。</summary>
+    bool isOpen;
+    /// <summary>名前変更の対象となるプロジェクトです。</summary>
+    Project? renamingProject;
+    /// <summary>名前変更の入力欄に表示する値です。</summary>
+    string newProjectName = "";
+
+    /// <summary>プロジェクト管理画面を表示します。</summary>
+    void OpenProjectManagement() => isOpen = true;
+
+    /// <summary>指定したプロジェクトの名前変更入力を開きます。</summary>
+    /// <param name="project">名前を変更するプロジェクト。</param>
+    void OpenProjectRename(Project project) => renamingProject = project;
+}
