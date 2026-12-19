@@ -1,5 +1,6 @@
 import type { TimeRecord } from 'kizamu-domain-typescript'
 import type { Temporal } from 'temporal-polyfill'
+import { formatDurationHoursAndMinutes } from '../../presentation/timeRecords/formatTimeRecordTimes'
 import { useTimeRecordTimes } from '../../presentation/timeRecords/useTimeRecordTimes'
 import { formatHtmlDateTime } from './htmlDateTime'
 
@@ -60,7 +61,7 @@ export default function TimeRecordTimesView({
       {displayDuration && (
         <div className="record-time">
           <span>実質時間</span>
-          <span>{displayDuration.hours}時間{displayDuration.minutes}分</span>
+          <span>{formatDurationHoursAndMinutes(displayDuration)}</span>
         </div>
       )}
     </div>

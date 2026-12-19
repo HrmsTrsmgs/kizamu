@@ -29,6 +29,15 @@ export function formatTimeRecordTimes(record: TimeRecord, asOf: Temporal.Instant
     /** 表示用の終了日時。記録中は null。 */
     endedAtText: endedAt ? dateTimeFormatter.format(endedAt.epochMilliseconds) : null,
     /** 完了した分までを時間と分で表す経過時間。 */
-    durationText: `${duration.hours}時間${duration.minutes}分`,
+    durationText: formatDurationHoursAndMinutes(duration),
   }
+}
+
+/**
+ * 時間と分のフィールドを表示し、秒以下は省略します。単位の換算は行いません。
+ * @param duration 必要に応じて呼び出し元で時間と分に揃えた期間。
+ * @returns 時間と分の表示文字列。
+ */
+export function formatDurationHoursAndMinutes(duration: Temporal.Duration) {
+  return `${duration.hours}時間${duration.minutes}分`
 }
