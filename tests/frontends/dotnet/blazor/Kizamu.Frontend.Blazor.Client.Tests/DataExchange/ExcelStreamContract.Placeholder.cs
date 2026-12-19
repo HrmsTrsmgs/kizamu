@@ -8,12 +8,6 @@ namespace Kizamu.Frontend.Blazor.Client.Tests.DataExchange;
 /// </summary>
 static class ExcelStreamContract
 {
-    /// <summary>製品の取り込みモデルで、実行時に開く入力を選択する予定の契約です。</summary>
-    /// <param name="self">製品の取り込みモデル。</param>
-    /// <param name="openRead">取り込み時に開く、モデルが所有する入力ストリームを返す関数。</param>
-    public static void SelectFile(this ExcelImportViewModel self, Func<Stream> openRead) =>
-        throw new NotImplementedException();
-
     /// <summary>製品の出力モデルで、実行時に開くひな型を選択する予定の契約です。</summary>
     /// <param name="self">製品の出力モデル。</param>
     /// <param name="openRead">出力時に開く、モデルが所有するひな型ストリームを返す関数。</param>

@@ -15,6 +15,9 @@ enum ExcelImportMethod
 /// <summary>本人のデータをExcelから取り込む画面の状態を管理します。</summary>
 sealed class ExcelImportViewModel
 {
+    /// <summary>取り込み時に選択された入力を開く操作です。</summary>
+    Func<Stream>? openRead;
+
     /// <summary>本人のデータの取り込み先を指定します。</summary>
     /// <param name="gateway">本人のデータの取り込み先。現段階では保持も使用もしません。</param>
     public ExcelImportViewModel(IDataImportGateway gateway) { }
@@ -23,12 +26,16 @@ sealed class ExcelImportViewModel
     public ExcelImportMethod Method { get; private set; } = ExcelImportMethod.Rebuild;
 
     /// <summary>選択状態で取り込みを実行できるかを取得します。</summary>
-    public bool CanImport => false;
+    public bool CanImport => openRead is not null;
 
     /// <summary>取り込むExcelファイルを選択します。</summary>
     /// <param name="file">取り込み対象のブラウザーファイル。</param>
     /// <exception cref="NotImplementedException">現段階ではこの操作は未実装です。</exception>
     public void SelectFile(IBrowserFile file) => throw new NotImplementedException();
+
+    /// <summary>取り込み時に開くExcel入力を選択します。</summary>
+    /// <param name="openRead">取り込み時に開き、モデルが所有する入力ストリームを返す操作。</param>
+    public void SelectFile(Func<Stream> openRead) => this.openRead = openRead;
 
     /// <summary>取り込み方法を選択します。</summary>
     /// <param name="method">選択する取り込み方法。</param>

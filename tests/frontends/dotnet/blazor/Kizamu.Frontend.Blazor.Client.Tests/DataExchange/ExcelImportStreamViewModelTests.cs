@@ -25,7 +25,7 @@ public sealed class ExcelImportStreamViewModelTests
     }
 
     /// <summary>追記選択後にExcelの入力を指定すると取り込めるようになることを確認します。</summary>
-    [Fact(Skip = "[Excel取り込みStream 1] Stream入力を選択する契約の実装時に解除します。Excel取り込みモデル6の置換候補です。")]
+    [Fact]
     public void 追記を選んでからExcelの入力を指定すると取り込みができます()
     {
         var (開く, _) = Arrange取り込み用Excel();
