@@ -68,4 +68,26 @@ module services './container-app.bicep' = [for (app, index) in definitions: {
   }
 }]
 
+resource healthRoutes 'Microsoft.App/managedEnvironments/httpRouteConfigs@2025-07-01' = [for route in [
+  { name: 'kizamuaspnethealth', appName: config.apps.aspnetApi.name }
+  { name: 'kizamunodehealth', appName: config.apps.nodeApi.name }
+]: {
+  parent: environment
+  name: route.name
+  properties: {
+    rules: [
+      {
+        routes: [
+          {
+            match: {
+              path: '/api/health'
+            }
+          }
+        ]
+        targets: [{ containerApp: route.appName }]
+      }
+    ]
+  }
+  dependsOn: [services]
+}]
 output publicUrls array = [for app in publicDefinitions: 'https://${app.name}.${environment.properties.defaultDomain}']
