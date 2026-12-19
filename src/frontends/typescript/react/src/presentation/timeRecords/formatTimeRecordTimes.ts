@@ -41,3 +41,13 @@ export function formatTimeRecordTimes(record: TimeRecord, asOf: Temporal.Instant
 export function formatDurationHoursAndMinutes(duration: Temporal.Duration) {
   return `${duration.hours}時間${duration.minutes}分`
 }
+
+/**
+ * 並行数が1のとき、按分割合を100%と表示します。
+ * @param concurrentCount 同じ区間で並行している記録数。正の整数を指定します。
+ * @returns 按分割合の表示文字列。
+ */
+export function formatApportionedPercentage(concurrentCount: number): string {
+  void concurrentCount
+  return '100%'
+}

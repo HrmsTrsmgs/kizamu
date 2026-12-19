@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { TimeRecord } from 'kizamu-domain-typescript'
 import { describe, it } from 'vitest'
-import { formatTimeRecordTimes } from '../../../../../../src/frontends/typescript/react/src/presentation/timeRecords/formatTimeRecordTimes'
+import { formatApportionedPercentage, formatTimeRecordTimes } from '../../../../../../src/frontends/typescript/react/src/presentation/timeRecords/formatTimeRecordTimes'
 import { Temporal } from 'temporal-polyfill'
 
 /** 日本時間への換算と経過時間の両方に使うUTCの開始時刻。 */
@@ -62,5 +62,11 @@ describe('formatTimeRecordTimes', () => {
 
   it('記録中は表示用の終了時刻が未設定です', () => {
     formatTimeRecordTimes(記録, 終了時刻).should.have.property('endedAtText', null)
+  })
+})
+
+describe('formatApportionedPercentage', () => {
+  it('並行数が1の場合は100%と表示します', () => {
+    formatApportionedPercentage(1).should.equal('100%')
   })
 })
