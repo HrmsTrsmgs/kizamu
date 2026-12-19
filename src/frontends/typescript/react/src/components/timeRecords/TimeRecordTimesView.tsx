@@ -53,7 +53,7 @@ export default function TimeRecordTimesView({
           : <span className="recording-label">記録中</span>}
       </div>
       <div className="record-time">
-        <span>作業時間</span>
+        <span>{displayDuration ? '実時間' : '作業時間'}</span>
         <span className="time-record-duration-value">
           {times.durationText}
         </span>
