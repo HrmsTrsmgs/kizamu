@@ -188,7 +188,7 @@ test('本人の保存先にない記録の時刻修正を要求すると不在�
   時刻を修正する.should.throw(TimeRecordNotFoundError)
 })
 
-describe('別の完了記録が保存されている場合の時刻修正', () => {
+describe('別の記録が保存されている場合の時刻修正', () => {
   /** 修正対象の所属先。 */
   let 開発: Project
   /** 09:00から10:00までの完了記録。 */
@@ -233,9 +233,68 @@ describe('別の完了記録が保存されている場合の時刻修正', () =
 
   })
 
+  // [時刻修正重複 01] ユーザー指示で有効化保留。対象内容と期待結果をユーザーが確認し、解除を許可したら順に解除する
+  test.skip('時刻修正で未所属の別の完了記録と一部重なると重複を通知し元の記録を変更しません', () => {
+    const { 先の未所属記録, 後の未所属記録 } = ArrangeFor時刻修正で未所属の別の完了記録と一部重なると重複を通知し元の記録を変更しません()
+    /** 後の記録と15分重なる終了時刻。 */
+    const 修正後の終了時刻 = 後の未所属記録.startedAt.add({ minutes: 15 })
+
+    /** 重複する期間への修正操作。 */
+    const 時刻を修正する = () => tested.correctTimes(先の未所属記録.id, 開始時刻, 修正後の終了時刻)
+
+    時刻を修正する.should.throw(TimeRecordOverlapError)
+    repository.update.should.have.returnedTimes(0)
+  })
+
+  /**
+   * 未所属の完了記録を保存済みとして開始順に一覧へ用意し、先の記録を更新対象にします。
+   * @returns 修正対象の先の記録と、後に始まる記録。
+   */
+  function ArrangeFor時刻修正で未所属の別の完了記録と一部重なると重複を通知し元の記録を変更しません() {
+    /** 修正対象の未所属の完了記録。 */
+    const 先の未所属記録 = new TimeRecord('first', 開始時刻, 開始時刻.add({ hours: 1 }))
+    /** 修正対象より後に始まる未所属の完了記録。 */
+    const 後の未所属記録 = new TimeRecord('next', 終了時刻, 再終了時刻)
+    arrangeListedRecords([先の未所属記録, 後の未所属記録])
+    arrangeSavedRecordForUpdate(先の未所属記録)
+    return { 先の未所属記録, 後の未所属記録 }
+  }
+
+  // [時刻修正重複 02] ユーザー指示で有効化保留。対象内容と期待結果をユーザーが確認し、解除を許可したら順に解除する
+  test.skip('後の完了記録の開始時刻を同じプロジェクトの先の完了記録と重なるように修正すると重複を通知し保存しません', () => {
+    arrangeLaterRecordForUpdate()
+    /** 先の記録と15分重なる開始時刻。 */
+    const 修正後の開始時刻 = 開始時刻.add({ minutes: 45 })
+
+    /** 後の記録の開始時刻を修正する操作。 */
+    const 時刻を修正する = () => tested.correctTimes(後の完了記録.id, 修正後の開始時刻, 再終了時刻)
+
+    時刻を修正する.should.throw(TimeRecordOverlapError)
+    repository.update.should.have.returnedTimes(0)
+  })
+
+  // [時刻修正重複 03] ユーザー指示で有効化保留。対象内容と期待結果をユーザーが確認し、解除を許可したら順に解除する
+  test.skip('完了記録の終了時刻を同じプロジェクトの進行中の記録と重なるように修正すると重複を通知し保存しません', () => {
+    ArrangeFor完了記録の終了時刻を同じプロジェクトの進行中の記録と重なるように修正すると重複を通知し保存しません()
+    /** 進行中の記録と30分重なる終了時刻。 */
+    const 修正後の終了時刻 = 開始時刻.add({ hours: 3, minutes: 30 })
+
+    /** 完了記録の終了時刻を修正する操作。 */
+    const 時刻を修正する = () => tested.correctTimes(先の完了記録.id, 開始時刻, 修正後の終了時刻)
+
+    時刻を修正する.should.throw(TimeRecordOverlapError)
+    repository.update.should.have.returnedTimes(0)
+  })
+
+  /** 完了記録と同じプロジェクトの12時開始の進行中記録を一覧に用意し、完了記録を更新対象として現在時刻を13時にします。 */
+  function ArrangeFor完了記録の終了時刻を同じプロジェクトの進行中の記録と重なるように修正すると重複を通知し保存しません() {
+    now = 開始時刻.add({ hours: 4 })
+    arrangeListedRecords([先の完了記録, new TimeRecord('ongoing', 開始時刻.add({ hours: 3 }), null, 開発)])
+    arrangeSavedRecordForUpdate(先の完了記録)
+  }
+
   test('修正後の開始時刻が同じプロジェクトの別の完了記録の終了より後なら修正を保存します', () => {
-    arrangeListedRecords([先の完了記録, 後の完了記録])
-    arrangeSavedRecordForUpdate(後の完了記録)
+    arrangeLaterRecordForUpdate()
     /** 先の記録の終了より後に修正する開始時刻。 */
     const 修正後の開始時刻 = 後の完了記録.startedAt.subtract({ minutes: 15 })
 
@@ -262,6 +321,12 @@ describe('別の完了記録が保存されている場合の時刻修正', () =
       value: new TimeRecord(先の完了記録.id, 開始時刻, 修正後の終了時刻, 開発),
     }])
   })
+
+  /** 同じプロジェクトの完了記録を保存済みとして開始順に一覧へ用意し、後の記録を更新対象にします。 */
+  function arrangeLaterRecordForUpdate() {
+    arrangeListedRecords([先の完了記録, 後の完了記録])
+    arrangeSavedRecordForUpdate(後の完了記録)
+  }
 })
 
 test.each([
