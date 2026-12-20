@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 param(
     [ValidateSet('AspNetCore-Clean', 'AspNetCore-Stale', 'Blazor-Clean', 'Blazor-Stale', 'Node-Clean', 'Node-Stale', 'React-Clean', 'React-Stale')]
-    [string]$RunCase = 'AspNetCore-Clean',
+    [string[]]$RunCase = @('AspNetCore-Clean', 'AspNetCore-Stale'),
     [string[]]$AdditionalSourceFiles = @()
 )
 $ErrorActionPreference = 'Stop'
@@ -118,7 +118,7 @@ function Test-DockerBuildGeneratesApiContracts([string]$Dockerfile, [bool]$Stale
     finally { Remove-Item -LiteralPath $fixture -Recurse -Force }
 }
 
-# このスクリプトは既存の通常テスト実行経路に未登録です。AspNetCore-Cleanを既定で実行し、残りはRunCaseで個別に有効化します。
+# このスクリプトは既存の通常テスト実行経路に未登録です。AspNetCore-CleanとAspNetCore-Staleを既定で実行し、残りはRunCaseで個別に有効化します。
 $cases = @(
     @{ Id = 'AspNetCore-Clean'; Dockerfile = 'src/backends/aspnetcore/Dockerfile'; Stale = $false },
     @{ Id = 'AspNetCore-Stale'; Dockerfile = 'src/backends/aspnetcore/Dockerfile'; Stale = $true },
@@ -130,7 +130,7 @@ $cases = @(
     @{ Id = 'React-Stale'; Dockerfile = 'src/frontends/typescript/react/Dockerfile'; Stale = $true }
 )
 foreach ($case in $cases) {
-    if ($RunCase -ne $case.Id) {
+    if ($RunCase -notcontains $case.Id) {
         Write-Output "SKIP $($case.Id): Docker個別ビルドの生成DTO対応が未実施。対象例のRed開始時に -RunCase $($case.Id) で有効化します。"
         continue
     }
