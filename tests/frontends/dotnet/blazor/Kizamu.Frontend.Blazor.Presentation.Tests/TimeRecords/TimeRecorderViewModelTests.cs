@@ -116,7 +116,7 @@ public sealed class TimeRecorderViewModelTests
 
     /// <summary>重なり方が途中で変わる記録について、画面へ渡す時間帯ごとの並行数を時系列で取得できます。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
-    [Fact(Skip = "実質時間 14: 重なり方が途中で変わる記録は、時間帯ごとの並行数を時系列で画面へ渡す契約です（開発9〜11時と調査10〜12時なら、開発は9〜10時が並行数1、10〜11時が並行数2）。割合の文字列への整形は実質時間 13 で確認します。公開APIの名前と形は未確定のため仮宣言のメソッドで確認します。Domainの時間帯ごとの並行数の取得（実質時間 5）ができ、画面へ時間帯を渡す部分を扱うときに解除する")]
+    [Fact]
     public async Task 重なり方が途中で変わる記録の時間帯ごとの並行数を時系列で取得できます()
     {
         var 開発の重なる記録 = TimeRecord.Start(開始時刻, 開発).End(開始時刻.AddHours(2));
@@ -126,6 +126,20 @@ public sealed class TimeRecorderViewModelTests
         tested.ApportionedPeriodsFor(開発の重なる記録).Should().Equal(
             new TimeRecordApportionmentPeriod(開始時刻, 開始時刻.AddHours(1), 1),
             new TimeRecordApportionmentPeriod(開始時刻.AddHours(1), 開始時刻.AddHours(2), 2));
+    }
+
+    /// <summary>一覧の二件目の記録を指定すると、その記録の時間帯ごとの並行数を時系列で取得できます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact(Skip = "実質時間 14-2: 一覧の順番に関係なく、指定した記録の時間帯を取得する契約です（開発9〜11時、調査10〜12時の順に取得し、調査は10〜11時が並行数2、11〜12時が並行数1）。実質時間 14 の後、指定した記録の選択を確認するときに解除する")]
+    public async Task 一覧の二件目の記録を指定するとその記録の時間帯ごとの並行数を時系列で取得できます()
+    {
+        var 開発の重なる記録 = TimeRecord.Start(開始時刻, 開発).End(開始時刻.AddHours(2));
+        var 調査の重なる記録 = TimeRecord.Start(開始時刻.AddHours(1), 調査).End(開始時刻.AddHours(3));
+        await Arrange初回一覧([開発の重なる記録, 調査の重なる記録]);
+
+        tested.ApportionedPeriodsFor(調査の重なる記録).Should().Equal(
+            new TimeRecordApportionmentPeriod(開始時刻.AddHours(1), 開始時刻.AddHours(2), 2),
+            new TimeRecordApportionmentPeriod(開始時刻.AddHours(2), 開始時刻.AddHours(3), 1));
     }
 
     /// <summary>記録中の記録を指定した場合は、時間帯がないことをnullで表します。</summary>
