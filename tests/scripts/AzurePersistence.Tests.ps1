@@ -118,7 +118,7 @@ Dockerfileに指定される実行ユーザー。
 .OUTPUTS
 ShareId（クラウドファイル共有のリソースID）とDatabaseFileName（共有直下のSQLiteファイル名）を持つオブジェクト。
 .NOTES
-共有の読み書き、マウント、ファイルパスまたはSQLiteのロックに関する条件を満たさない場合は例外とします。
+共有の読み書き、マウント、ファイルパス、SQLiteのロック、単一リビジョンまたは最大レプリカ数に関する条件を満たさない場合は例外とします。
 #>
 function Assert-ApiPersistence($App, $Foundation, [string]$ContainerImage, [string]$ConnectionVariable, [int]$Uid, [string]$Dockerfile, [string]$ExpectedUser) {
     $template = $App.properties.template
@@ -145,14 +145,21 @@ function Assert-ApiPersistence($App, $Foundation, [string]$ContainerImage, [stri
     if ($volumes.Count -ne 1) { throw "$($App.name) のSQLite保存先にAzure Filesがありません。" }
     $volume = $volumes[0]
     $options = @{}
-    foreach ($option in (($volume.mountOptions -join ',') -split '[,\s]+' | Where-Object { $_ })) {
+    $mountOptions = ($volume.mountOptions -join ',') -split '[,\s]+' | Where-Object { $_ }
+    foreach ($option in $mountOptions) {
         $parts = $option -split '=', 2
         if ($options.ContainsKey($parts[0])) { throw "$($App.name) のマウント設定に重複があります。" }
         $options[$parts[0]] = if ($parts.Count -eq 2) { $parts[1] } else { '' }
     }
     if ($options.ContainsKey('ro')) { throw "$($App.name) のAzure Filesは読み取り専用です。" }
-    if ($options.ContainsKey('nobrl') -or $options.ContainsKey('nolock') -or $options['local_lock'] -in @('all', 'posix', 'flock')) {
+    if ($mountOptions -cnotcontains 'nobrl') {
+        throw "$($App.name) のAzure Filesに単独のnobrlオプションがありません。"
+    }
+    if ($options.ContainsKey('nolock') -or $options['local_lock'] -in @('all', 'posix', 'flock')) {
         throw "$($App.name) のSQLiteのロックが無効化されています。"
+    }
+    if ($App.properties.configuration.activeRevisionsMode -cne 'Single' -or $template.scale.maxReplicas -ne 1) {
+        throw "$($App.name) の単一リビジョンまたは最大レプリカ数1が設定されていません。"
     }
     $dockerfileText = Get-Content -LiteralPath (Join-Path $PSScriptRoot "../../$Dockerfile") -Raw
     # 既知の公式イメージのUIDと、Dockerfile最終ステージの実行ユーザーを対応させます。
