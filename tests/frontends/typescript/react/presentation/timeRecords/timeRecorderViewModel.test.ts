@@ -65,22 +65,16 @@ describe('TimeRecorderViewModel', () => {
       })
 
       it('別のプロジェクトの記録と重なった時間はそれぞれの実質時間に半分ずつ数えます', async () => {
-        /** 開始時刻から2時間の開発の記録。 */
-        const 開発の重なる記録 = new TimeRecord('development-record', 開始時刻, 開始時刻.add({ hours: 2 }), 開発)
-        /** 開発の記録の1時間後に始まり、1時間重なる調査の記録。 */
-        const 調査の重なる記録 = new TimeRecord('research-record', 開始時刻.add({ hours: 1 }), 開始時刻.add({ hours: 3 }), 調査)
-        await arrangeLoadedRecords([開発の重なる記録, 調査の重なる記録])
+        /** 一時間重なる記録の対象。 */
+        const { 開発の重なる記録, 調査の重なる記録 } = await arrangeOverlappingRecords()
 
         should.equal(tested.apportionedDurationFor(開発の重なる記録)?.total('minutes'), 90)
         should.equal(tested.apportionedDurationFor(調査の重なる記録)?.total('minutes'), 90)
       })
 
       it('重なり方が途中で変わる記録の時間帯ごとの並行数を時系列で取得できます', async () => {
-        /** 開始時刻から2時間の開発の記録。 */
-        const 開発の重なる記録 = new TimeRecord('development-record', 開始時刻, 開始時刻.add({ hours: 2 }), 開発)
-        /** 開発の記録の1時間後に始まり、1時間重なる調査の記録。 */
-        const 調査の重なる記録 = new TimeRecord('research-record', 開始時刻.add({ hours: 1 }), 開始時刻.add({ hours: 3 }), 調査)
-        await arrangeLoadedRecords([開発の重なる記録, 調査の重なる記録])
+        /** 一時間重なる記録の対象。 */
+        const { 開発の重なる記録 } = await arrangeOverlappingRecords()
 
         ;[tested.apportionedPeriodsFor(開発の重なる記録)].should.toStrictEqual([[
           { startedAt: 開始時刻, endedAt: 開始時刻.add({ hours: 1 }), concurrentCount: 1 },
@@ -91,11 +85,8 @@ describe('TimeRecorderViewModel', () => {
       // 実質時間 14-2: 一覧の順番に関係なく、指定した記録の時間帯を取得する契約です。
       // 実質時間14の後、指定した記録の選択を確認するときに解除する。
       it.skip('一覧の二件目の記録を指定するとその記録の時間帯ごとの並行数を時系列で取得できます', async () => {
-        /** 開始時刻から2時間の開発の記録。 */
-        const 開発の重なる記録 = new TimeRecord('development-record', 開始時刻, 開始時刻.add({ hours: 2 }), 開発)
-        /** 開発の記録の1時間後に始まり、1時間重なる調査の記録。 */
-        const 調査の重なる記録 = new TimeRecord('research-record', 開始時刻.add({ hours: 1 }), 開始時刻.add({ hours: 3 }), 調査)
-        await arrangeLoadedRecords([開発の重なる記録, 調査の重なる記録])
+        /** 一時間重なる記録の対象。 */
+        const { 調査の重なる記録 } = await arrangeOverlappingRecords()
 
         ;[tested.apportionedPeriodsFor(調査の重なる記録)].should.toStrictEqual([[
           { startedAt: 開始時刻.add({ hours: 1 }), endedAt: 開始時刻.add({ hours: 2 }), concurrentCount: 2 },
@@ -108,6 +99,16 @@ describe('TimeRecorderViewModel', () => {
 
         tested.recordsFor(undefined).should.toStrictEqual([過去の記録])
       })
+      /** 開発9〜11時と調査10〜12時の記録をこの順に読み込み、両方の記録を返します。 */
+      async function arrangeOverlappingRecords() {
+        /** 開始時刻から2時間の開発の記録。 */
+        const 開発の重なる記録 = new TimeRecord('development-record', 開始時刻, 開始時刻.add({ hours: 2 }), 開発)
+        /** 開発の記録の1時間後に始まり、1時間重なる調査の記録。 */
+        const 調査の重なる記録 = new TimeRecord('research-record', 開始時刻.add({ hours: 1 }), 開始時刻.add({ hours: 3 }), 調査)
+        await arrangeLoadedRecords([開発の重なる記録, 調査の重なる記録])
+        return { 開発の重なる記録, 調査の重なる記録 }
+      }
+
     })
 
     it('記録中の記録と重なる終了済みの記録の実質時間は重なりを分けずに数えます', async () => {
