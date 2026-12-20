@@ -16,6 +16,7 @@ public sealed class TimeRecordOperations(
     /// <param name="projectId">記録先のプロジェクト識別子。省略時は未指定の記録を開始します。</param>
     /// <returns>開始した作業記録。</returns>
     /// <exception cref="ProjectNotFoundException">この利用者のプロジェクト保存先に指定したプロジェクトがない場合。</exception>
+    /// <exception cref="ProjectArchivedException">指定したプロジェクトがアーカイブ済みの場合。</exception>
     /// <exception cref="TimeRecordAlreadyRecordingException">指定したプロジェクトに記録中の作業記録がある場合。</exception>
     public StartTimeRecordResult Start(string? projectId = null)
     {
@@ -33,12 +34,16 @@ public sealed class TimeRecordOperations(
     /// <param name="projectId">記録先の利用者プロジェクト識別子。</param>
     /// <returns>記録先プロジェクトに属する新しい作業記録。</returns>
     /// <exception cref="ProjectNotFoundException">この利用者のプロジェクト保存先に指定したプロジェクトがない場合。</exception>
+    /// <exception cref="ProjectArchivedException">指定したプロジェクトがアーカイブ済みの場合。</exception>
     /// <exception cref="TimeRecordAlreadyRecordingException">指定したプロジェクトに記録中の作業記録がある場合。</exception>
     TimeRecord Start(DateTimeOffset startedAt, string projectId)
     {
         var project =
             projects.All.SingleOrDefault(project => project.Id == projectId)
                 ?? throw new ProjectNotFoundException();
+
+        if (project.IsArchived())
+            throw new ProjectArchivedException();
 
         if (repository.All.Any(record => record.IsRecording && record.Project?.Id == projectId))
             throw new TimeRecordAlreadyRecordingException();

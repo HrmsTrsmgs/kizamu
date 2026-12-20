@@ -123,7 +123,7 @@ public sealed class TimeRecordOperationsTests
     }
 
     /// <summary>アーカイブ済みの所属先を指定した開始要求が拒否され、保存先に記録が追加されないことを確認します。</summary>
-    [Fact(Skip = "06-アーカイブ-11 アーカイブ後の開始制限は未実装です。開始の拒否と追加がないことを確認するRedで解除します。")]
+    [Fact]
     public void アーカイブ済みのプロジェクトでは記録の開始が拒否され記録は追加されません()
     {
         projects.ArrangeRegisteredProjects([開発.Archive()]);
