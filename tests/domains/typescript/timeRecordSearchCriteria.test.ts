@@ -96,8 +96,7 @@ describe('TimeRecordSearchCriteria', () => {
       tested.matches(arrangeRecord({ project: 調査 })).should.equal(false)
     })
 
-    // 記録検索・TypeScriptのDomain 12: このグループのRGRで、この番号のRedに着手するときに解除する。
-    it.skip('指定したプロジェクトの記録でも期間の前に開始していれば検索に一致しません', () => {
+    it('指定したプロジェクトの記録でも期間の前に開始していれば検索に一致しません', () => {
       /** 指定したプロジェクトに属し、期間の始まりの1時間前に開始した記録。 */
       const 期間前の記録 = arrangeRecord({ startedAt: 期間の始まり.subtract({ hours: 1 }), project: 開発 })
 
