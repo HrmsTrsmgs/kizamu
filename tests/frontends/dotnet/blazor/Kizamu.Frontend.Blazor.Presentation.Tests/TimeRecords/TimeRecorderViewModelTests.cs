@@ -138,7 +138,7 @@ public sealed class TimeRecorderViewModelTests
 
     /// <summary>記録中の記録を指定した場合は、時間帯がないことをnullで表します。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
-    [Fact(Skip = "実質時間 15: 記録中の記録には時間帯ごとの並行数を出さない契約です（実質時間と同じくnullで表す）。公開APIの名前と形は未確定のため仮宣言のメソッドで確認します。実質時間 14 の時間帯ごとの並行数を渡す部分ができ、記録中の記録の扱いを固定するときに解除する")]
+    [Fact]
     public async Task 記録中の記録の時間帯ごとの並行数はnullです()
     {
         var 開発の進行中記録 = Arrange進行中の記録(開発);
