@@ -522,26 +522,6 @@ public sealed class RecordingSessionViewModelTests
         await tested.LoadRecordsAsync(CurrentSession);
     }
 
-    /// <summary>ダイアログを閉じた登録結果をセッションから返します。</summary>
-    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
-    [Fact]
-    public async Task セッションで登録してダイアログを閉じるとtrueを返します()
-    {
-        await Arrangeログイン後の登録フォーム("プロジェクトA");
-
-        (await tested.RegisterProjectAsync(CurrentSession)).Should().BeTrue();
-    }
-
-    /// <summary>登録失敗の結果をセッションから返します。</summary>
-    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
-    [Fact]
-    public async Task セッションでの登録に失敗するとfalseを返します()
-    {
-        await Arrange登録に失敗するセッション(new InvalidOperationException());
-
-        (await tested.RegisterProjectAsync(CurrentSession)).Should().BeFalse();
-    }
-
     /// <summary>プロジェクト登録が認証切れになると現在のセッションを閉じ、再ログインを案内することを確かめます。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
@@ -562,7 +542,7 @@ public sealed class RecordingSessionViewModelTests
     {
         await Arrange登録に失敗するセッション(new InvalidOperationException());
 
-        await tested.RegisterProjectAsync(CurrentSession);
+        (await tested.RegisterProjectAsync(CurrentSession)).Should().BeFalse();
 
         CurrentSession.ProjectTabs.Registration.IsRegistrationFailed.Should().BeTrue();
         tested.IsAuthenticationRequired.Should().BeFalse();

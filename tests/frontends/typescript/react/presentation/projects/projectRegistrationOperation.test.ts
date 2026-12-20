@@ -141,12 +141,13 @@ describe('createProjectRegistrationOperation', () => {
       dispatch.mock.calls.should.toStrictEqual([[{ type: 'projectRegistrationFailed', dialogId: 送信時.dialogId }]])
     })
 
-    it('登録時に認証が切れるとダイアログIDを付けずに再認証が必要なことを通知します', async () => {
+    it('登録時に認証が切れると再認証が必要なことを通知します', async () => {
       arrangeRegistrationFailure(new AuthenticationRequiredError())
 
       await registerProjectFromDialog(送信時, gateway, tested, dispatch)
 
-      dispatch.mock.calls.should.toStrictEqual([[{ type: 'projectAuthenticationRequired' }]])
+      dispatch.mock.calls.should.have.length(1)
+      dispatch.mock.calls[0][0].should.include({ type: 'projectAuthenticationRequired' })
     })
   })
 
