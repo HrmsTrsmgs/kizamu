@@ -62,13 +62,13 @@ export class TimeRecorderViewModel {
   }
 
   /**
-   * 暫定実装として一覧の先頭の終了済み記録の時間帯を時系列で返します。
-   * @param record 対象記録。暫定実装では選択に使用しません。
-   * @returns 全記録が終了済みで一覧が空でない場合の先頭記録の時間帯。
+   * 全記録が終了済みの場合、一覧にある指定記録の時間帯を時系列で返します。
+   * @param record 一覧に含まれる対象記録。
+   * @returns 指定記録に対応する時間帯。現在は進行中の記録を含む一覧には対応していません。
    */
   apportionedPeriodsFor(record: TimeRecord): TimeRecordApportionmentResult['periods'] | null {
-    void record
-    return TimeRecordApportionment.calculate(this.snapshot.records)[0].periods
+    return TimeRecordApportionment.calculate(this.snapshot.records)
+      .filter(allocation => allocation.record.id === record.id)[0].periods
   }
 
   /** セッションの最初の一度だけ記録一覧を取得します。 */
