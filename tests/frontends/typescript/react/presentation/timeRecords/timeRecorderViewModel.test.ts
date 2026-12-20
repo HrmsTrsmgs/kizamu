@@ -148,9 +148,7 @@ describe('TimeRecorderViewModel', () => {
         should.equal(tested.apportionedDurationFor(開発の記録), null)
       })
 
-      // 実質時間 15: 記録中の記録には時間帯ごとの並行数を出さず、nullで表す契約です。公開APIは仮宣言です。
-      // 実質時間14の時間帯ごとの並行数の取得ができ、記録中の記録の扱いを固定するときに解除する。
-      it.skip('記録中の記録の時間帯ごとの並行数はnullです', async () => {
+      it('記録中の記録の時間帯ごとの並行数はnullです', async () => {
         await arrangeLoadedRecords([開発の記録])
 
         should.equal(tested.apportionedPeriodsFor(開発の記録), null)
