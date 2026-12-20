@@ -26,6 +26,9 @@
         <Project Path="src/domains/dotnet/Kizamu.Domain/Kizamu.Domain.csproj" />
         <Project Path="tests/domains/dotnet/Kizamu.Domain.Tests/Kizamu.Domain.Tests.csproj" />
     </Folder>
+    <Folder Name="/Libraries/Data Exchange/">
+        <Project Path="src/libraries/data-exchange/Kizamu.DataExchange.Templates.csproj" />
+    </Folder>
     <Folder Name="/TestSupport/">
         <Project Path="tests/TestSupport/Kizamu.TestSupport.csproj" />
     </Folder>

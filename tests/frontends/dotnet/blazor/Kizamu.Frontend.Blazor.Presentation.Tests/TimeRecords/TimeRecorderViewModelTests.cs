@@ -82,6 +82,65 @@ public sealed class TimeRecorderViewModelTests
         tested.ActiveRecordFor(開発).Should().Be(開発の進行中記録);
     }
 
+    /// <summary>複数のプロジェクトが記録中でも、パネルには選んだプロジェクトの記録と終了できる状態を返します。</summary>
+    /// <returns>一覧取得と選択中のパネル状態の検証が完了するまでのタスク。</returns>
+    [Fact]
+    public async Task 記録中のプロジェクトを選ぶとパネルはその記録を表示して終了を受け付けます()
+    {
+        var 調査の進行中記録 = Arrange進行中の記録(調査);
+        await Arrange初回一覧([Arrange進行中の記録(開発), 調査の進行中記録]);
+
+        var (進行中の記録, 操作可能) = tested.PanelStateFor(調査);
+
+        進行中の記録.Should().Be(調査の進行中記録);
+        操作可能.Should().BeTrue();
+    }
+
+    /// <summary>別のプロジェクトが記録中でも、指定先が待機中ならパネルに進行中の記録がなく開始可能な状態を返します。</summary>
+    /// <returns>一覧取得と待機中のパネル状態の検証が完了するまでのタスク。</returns>
+    [Fact]
+    public async Task 別のプロジェクトが記録中でも待機中のプロジェクトを選ぶとパネルに進行中の記録がなく開始可能な状態を返します()
+    {
+        await Arrange初回一覧([Arrange進行中の記録(開発), 調査の記録]);
+
+        var (進行中の記録, 操作可能) = tested.PanelStateFor(調査);
+
+        進行中の記録.Should().BeNull();
+        操作可能.Should().BeTrue();
+    }
+
+    /// <summary>終了応答が届くまで対象の記録をパネルに残し、追加の操作を受け付けないことを確認します。</summary>
+    /// <returns>終了要求中のパネル状態を検証し、終了操作が完了するまでのタスク。</returns>
+    [Fact]
+    public async Task 選んだプロジェクトの終了応答を待つ間はパネルにその記録を表示したまま操作できません()
+    {
+        var 調査の進行中記録 = Arrange進行中の記録(調査);
+        await Arrange初回一覧([調査の進行中記録]);
+        var 応答 = service.DelayEndResponse();
+        var 終了 = tested.ToggleRecordingAsync(調査);
+
+        var (進行中の記録, 操作可能) = tested.PanelStateFor(調査);
+
+        応答.SetResult(調査の進行中記録.End(終了時刻));
+        await 終了;
+        進行中の記録.Should().Be(調査の進行中記録);
+        操作可能.Should().BeFalse();
+    }
+
+    /// <summary>未指定では所属を問わず一覧で最初の進行中の記録をパネルに返し、記録操作を受け付けます。</summary>
+    /// <returns>一覧取得と未指定のパネル状態の検証が完了するまでのタスク。</returns>
+    [Fact]
+    public async Task 未指定のパネルは一覧全体で最初の進行中の記録を表示して操作を受け付けます()
+    {
+        var 開発の進行中記録 = Arrange進行中の記録(開発);
+        await Arrange初回一覧([過去の記録, 開発の進行中記録, service.StartedRecord]);
+
+        var (進行中の記録, 操作可能) = tested.PanelStateFor(null);
+
+        進行中の記録.Should().Be(開発の進行中記録);
+        操作可能.Should().BeTrue();
+    }
+
     /// <summary>初回一覧を取得する前は記録の開始を要求できません。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]

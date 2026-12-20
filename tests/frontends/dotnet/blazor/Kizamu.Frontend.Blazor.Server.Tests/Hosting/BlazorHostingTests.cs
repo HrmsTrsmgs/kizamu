@@ -6,7 +6,7 @@ namespace Kizamu.Frontend.Blazor.Server.Tests.Hosting;
 
 using static Kizamu.TestSupport.TestCancellation;
 
-/// <summary>画面URLが起動HTMLを返し、CSSと起動スクリプトを所定のメディアタイプで取得できることを検証します。</summary>
+/// <summary>画面URLが起動HTMLを返し、画面で使うファイルを所定のメディアタイプで取得できることを検証します。</summary>
 /// <param name="factory">画面配信サーバーのテストホストを生成する共有ファクトリー。</param>
 public sealed class BlazorHostingTests(WebApplicationFactory<global::Program> factory)
     : IClassFixture<WebApplicationFactory<global::Program>>, IDisposable
@@ -39,8 +39,8 @@ public sealed class BlazorHostingTests(WebApplicationFactory<global::Program> fa
         html.Should().Contain("起動中です。初回は時間がかかる場合があります。");
     }
 
-    /// <summary>Blazor画面のCSSと起動スクリプトをそれぞれのメディアタイプで配信します。</summary>
-    /// <param name="path">配信を確認する CSS または JavaScript の要求パス。</param>
+    /// <summary>Blazor画面で使うファイルを所定のメディアタイプで配信します。</summary>
+    /// <param name="path">配信を確認する 静的ファイル の要求パス。</param>
     /// <param name="mediaType">配信された静的ファイルに期待する HTTP メディアタイプ。</param>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Theory]
@@ -48,7 +48,8 @@ public sealed class BlazorHostingTests(WebApplicationFactory<global::Program> fa
     [InlineData("/render-google-button.js", "text/javascript")]
     [InlineData("/google-sign-in.js", "text/javascript")]
     [InlineData("/_framework/blazor.webassembly.js", "text/javascript")]
-    public async Task Blazor画面のCSSと起動スクリプトをそれぞれのメディアタイプで配信します(string path, string mediaType)
+    [InlineData("/templates/KizamuData.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")]
+    public async Task Blazor画面で使うファイルを所定のメディアタイプで配信します(string path, string mediaType)
     {
         using var response = await client.GetAsync(path, CancellationToken);
 
