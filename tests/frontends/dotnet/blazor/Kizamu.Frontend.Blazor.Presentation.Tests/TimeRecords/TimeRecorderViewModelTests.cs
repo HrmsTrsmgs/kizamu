@@ -83,9 +83,7 @@ public sealed class TimeRecorderViewModelTests
     [Fact]
     public async Task 別のプロジェクトの記録と重なった時間はそれぞれの実質時間に半分ずつ数えます()
     {
-        var 開発の重なる記録 = TimeRecord.Start(開始時刻, 開発).End(開始時刻.AddHours(2));
-        var 調査の重なる記録 = TimeRecord.Start(開始時刻.AddHours(1), 調査).End(開始時刻.AddHours(3));
-        await Arrange初回一覧([開発の重なる記録, 調査の重なる記録]);
+        var (開発の重なる記録, 調査の重なる記録) = await Arrange重なる終了済み記録();
 
         tested.ApportionedDurationFor(開発の重なる記録).Should().Be(TimeSpan.FromMinutes(90));
         tested.ApportionedDurationFor(調査の重なる記録).Should().Be(TimeSpan.FromMinutes(90));
@@ -119,9 +117,7 @@ public sealed class TimeRecorderViewModelTests
     [Fact]
     public async Task 重なり方が途中で変わる記録の時間帯ごとの並行数を時系列で取得できます()
     {
-        var 開発の重なる記録 = TimeRecord.Start(開始時刻, 開発).End(開始時刻.AddHours(2));
-        var 調査の重なる記録 = TimeRecord.Start(開始時刻.AddHours(1), 調査).End(開始時刻.AddHours(3));
-        await Arrange初回一覧([開発の重なる記録, 調査の重なる記録]);
+        var (開発の重なる記録, _) = await Arrange重なる終了済み記録();
 
         tested.ApportionedPeriodsFor(開発の重なる記録).Should().Equal(
             new TimeRecordApportionmentPeriod(開始時刻, 開始時刻.AddHours(1), 1),
@@ -133,9 +129,7 @@ public sealed class TimeRecorderViewModelTests
     [Fact(Skip = "実質時間 14-2: 一覧の順番に関係なく、指定した記録の時間帯を取得する契約です（開発9〜11時、調査10〜12時の順に取得し、調査は10〜11時が並行数2、11〜12時が並行数1）。実質時間 14 の後、指定した記録の選択を確認するときに解除する")]
     public async Task 一覧の二件目の記録を指定するとその記録の時間帯ごとの並行数を時系列で取得できます()
     {
-        var 開発の重なる記録 = TimeRecord.Start(開始時刻, 開発).End(開始時刻.AddHours(2));
-        var 調査の重なる記録 = TimeRecord.Start(開始時刻.AddHours(1), 調査).End(開始時刻.AddHours(3));
-        await Arrange初回一覧([開発の重なる記録, 調査の重なる記録]);
+        var (_, 調査の重なる記録) = await Arrange重なる終了済み記録();
 
         tested.ApportionedPeriodsFor(調査の重なる記録).Should().Equal(
             new TimeRecordApportionmentPeriod(開始時刻.AddHours(1), 開始時刻.AddHours(2), 2),
@@ -510,6 +504,16 @@ public sealed class TimeRecorderViewModelTests
     {
         await Arrange初回一覧(進行中の記録を含む一覧);
         service.EndResponse = Task.FromException<TimeRecord>(error);
+    }
+
+    /// <summary>開発9〜11時と調査10〜12時の記録をこの順に読み込みます。</summary>
+    /// <returns>読み込み完了後、それぞれの記録を返すタスク。</returns>
+    async Task<(TimeRecord 開発の重なる記録, TimeRecord 調査の重なる記録)> Arrange重なる終了済み記録()
+    {
+        var 開発の重なる記録 = TimeRecord.Start(開始時刻, 開発).End(開始時刻.AddHours(2));
+        var 調査の重なる記録 = TimeRecord.Start(開始時刻.AddHours(1), 調査).End(開始時刻.AddHours(3));
+        await Arrange初回一覧([開発の重なる記録, 調査の重なる記録]);
+        return (開発の重なる記録, 調査の重なる記録);
     }
 
     /// <summary>指定の記録をサービスの応答に設定して初期読み込みを完了させます。</summary>
