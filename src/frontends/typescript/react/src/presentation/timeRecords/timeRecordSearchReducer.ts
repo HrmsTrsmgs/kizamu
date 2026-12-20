@@ -52,13 +52,11 @@ export function timeRecordSearchReducer(_state: TimeRecordSearchViewState, _acti
 }
 
 /**
- * 選んでいる条件をすべて満たす記録を取り出します。現在は未実装エラーを送出します。
+ * 選んでいる条件をすべて満たす記録を取り出します。現在は条件を見ず、渡された記録をすべて渡された順のまま返します。
  * @param _state 検索欄で選んでいる条件。
- * @param _records 検索の対象となる作業記録の一覧。
- * @returns 契約上は、条件を満たす記録を元の順序で並べた一覧。
- * @throws {Error} 現在は未実装のため、常に送出します。
+ * @param records 検索の対象となる作業記録の一覧。
+ * @returns 契約上は、条件を満たす記録を元の順序で並べた一覧。現在は渡された記録と同じ内容・順序の一覧。
  */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function searchTimeRecords(_state: TimeRecordSearchViewState, _records: readonly TimeRecord[]): readonly TimeRecord[] {
-  throw new Error('Not implemented')
+export function searchTimeRecords(_state: TimeRecordSearchViewState, records: readonly TimeRecord[]): readonly TimeRecord[] {
+  return records
 }

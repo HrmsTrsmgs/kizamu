@@ -44,7 +44,7 @@ public sealed class TimeRecordSearchViewModelTests
     }
 
     /// <summary>条件を選ばなければすべての記録を渡された順に取得できます。</summary>
-    [Fact(Skip = "記録検索・Blazorの検索条件 1: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void 条件を選ばなければすべての記録を渡された順に取得できます()
     {
         tested.Search([翌日の最初の記録, 前日の最後の記録]).Should().Equal(翌日の最初の記録, 前日の最後の記録);

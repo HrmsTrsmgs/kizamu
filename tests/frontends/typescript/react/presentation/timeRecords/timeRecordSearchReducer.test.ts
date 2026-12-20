@@ -33,8 +33,7 @@ describe('記録の検索条件', () => {
       records = [前日の最後の記録, 当日の最初の記録, 当日の最後の記録, 翌日の最初の記録]
     })
 
-    // 記録検索・Reactの検索条件 1: このグループのRGRで、この番号のRedに着手するときに解除する。
-    it.skip('条件を選ばなければすべての記録を渡された順に取得できます', () => {
+    it('条件を選ばなければすべての記録を渡された順に取得できます', () => {
       searchTimeRecords(initialTimeRecordSearchViewState, [翌日の最初の記録, 前日の最後の記録])
         .should.toStrictEqual([翌日の最初の記録, 前日の最後の記録])
     })

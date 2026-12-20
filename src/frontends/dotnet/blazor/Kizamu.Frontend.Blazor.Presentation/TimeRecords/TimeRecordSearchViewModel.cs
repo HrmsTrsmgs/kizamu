@@ -3,7 +3,7 @@ using Kizamu.Domain;
 namespace Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 
 /// <summary>記録の検索欄で選んでいる期間とプロジェクトを管理し、条件に合う記録を取り出します。</summary>
-/// <remarks>生成した直後は絞り込みません。現在は日付の保持を除く操作が未実装例外を送出します。</remarks>
+/// <remarks>生成した直後は絞り込みません。現在は日付による絞り込みを行わず、渡された記録を渡された順のまま返します。所属の選択操作は未実装例外を送出します。</remarks>
 public sealed class TimeRecordSearchViewModel
 {
     /// <summary>検索する期間の最初の日を取得または設定します。日本時間の日付として扱い、<see langword="null"/> は始まりを限定しません。</summary>
@@ -23,7 +23,6 @@ public sealed class TimeRecordSearchViewModel
 
     /// <summary>選んでいる条件をすべて満たす記録を取り出します。</summary>
     /// <param name="records">検索の対象となる作業記録の一覧。</param>
-    /// <returns>契約上は、条件を満たす記録を元の順序で並べた一覧。</returns>
-    /// <exception cref="NotImplementedException">現在は未実装のため、常に送出します。</exception>
-    public IReadOnlyList<TimeRecord> Search(IReadOnlyList<TimeRecord> records) => throw new NotImplementedException();
+    /// <returns>契約上は、条件を満たす記録を元の順序で並べた一覧。現在は条件を見ず、渡された記録をすべて渡された順のまま返します。</returns>
+    public IReadOnlyList<TimeRecord> Search(IReadOnlyList<TimeRecord> records) => records;
 }
