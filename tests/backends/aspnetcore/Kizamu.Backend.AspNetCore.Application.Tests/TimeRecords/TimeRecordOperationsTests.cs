@@ -264,7 +264,7 @@ public sealed class TimeRecordOperationsTests
     }
 
     /// <summary>同じプロジェクトの進行中記録と修正後の完了記録が重なる場合、重複を通知し保存しないことを確かめます。</summary>
-    [Fact(Skip = "[時刻修正重複 03] ユーザー指示で有効化保留。対象内容と期待結果をユーザーが確認し、解除を許可したら順に解除する")]
+    [Fact]
     public void 完了記録の時刻修正が同じプロジェクトの進行中記録と重なると重複を通知し保存しません()
     {
         var 進行中の開始時刻 = 早い時刻.AddHours(3);
