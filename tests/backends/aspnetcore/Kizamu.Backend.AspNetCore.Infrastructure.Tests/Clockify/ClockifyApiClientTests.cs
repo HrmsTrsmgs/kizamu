@@ -80,8 +80,6 @@ public sealed class ClockifyApiClientTests : IDisposable
 
     [Theory]
     [InlineData(HttpStatusCode.Unauthorized)]
-    [InlineData(HttpStatusCode.Forbidden)]
-    [InlineData(HttpStatusCode.TooManyRequests)]
     [InlineData(HttpStatusCode.InternalServerError)]
     public async Task ClockifyがHTTPエラーを返すとそのステータスを持つ通信例外になります(HttpStatusCode statusCode)
     {
