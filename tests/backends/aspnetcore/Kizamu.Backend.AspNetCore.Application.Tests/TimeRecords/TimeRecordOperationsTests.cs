@@ -290,7 +290,7 @@ public sealed class TimeRecordOperationsTests
     }
 
     /// <summary>未所属の完了記録同士が時刻修正で一部重なる場合、重複を通知し、修正を保存しないことを確かめます。</summary>
-    [Fact(Skip = "[時刻修正重複 01] ユーザー指示で有効化保留。対象内容と期待結果をユーザーが確認し、解除を許可したら順に解除する")]
+    [Fact]
     public void 時刻修正で未所属の別の完了記録と一部重なると重複を通知し元の記録を変更しません()
     {
         var (修正対象, 次の完了記録) = Arrange修正対象と次の完了記録(null, null);
