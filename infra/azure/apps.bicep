@@ -45,7 +45,7 @@ var definitions = concat([
     image: images.aspnetApi
     port: 8080
     external: false
-    databaseStorage: { name: config.apps.aspnetApi.name, mountPath: databaseDirectory, options: 'uid=1654,file_mode=0600,dir_mode=0700' }
+    databaseStorage: { name: config.apps.aspnetApi.name, mountPath: databaseDirectory, options: 'uid=1654,file_mode=0600,dir_mode=0700,nobrl' }
     env: [
       { name: 'GOOGLE_CLIENT_ID', value: googleClientId }
       { name: 'ConnectionStrings__Kizamu', value: 'Data Source=${databasePath}' }
@@ -55,7 +55,7 @@ var definitions = concat([
     image: images.nodeApi
     port: 5213
     external: false
-    databaseStorage: { name: config.apps.nodeApi.name, mountPath: databaseDirectory, options: 'uid=1000,file_mode=0600,dir_mode=0700' }
+    databaseStorage: { name: config.apps.nodeApi.name, mountPath: databaseDirectory, options: 'uid=1000,file_mode=0600,dir_mode=0700,nobrl' }
     env: [
       { name: 'HOST', value: '0.0.0.0' }
       { name: 'PORT', value: '5213' }
