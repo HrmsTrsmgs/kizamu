@@ -62,13 +62,13 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
             .SingleOrDefault(it => it.Record.Id == record.Id)
                 ?.Duration;
 
-    /// <summary>一覧の先頭の記録について、並行数付きの時間帯を時系列で取得します。</summary>
-    /// <param name="record">暫定実装では選択に使用しない記録。</param>
-    /// <returns>先頭の記録の時間帯。</returns>
-    /// <remarks>終了済みの記録のみを含む空でない一覧を前提とします。先頭以外の指定でも先頭を返します。</remarks>
-    /// <exception cref="InvalidOperationException">一覧が空の場合。</exception>
+    /// <summary>指定した記録について、並行数付きの時間帯を時系列で取得します。</summary>
+    /// <param name="record">時間帯を取得する、一覧に含まれる記録。</param>
+    /// <returns>指定した記録の時間帯。</returns>
+    /// <remarks>一覧の全記録が終了済みで、指定した記録が一覧に含まれることを前提とします。</remarks>
+    /// <exception cref="InvalidOperationException">終了時刻のない記録があるか、指定した ID の記録が一覧にない場合。</exception>
     public IReadOnlyList<TimeRecordApportionmentPeriod>? ApportionedPeriodsFor(TimeRecord record) =>
-        TimeRecordApportionment.Calculate(records).First().Periods;
+        TimeRecordApportionment.Calculate(records).First(it => it.Record.Id == record.Id).Periods;
 
     /// <summary>初回一覧の取得が完了し、記録操作を受け付ける状態かどうかを取得します。</summary>
     public bool CanOperate => state == State.Ready;
