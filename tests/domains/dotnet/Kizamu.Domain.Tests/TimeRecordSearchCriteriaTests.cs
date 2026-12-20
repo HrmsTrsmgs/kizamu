@@ -124,7 +124,7 @@ public sealed class TimeRecordSearchCriteriaTests
     }
 
     /// <summary>指定したプロジェクトで期間内に開始した記録は記録中でも検索に一致します。</summary>
-    [Fact(Skip = "記録検索・C#のDomain 13: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void 指定したプロジェクトで期間内に開始した記録は記録中でも検索に一致します()
     {
         期間内の開発.Matches(TimeRecord.Start(期間内の時刻, 開発)).Should().BeTrue();

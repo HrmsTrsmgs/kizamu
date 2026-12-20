@@ -103,8 +103,7 @@ describe('TimeRecordSearchCriteria', () => {
       tested.matches(期間前の記録).should.equal(false)
     })
 
-    // 記録検索・TypeScriptのDomain 13: このグループのRGRで、この番号のRedに着手するときに解除する。
-    it.skip('指定したプロジェクトで期間内に開始した記録は記録中でも検索に一致します', () => {
+    it('指定したプロジェクトで期間内に開始した記録は記録中でも検索に一致します', () => {
       /** 指定したプロジェクトに属し、まだ終了していない記録。 */
       const 記録中の記録 = arrangeRecord({ endedAt: null, project: 開発 })
 
