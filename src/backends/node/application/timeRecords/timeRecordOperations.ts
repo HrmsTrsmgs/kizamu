@@ -35,9 +35,14 @@ export class TimeRecordOperations {
    * 新しい ID と現在時刻で未終了の記録を作り、保存した記録を返します。
    * @param project 記録先として指定されたプロジェクト。省略時は所属なしで開始します。
    * @returns 発行した識別子と開始時刻を持つ、保存済みの進行中の記録。
+   * @throws {ProjectArchivedError} 指定したプロジェクトがアーカイブ済みの場合。
    * @throws {TimeRecordAlreadyRecordingError} 指定したプロジェクトに識別子があり、同じ所属識別子を持つ進行中の記録がある場合。
    */
   start(project?: Project): TimeRecord {
+    if (project?.isArchived) {
+      throw new ProjectArchivedError()
+    }
+
     /** 開始結果として返す、同じ ID と開始時刻を持つ保存対象。 */
     const record = new TimeRecord(this.idProvider(), this.timeProvider(), null, project)
     if (project?.id !== undefined && this.repository.all().some((savedRecord) =>
@@ -74,7 +79,7 @@ export class TimeRecordOperations {
 /** 指定した作業記録がすでに終了していることを示します。 */
 export { TimeRecordAlreadyEndedError } from 'kizamu-domain-typescript'
 
-/** アーカイブ済みのプロジェクトに作業記録を開始しようとしたことを示します。現在は未使用の仮宣言です。 */
+/** アーカイブ済みのプロジェクトに作業記録を開始しようとしたことを示します。 */
 export class ProjectArchivedError extends Error {}
 
 /** 指定したプロジェクトの作業記録がすでに進行中であることを示します。 */

@@ -56,11 +56,12 @@ test('記録を開始するたびに返した記録を要求順に保存先へ�
   repository.add.mock.calls.should.toStrictEqual([[first], [second]])
 })
 
-// 06-アーカイブ-12 アーカイブ済みの開始制限は未実装です。開始を拒否して記録を追加しないRedで解除します。
-test.skip('アーカイブ済みのプロジェクトでは記録を開始できず保存先に追加しません', () => {
+test('アーカイブ済みのプロジェクトでは記録を開始できず保存先に追加しません', () => {
+  /** 記録の開始先として指定するアーカイブ済みのプロジェクト。 */
   const アーカイブ済み = new Project('開発', 'development').archive()
   arrangeListedRecords([])
 
+  /** アーカイブ済みのプロジェクトで記録を開始する要求。 */
   const 開始する = () => tested.start(アーカイブ済み)
 
   開始する.should.throw(ProjectArchivedError)
