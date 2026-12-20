@@ -1,6 +1,6 @@
 # Azure共有デモのCI/CD
 
-現在の4画面・2 APIをGitHub ActionsとBicepで構成する。公開デモ向けにSQLiteをAzure Filesへ保存する構成を実装した。Googleログインに使用する既存のWebクライアントIDを4画面と2 APIへ渡す。Azureへの初回配備と両APIのマウントは確認済みである。2026-12-20に、公開デモのBlazorとASP.NET Coreで記録1件を開始・終了し、同じイメージと共有でASP.NET Core APIを別revisionへ再配備した。旧API停止後、新APIのSQLiteのTimeRecordsに開始・終了時刻が一致する有効な行1件があることを確認した。Node APIの実記録の再配備後の保持は未確認である。
+現在の4画面・2 APIをGitHub ActionsとBicepで構成する。公開デモ向けにSQLiteをAzure Filesへ保存する構成を実装した。Googleログインに使用する既存のWebクライアントIDを4画面と2 APIへ渡す。Azureへの初回配備と両APIのマウントは確認済みである。2026-12-20に、公開デモのBlazorと両APIの各組み合わせで記録1件を開始・終了し、各APIを同じイメージとAzure Files共有で別revisionへ再配備した。旧API停止後、新APIのSQLiteでそれぞれ開始・終了時刻が一致する記録1件を確認した。Nodeでは読み取り専用で照合し、ミリ秒まで一致することを確認した。
 
 ## 構成と更新
 
