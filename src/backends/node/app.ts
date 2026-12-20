@@ -3,6 +3,7 @@ import type { IdTokenVerifier } from './api/authentication/bearerAuthentication.
 import { registerHealthEndpoint } from './api/health/healthEndpoint.js'
 import { registerProjectEndpoints } from './api/projects/projectEndpoints.js'
 import { registerTimeRecordEndpoints } from './api/timeRecords/timeRecordEndpoints.js'
+import { registerUserEndpoints } from './api/users/userEndpoints.js'
 import { ProjectOperationsFactory } from './application/projects/projectOperationsFactory.js'
 import { TimeRecordOperationsFactory } from './application/timeRecords/timeRecordOperationsFactory.js'
 import { GoogleIdTokenVerifier } from './infrastructure/authentication/googleIdTokenVerifier.js'
@@ -29,5 +30,6 @@ export function createApp(verifier: IdTokenVerifier = new GoogleIdTokenVerifier(
   registerHealthEndpoint(app)
   registerTimeRecordEndpoints(app, timeRecords, projects, verifier)
   registerProjectEndpoints(app, projects, verifier)
+  registerUserEndpoints(app, projects, verifier)
   return app
 }
