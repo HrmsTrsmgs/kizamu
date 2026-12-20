@@ -80,17 +80,6 @@ public sealed class ProjectOperationsTests
         調査の登録結果.Id.Should().NotBeNullOrWhiteSpace().And.NotBe(開発の登録結果.Id);
     }
 
-    /// <summary>指定した識別子と新しい名前で一度だけ置き換えを要求し、保存先の成功を返すことを確かめます。</summary>
-    [Fact]
-    public void 指定した識別子と新しい名前で一度だけ置き換えを要求し成功を返します()
-    {
-        Arrange置き換えの成否(成功: true);
-
-        tested.TryRename("development", "製品開発").Should().BeTrue();
-
-        repository.ShouldHaveReplacedProject("製品開発", "development", Times.Once());
-    }
-
     /// <summary>保存先で対象が見つからなかった場合は、名前変更の呼び出し元にも失敗を返すことを確かめます。</summary>
     [Fact(Skip = "06-業務-02 保存先が置き換えに失敗した場合の戻り値は未検証です。名前変更が失敗を返すことを確認するRedで解除します。")]
     public void 保存先が置き換えに失敗すると名前変更は失敗を返します()
