@@ -31,8 +31,7 @@ describe('TimeRecordSearchView', () => {
       <TimeRecordSearchView records={[一日の開発の記録, 二日の未指定の記録]} projects={[開発, 調査]} />))
   })
 
-  // 記録検索・Reactの検索欄 1: このグループのRGRで、この番号のRedに着手するときに解除する。
-  it.skip('条件を入力する前は渡されたすべての記録を一覧へ渡します', () => {
+  it('条件を入力する前は渡されたすべての記録を一覧へ渡します', () => {
     検索結果().should.toStrictEqual([一日の開発の記録, 二日の未指定の記録])
   })
 
@@ -85,10 +84,14 @@ describe('TimeRecordSearchView', () => {
 
 /**
  * 検索結果として最後に一覧表示へ渡された記録を取得します。
- * @returns 一覧表示が最後に受け取った、表示順の記録。一度も渡されていなければ undefined。
+ * @returns 一覧表示が最後に受け取った、表示順の記録。
+ * @throws Error 一覧表示へまだ記録が渡されていない場合。
  */
 function 検索結果() {
-  return vi.mocked(TimeRecordListView).mock.lastCall?.[0].records as readonly TimeRecord[]
+  /** 一覧表示が最後に受け取った表示設定。 */
+  const props = vi.mocked(TimeRecordListView).mock.lastCall?.[0]
+  if (!props) throw new Error('一覧表示へ記録が渡されていません')
+  return props.records
 }
 
 /**

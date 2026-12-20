@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Project, TimeRecord } from 'kizamu-domain-typescript'
+import TimeRecordListView from './TimeRecordListView'
 
 /** 検索の対象と、プロジェクトの選択肢。 */
 type TimeRecordSearchViewProps = {
@@ -10,12 +11,10 @@ type TimeRecordSearchViewProps = {
 }
 
 /**
- * 期間とプロジェクトの入力欄と、条件に合う作業記録の一覧を表示する契約です。現在は未実装エラーを送出します。
- * @param _props 検索の対象となる記録と、プロジェクトの選択肢。
- * @returns 契約上は、検索条件の入力欄と検索結果の一覧。
- * @throws {Error} 現在は未実装のため、常に送出します。
+ * 渡された作業記録を、渡された順のまま検索結果として一覧表示へ渡します。条件による絞り込みと入力欄は未実装です。
+ * @param props 検索の対象となる記録と、プロジェクトの選択肢。
+ * @returns 検索結果を表示する一覧表示。
  */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export default function TimeRecordSearchView(_props: TimeRecordSearchViewProps): ReactNode {
-  throw new Error('Not implemented')
+export default function TimeRecordSearchView({ records }: TimeRecordSearchViewProps): ReactNode {
+  return <TimeRecordListView records={records} />
 }

@@ -33,14 +33,16 @@ public sealed class TimeRecordSearchViewTests : IDisposable
         Tested.FindComponent<Stub<TimeRecordListView>>().Instance.Parameters.Get(it => it.Records);
 
     /// <summary>検索結果として一覧へ渡した記録を観測できる前提を用意します。</summary>
+    /// <remarks>プロジェクトを持つ記録の生成と、一覧部品のスタブ登録を行います。</remarks>
     public TimeRecordSearchViewTests()
     {
+        // 開発フィールドを使うため、フィールド初期化子ではなくここで生成する。
         一日の開発の記録 = TimeRecord.Start(DateTimeOffset.Parse("2026-08-01T09:00:00+09:00"), 開発);
         context.ComponentFactories.AddStub<TimeRecordListView>();
     }
 
     /// <summary>条件を入力する前は渡されたすべての記録を一覧へ渡します。</summary>
-    [Fact(Skip = "記録検索・Blazorの検索欄 1: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void 条件を入力する前は渡されたすべての記録を一覧へ渡します()
     {
         検索結果.Should().Equal(一日の開発の記録, 二日の未指定の記録);

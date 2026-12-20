@@ -1,4 +1,6 @@
-@* 期間とプロジェクトの入力欄と検索結果の一覧を表示する契約です。現在は初期化時に未実装例外を送出します。 *@
+@* 渡された作業記録を、渡された順のまま検索結果として一覧部品へ渡します。条件による絞り込みと入力欄は未実装です。 *@
+
+<TimeRecordListView Records="Records" />
 
 @code {
     /// <summary>検索の対象となる、プロジェクトを限定しない作業記録の一覧を取得または設定します。</summary>
@@ -8,8 +10,4 @@
     /// <summary>検索条件の選択肢に並べる登録済みのプロジェクトを取得または設定します。</summary>
     [Parameter, EditorRequired]
     public IReadOnlyList<Project> Projects { get; set; } = [];
-
-    /// <summary>検索欄を初期化する契約です。</summary>
-    /// <exception cref="NotImplementedException">現在は未実装のため、常に送出します。</exception>
-    protected override void OnInitialized() => throw new NotImplementedException();
 }
