@@ -277,7 +277,7 @@ public sealed class TimeRecordOperationsTests
     }
 
     /// <summary>異なるプロジェクトの完了記録と一部重なっても、元の所属で修正を保存できることを確かめます。</summary>
-    [Fact(Skip = "02-時刻修正-03 異なるプロジェクトと重なる修正を後続の例として登録します。この一件を対象にするテスト準備で解除します。")]
+    [Fact]
     public void 修正後の期間が異なるプロジェクトの完了記録と一部重なっても修正を保存します()
     {
         var 資料作成 = new Project("資料作成", "documentation");
