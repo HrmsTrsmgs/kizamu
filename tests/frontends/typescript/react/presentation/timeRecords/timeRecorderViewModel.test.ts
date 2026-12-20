@@ -75,9 +75,7 @@ describe('TimeRecorderViewModel', () => {
         should.equal(tested.apportionedDurationFor(調査の重なる記録)?.total('minutes'), 90)
       })
 
-      // 実質時間 14: 終了済みの記録の時間帯ごとの並行数を時系列で画面へ渡す契約です。公開APIは仮宣言です。
-      // Domainの時間帯ごとの並行数の取得（実質時間5）の契約を画面へ接続するときに解除する。
-      it.skip('重なり方が途中で変わる記録の時間帯ごとの並行数を時系列で取得できます', async () => {
+      it('重なり方が途中で変わる記録の時間帯ごとの並行数を時系列で取得できます', async () => {
         /** 開始時刻から2時間の開発の記録。 */
         const 開発の重なる記録 = new TimeRecord('development-record', 開始時刻, 開始時刻.add({ hours: 2 }), 開発)
         /** 開発の記録の1時間後に始まり、1時間重なる調査の記録。 */
@@ -87,6 +85,21 @@ describe('TimeRecorderViewModel', () => {
         ;[tested.apportionedPeriodsFor(開発の重なる記録)].should.toStrictEqual([[
           { startedAt: 開始時刻, endedAt: 開始時刻.add({ hours: 1 }), concurrentCount: 1 },
           { startedAt: 開始時刻.add({ hours: 1 }), endedAt: 開始時刻.add({ hours: 2 }), concurrentCount: 2 },
+        ]])
+      })
+
+      // 実質時間 14-2: 一覧の順番に関係なく、指定した記録の時間帯を取得する契約です。
+      // 実質時間14の後、指定した記録の選択を確認するときに解除する。
+      it.skip('一覧の二件目の記録を指定するとその記録の時間帯ごとの並行数を時系列で取得できます', async () => {
+        /** 開始時刻から2時間の開発の記録。 */
+        const 開発の重なる記録 = new TimeRecord('development-record', 開始時刻, 開始時刻.add({ hours: 2 }), 開発)
+        /** 開発の記録の1時間後に始まり、1時間重なる調査の記録。 */
+        const 調査の重なる記録 = new TimeRecord('research-record', 開始時刻.add({ hours: 1 }), 開始時刻.add({ hours: 3 }), 調査)
+        await arrangeLoadedRecords([開発の重なる記録, 調査の重なる記録])
+
+        ;[tested.apportionedPeriodsFor(調査の重なる記録)].should.toStrictEqual([[
+          { startedAt: 開始時刻.add({ hours: 1 }), endedAt: 開始時刻.add({ hours: 2 }), concurrentCount: 2 },
+          { startedAt: 開始時刻.add({ hours: 2 }), endedAt: 開始時刻.add({ hours: 3 }), concurrentCount: 1 },
         ]])
       })
 

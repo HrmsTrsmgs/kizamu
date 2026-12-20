@@ -62,14 +62,13 @@ export class TimeRecorderViewModel {
   }
 
   /**
-   * 指定した記録の時間帯ごとの並行数を時系列で返す仮宣言です。
-   * @param record 時間帯を取得する記録。
-   * @returns 按分の時間帯。記録中の場合は null。
-   * @throws 実質時間14で実装するまで呼び出すと未実装エラーになります。
+   * 暫定実装として一覧の先頭の終了済み記録の時間帯を時系列で返します。
+   * @param record 対象記録。暫定実装では選択に使用しません。
+   * @returns 全記録が終了済みで一覧が空でない場合の先頭記録の時間帯。
    */
   apportionedPeriodsFor(record: TimeRecord): TimeRecordApportionmentResult['periods'] | null {
     void record
-    throw new Error('時間帯ごとの並行数の取得は未実装です。')
+    return TimeRecordApportionment.calculate(this.snapshot.records)[0].periods
   }
 
   /** セッションの最初の一度だけ記録一覧を取得します。 */
