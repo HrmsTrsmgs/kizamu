@@ -71,6 +71,35 @@ it('ログアウトした利用者の遅い一覧応答は再ログイン後の�
     tab => tab.textContent).should.deep.equal(['未指定', '今の一覧'])
 })
 
+it('StrictModeで同じ資格情報を使って再ログインすると新しいセッションで一覧を一度取得します', async () => {
+  /** 初回ログインと再ログインに共通する認証結果。 */
+  const 認証結果 = 'same-token'
+  const { ログインする, 一覧を取得する } = arrangeStrictModeAppWithProjectList()
+
+  await act(async () => ログインする(認証結果))
+  await waitFor(() => 一覧を取得する.should.toHaveBeenCalled())
+  fireEvent.click(screen.getByRole('button', { name: 'ログアウト' }))
+  await screen.findByRole('button', { name: 'Googleでログイン' })
+  一覧を取得する.mockClear()
+
+  await act(async () => ログインする(認証結果))
+  await screen.findByRole('button', { name: 'ログアウト' })
+
+  一覧を取得する.should.have.callCount(1)
+})
+
+/**
+ * StrictModeで保存済みプロジェクトの一覧を取得するログイン画面を用意します。
+ * @returns ログイン操作と一覧要求を観測するモック。
+ */
+function arrangeStrictModeAppWithProjectList() {
+  /** 保存済みプロジェクト一件の一覧を返し、一覧要求を記録するモック。 */
+  const 一覧を取得する = vi.fn(async () => [new Project('開発', 'development')])
+  /** StrictModeで描画したログイン入口へ認証結果を通知する操作。 */
+  const ログインする = arrangeSignInApp(() => createProjectGatewayStubWith({ getProjects: 一覧を取得する }), undefined, true)
+  return { ログインする, 一覧を取得する }
+}
+
 describe('ログイン後に両方の通信クライアントで一覧を取得する画面', () => {
   /** 一覧と開始のHTTP要求を外部へ送らず、各ケースの応答に差し替えます。 */
   const http = setupFetchMock()
@@ -213,12 +242,14 @@ function arrangeAppWithFailedList(error: Error) {
  * 指定のプロジェクトサービスと記録サービスを利用する、ログイン前の画面を用意します。
  * @param createProjects 受け取った ID トークンに対応するプロジェクトサービスを作る関数。
  * @param createTimeRecords 記録サービスを作る関数。省略すると空の一覧を返す代役を使います。
+ * @param reactStrictMode 再取り付けを含むStrictModeで描画する場合はtrue。
  * @returns 描画済みのログイン入口へ認証結果を通知する操作。トークンを省略した場合は既定のテスト用資格情報を通知します。
  */
 function arrangeSignInApp(
   createProjects: (/** 認証結果として Google から受け取る ID トークン。 */ token: string) => ProjectGateway,
   createTimeRecords: (/** 認証結果として Google から受け取る ID トークン。 */ token: string) => TimeRecordGateway =
     () => createTimeRecordGatewayStub(),
+  reactStrictMode = false,
 ) {
   /** ログイン入口の描画と認証結果の通知に使う代役。 */
   const google = createGoogleSignInButtonMock()
@@ -229,6 +260,7 @@ function arrangeSignInApp(
       createProjects={createProjects}
       renderGoogleButton={google.renderGoogleButton}
     />,
+    { reactStrictMode },
   )
   return (/** 認証結果として Google から受け取る ID トークン。 */ token = 'google-id-token') => {
     google.notifyCredential(token)

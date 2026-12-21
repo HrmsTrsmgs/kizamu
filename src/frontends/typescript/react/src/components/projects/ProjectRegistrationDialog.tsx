@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, useLayoutEffect, useRef } from 'react'
 
 /** 登録ダイアログに表示する下書きと、親が処理する操作。 */
 type ProjectRegistrationDialogProps = {
@@ -13,7 +13,7 @@ type ProjectRegistrationDialogProps = {
   onProjectNameChange: (name: string) => void
   /** 登録ボタンが押されたときに呼ぶ処理。 */
   onRegister: () => void
-  /** キャンセルボタンが押されたときに呼ぶ処理。 */
+  /** キャンセルボタンまたはダイアログの cancel イベントを受けたときに呼ぶ処理。 */
   onCancel: () => void
 }
 
@@ -29,6 +29,23 @@ export default function ProjectRegistrationDialog({
   onRegister,
   onCancel,
 }: ProjectRegistrationDialogProps) {
+  /** 登録ダイアログとして開閉する要素。 */
+  const dialogElement = useRef<HTMLDialogElement>(null)
+  useLayoutEffect(() => {
+    const dialog = dialogElement.current
+    dialog?.showModal()
+    return () => {
+      if (dialog?.open) {
+        dialog.close()
+      }
+    }
+  }, [])
+
+  function cancelDialog() {
+    dialogElement.current?.close()
+    onCancel()
+  }
+
   /** 同時表示したダイアログ間で見出しや入力欄の参照を区別する基点。 */
   const dialogId = useId()
   /** ダイアログの名前として参照する見出しの ID。 */
@@ -37,19 +54,20 @@ export default function ProjectRegistrationDialog({
   const nameInputId = `${dialogId}-name`
 
   return (
-    <div className="project-dialog-overlay">
-      <div className="project-dialog" role="dialog" aria-labelledby={titleId}>
-        <h2 id={titleId}>プロジェクトを追加</h2>
-        <label htmlFor={nameInputId}>プロジェクト名</label>
-        <input id={nameInputId} value={projectName} onChange={
-          /** @param event 変更後のプロジェクト名を含む入力イベント。 */
-          event => onProjectNameChange(event.target.value)} />
-        {isRegistrationFailed && <p role="alert">プロジェクトの登録結果を確認できませんでした。</p>}
-        <div className="project-dialog-actions">
-          <button className="project-cancel-button" type="button" onClick={onCancel}>キャンセル</button>
-          <button className="project-register-button" type="button" onClick={onRegister}>登録</button>
-        </div>
+    <dialog ref={dialogElement} className="project-dialog" aria-labelledby={titleId} onCancel={event => {
+      event.preventDefault()
+      cancelDialog()
+    }}>
+      <h2 id={titleId}>プロジェクトを追加</h2>
+      <label htmlFor={nameInputId}>プロジェクト名</label>
+      <input id={nameInputId} value={projectName} onChange={
+        /** @param event 変更後のプロジェクト名を含む入力イベント。 */
+        event => onProjectNameChange(event.target.value)} />
+      {isRegistrationFailed && <p role="alert">プロジェクトの登録結果を確認できませんでした。</p>}
+      <div className="project-dialog-actions">
+        <button className="project-cancel-button" type="button" onClick={cancelDialog}>キャンセル</button>
+        <button className="project-register-button" type="button" onClick={onRegister}>登録</button>
       </div>
-    </div>
+    </dialog>
   )
 }

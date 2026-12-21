@@ -1,7 +1,7 @@
 import type { Project } from 'kizamu-domain-typescript'
 import { AuthenticationRequiredError } from '../authentication/authenticationRequiredError'
 import type { ProjectGateway } from './projectGateway'
-import type { ProjectRegistrationResult } from './projectRegistrationReducer'
+import type { ProjectRegistrationResult, ProjectRegistrationState, ProjectRegistrationViewAction } from './projectRegistrationReducer'
 
 /**
  * 応答を待っている間の重複登録を防ぎ、登録結果を通知する操作を作ります。
@@ -38,4 +38,24 @@ export function createProjectRegistrationOperation() {
     }
     notify({ type: 'projectRegistered', project })
   }
+}
+
+/**
+ * 送信時の下書きで登録し、成功と通常の失敗には送信元のダイアログの識別子を付けて通知します。
+ * 認証切れはダイアログに関係なく通知します。
+ * @param registration 送信時の登録ダイアログの状態。
+ * @param gateway 利用者のプロジェクトの通信先。
+ * @param registerProject 重複要求を防ぐために同じ画面で共有する登録操作。
+ * @param dispatch 登録結果を画面に反映する通知先。
+ * @returns 登録と通知が完了する Promise。登録中の重複要求は送信も通知もせずに完了します。
+ */
+export function registerProjectFromDialog(
+  registration: ProjectRegistrationState,
+  gateway: ProjectGateway,
+  registerProject: ReturnType<typeof createProjectRegistrationOperation>,
+  dispatch: (/** 登録結果を反映するイベント。 */ action: ProjectRegistrationViewAction) => void,
+) {
+  const { projectName, dialogId } = registration
+  return registerProject(projectName, gateway, result =>
+    dispatch(result.type === 'projectAuthenticationRequired' ? result : { ...result, dialogId }))
 }

@@ -1,8 +1,9 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import type { ComponentProps } from 'react'
+import { useState, type ComponentProps } from 'react'
 import { beforeEach, describe, it, vi } from 'vitest'
 import ProjectRegistrationDialog from '../../../../../../src/frontends/typescript/react/src/components/projects/ProjectRegistrationDialog'
 import { readHeadingReferences } from '../../test/headingReferences'
+import { observeDialogClose } from '../../test/observeDialogClose'
 
 describe('ProjectRegistrationDialogを二つ表示したとき', () => {
   beforeEach(() => {
@@ -48,6 +49,24 @@ describe('ProjectRegistrationDialogを二つ表示したとき', () => {
       /** @param dialog 見出しまたは入力欄との対応を確認するダイアログ要素。 */
       dialog => within(dialog).getByText('プロジェクト名').getAttribute('for')).should.deep.equal(inputIds)
   })
+})
+
+it('登録ダイアログを標準のモーダルとして開きます', () => {
+  const モーダルを開いた要素 = arrangeDialogWithModalOpening()
+
+  モーダルを開いた要素.should.deep.equal([screen.getByRole('dialog', { name: 'プロジェクトを追加' })])
+})
+
+it('登録ダイアログをキャンセルすると、DOMに接続された状態で閉じます', () => {
+  const { 閉じたときの接続状態, restore } = arrangeDialogRemovedByParentOnCancelWithObservedClose()
+
+  try {
+    fireEvent.click(screen.getByRole('button', { name: 'キャンセル' }))
+
+    閉じたときの接続状態.should.deep.equal([true])
+  } finally {
+    restore()
+  }
 })
 
 it('登録失敗時は通知を表示します', () => {
@@ -106,6 +125,13 @@ describe('登録とキャンセルの通知を観測するダイアログ', () =
 
     操作の通知.should.deep.equal([ボタン名])
   })
+
+  it('登録ダイアログが cancel イベントを受けるとキャンセルを親へ一度通知します', () => {
+    // jsdom では Escape キー操作から cancel イベントが発生しないため、イベントを直接送ります。
+    fireEvent(screen.getByRole('dialog', { name: 'プロジェクトを追加' }), new Event('cancel', { cancelable: true }))
+
+    操作の通知.should.deep.equal(['キャンセル'])
+  })
 })
 
 /**
@@ -118,6 +144,36 @@ function arrangeDialog(overrides: Partial<ComponentProps<typeof ProjectRegistrat
   const props = createDialogProps(overrides)
   render(<ProjectRegistrationDialog {...props} />)
   return props
+}
+
+/** ダイアログを描画し、標準のモーダルとして開いた要素を取得します。 */
+function arrangeDialogWithModalOpening() {
+  /** モーダルを開いた対象を記録する標準メソッドのスパイ。 */
+  const showModal = vi.spyOn(HTMLDialogElement.prototype, 'showModal')
+  try {
+    arrangeDialog()
+    return [...showModal.mock.contexts]
+  } finally {
+    showModal.mockRestore()
+  }
+}
+
+/** キャンセルでダイアログを取り除き、close 時の接続状態を記録します。 */
+function arrangeDialogRemovedByParentOnCancelWithObservedClose() {
+  const observation = observeDialogClose()
+
+  function DialogContainer() {
+    const [isOpen, setIsOpen] = useState(true)
+    return isOpen && <ProjectRegistrationDialog {...createDialogProps({ onCancel: () => setIsOpen(false) })} />
+  }
+
+  try {
+    render(<DialogContainer />)
+    return observation
+  } catch (error) {
+    observation.restore()
+    throw error
+  }
 }
 
 /**

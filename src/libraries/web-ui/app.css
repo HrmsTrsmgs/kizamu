@@ -217,6 +217,9 @@ h1 {
   background: rgb(24 32 29 / 50%);
 }
 
+dialog.project-dialog:not([open]) { display: none; }
+dialog.project-dialog::backdrop { background: rgb(24 32 29 / 50%); }
+
 .project-dialog {
   display: grid;
   gap: 0.75rem;

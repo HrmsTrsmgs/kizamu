@@ -63,12 +63,14 @@
         {
             <button type="button" disabled="@(importFile is null || !append)" @onclick="AppendAsync">Excelを取り込む</button>
         }
-        @if (tabs.Registration.IsOpen)
+        @if (tabs.Registration.IsOpen || ReferenceEquals(projectRegistrationClosingSession, currentSession))
         {
             <ProjectRegistrationDialog @bind-ProjectName="tabs.Registration.ProjectName"
                                        IsRegistrationFailed="tabs.Registration.IsRegistrationFailed"
-                                       OnRegister="() => Sessions.RegisterProjectAsync(currentSession)"
-                                       OnCancel="tabs.Registration.Cancel" />
+                                       OnRegister="() => RegisterProjectAsync(currentSession)"
+                                       IsRegistrationOpen="() => tabs.Registration.IsOpen"
+                                       OnRegistrationCompleted="() => CompleteProjectRegistration(currentSession)"
+                                       OnCancel="() => CancelProjectRegistration(currentSession)" />
         }
     }
     <footer class="app-footer">
@@ -79,6 +81,9 @@
 @code {
     /// <summary>この画面のログイン状態とセッションを管理するモデルを取得します。画面の存続中は同じモデルです。</summary>
     RecordingSessionViewModel Sessions => field ??= new(CreateTimeRecords, CreateAuthenticatedProjects);
+    /// <summary>登録成功後にモーダル終了を待っているセッションです。</summary>
+    RecordingViewSession? projectRegistrationClosingSession;
+
 
     /// <summary>この画面のExcelひな型選択と出力操作を管理するモデルです。</summary>
     ExcelExportViewModel ExcelExport => field ??= new(() => Http.GetStreamAsync(standardExcelTemplatePath), SaveExcelAsync);
@@ -134,4 +139,28 @@
 
     /// <summary>選択タブから記録画面の表示領域を参照する固有のIDです。</summary>
     readonly string timeRecorderPanelId = $"time-recorder-panel-{Guid.NewGuid():N}";
+
+    /// <summary>登録成功時はブラウザーのモーダルを閉じてから画面から取り除きます。</summary>
+    async Task RegisterProjectAsync(RecordingViewSession currentSession)
+    {
+        if (await Sessions.RegisterProjectAsync(currentSession)
+            && ReferenceEquals(Sessions.Session, currentSession))
+            projectRegistrationClosingSession = currentSession;
+    }
+
+    /// <summary>現在のセッションの登録をキャンセルし、開始済みの登録完了を閉鎖待ち対象から外します。</summary>
+    void CancelProjectRegistration(RecordingViewSession currentSession)
+    {
+        if (!ReferenceEquals(Sessions.Session, currentSession)) return;
+
+        currentSession.ProjectTabs.Registration.Cancel();
+    }
+
+    /// <summary>ダイアログが登録後の閉鎖を終えたため画面から取り除ける状態にします。</summary>
+    Task CompleteProjectRegistration(RecordingViewSession currentSession)
+    {
+        if (ReferenceEquals(projectRegistrationClosingSession, currentSession))
+            projectRegistrationClosingSession = null;
+        return Task.CompletedTask;
+    }
 }
