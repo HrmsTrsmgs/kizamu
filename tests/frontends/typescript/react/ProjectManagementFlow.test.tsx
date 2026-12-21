@@ -42,6 +42,42 @@ describe('プロジェクト管理の名前変更', () => {
 
     await waitFor(() => 名前変更要求.mock.calls.should.toStrictEqual([[開発, '製品開発']]))
   })
+
+  // 06-画面-14 名前変更の対象を選ぶ前の表示が未検証です。対象未選択時の非表示接続を独立して確認する工程で解除します。
+  it.skip('管理一覧を開いて名前変更の対象を選ぶ前は名前変更欄が表示されません', async () => {
+    await ボタンを押す('プロジェクト管理')
+    screen.getByRole('region', { name: 'プロジェクト管理' }).should.toBeInTheDocument()
+
+    should.not.exist(screen.queryByRole('dialog', { name: 'プロジェクトの名前を変更' }))
+  })
+
+  // 06-画面-15 名前変更対象の切替と入力欄の表示の接続が未検証です。対象切替の状態契約を直接検証した後に画面の接続を確認する工程で解除します。
+  it.skip('名前変更ダイアログを開いたまま別のプロジェクトを選ぶとその現在名が入力欄に表示されます', async () => {
+    await ボタンを押す('プロジェクト管理')
+    await ボタンを押す('開発の名前を変更')
+    screen.getByRole('dialog', { name: 'プロジェクトの名前を変更' }).should.toBeInTheDocument()
+
+    await ボタンを押す('調査の名前を変更')
+
+    within(screen.getByRole('dialog', { name: 'プロジェクトの名前を変更' }))
+      .getByRole('textbox', { name: 'プロジェクト名' }).should.toHaveValue('調査')
+  })
+
+  // 06-画面-17 名前変更中の記録操作との接続が未検証です。編集中も記録を開始できることを独立して確認する工程で解除します。
+  it.skip('プロジェクト名を編集中も記録を開始できます', async () => {
+    fireEvent.click(screen.getByRole('tab', { name: '未指定' }))
+    await ボタンを押す('プロジェクト管理')
+    await ボタンを押す('開発の名前を変更')
+    fireEvent.change(within(screen.getByRole('dialog', { name: 'プロジェクトの名前を変更' })).getByRole('textbox', { name: 'プロジェクト名' }), { target: { value: '製品開発' } })
+
+    /** 記録先が未指定のまま選択されている記録操作欄。 */
+    const 記録欄 = within(screen.getByRole('tabpanel', { name: '未指定' }))
+    await waitFor(() => 記録欄.getByRole('button', { name: '記録を開始' }).should.toBeEnabled())
+
+    fireEvent.click(記録欄.getByRole('button', { name: '記録を開始' }))
+
+    ;(await 記録欄.findByRole('button', { name: '記録を終了' })).should.toBeInTheDocument()
+  })
 })
 
 describe('プロジェクト管理の接続', () => {

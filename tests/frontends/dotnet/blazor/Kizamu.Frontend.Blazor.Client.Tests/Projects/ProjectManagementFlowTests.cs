@@ -89,6 +89,31 @@ public sealed class ProjectManagementFlowTests : IDisposable
         mock.Verify(it => it.RenameProjectAsync(It.IsAny<Project>(), It.IsAny<string>()), times);
     }
 
+    /// <summary>名前変更の下書きを入力している間も、未指定の記録を開始する操作ができます。</summary>
+    /// <returns>名前変更の入力と記録開始結果の表示の確認が完了するまでのタスク。</returns>
+    [Fact(Skip = "06-画面-16 名前変更中の記録操作との接続が未検証です。編集中も記録を開始できることを独立して確認する工程で解除します。")]
+    public async Task プロジェクト名を編集中も記録を開始できます()
+    {
+        var tested = await ArrangeForプロジェクト名を編集中も記録を開始できます();
+        await ボタン(tested, "プロジェクト管理").ClickAsync(new());
+        await ボタン(tested, "開発の名前を変更").ClickAsync(new());
+        tested.Find("[role=dialog][aria-label='プロジェクトの名前を変更'] input").Change("製品開発");
+        tested.WaitForAssertion(() => ボタン(tested, "記録を開始").HasAttribute("disabled").Should().BeFalse());
+
+        await ボタン(tested, "記録を開始").ClickAsync(new());
+
+        tested.WaitForAssertion(() => tested.FindAll("button").Should().ContainSingle(it => it.TextContent.Trim() == "記録を終了"));
+    }
+
+    /// <summary>二つの登録済みプロジェクトがあり、未指定の記録開始が成功するログイン済み画面を用意します。</summary>
+    /// <returns>ログイン後の記録画面を返すタスク。</returns>
+    Task<IRenderedComponent<Client.App>> ArrangeForプロジェクト名を編集中も記録を開始できます()
+    {
+        記録サービス.Setup(it => it.StartTimeRecordAsync())
+            .ReturnsAsync(() => TimeRecord.Start(context.Services.GetRequiredService<TimeProvider>().GetUtcNow()));
+        return Arrangeログインした記録画面();
+    }
+
     /// <summary>個別のアーカイブボタンから選んだ開発プロジェクトだけに要求が届きます。</summary>
     /// <returns>アーカイブ操作と送信先の確認が完了するまでのタスク。</returns>
     [Fact(Skip = "06-画面-03 管理画面のアーカイブは未実装です。選んだ対象へのアーカイブ要求を確認するRedで解除します。")]
