@@ -139,7 +139,7 @@ Azureの必要なプロバイダー登録とリソースグループ・配布基
 配布基盤を定義したBicepファイル。
 #>
 function Initialize-AzureFoundation($Config, [string]$Template) {
-    foreach ($provider in @('Microsoft.App', 'Microsoft.ContainerRegistry', 'Microsoft.ManagedIdentity', 'Microsoft.OperationalInsights')) {
+    foreach ($provider in @('Microsoft.App', 'Microsoft.ContainerRegistry', 'Microsoft.ManagedIdentity', 'Microsoft.OperationalInsights', 'Microsoft.Storage')) {
         $state = Invoke-Az provider show --namespace $provider --query registrationState -o tsv
         if ($state -ne 'Registered') { Invoke-Az provider register --namespace $provider --wait --output none }
     }

@@ -29,6 +29,16 @@ public sealed class BlazorHostingTests(WebApplicationFactory<global::Program> fa
         (await response.Content.ReadAsStringAsync(CancellationToken)).Should().Contain("_framework/blazor.webassembly.js");
     }
 
+    /// <summary>Blazorの読み込みを待たずに取得できる起動HTMLに、初回の待ち時間についての案内が含まれることを確認します。</summary>
+    /// <returns>起動HTMLの取得と検証の完了を表すタスク。</returns>
+    [Fact]
+    public async Task Blazorの本体を読み込む前に起動中で初回は時間がかかる可能性を案内します()
+    {
+        var html = await client.GetStringAsync("/", CancellationToken);
+
+        html.Should().Contain("起動中です。初回は時間がかかる場合があります。");
+    }
+
     /// <summary>Blazor画面で使うファイルを所定のメディアタイプで配信します。</summary>
     /// <param name="path">配信を確認する 静的ファイル の要求パス。</param>
     /// <param name="mediaType">配信された静的ファイルに期待する HTTP メディアタイプ。</param>

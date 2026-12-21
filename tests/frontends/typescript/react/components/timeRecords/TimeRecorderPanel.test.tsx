@@ -76,6 +76,17 @@ describe('TimeRecorderPanel', () => {
     screen.getByRole<HTMLButtonElement>('button').disabled.should.equal(disabled)
   })
 
+  it('再読み込みの案内が不要な場合は記録操作が可能になるまで記録の状態確認を待つよう案内します', () => {
+    /** 同じパネルに更新された記録操作の条件を渡す操作。 */
+    const rerenderPanel = arrangePanel({ canOperate: false })
+
+    screen.getByText('記録の状態を確認しています。しばらくお待ちください。').should.toBeVisible()
+
+    rerenderPanel({ canOperate: true })
+
+    should.not.exist(screen.queryByText('記録の状態を確認しています。しばらくお待ちください。'))
+  })
+
   describe('最新状態が未確認のパネル', () => {
     beforeEach(() => {
       arrangePanel({ isStateUnconfirmed: true })
@@ -125,8 +136,13 @@ describe('TimeRecorderPanel', () => {
   /**
    * 待機中で操作可能なパネルを描画し、必要な条件だけを上書きします。
    * @param overrides このケースで既定値から変更するコンポーネントのプロパティ。
+   * @returns 初回の描画条件をもとに、指定したプロパティを変更して同じ操作欄を再描画する操作。
    */
   function arrangePanel(overrides: Partial<Omit<ComponentProps<typeof TimeRecorderPanel>, 'toggleRecording'>> = {}) {
-    render(<TimeRecorderPanel activeRecord={null} canOperate isStateUnconfirmed={false} toggleRecording={toggleRecording} {...overrides} />)
+    /** 初回の描画条件と再描画で維持する対象・操作。 */
+    const props = { activeRecord: null, canOperate: true, isStateUnconfirmed: false, toggleRecording, ...overrides }
+    /** 同じパネルの描画条件を更新する操作。 */
+    const { rerender } = render(<TimeRecorderPanel {...props} />)
+    return (changes: typeof overrides) => rerender(<TimeRecorderPanel {...props} {...changes} />)
   }
 })
