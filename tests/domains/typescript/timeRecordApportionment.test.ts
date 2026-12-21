@@ -96,7 +96,7 @@ describe('TimeRecordApportionment', () => {
     tested.filter(it => it.record === 記録B).map(it => it.duration.total('minutes')).should.deep.equal([30])
   })
 
-  test.skip('均等按分 2: 二件の一方が他方に含まれると重なる区間だけを均等に按分します（独立したサイクルで確認するため保留。一方が他方に含まれる記録の計算に着手するときに解除）', () => {
+  test('二件の一方が他方に含まれると重なる区間だけを均等に按分します', () => {
     /** 9時から12時までの記録です。 */
     const 外側の記録 = arrange記録('A', arrange時刻(9), arrange時刻(12))
     /** 外側の記録に含まれる10時から11時までの記録です。 */
