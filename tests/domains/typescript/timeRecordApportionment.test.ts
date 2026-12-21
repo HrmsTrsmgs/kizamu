@@ -81,6 +81,48 @@ describe('TimeRecordApportionment', () => {
     tested.filter(it => it.record === 記録B)
       .map(it => it.duration.total('minutes')).should.deep.equal([60])
   })
+
+  test.skip('均等按分 1: 異なるプロジェクトの二件が完全に重なると各記録に半分ずつ計上します（独立したサイクルで確認するため保留。完全に重なる記録の計算に着手するときに解除）', () => {
+    /** 9時から10時までの一件目の記録です。 */
+    const 記録A = arrange記録('A', arrange時刻(9), arrange時刻(10))
+    /** 一件目と同じ時間帯の別プロジェクトの記録です。 */
+    const 記録B = arrange記録('B', arrange時刻(9), arrange時刻(10))
+
+    /** 元の記録と各記録の按分結果を照合します。 */
+    const tested = TimeRecordApportionment.calculate([記録A, 記録B])
+
+    tested.should.have.lengthOf(2)
+    tested.filter(it => it.record === 記録A).map(it => it.duration.total('minutes')).should.deep.equal([30])
+    tested.filter(it => it.record === 記録B).map(it => it.duration.total('minutes')).should.deep.equal([30])
+  })
+
+  test.skip('均等按分 2: 二件の一方が他方に含まれると重なる区間だけを均等に按分します（独立したサイクルで確認するため保留。一方が他方に含まれる記録の計算に着手するときに解除）', () => {
+    /** 9時から12時までの記録です。 */
+    const 外側の記録 = arrange記録('A', arrange時刻(9), arrange時刻(12))
+    /** 外側の記録に含まれる10時から11時までの記録です。 */
+    const 内側の記録 = arrange記録('B', arrange時刻(10), arrange時刻(11))
+
+    /** 元の記録と各記録の按分結果を照合します。 */
+    const tested = TimeRecordApportionment.calculate([外側の記録, 内側の記録])
+
+    tested.should.have.lengthOf(2)
+    tested.filter(it => it.record === 外側の記録).map(it => it.duration.total('minutes')).should.deep.equal([150])
+    tested.filter(it => it.record === 内側の記録).map(it => it.duration.total('minutes')).should.deep.equal([30])
+  })
+
+  test.skip('均等按分 3: 部分的に重なる記録の入力順を入れ替えても各記録の時間帯を取得できます（独立したサイクルで確認するため保留。入力順を入れ替えた記録と結果の対応の確認に着手するときに解除）', () => {
+    /** 元の記録と各記録の按分結果を照合します。 */
+    const tested = TimeRecordApportionment.calculate([設計の記録, 開発の記録])
+
+    tested.filter(it => it.record === 開発の記録).map(it => it.periods).should.deep.equal([[
+      { startedAt: arrange時刻(9), endedAt: arrange時刻(10), concurrentCount: 1 },
+      { startedAt: arrange時刻(10), endedAt: arrange時刻(11), concurrentCount: 2 },
+    ]])
+    tested.filter(it => it.record === 設計の記録).map(it => it.periods).should.deep.equal([[
+      { startedAt: arrange時刻(10), endedAt: arrange時刻(11), concurrentCount: 2 },
+      { startedAt: arrange時刻(11), endedAt: arrange時刻(12), concurrentCount: 1 },
+    ]])
+  })
 })
 
 /** 指定時刻に行ったプロジェクトの作業記録を用意します。 */

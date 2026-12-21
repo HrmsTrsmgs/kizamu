@@ -87,6 +87,48 @@ public sealed class TimeRecordApportionmentTests
         按分結果.Should().ContainSingle(it => it.Record == 記録B).Which.Duration.Should().Be(TimeSpan.FromMinutes(60));
     }
 
+    /// <summary>異なるプロジェクトの同じ時間帯の記録を均等に分けます。</summary>
+    [Fact(Skip = "均等按分 1: 独立したサイクルで確認するため保留。完全に重なる記録の計算に着手するときに解除する")]
+    public void 異なるプロジェクトの二件が完全に重なると各記録に半分ずつ計上します()
+    {
+        var 記録A = Arrange記録("A", Arrange時刻(9), Arrange時刻(10));
+        var 記録B = Arrange記録("B", Arrange時刻(9), Arrange時刻(10));
+
+        var 按分結果 = TimeRecordApportionment.Calculate([記録A, 記録B]);
+
+        按分結果.Should().HaveCount(2);
+        按分結果.Should().ContainSingle(it => it.Record == 記録A).Which.Duration.Should().Be(TimeSpan.FromMinutes(30));
+        按分結果.Should().ContainSingle(it => it.Record == 記録B).Which.Duration.Should().Be(TimeSpan.FromMinutes(30));
+    }
+
+    /// <summary>一方に含まれる記録は重なる時間を分け、外側の記録は単独時間も計上します。</summary>
+    [Fact(Skip = "均等按分 2: 独立したサイクルで確認するため保留。一方が他方に含まれる記録の計算に着手するときに解除する")]
+    public void 二件の一方が他方に含まれると重なる区間だけを均等に按分します()
+    {
+        var 外側の記録 = Arrange記録("A", Arrange時刻(9), Arrange時刻(12));
+        var 内側の記録 = Arrange記録("B", Arrange時刻(10), Arrange時刻(11));
+
+        var 按分結果 = TimeRecordApportionment.Calculate([外側の記録, 内側の記録]);
+
+        按分結果.Should().HaveCount(2);
+        按分結果.Should().ContainSingle(it => it.Record == 外側の記録).Which.Duration.Should().Be(TimeSpan.FromMinutes(150));
+        按分結果.Should().ContainSingle(it => it.Record == 内側の記録).Which.Duration.Should().Be(TimeSpan.FromMinutes(30));
+    }
+
+    /// <summary>入力順を逆にしても各記録に対応する時間帯と並行数を取得できます。</summary>
+    [Fact(Skip = "均等按分 3: 独立したサイクルで確認するため保留。入力順を入れ替えた記録と結果の対応の確認に着手するときに解除する")]
+    public void 部分的に重なる記録の入力順を入れ替えても各記録の時間帯を取得できます()
+    {
+        var 按分結果 = TimeRecordApportionment.Calculate([設計の記録, 開発の記録]);
+
+        按分結果.Should().ContainSingle(it => it.Record == 開発の記録).Which.Periods.Should().Equal(
+            new TimeRecordApportionmentPeriod(Arrange時刻(9), Arrange時刻(10), 1),
+            new TimeRecordApportionmentPeriod(Arrange時刻(10), Arrange時刻(11), 2));
+        按分結果.Should().ContainSingle(it => it.Record == 設計の記録).Which.Periods.Should().Equal(
+            new TimeRecordApportionmentPeriod(Arrange時刻(10), Arrange時刻(11), 2),
+            new TimeRecordApportionmentPeriod(Arrange時刻(11), Arrange時刻(12), 1));
+    }
+
     /// <summary>部分的に重なる二件について、重なる時間だけを指定した口数比で按分し、単独時間と元の記録を保ちます。</summary>
     [Fact(Skip = "重なりごとの配分 1: MVP後の配分指定です。二件の重なりの口数による按分に着手するときに解除する")]
     public void 重なる時間の口数を指定すると重なりだけをその比で按分します()
