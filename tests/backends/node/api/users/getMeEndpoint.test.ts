@@ -112,8 +112,7 @@ test.skip.each(同一オリジンを示さないヘッダー値)('認証済み�
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_FORBIDDEN)
 })
 
-// 07-本人取得-16 要求元と認証の優先順は未検証です。Nodeで両条件を満たさない要求を確認するときに解除します。
-test.skip('認証情報と同一オリジンを欠く本人情報要求にはHTTP Forbiddenが返ります', async () => {
+test('認証情報と同一オリジンを欠く本人情報要求にはHTTP Forbiddenが返ります', async () => {
   /** 認証情報と要求元のヘッダーを欠く要求の応答。 */
   const response = await tested.inject({ method: 'GET', url: '/api/me' })
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_FORBIDDEN)
