@@ -112,6 +112,14 @@ describe('TimeRecord', () => {
       tested = new TimeRecord(記録ID, 開始時刻, 終了時刻, 開発)
     })
 
+    it('完了記録の開始時刻を修正すると例外が投げられ元の識別子と時刻と所属は変わりません', () => {
+      /** 完了記録の開始時刻の修正を例外アサーションで実行します。 */
+      const 修正する = () => tested.correctStartTime(開始時刻.subtract({ minutes: 15 }))
+
+      修正する.should.throw(TimeRecordAlreadyEndedError)
+      tested.should.toStrictEqual(new TimeRecord(記録ID, 開始時刻, 終了時刻, 開発))
+    })
+
     it('完了記録の修正後の開始と終了が同時刻なら例外が投げられ元の記録は変わりません', () => {
       /** 同時刻への修正を例外アサーションで実行します。 */
       const 修正する = () => tested.correctTimes(終了時刻, 終了時刻)

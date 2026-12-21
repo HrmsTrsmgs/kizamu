@@ -6,9 +6,11 @@ export class TimeRecord {
   /**
    * 進行中の記録について、識別子と所属を保ち、元の記録を変えずに開始時刻を修正します。
    * @param startedAt 修正後の開始時刻。
+   * @throws TimeRecordAlreadyEndedError この記録に既に終了時刻がある場合。
    * @returns 指定した開始時刻を持つ進行中の新しい記録。
    */
   correctStartTime(startedAt: Temporal.Instant): TimeRecord {
+    if (!this.isRecording) throw new TimeRecordAlreadyEndedError()
     return new TimeRecord(this.id, startedAt, null, this.project)
   }
 
@@ -83,5 +85,5 @@ export class TimeRecord {
   }
 }
 
-/** 終了済みの作業記録を再度終了しようとしたことを示します。 */
+/** 終了済みの作業記録に進行中専用の操作を行おうとしたことを示します。 */
 export class TimeRecordAlreadyEndedError extends Error {}
