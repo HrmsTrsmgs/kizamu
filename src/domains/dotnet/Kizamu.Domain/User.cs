@@ -20,6 +20,35 @@ public sealed record User(string Id)
         return project;
     }
 
+    /// <summary>本人の作業記録。</summary>
+    readonly List<TimeRecord> records = [];
+
+    /// <summary>本人の作業記録を取得します。</summary>
+    /// <returns>本人の作業記録の一覧。</returns>
+    public IReadOnlyList<TimeRecord> TimeRecords() => records;
+
+    /// <summary>本人の作業記録を開始します。</summary>
+    /// <param name="at">開始時刻。</param>
+    /// <param name="project">本人の所属先。未指定の場合は null。</param>
+    /// <returns>開始した作業記録。</returns>
+    public TimeRecord StartRecording(DateTimeOffset at, Project? project = null)
+    {
+        var record = new TimeRecord(Guid.NewGuid(), at, null, project);
+        records.Add(record);
+        return record;
+    }
+
+    /// <summary>本人の作業記録を終了します。</summary>
+    /// <param name="record">本人の終了対象の記録。</param>
+    /// <param name="at">終了時刻。</param>
+    /// <returns>終了した作業記録。</returns>
+    public TimeRecord EndRecording(TimeRecord record, DateTimeOffset at)
+    {
+        var ended = record.End(at);
+        records[records.IndexOf(record)] = ended;
+        return ended;
+    }
+
     /// <summary>登録内容にかかわらず識別子で利用者を比較します。</summary>
     /// <param name="other">比較する利用者。</param>
     /// <returns>識別子が等しい場合は true。</returns>
