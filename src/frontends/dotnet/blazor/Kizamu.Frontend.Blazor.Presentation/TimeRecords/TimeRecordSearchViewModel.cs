@@ -3,14 +3,34 @@ using Kizamu.Domain;
 namespace Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 
 /// <summary>記録の検索欄で選んでいる期間とプロジェクトを管理し、条件に合う記録を取り出します。</summary>
-/// <remarks>生成した直後は絞り込みません。現在は日付による絞り込みを行わず、渡された記録を渡された順のまま返します。所属の選択操作は未実装例外を送出します。</remarks>
+/// <remarks>生成した直後は絞り込みません。現在は日付による絞り込みを行わず、渡された記録を渡された順のまま返します。検索欄の開閉、所属の選択操作と選んでいる所属の取得は未実装例外を送出します。</remarks>
 public sealed class TimeRecordSearchViewModel
 {
+    /// <summary>検索欄を開いているかどうかを取得します。生成した直後は閉じています。</summary>
+    /// <exception cref="NotImplementedException">現在は未実装のため、常に送出します。</exception>
+    public bool IsOpen => throw new NotImplementedException();
+
+    /// <summary>検索欄を開きます。選んでいる条件は変えません。</summary>
+    /// <exception cref="NotImplementedException">現在は未実装のため、常に送出します。</exception>
+    public void Open() => throw new NotImplementedException();
+
+    /// <summary>検索欄を閉じます。選んでいる期間とプロジェクトは変えません。</summary>
+    /// <exception cref="NotImplementedException">現在は未実装のため、常に送出します。</exception>
+    public void Close() => throw new NotImplementedException();
+
     /// <summary>検索する期間の最初の日を取得または設定します。日本時間の日付として扱い、<see langword="null"/> は始まりを限定しません。</summary>
     public DateOnly? StartDate { get; set; }
 
     /// <summary>検索する期間の最後の日を取得または設定します。日本時間の日付として扱い、この日を期間に含みます。<see langword="null"/> は終わりを限定しません。</summary>
     public DateOnly? EndDate { get; set; }
+
+    /// <summary>選んでいるプロジェクトを取得します。<see cref="SelectProject"/> に渡した値を返し、所属のない記録を選んでいるときと、プロジェクトで絞り込んでいないときは <see langword="null"/> です。両者は <see cref="IsAllProjectsSelected"/> で区別します。</summary>
+    /// <exception cref="NotImplementedException">現在は未実装のため、常に送出します。</exception>
+    public Project? SelectedProject => throw new NotImplementedException();
+
+    /// <summary>プロジェクトで絞り込まず、すべての所属の記録を検索の対象にしているかどうかを取得します。生成した直後は <see langword="true"/> で、<see cref="SelectProject"/> で選ぶと <see langword="false"/>、<see cref="SelectAllProjects"/> で <see langword="true"/> に戻ります。</summary>
+    /// <exception cref="NotImplementedException">現在は未実装のため、常に送出します。</exception>
+    public bool IsAllProjectsSelected => throw new NotImplementedException();
 
     /// <summary>指定した所属の記録だけを検索の対象にします。</summary>
     /// <param name="project">検索するプロジェクト。<see langword="null"/> は所属のない記録を表します。</param>

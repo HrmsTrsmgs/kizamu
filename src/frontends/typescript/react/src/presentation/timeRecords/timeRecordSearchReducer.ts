@@ -14,6 +14,14 @@ export type TimeRecordSearchViewState = Readonly<{
 /** 検索条件の入力を表すイベント。 */
 export type TimeRecordSearchViewAction =
   | {
+    /** 検索欄を開く操作の識別子。選んでいる条件は変えません。 */
+    type: 'searchOpened'
+  }
+  | {
+    /** 検索欄を閉じる操作の識別子。選んでいる条件は変えません。 */
+    type: 'searchClosed'
+  }
+  | {
     /** 期間の最初の日が変更されたことを示す識別子。 */
     type: 'startDateChanged'
     /** 入力された日付。空にした場合は null。 */
