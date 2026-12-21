@@ -29,16 +29,15 @@ public sealed class ProjectApiClient(HttpClient client, string token) : IProject
 
     /// <summary>ログインした利用者のプロジェクト一覧を取得します。通信で取得できなければ一覧取得失敗として通知します。</summary>
     /// <returns>ログインした利用者のプロジェクト一覧。取得した順序を保ちます。</returns>
-    /// <exception cref="ProjectListUnavailableException">一覧取得の通信に失敗した場合、または401以外の失敗ステータスが返った場合。</exception>
+    /// <exception cref="ProjectListUnavailableException">一覧取得の通信に失敗した場合、401以外の失敗ステータスが返った場合、または応答を読み取れない場合。</exception>
     /// <exception cref="Kizamu.Frontend.Blazor.Presentation.Authentication.AuthenticationRequiredException">現在の利用者の認証情報が受け入れられず、再ログインが必要な場合。</exception>
-    /// <exception cref="JsonException">応答を一覧として読み取れない場合、または要素に必須の名前がない場合。</exception>
     async Task<ImmutableArray<Project>> IProjectGateway.GetProjectsAsync()
     {
         try
         {
             return await GetProjectsAsync();
         }
-        catch (HttpRequestException error)
+        catch (Exception error) when (error is HttpRequestException or JsonException)
         {
             throw new ProjectListUnavailableException(error);
         }

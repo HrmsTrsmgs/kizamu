@@ -261,23 +261,23 @@ public sealed class ProjectApiClientTests : IDisposable
         await 操作.Should().ThrowAsync<AuthenticationRequiredException>();
     }
 
-    /// <summary>画面用の一覧取得境界でもJSONの読み取り失敗はJSON例外として伝えます。</summary>
+    /// <summary>画面用の一覧取得境界では名前がない応答を一覧取得失敗として伝えます。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
-    public async Task 名前がない一覧のJSONは画面用の境界でもJsonExceptionとして伝えます()
+    public async Task 名前がない一覧のJSONは画面用の境界で一覧取得失敗として伝えます()
     {
         Arrange名前がない一覧のJSON応答();
 
         var 操作 = () => Gateway.GetProjectsAsync();
 
-        await 操作.Should().ThrowAsync<JsonException>();
+        await 操作.Should().ThrowAsync<ProjectListUnavailableException>();
     }
 
     /// <summary>正常な要素の後に必須の文字列項目が不正な要素がある一覧は、一覧全体を取得失敗として伝えます。</summary>
     /// <param name="invalidProjectJson">idまたはnameの片方が欠落、null、あるいは数値であるプロジェクトのJSON。</param>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Theory]
-    [InlineData("""{"name":"調査"}""", Skip = "76-プロジェクト応答-01 一覧のid欠落を拒否して画面に取得失敗を伝える対応時に解除します。")]
+    [InlineData("""{"name":"調査"}""")]
     [InlineData("""{"name":"調査","id":null}""", Skip = "76-プロジェクト応答-02 一覧のnullのidを拒否して画面に取得失敗を伝える対応時に解除します。")]
     [InlineData("""{"name":"調査","id":123}""", Skip = "76-プロジェクト応答-03 一覧の数値のidを拒否して画面に取得失敗を伝える対応時に解除します。")]
     [InlineData("""{"id":"research"}""", Skip = "76-プロジェクト応答-04 一覧のname欠落を画面に取得失敗として伝える対応時に解除します。")]
