@@ -237,12 +237,12 @@ describe('本人が開発プロジェクトを登録済みのとき', () => {
       一覧.json().should.toStrictEqual([])
     })
 
-    // 06-HTTP-08 アーカイブAPIは未実装です。過去の完了記録と所属を維持するRedで解除します。
-    test.skip('プロジェクトをアーカイブしても一覧JSONに以前の完了記録と所属が残ります', async () => {
+    test('プロジェクトをアーカイブしても一覧JSONに以前の完了記録と所属が残ります', async () => {
       arrangeCompletedRecord(開発)
 
       await 本人がアーカイブする()
 
+      /** アーカイブ後に取得した本人の記録一覧の応答。 */
       const response = await getTimeRecordsResponse(tested)
       response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
       response.json().should.toStrictEqual([
