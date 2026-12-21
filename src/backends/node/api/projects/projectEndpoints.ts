@@ -39,7 +39,13 @@ export function registerProjectEndpoints(app: FastifyInstance, projects: Project
       user => reply.code(HttpStatus.HTTP_STATUS_CREATED).send(toProjectResponse(projects.for(user).register(request.body.name)))),
   )
 
-  app.post<{ Params: { projectId: string } }>('/api/projects/:projectId/archive', { preHandler: requireSameOrigin }, async (
+  app.post<{
+    /** アーカイブ要求のパス引数。 */
+    Params: {
+      /** アーカイブするプロジェクトの識別子。 */
+      projectId: string
+    }
+  }>('/api/projects/:projectId/archive', { preHandler: requireSameOrigin }, async (
     /** アーカイブするプロジェクトをパスで指定する要求。 */
     request,
     /** 認証の成否とアーカイブ要求の受理を返す Fastify の応答。 */
