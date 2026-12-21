@@ -121,6 +121,15 @@ public sealed class AppTests : IDisposable
         Tested.FindAll("header h1 ~ *").Select(it => it.TextContent).Should().Contain(注記);
     }
 
+    /// <summary>環境注記の設定キーが存在しない場合に空の表示領域を作らないことを確かめます。</summary>
+    [Fact]
+    public void 環境注記を設定していない場合は注記欄を表示しません()
+    {
+        context.Services.AddSingleton<IConfiguration>(new ConfigurationManager());
+
+        Tested.FindAll("header h1 ~ p").Should().NotContain(it => string.IsNullOrWhiteSpace(it.TextContent));
+    }
+
     /// <summary>空白だけの環境注記に対して空の表示領域を作らないことを確かめます。</summary>
     [Fact]
     public void 環境注記が空白だけの場合は注記欄を表示しません()
