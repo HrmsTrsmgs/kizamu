@@ -1,4 +1,5 @@
 using Kizamu.Backend.AspNetCore.Api.Endpoints.Authentication;
+using Kizamu.Backend.AspNetCore.Application.TimeRecords;
 using Kizamu.Backend.AspNetCore.Infrastructure.Projects;
 
 namespace Kizamu.Backend.AspNetCore.Api.Endpoints.Projects;
@@ -20,8 +21,15 @@ static class ArchiveProjectEndpoint
                         httpRequest, authentication.ForTokenAsync,
                         operations =>
                         {
-                            operations.Archive(id);
-                            return Results.NoContent();
+                            try
+                            {
+                                operations.Archive(id);
+                                return Results.NoContent();
+                            }
+                            catch (ProjectNotFoundException)
+                            {
+                                return Results.NotFound();
+                            }
                         }));
         }
     }

@@ -104,7 +104,7 @@ public sealed class ArchiveProjectEndpointTests : ProjectEndpointTestBase
 
     /// <summary>他の利用者のアーカイブを拒否した直後に本人が同じプロジェクトで記録を開始できることを確かめます。</summary>
     /// <returns>両利用者の応答を確認するまでのタスク。</returns>
-    [Fact(Skip = "06-HTTP-21 アーカイブAPIは未実装です。本人以外のアーカイブ要求を拒否するRedで解除します。")]
+    [Fact]
     public async Task 他の利用者のアーカイブ要求にはHTTPNotFoundを返し本人の記録開始は成功し応答JSONの所属は同じプロジェクトです()
     {
         var 調査 = new Project("調査", "research");

@@ -1,3 +1,4 @@
+using Kizamu.Backend.AspNetCore.Application.TimeRecords;
 using Kizamu.Domain;
 
 namespace Kizamu.Backend.AspNetCore.Application.Projects;
@@ -24,8 +25,10 @@ public sealed class ProjectOperations(IProjectRepository repository)
 
     /// <summary>本人の保存済みプロジェクトのうち、指定された一件をアーカイブします。</summary>
     /// <param name="id">アーカイブするプロジェクトの識別子。</param>
+    /// <exception cref="ProjectNotFoundException">本人の保存先に指定したプロジェクトがない場合。</exception>
     public void Archive(string id) =>
-        repository.Replace(repository.All.Single(project => project.Id == id).Archive());
+        repository.Replace((repository.All.SingleOrDefault(project => project.Id == id)
+            ?? throw new ProjectNotFoundException()).Archive());
 
     /// <summary>利用者の保存先にあるプロジェクトを取得します。</summary>
     /// <returns>取得時点の名前と保存済み識別子の一覧。登録順で、プロジェクトがなければ空の配列。</returns>
