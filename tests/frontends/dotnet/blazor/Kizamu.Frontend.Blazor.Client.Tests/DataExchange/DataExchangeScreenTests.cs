@@ -136,7 +136,7 @@ public sealed class DataExchangeScreenTests : IDisposable
     }
 
     /// <summary>保存先が未登録のとき、ファイルと追記を選んでも取り込みボタンを表示しないことを確認します。</summary>
-    [Fact(Skip = "保存先が未登録の画面表示をRedから確認するときに解除します。")]
+    [Fact]
     public async Task 取り込み先が未登録ならExcelを選んでも取り込みボタンは表示されません()
     {
         var (tested, 取り込みファイル) = await Arrange取り込み先が未登録の本人画面とExcel();
