@@ -26,7 +26,7 @@ static WebApplication CreateApplication(string[] args)
     var app = builder.Build();
     app.MapHealthEndpoint();
 
-    app.MapGroup("/api/me").MapGetMeEndpoint();
+    app.MapGroup("/api/me").AddEndpointFilter(RequireSameOrigin).MapGetMeEndpoint();
 
     var projectEndpoints = app.MapGroup("/api/projects").AddEndpointFilter(RequireSameOrigin);
     projectEndpoints.MapRegisterProjectEndpoint();
