@@ -3,6 +3,11 @@ import type { ProjectGateway } from './projectGateway'
 
 /** 名前変更の対象と下書きを管理し、選択中のプロジェクトへの変更を要求します。 */
 export class ProjectRenameViewModel {
+  /** 名前変更の対象。未選択時は null です。 */
+  private selectedProject: Project | null = null
+  /** 名前変更の入力欄の下書き。 */
+  private draftName = ''
+
   /**
    * 名前変更の対象が未選択の状態で開始します。
    * @param gateway ログイン中の利用者のプロジェクト通信先。
@@ -13,12 +18,12 @@ export class ProjectRenameViewModel {
 
   /** 名前変更の対象を取得します。対象を選んでいないときは null です。 */
   get targetProject(): Project | null {
-    return null
+    return this.selectedProject
   }
 
   /** 名前変更の入力欄に表示する下書きを取得します。 */
   get projectName(): string {
-    throw new Error('未実装です。')
+    return this.draftName
   }
 
   /**
@@ -26,8 +31,8 @@ export class ProjectRenameViewModel {
    * @param project 名前変更の対象にするプロジェクト。
    */
   open(project: Project): void {
-    void project
-    throw new Error('未実装です。')
+    this.selectedProject = project
+    this.draftName = project.name
   }
 
   /**
@@ -35,8 +40,7 @@ export class ProjectRenameViewModel {
    * @param name 利用者が入力した名前。
    */
   changeName(name: string): void {
-    void name
-    throw new Error('未実装です。')
+    this.draftName = name
   }
 
   /**

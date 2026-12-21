@@ -27,8 +27,8 @@ describe('ProjectRenameViewModel', () => {
     should.equal(tested.targetProject, null)
   })
 
-  // 06-状態-04 Reactの名前変更対象と下書きの切替が未検証です。切替時に対象と現在名を更新し未保存の入力を破棄する契約を確認する工程で解除します。
-  it.skip('名前変更の対象を切り替えると選択対象と入力欄が切り替わり未保存の入力は戻りません', () => {
+  // 06-状態-04
+  it('名前変更の対象を切り替えると選択対象と入力欄が切り替わり未保存の入力は戻りません', () => {
     tested.open(開発)
     tested.changeName('製品開発')
     tested.projectName.should.equal('製品開発')
