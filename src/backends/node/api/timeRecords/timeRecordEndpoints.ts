@@ -1,7 +1,7 @@
 import { constants as HttpStatus } from 'node:http2'
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import type { ProjectOperationsFactory } from '../../application/projects/projectOperationsFactory.js'
-import { TimeRecordAlreadyEndedError, TimeRecordAlreadyRecordingError, type TimeRecordOperations } from '../../application/timeRecords/timeRecordOperations.js'
+import { ProjectArchivedError, TimeRecordAlreadyEndedError, TimeRecordAlreadyRecordingError, type TimeRecordOperations } from '../../application/timeRecords/timeRecordOperations.js'
 import { TimeRecordNotFoundError } from '../../application/timeRecords/timeRecordRepository.js'
 import type { TimeRecordOperationsFactory } from '../../application/timeRecords/timeRecordOperationsFactory.js'
 import type { IdTokenVerifier } from '../authentication/bearerAuthentication.js'
@@ -78,8 +78,8 @@ export function registerTimeRecordEndpoints(app: FastifyInstance, timeRecords: T
           let startedRecord
           try {
             startedRecord = timeRecords.for(user).start(project)
-          } catch (/** 同じプロジェクトの記録が進行中の場合だけ HTTP 応答に対応付けます。 */ error) {
-            if (error instanceof TimeRecordAlreadyRecordingError) return reply.code(HttpStatus.HTTP_STATUS_CONFLICT).send()
+          } catch (/** アーカイブ済み・記録中のプロジェクトを HTTP 応答に対応付けます。 */ error) {
+            if (error instanceof ProjectArchivedError || error instanceof TimeRecordAlreadyRecordingError) return reply.code(HttpStatus.HTTP_STATUS_CONFLICT).send()
             throw error
           }
           return reply.code(HttpStatus.HTTP_STATUS_CREATED).send({

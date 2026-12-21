@@ -262,11 +262,11 @@ describe('本人が開発プロジェクトを登録済みのとき', () => {
       response.json().should.have.property('projectId', 調査ID)
     })
 
-    // 06-アーカイブ-16 アーカイブ後の開始制限は未実装です。完了記録があっても再開を拒否するRedで解除します。
-    test.skip('完了記録があるプロジェクトをアーカイブすると同じプロジェクトへの開始要求には HTTP Conflict を返します', async () => {
+    test('完了記録があるアーカイブ済みのプロジェクトへの開始要求には HTTP Conflict を返します', async () => {
       arrangeCompletedRecord(開発)
-      await 本人がアーカイブする()
+      arrangeArchivedProject(開発)
 
+      /** アーカイブ済みの開発への記録開始要求に対する応答。 */
       const response = await 本人が記録の開始を要求する(開発ID)
 
       response.statusCode.should.equal(HttpStatus.HTTP_STATUS_CONFLICT)
