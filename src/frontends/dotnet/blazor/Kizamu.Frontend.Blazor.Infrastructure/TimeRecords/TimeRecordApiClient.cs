@@ -64,7 +64,7 @@ public sealed class TimeRecordApiClient(HttpClient client, string token) : ITime
 
     /// <summary>指定した記録を終了します。</summary>
     /// <param name="record">終了する作業記録。</param>
-    /// <returns>サーバーが確定した終了時刻を含む記録。</returns>
+    /// <returns>サーバーが確定した終了時刻を含む記録。指定した記録のプロジェクトは未指定の場合を含めて保持されます。</returns>
     /// <exception cref="JsonException">成功応答に必須プロパティがない場合。</exception>
     /// <exception cref="InvalidDataException">成功応答が指定した記録と一致しないか、終了時刻を含まない場合。</exception>
     /// <exception cref="Kizamu.Frontend.Blazor.Presentation.Authentication.AuthenticationRequiredException">現在の利用者の認証情報が受け入れられず、再ログインが必要な場合。</exception>
@@ -77,7 +77,7 @@ public sealed class TimeRecordApiClient(HttpClient client, string token) : ITime
                 ApiJsonContext.Default.TimeRecordResponse);
         if (response.Id != record.Id || response.EndedAt is null)
             throw new InvalidDataException("終了応答に指定した記録の終了時刻が含まれていません。");
-        return TimeRecordResponseMapper.ToDomain(response);
+        return TimeRecordResponseMapper.ToDomain(response).AssignProject(record.Project);
     }
 
     /// <summary>指定した記録APIへ現在の利用者の認証付きHTTP要求を指定があれば本文を付けて送り、成功時はJSON応答を指定の型で返します。要求と本文はこの処理で破棄します。</summary>

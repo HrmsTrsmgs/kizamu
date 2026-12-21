@@ -26,7 +26,7 @@ public interface ITimeRecordGateway
 
     /// <summary>指定した作業記録を終了します。</summary>
     /// <param name="record">終了する作業記録。</param>
-    /// <returns>終了時刻が確定した作業記録。</returns>
+    /// <returns>終了時刻が確定した作業記録。指定した記録のプロジェクトは未指定の場合を含めて保持されます。</returns>
     /// <exception cref="Kizamu.Frontend.Blazor.Presentation.Authentication.AuthenticationRequiredException">現在の利用者の認証情報が受け入れられず、再ログインが必要な場合。</exception>
     Task<TimeRecord> EndTimeRecordAsync(TimeRecord record);
 }

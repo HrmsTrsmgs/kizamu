@@ -324,7 +324,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
 
     /// <summary>終了応答に所属の項目がなくても、終了時刻を反映し、元のプロジェクトの識別子と名前を保持します。</summary>
     /// <returns>終了応答の受信と終了した記録の検証が完了するまでのタスク。</returns>
-    [Fact(Skip = "07-通信-03 終了時の所属の維持は未検証です。Blazorで所属を含まない終了応答の変換を確認するときに解除します。")]
+    [Fact]
     public async Task 終了応答のJSONにprojectIdがなくても終了時刻を反映し元のプロジェクトの識別子と名前を保持します()
     {
         Arrange終了応答();
