@@ -68,7 +68,7 @@ public sealed class ProjectRenameViewModelTests
 
     /// <summary>名前変更のタスクはサービスの応答を待ち、サービスが名前変更を完了すると完了します。</summary>
     /// <returns>名前変更要求の応答前後のタスクの状態を確認するまでのタスク。</returns>
-    [Fact(Skip = "06-状態-02 保存要求テストではサービスの応答完了まで待つことを確認していません。名前変更要求の完了を待つ公開契約を独立して確認する工程で解除します。")]
+    [Fact]
     public async Task 名前変更の操作はサービスの要求完了を待ちます()
     {
         var 応答 = ArrangeFor名前変更の操作はサービスの要求完了を待ちます();
