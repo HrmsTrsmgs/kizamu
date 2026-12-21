@@ -88,7 +88,7 @@ public sealed class TimeRecordApportionmentTests
     }
 
     /// <summary>異なるプロジェクトの同じ時間帯の記録を均等に分けます。</summary>
-    [Fact(Skip = "均等按分 1: 独立したサイクルで確認するため保留。完全に重なる記録の計算に着手するときに解除する")]
+    [Fact]
     public void 異なるプロジェクトの二件が完全に重なると各記録に半分ずつ計上します()
     {
         var 記録A = Arrange記録("A", Arrange時刻(9), Arrange時刻(10));
