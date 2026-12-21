@@ -153,6 +153,31 @@ test('終了時に保存先で予期しない障害が起きると元のエラ�
   終了する.should.throw(failure)
 })
 
+test('本人の所属あり進行中記録の開始時刻を修正すると同じ識別子と所属の記録中の記録を保存します', () => {
+  const 記録 = arrangeSavedRecordingForCorrection()
+  const 修正後の開始時刻 = 開始時刻.subtract({ minutes: 15 })
+
+  tested.correctStartTime(記録.id, 修正後の開始時刻)
+
+  repository.update.mock.calls.map(([id]) => id).should.toStrictEqual([記録.id])
+  repository.update.mock.results.should.toStrictEqual([{
+    type: 'return',
+    value: new TimeRecord(記録.id, 修正後の開始時刻, null, 記録.project),
+  }])
+  repository.update.mock.results.map(({ value }) => value.isRecording).should.toStrictEqual([true])
+})
+
+/**
+ * 所属ありの進行中の記録が更新対象と一覧に同じ内容で保存されている前提を用意します。
+ * @returns 開始時刻が既定時刻の保存済み記録。
+ */
+function arrangeSavedRecordingForCorrection(): TimeRecord {
+  const record = new TimeRecord('record', 開始時刻, null, new Project('開発', 'development'))
+  arrangeListedRecords([record])
+  arrangeSavedRecordForUpdate(record)
+  return record
+}
+
 describe('完了記録の時刻修正', () => {
   /** 完了記録の所属先。 */
   let 開発: Project
