@@ -19,7 +19,7 @@ type TimeRecorderPanelProps = {
 /**
  * 進行中の記録の有無に応じて、対象の開始または終了の操作を表示します。
  * @param props 対象の見出し、現在の記録・通信状態と、開始・終了を要求する操作。
- * @returns 記録の状態と操作の可否、進行中の時刻、必要な再読み込み案内を表示する操作欄。
+ * @returns 記録の状態、操作ボタン、進行中の時刻を表示する操作欄。状態未確認時は再読み込みを案内し、それ以外で操作できないときは待機を案内します。
  */
 export default function TimeRecorderPanel({
   heading = 'プロジェクト未指定',
@@ -51,8 +51,10 @@ export default function TimeRecorderPanel({
         >
           {isRecording ? '記録を終了' : '記録を開始'}
         </button>
-        {isStateUnconfirmed && (
+        {isStateUnconfirmed ? (
           <p role="alert">通信に失敗し、最新状態を確認できません。ページを再読み込みしてください。</p>
+        ) : !canOperate && (
+          <p>記録の状態を確認しています。しばらくお待ちください。</p>
         )}
         {activeRecord && (
           <TimeRecordTimesView record={activeRecord} labelled />
