@@ -8,7 +8,7 @@ namespace Kizamu.Backend.AspNetCore.Api.Endpoints.Projects;
 [Mapper]
 static partial class ProjectResponseMapper
 {
-    /// <summary>一覧の各要素を変換します。識別子がなければ null を保ちます。</summary>
+    /// <summary>一覧の各要素を応答データに変換します。識別子が必要です。</summary>
     /// <param name="result">一覧取得結果の一件分の名前と保存済み識別子。</param>
     /// <returns>一覧の一要素として送信するHTTP応答データ。</returns>
     internal static partial ProjectResponse ToResponse(GetProjectResult result);
