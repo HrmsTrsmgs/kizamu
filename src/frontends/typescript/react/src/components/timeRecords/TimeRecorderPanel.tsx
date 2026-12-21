@@ -51,8 +51,10 @@ export default function TimeRecorderPanel({
         >
           {isRecording ? '記録を終了' : '記録を開始'}
         </button>
-        {isStateUnconfirmed && (
+        {isStateUnconfirmed ? (
           <p role="alert">通信に失敗し、最新状態を確認できません。ページを再読み込みしてください。</p>
+        ) : !canOperate && (
+          <p>記録の状態を確認しています。しばらくお待ちください。</p>
         )}
         {activeRecord && (
           <TimeRecordTimesView record={activeRecord} labelled />
