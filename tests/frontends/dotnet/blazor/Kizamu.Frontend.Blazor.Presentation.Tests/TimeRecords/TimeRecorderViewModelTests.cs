@@ -105,9 +105,7 @@ public sealed class TimeRecorderViewModelTests
     [Fact]
     public async Task 記録中の記録と重なる終了済みの記録の実質時間は重なりを分けずに数えます()
     {
-        var 調査の終了済み記録 = TimeRecord.Start(開始時刻, 調査).End(開始時刻.AddHours(2));
-        var 開発の進行中記録 = TimeRecord.Start(開始時刻.AddHours(1), 開発);
-        await Arrange初回一覧([調査の終了済み記録, 開発の進行中記録]);
+        var 調査の終了済み記録 = await Arrange進行中の記録と重なる終了済み記録();
 
         tested.ApportionedDurationFor(調査の終了済み記録).Should().Be(TimeSpan.FromHours(2));
     }
@@ -149,12 +147,10 @@ public sealed class TimeRecorderViewModelTests
 
     /// <summary>記録中の記録は按分の対象に含めないため、途中から記録中の記録があっても終了済みの記録の並行数は分かれません。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
-    [Fact(Skip = "実質時間 16: 記録中の記録を按分の対象に含めないため、終了済みの記録の時間帯を並行数で分けない契約です（調査9〜11時と、10時から記録中の開発なら、調査は全体で並行数1の一つの時間帯）。公開APIの名前と形は未確定のため仮宣言のメソッドで確認します。実質時間 14 の時間帯ごとの並行数を渡す部分ができ、記録中の記録の扱いを固定するときに解除する")]
+    [Fact]
     public async Task 記録中の記録と重なる終了済みの記録の時間帯は重なりで分けず並行数1の一つです()
     {
-        var 調査の終了済み記録 = TimeRecord.Start(開始時刻, 調査).End(開始時刻.AddHours(2));
-        var 開発の進行中記録 = TimeRecord.Start(開始時刻.AddHours(1), 開発);
-        await Arrange初回一覧([調査の終了済み記録, 開発の進行中記録]);
+        var 調査の終了済み記録 = await Arrange進行中の記録と重なる終了済み記録();
 
         tested.ApportionedPeriodsFor(調査の終了済み記録).Should().Equal(
             new TimeRecordApportionmentPeriod(開始時刻, 開始時刻.AddHours(2), 1));
@@ -514,6 +510,16 @@ public sealed class TimeRecorderViewModelTests
         var 調査の重なる記録 = TimeRecord.Start(開始時刻.AddHours(1), 調査).End(開始時刻.AddHours(3));
         await Arrange初回一覧([開発の重なる記録, 調査の重なる記録]);
         return (開発の重なる記録, 調査の重なる記録);
+    }
+
+    /// <summary>調査9〜11時の終了済み記録と開発10時開始の進行中記録をこの順に読み込みます。</summary>
+    /// <returns>読み込み完了後、調査の終了済み記録を返すタスク。</returns>
+    async Task<TimeRecord> Arrange進行中の記録と重なる終了済み記録()
+    {
+        var 調査の終了済み記録 = TimeRecord.Start(開始時刻, 調査).End(開始時刻.AddHours(2));
+        var 開発の進行中記録 = TimeRecord.Start(開始時刻.AddHours(1), 開発);
+        await Arrange初回一覧([調査の終了済み記録, 開発の進行中記録]);
+        return 調査の終了済み記録;
     }
 
     /// <summary>指定の記録をサービスの応答に設定して初期読み込みを完了させます。</summary>
