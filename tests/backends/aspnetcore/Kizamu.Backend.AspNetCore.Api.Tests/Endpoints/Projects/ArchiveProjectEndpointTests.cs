@@ -89,10 +89,10 @@ public sealed class ArchiveProjectEndpointTests : ProjectEndpointTestBase
         (json?["projectId"]?.GetValue<string>()).Should().Be(調査.Id);
     }
 
-    /// <summary>過去の完了記録がある場合にも、本人のアーカイブ後は同じ所属先に記録を開始できません。</summary>
+    /// <summary>本人の保存先に完了記録があるアーカイブ済みプロジェクトには、記録を開始できないことを確認します。</summary>
     /// <returns>開始要求への応答を確認するまでのタスク。</returns>
     [Fact]
-    public async Task 完了記録のあるプロジェクトを本人がアーカイブすると同じプロジェクトへの開始要求にはHTTPConflictを返します()
+    public async Task 本人の完了記録があるアーカイブ済みプロジェクトへの開始要求にはHTTPConflictを返します()
     {
         Arrange完了記録(開発);
         Arrangeアーカイブ済みのプロジェクト(開発);
