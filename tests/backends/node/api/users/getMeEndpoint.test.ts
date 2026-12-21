@@ -134,8 +134,7 @@ test('同一オリジンでも無効なBearer認証情報で本人情報を要�
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
 })
 
-// 07-本人取得-21 要求元の検証と本人確認の処理順は未検証です。Nodeで同一オリジンを示さない要求時の検証器呼び出しを確認するときに解除します。
-test.skip('同一オリジンを示さない本人情報要求では本人確認の検証器を呼び出しません', async () => {
+test('同一オリジンを示さない本人情報要求では本人確認の検証器を呼び出しません', async () => {
   /** 有効な資格情報を持ち、要求元を示さない本人情報要求の応答。 */
   const response = await tested.inject({ method: 'GET', url: '/api/me', headers: { authorization: authorization() } })
 
