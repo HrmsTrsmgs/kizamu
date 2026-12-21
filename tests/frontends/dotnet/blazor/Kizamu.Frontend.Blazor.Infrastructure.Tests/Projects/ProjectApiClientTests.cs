@@ -73,7 +73,7 @@ public sealed class ProjectApiClientTests : IDisposable
     [Fact]
     public async Task プロジェクト名前変更APIへ対象の識別子を指定してPATCHで新しい名前をJSONで送ります()
     {
-        var request = ArrangeForプロジェクト名前変更APIへ対象の識別子を指定してPATCHで新しい名前をJSONで送ります();
+        var request = Arrange名前変更成功時のJSON要求を捕捉する();
 
         await tested.RenameProjectAsync(new("開発", "development"), "製品開発");
 
@@ -82,10 +82,70 @@ public sealed class ProjectApiClientTests : IDisposable
         JsonSerializer.Deserialize<Dictionary<string, string>>(body).Should().Contain("name", "製品開発");
     }
 
-    /// <summary>名前変更APIの成功応答と、送信されたJSON本文を確認する手段を用意します。</summary>
-    /// <returns>変更要求の送信内容を返すタスク。</returns>
-    Task<(string? MediaType, string Body)> ArrangeForプロジェクト名前変更APIへ対象の識別子を指定してPATCHで新しい名前をJSONで送ります() =>
-        ArrangeJSON要求を捕捉する(() => new(HttpStatusCode.NoContent));
+    /// <summary>名前変更APIへのPATCH要求にも、ログイン中の利用者のBearer認証情報を含めることを確かめます。</summary>
+    /// <returns>名前変更要求の送信と認証情報の確認が完了するまでのタスク。</returns>
+    [Fact(Skip = "06-通信-03 名前変更APIへの認証情報の送信が未検証です。PATCH要求のBearer認証情報を直接確認する工程で解除します。")]
+    public async Task プロジェクト名前変更APIへ認証情報を送ります()
+    {
+        handler.RespondWith(() => new(HttpStatusCode.NoContent));
+
+        await tested.RenameProjectAsync(new("開発", "development"), "製品開発");
+
+        handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Patch, "/api/projects/development", "Bearer id-token", Times.Once());
+    }
+
+    /// <summary>名前変更APIへ送信する本文をJSONとして扱うメディアタイプを指定することを確かめます。</summary>
+    /// <returns>名前変更要求の送信と本文形式の確認が完了するまでのタスク。</returns>
+    [Fact(Skip = "06-通信-05 名前変更APIの要求のメディアタイプが未検証です。application/jsonが送られることを直接確認する工程で解除します。")]
+    public async Task プロジェクト名前変更APIの要求本文はJSON形式として送られます()
+    {
+        var request = Arrange名前変更成功時のJSON要求を捕捉する();
+
+        await tested.RenameProjectAsync(new("開発", "development"), "製品開発");
+
+        handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Patch, "/api/projects/development", Times.AtLeastOnce());
+        var (mediaType, _) = await request;
+        mediaType.Should().Be("application/json");
+    }
+
+    /// <summary>名前変更APIがHTTP 401を返した場合、再ログインが必要なことを呼び出し元に通知します。</summary>
+    /// <returns>名前変更要求と再認証の例外の確認が完了するまでのタスク。</returns>
+    [Fact(Skip = "06-通信-06 名前変更APIの認証切れに対する通知が未検証です。HTTP 401に対する再認証の公開契約を確認する工程で解除します。")]
+    public async Task プロジェクト名前変更APIが認証を拒否すると再ログインが必要なことを通知します()
+    {
+        handler.RespondWith(() => new(HttpStatusCode.Unauthorized));
+
+        var 操作 = () => tested.RenameProjectAsync(new("開発", "development"), "製品開発");
+
+        await 操作.Should().ThrowAsync<AuthenticationRequiredException>();
+        handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Patch, "/api/projects/development", Times.AtLeastOnce());
+    }
+
+    /// <summary>HTTP 401以外の失敗ステータスの代表として名前変更APIがHTTP 404を返した場合、通常のHTTP要求の失敗として伝えます。</summary>
+    /// <returns>名前変更要求と通常のHTTP要求の失敗の確認が完了するまでのタスク。</returns>
+    [Fact(Skip = "06-通信-08 名前変更APIの通常のHTTP応答失敗が未検証です。401以外の失敗ステータスの代表としてHTTP 404がHTTP要求の失敗として伝わることを確認する工程で解除します。")]
+    public async Task プロジェクト名前変更APIがHTTPNotFoundを返すと通常の通信失敗として伝えます()
+    {
+        handler.RespondWith(() => new(HttpStatusCode.NotFound));
+
+        var 操作 = () => tested.RenameProjectAsync(new("開発", "development"), "製品開発");
+
+        await 操作.Should().ThrowAsync<HttpRequestException>();
+        handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Patch, "/api/projects/development", Times.AtLeastOnce());
+    }
+
+    /// <summary>名前変更要求の送信自体が失敗した場合、HTTP応答を受け取っていなくても通信失敗を呼び出し元に伝えます。</summary>
+    /// <returns>名前変更要求の送信と通信失敗の確認が完了するまでのタスク。</returns>
+    [Fact(Skip = "06-通信-10 名前変更要求の送信自体の失敗が未検証です。応答前の通信失敗が呼び出し元へ伝わることを確認する工程で解除します。")]
+    public async Task プロジェクト名前変更APIへの通信が応答前に失敗すると通信失敗を伝えます()
+    {
+        handler.RespondWith(() => throw new HttpRequestException());
+
+        var 操作 = () => tested.RenameProjectAsync(new("開発", "development"), "製品開発");
+
+        await 操作.Should().ThrowAsync<HttpRequestException>();
+        handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Patch, "/api/projects/development", Times.AtLeastOnce());
+    }
 
     /// <summary>登録要求に指定した名前と応答の名前が異なる場合でも、応答の名前を持つプロジェクトが返ることを確かめます。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
@@ -304,6 +364,11 @@ public sealed class ProjectApiClientTests : IDisposable
     /// <summary>JSONの必須項目である名前がないプロジェクトを一件含む一覧応答を用意します。</summary>
     void Arrange名前がない一覧のJSON応答() =>
         handler.RespondWithJson(new[] { new { } });
+
+    /// <summary>名前変更APIの成功応答と、送信されたJSON本文を確認する手段を用意します。</summary>
+    /// <returns>変更要求の送信内容を返すタスク。</returns>
+    Task<(string? MediaType, string Body)> Arrange名前変更成功時のJSON要求を捕捉する() =>
+        ArrangeJSON要求を捕捉する(() => new(HttpStatusCode.NoContent));
 
     /// <summary>送信された要求のメディアタイプと本文を捕捉し、指定されたHTTP応答を返します。</summary>
     /// <param name="createResponse">要求ごとに返すHTTP応答の生成処理。</param>

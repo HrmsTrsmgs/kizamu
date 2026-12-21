@@ -63,6 +63,19 @@ describe('プロジェクト管理の名前変更', () => {
       .getByRole('textbox', { name: 'プロジェクト名' }).should.toHaveValue('調査')
   })
 
+  // 06-画面-19 名前変更の対象を切り替えた後の保存操作と変更要求の接続が未検証です。対象切替後の状態と保存要求の直接契約を確認した後、画面からの接続を検証する工程で解除します。
+  it.skip('管理画面で名前変更の対象を切り替えて保存すると切り替え先と新しく入力した名前で変更を要求します', async () => {
+    await ボタンを押す('プロジェクト管理')
+    await ボタンを押す('開発の名前を変更')
+    fireEvent.change(screen.getByRole('textbox', { name: 'プロジェクト名' }), { target: { value: '製品開発' } })
+    await ボタンを押す('調査の名前を変更')
+    fireEvent.change(screen.getByRole('textbox', { name: 'プロジェクト名' }), { target: { value: '市場調査' } })
+
+    await ボタンを押す('保存')
+
+    await waitFor(() => 名前変更要求.mock.calls.should.toStrictEqual([[調査, '市場調査']]))
+  })
+
   // 06-画面-17 名前変更中の記録操作との接続が未検証です。編集中も記録を開始できることを独立して確認する工程で解除します。
   it.skip('プロジェクト名を編集中も記録を開始できます', async () => {
     fireEvent.click(screen.getByRole('tab', { name: '未指定' }))

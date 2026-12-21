@@ -56,7 +56,7 @@ public sealed class ProjectManagementFlowTests : IDisposable
     [Fact]
     public async Task 管理画面で名前を変更すると選んだプロジェクトと新しい名前で変更を要求します()
     {
-        var (tested, gateway) = await ArrangeFor管理画面で名前を変更すると選んだプロジェクトと新しい名前で変更を要求します();
+        var (tested, gateway) = await Arrange名前変更が成功するログイン済み記録画面();
         await ボタン(tested, "プロジェクト管理").ClickAsync(new());
         await ボタン(tested, "開発の名前を変更").ClickAsync(new());
         tested.Find("[role=dialog] input").Change("製品開発");
@@ -66,15 +66,21 @@ public sealed class ProjectManagementFlowTests : IDisposable
         名前変更要求を確認する(gateway, 開発, "製品開発", Times.Once());
     }
 
-    /// <summary>開発と調査を持ち、名前変更が成功するプロジェクトサービスでログインした画面を用意します。</summary>
-    /// <returns>ログイン済みの画面と名前変更を確認するプロジェクトサービスを返すタスク。</returns>
-    async Task<(IRenderedComponent<Client.App> Tested, IProjectGateway Gateway)>
-        ArrangeFor管理画面で名前を変更すると選んだプロジェクトと新しい名前で変更を要求します()
+    /// <summary>管理画面で名前変更の対象を切り替えた後の保存操作が、切り替え先のプロジェクトと新しく入力した名前による要求につながります。</summary>
+    /// <returns>対象切替後の保存操作と名前変更要求の確認が完了するまでのタスク。</returns>
+    [Fact(Skip = "06-画面-18 名前変更の対象を切り替えた後の保存操作と変更要求の接続が未検証です。対象切替後の状態と保存要求の直接契約を確認した後、画面からの接続を検証する工程で解除します。")]
+    public async Task 管理画面で名前変更の対象を切り替えて保存すると切り替え先と新しく入力した名前で変更を要求します()
     {
-        var gateway = ProjectGatewayMocks.CreateWithListResponse(Task.FromResult<ImmutableArray<Project>>([調査, 開発]));
-        Mock.Get(gateway).Setup(it => it.RenameProjectAsync(It.IsAny<Project>(), It.IsAny<string>())).Returns(Task.CompletedTask);
-        context.Services.Replace(ServiceDescriptor.Singleton<Func<string, IProjectGateway>>(_ => gateway));
-        return (await Arrangeログインした記録画面(), gateway);
+        var (tested, gateway) = await Arrange名前変更が成功するログイン済み記録画面();
+        await ボタン(tested, "プロジェクト管理").ClickAsync(new());
+        await ボタン(tested, "開発の名前を変更").ClickAsync(new());
+        tested.Find("[role=dialog] input").Change("製品開発");
+        await ボタン(tested, "調査の名前を変更").ClickAsync(new());
+        tested.Find("[role=dialog] input").Change("市場調査");
+
+        await ボタン(tested, "保存").ClickAsync(new());
+
+        名前変更要求を確認する(gateway, 調査, "市場調査", Times.Once());
     }
 
     /// <summary>選択したプロジェクトと入力された名前による名前変更要求が期待回数だけ行われたことを確認します。</summary>
@@ -237,6 +243,17 @@ public sealed class ProjectManagementFlowTests : IDisposable
     {
         context.Dispose();
         client.Dispose();
+    }
+
+    /// <summary>開発と調査を持ち、名前変更が成功するプロジェクトサービスでログインした画面を用意します。</summary>
+    /// <returns>ログイン済みの画面と名前変更を確認するプロジェクトサービスを返すタスク。</returns>
+    async Task<(IRenderedComponent<Client.App> Tested, IProjectGateway Gateway)>
+        Arrange名前変更が成功するログイン済み記録画面()
+    {
+        var gateway = ProjectGatewayMocks.CreateWithListResponse(Task.FromResult<ImmutableArray<Project>>([調査, 開発]));
+        Mock.Get(gateway).Setup(it => it.RenameProjectAsync(It.IsAny<Project>(), It.IsAny<string>())).Returns(Task.CompletedTask);
+        context.Services.Replace(ServiceDescriptor.Singleton<Func<string, IProjectGateway>>(_ => gateway));
+        return (await Arrangeログインした記録画面(), gateway);
     }
 
     /// <summary>画面に認証結果を渡し、両方のプロジェクトを読み込んだ状態にします。</summary>

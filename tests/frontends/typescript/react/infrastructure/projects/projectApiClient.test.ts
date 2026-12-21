@@ -154,4 +154,53 @@ describe('projectApiClient', () => {
     })
     JSON.parse(String(request.body)).should.have.property('name', '製品開発')
   })
+
+  // 06-通信-04 名前変更APIへの認証情報の送信が未検証です。PATCH要求のBearer認証情報を直接確認する工程で解除します。
+  it.skip('プロジェクトの名前変更APIへ認証情報を送ります', async () => {
+    http.arrangeResponse(null, HttpStatus.HTTP_STATUS_NO_CONTENT)
+
+    await tested.renameProject(new Project('開発', 'development'), '製品開発')
+
+    http.request.should.have.callCount(1)
+    readFetchRequest(http.request.mock.calls[0]).should.include({
+      /** 名前変更要求に使う HTTP メソッド。 */
+      method: 'PATCH',
+      /** 名前変更対象を含む API の URL。 */
+      url: '/api/projects/development',
+      /** 要求に付ける Authorization ヘッダーの値。 */
+      authorization: 'Bearer id-token',
+    })
+  })
+
+  // 06-通信-07 名前変更APIの認証切れに対する通知が未検証です。HTTP 401に対する再認証の公開契約を確認する工程で解除します。
+  it.skip('プロジェクトの名前変更APIが認証を拒否すると再ログインが必要なことを通知します', async () => {
+    http.arrangeResponse(null, HttpStatus.HTTP_STATUS_UNAUTHORIZED)
+
+    await tested.renameProject(new Project('開発', 'development'), '製品開発').should.rejects.toThrow(AuthenticationRequiredError)
+    http.request.should.toHaveBeenCalled()
+  })
+
+  // 06-通信-09 名前変更APIの通常のHTTP応答失敗が未検証です。401以外の失敗ステータスが再認証以外のエラーになることを確認する工程で解除します。
+  it.skip('プロジェクトの名前変更APIの認証切れ以外のHTTPエラーを通常の通信失敗として伝えます', async () => {
+    http.arrangeJsonResponse({}, HttpStatus.HTTP_STATUS_NOT_FOUND)
+
+    /** 通常のエラーで拒否されるかを同じ名前変更要求で照合する Promise。 */
+    const 操作 = tested.renameProject(new Project('開発', 'development'), '製品開発')
+
+    await 操作.should.rejects.toThrow(Error)
+    await 操作.should.rejects.not.toThrow(AuthenticationRequiredError)
+    http.request.should.toHaveBeenCalled()
+  })
+
+  // 06-通信-11 名前変更要求の送信自体の失敗が未検証です。応答前の通信失敗が呼び出し元へ伝わることを確認する工程で解除します。
+  it.skip('プロジェクトの名前変更APIへの通信が応答前に失敗すると通信失敗を伝えます', async () => {
+    http.request.mockRejectedValue(new TypeError())
+
+    /** 通信失敗が再認証以外のエラーで拒否されるかを照合する Promise。 */
+    const 操作 = tested.renameProject(new Project('開発', 'development'), '製品開発')
+
+    await 操作.should.rejects.toThrow(Error)
+    await 操作.should.rejects.not.toThrow(AuthenticationRequiredError)
+    http.request.should.toHaveBeenCalled()
+  })
 })
