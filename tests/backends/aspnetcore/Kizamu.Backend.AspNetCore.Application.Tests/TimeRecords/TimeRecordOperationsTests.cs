@@ -337,6 +337,17 @@ public sealed class TimeRecordOperationsTests
         更新後の記録.Should().Equal(new TimeRecord(修正対象.Id, 修正後の開始時刻, 遅い時刻, 開発));
     }
 
+    /// <summary>同じプロジェクトの先の完了記録の終了時刻まで開始時刻を早め、識別子・所属・終了時刻を保って保存できることを確かめます。</summary>
+    [Fact]
+    public void 修正後の開始時刻が同じプロジェクトの先の完了記録の終了と同じなら修正を保存します()
+    {
+        var (先の終了時刻, 修正対象) = Arrange同じプロジェクトの先と後の完了記録();
+
+        tested.CorrectTimes(修正対象.Id, 先の終了時刻, 遅い時刻);
+
+        更新後の記録.Should().Equal(new TimeRecord(修正対象.Id, 先の終了時刻, 遅い時刻, 開発));
+    }
+
     /// <summary>異なるプロジェクトの完了記録と一部重なっても、元の所属で修正を保存できることを確かめます。</summary>
     [Fact]
     public void 修正後の期間が異なるプロジェクトの完了記録と一部重なっても修正を保存します()
