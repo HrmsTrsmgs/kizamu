@@ -110,23 +110,15 @@ describe('TimeRecorderViewModel', () => {
     })
 
     it('記録中の記録と重なる終了済みの記録の実質時間は重なりを分けずに数えます', async () => {
-      /** 開始時刻から2時間の調査の記録。 */
-      const 調査の終了済み記録 = new TimeRecord('research-record', 開始時刻, 開始時刻.add({ hours: 2 }), 調査)
-      /** 調査の記録の1時間後に始まり、まだ終了していない開発の記録。 */
-      const 開発の進行中記録 = new TimeRecord('development-record', 開始時刻.add({ hours: 1 }), null, 開発)
-      await arrangeLoadedRecords([調査の終了済み記録, 開発の進行中記録])
+      /** 進行中の開発の記録と重なる、終了済みの調査の記録。 */
+      const 調査の終了済み記録 = await arrangeEndedRecordOverlappingActiveRecord()
 
       should.equal(tested.apportionedDurationFor(調査の終了済み記録)?.total('minutes'), 120)
     })
 
-    // 実質時間 16: 記録中の記録は按分の対象に含めず、終了済みの記録の時間帯を重なりで分けない契約です。公開APIは仮宣言です。
-    // 実質時間14の時間帯ごとの並行数の取得ができ、記録中の記録の扱いを固定するときに解除する。
-    it.skip('記録中の記録と重なる終了済みの記録の時間帯は重なりで分けず並行数1の一つです', async () => {
-      /** 開始時刻から2時間の調査の記録。 */
-      const 調査の終了済み記録 = new TimeRecord('research-record', 開始時刻, 開始時刻.add({ hours: 2 }), 調査)
-      /** 調査の記録の1時間後に始まり、まだ終了していない開発の記録。 */
-      const 開発の進行中記録 = new TimeRecord('development-record', 開始時刻.add({ hours: 1 }), null, 開発)
-      await arrangeLoadedRecords([調査の終了済み記録, 開発の進行中記録])
+    it('記録中の記録と重なる終了済みの記録の時間帯は重なりで分けず並行数1の一つです', async () => {
+      /** 進行中の開発の記録と重なる、終了済みの調査の記録。 */
+      const 調査の終了済み記録 = await arrangeEndedRecordOverlappingActiveRecord()
 
       ;[tested.apportionedPeriodsFor(調査の終了済み記録)].should.toStrictEqual([[
         { startedAt: 開始時刻, endedAt: 開始時刻.add({ hours: 2 }), concurrentCount: 1 },
@@ -187,6 +179,16 @@ describe('TimeRecorderViewModel', () => {
         should.equal(tested.activeRecordFor(調査), 調査の記録)
       })
     })
+
+    /** 調査9〜11時の終了済み記録と開発10時開始の進行中記録をこの順に読み込み、調査の記録を返します。 */
+    async function arrangeEndedRecordOverlappingActiveRecord() {
+      /** 開始時刻から2時間の調査の記録。 */
+      const 調査の終了済み記録 = new TimeRecord('research-record', 開始時刻, 開始時刻.add({ hours: 2 }), 調査)
+      /** 調査の記録の1時間後に始まり、まだ終了していない開発の記録。 */
+      const 開発の進行中記録 = new TimeRecord('development-record', 開始時刻.add({ hours: 1 }), null, 開発)
+      await arrangeLoadedRecords([調査の終了済み記録, 開発の進行中記録])
+      return 調査の終了済み記録
+    }
   })
 
   it('初回一覧を取得する前は記録の開始を要求できません', async () => {

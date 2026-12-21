@@ -65,12 +65,11 @@ export class TimeRecorderViewModel {
    * 記録中の記録には null を返し、終了済みの指定記録の時間帯を時系列で返します。
    * @param record 一覧に含まれる対象記録。
    * @returns 指定記録に対応する時間帯。指定記録が記録中なら null。
-   * @throws {Error} 指定記録が終了済みで、一覧に進行中の記録がある場合。
-   * @throws {TypeError} 指定記録が終了済みで、一覧が空、または全記録が終了済みで指定記録と同じ ID の記録が一覧にない場合。
+   * @throws {TypeError} 指定記録が終了済みで、一覧が空、または指定記録と同じ ID の終了済み記録が一覧にない場合。
    */
   apportionedPeriodsFor(record: TimeRecord): TimeRecordApportionmentResult['periods'] | null {
     if (record.isRecording) return null
-    return TimeRecordApportionment.calculate(this.snapshot.records)
+    return TimeRecordApportionment.calculate(this.snapshot.records.filter(current => !current.isRecording))
       .filter(allocation => allocation.record.id === record.id)[0].periods
   }
 
