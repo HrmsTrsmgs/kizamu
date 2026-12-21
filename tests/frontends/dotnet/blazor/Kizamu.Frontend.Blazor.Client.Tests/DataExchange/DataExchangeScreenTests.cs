@@ -212,7 +212,7 @@ public sealed class DataExchangeScreenTests : IDisposable
     }
 
     /// <summary>再ログイン後に取り込み方法が初期化されることを確認します。</summary>
-    [Fact(Skip = "再ログイン時の取り込み方法の初期化をRedから確認するときに解除します。")]
+    [Fact]
     public async Task 再ログインすると取り込み方法が初期化されます()
     {
         var (tested, ファイル, _, _) = await Arrange再ログイン前の取り込み選択();
