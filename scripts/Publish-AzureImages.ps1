@@ -59,11 +59,23 @@ try {
     )
     if ($LASTEXITCODE -ne 0) { throw 'レジストリへのサインインに失敗しました。' }
     $token = $null
+    $environmentNotice = $env:KIZAMU_ENVIRONMENT_NOTICE
     foreach ($image in (Get-AzureImageDefinitions)) {
         $target = "$registry/$($image.Repository):$ImageTag"
         $buildArguments = @('build', '--file', "$dockerRoot/$($image.Dockerfile)", '--tag', $target)
         if ($image.RequiresGoogleClientId) {
             $buildArguments += @('--build-arg', "GOOGLE_CLIENT_ID=$GoogleClientId")
+        }
+        if ($environmentNotice) {
+            switch ($image.Key) {
+                'blazor' {
+                    $environmentNoticeJson = ConvertTo-Json -InputObject $environmentNotice
+                    $buildArguments += @('--build-arg', "ENVIRONMENT_NOTICE_JSON=$environmentNoticeJson")
+                }
+                'react' {
+                    $buildArguments += @('--build-arg', "VITE_ENVIRONMENT_NOTICE=$environmentNotice")
+                }
+            }
         }
         Invoke-PublishDocker @buildArguments $dockerRoot
         Invoke-PublishDocker push $target
