@@ -80,7 +80,7 @@ public sealed class InMemoryUserProjectRepositoryProviderTests
     }
 
     /// <summary>登録済みの識別子なら、名前に変更がなくても置き換えが成功することを確かめます。</summary>
-    [Fact(Skip = "06-保存-03 同じ名前での置き換えは未検証です。登録済みの識別子で同名の置き換えが成功することを確認するRedで解除します。")]
+    [Fact]
     public void 登録済みのプロジェクトを同じ名前で置き換えても成功を返します()
     {
         tested.For(本人).Add(開発);
