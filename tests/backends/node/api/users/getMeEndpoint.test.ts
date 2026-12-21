@@ -118,8 +118,7 @@ test('認証情報と同一オリジンを欠く本人情報要求にはHTTP For
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_FORBIDDEN)
 })
 
-// 07-本人取得-18 認証失敗は未検証です。Nodeで認証情報の欠落を確認するときに解除します。
-test.skip('同一オリジンでも認証情報なしで本人情報を要求するとHTTP Unauthorizedが返ります', async () => {
+test('同一オリジンでも認証情報なしで本人情報を要求するとHTTP Unauthorizedが返ります', async () => {
   /** 同一オリジンで認証情報を欠く要求の応答。 */
   const response = await tested.inject({ method: 'GET', url: '/api/me', headers: { 'sec-fetch-site': 'same-origin' } })
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
