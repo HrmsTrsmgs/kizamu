@@ -1,3 +1,4 @@
+using AwesomeAssertions;
 using Kizamu.Domain;
 
 namespace Kizamu.Domain.Tests;
@@ -11,13 +12,14 @@ public sealed class UserOwnershipContractTests
     static readonly DateTimeOffset EndedAt = DateTimeOffset.Parse("2026-01-01T10:00:00Z");
 
     /// <summary>本人がプロジェクトを登録すると本人の一覧に追加されます</summary>
-    [Fact(Skip = "[利用者所有 1] この例の Red 着手時に仮入口を対象の公開操作へ置き換えて解除します。")]
+    [Fact]
     public void 本人がプロジェクトを登録すると本人の一覧に追加されます()
     {
         var user = new User("user-a");
         var project = user.RegisterProject("開発");
-        Assert.NotNull(project.Id);
-        Assert.Contains(user.Projects(), item => item.Id == project.Id && item.Name == "開発");
+        project.Id.Should().NotBeNull();
+        project.Name.Should().Be("開発");
+        user.Projects.Should().ContainSingle().Which.Should().BeEquivalentTo(project);
     }
 
     /// <summary>本人のプロジェクトで開始して終了すると所属と開始終了時刻が保持されます</summary>
@@ -109,9 +111,9 @@ public sealed class UserOwnershipContractTests
         var record = new TimeRecord(recordId, StartedAt, EndedAt, project);
         user.Append([project], [record]);
         Assert.NotNull(existingProject.Id);
-        Assert.Equal(2, user.Projects().Count);
-        Assert.Contains(user.Projects(), item => item.Id == existingProject.Id);
-        Assert.Contains(user.Projects(), item => item.Id == project.Id);
+        Assert.Equal(2, user.Projects.Count);
+        Assert.Contains(user.Projects, item => item.Id == existingProject.Id);
+        Assert.Contains(user.Projects, item => item.Id == project.Id);
         Assert.Equal(2, user.TimeRecords().Count);
         Assert.Contains(user.TimeRecords(), item => item.Id == existingRecord.Id && item.Project?.Id == existingProject.Id);
         Assert.Contains(user.TimeRecords(), item => item.Id == record.Id && item.Project?.Id == project.Id);
@@ -129,7 +131,7 @@ public sealed class UserOwnershipContractTests
         var project = new Project("開発", projectId);
         var record = new TimeRecord(recordId, StartedAt, EndedAt, project);
         user.Rebuild([project], [record]);
-        Assert.Equal(project.Id, Assert.Single(user.Projects()).Id);
+        Assert.Equal(project.Id, Assert.Single(user.Projects).Id);
         Assert.Equal(project.Id, Assert.Single(user.TimeRecords()).Project?.Id);
         Assert.Equal(record.Id, Assert.Single(user.TimeRecords()).Id);
     }
@@ -165,17 +167,6 @@ static class UserOwnershipProposals
     /// <param name="records">置き換える作業記録。</param>
     /// <exception cref="NotImplementedException">仮入口のため常に送出します。</exception>
     public static void Rebuild(this User user, IReadOnlyList<Project> projects, IReadOnlyList<TimeRecord> records) => throw new NotImplementedException();
-    /// <summary>本人にプロジェクトを登録する仮入口です。</summary>
-    /// <param name="user">登録する本人。</param>
-    /// <param name="name">登録する名前。</param>
-    /// <returns>識別子を持つ登録済みプロジェクトの仮の戻り値。</returns>
-    /// <exception cref="NotImplementedException">仮入口のため常に送出します。</exception>
-    public static Project RegisterProject(this User user, string name) => throw new NotImplementedException();
-    /// <summary>本人のプロジェクトを取得する仮入口です。</summary>
-    /// <param name="user">取得する本人。</param>
-    /// <returns>本人のプロジェクトの仮の一覧。</returns>
-    /// <exception cref="NotImplementedException">仮入口のため常に送出します。</exception>
-    public static IReadOnlyList<Project> Projects(this User user) => throw new NotImplementedException();
     /// <summary>本人の記録を取得する仮入口です。</summary>
     /// <param name="user">取得する本人。</param>
     /// <returns>本人の作業記録の仮の一覧。</returns>

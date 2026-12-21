@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { should } from '../../should.mjs'
 import { Project, User, TimeRecord } from 'kizamu-domain-typescript'
 import { Temporal } from 'temporal-polyfill'
 
@@ -7,11 +8,12 @@ const startedAt = Temporal.Instant.from('2026-01-01T09:00:00Z')
 /** 記録の終了時刻。 */
 const endedAt = Temporal.Instant.from('2026-01-01T10:00:00Z')
 
-it.skip('[利用者所有 1] 本人がプロジェクトを登録すると本人の一覧に追加されます（次の Red 着手時に仮入口を切替）', () => {
-  const user = createUser('user-a')
+it('[利用者所有 1] 本人がプロジェクトを登録すると本人の一覧に追加されます', () => {
+  const user = new User('user-a')
   const project = user.registerProject('開発')
-  expect(project.id).toBeDefined()
-  expect(user.projects().map(item => ({ id: item.id, name: item.name }))).toContainEqual({ id: project.id, name: '開発' })
+  should.exist(project.id)
+  project.name.should.equal('開発')
+  user.projects.should.toStrictEqual([project])
 })
 
 it.skip('[利用者所有 2] 本人のプロジェクトで開始して終了すると所属と開始終了時刻が保持されます（次の Red 着手時に仮入口を切替）', () => {
@@ -80,8 +82,8 @@ it.skip('[利用者所有 8] 所属付きのプロジェクトと記録を一括
   const record = new TimeRecord(recordId, startedAt, endedAt, project)
   user.append([project], [record])
   expect(existingProject.id).toBeDefined()
-  expect(user.projects()).toHaveLength(2)
-  expect(user.projects().map(item => item.id)).toEqual(expect.arrayContaining([existingProject.id, project.id]))
+  expect(user.projects).toHaveLength(2)
+  expect(user.projects.map(item => item.id)).toEqual(expect.arrayContaining([existingProject.id, project.id]))
   expect(user.timeRecords()).toHaveLength(2)
   expect(user.timeRecords()).toEqual(expect.arrayContaining([
     expect.objectContaining({ id: existingRecord.id, project: expect.objectContaining({ id: existingProject.id }) }),
@@ -98,7 +100,7 @@ it.skip('[利用者所有 9] 所属付きのプロジェクトと記録で再構
   const project = new Project('開発', projectId)
   const record = new TimeRecord(recordId, startedAt, endedAt, project)
   user.rebuild([project], [record])
-  expect(user.projects().map(item => item.id)).toEqual([projectId])
+  expect(user.projects.map(item => item.id)).toEqual([projectId])
   expect(user.timeRecords()).toHaveLength(1)
   expect(user.timeRecords()[0]).toMatchObject({ id: recordId, project: { id: projectId } })
 })
@@ -135,14 +137,6 @@ interface UserContract extends User {
    * @param records 置き換える作業記録。
    */
   rebuild(projects: readonly Project[], records: readonly TimeRecord[]): void
-  /**
-   * プロジェクトを登録します。
-   * @param name 登録する名前。
-   * @returns 識別子を持つ登録済みプロジェクトの仮の戻り値。
-   */
-  registerProject(name: string): Project
-  /** @returns 本人のプロジェクトの仮の一覧。 */
-  projects(): readonly Project[]
   /** @returns 本人の作業記録の仮の一覧。 */
   timeRecords(): readonly TimeRecord[]
   /**
