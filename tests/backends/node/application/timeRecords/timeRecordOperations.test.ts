@@ -219,6 +219,15 @@ describe('別の記録が保存されている場合の時刻修正', () => {
       repository.update.should.have.returnedTimes(0)
     })
 
+    test('修正後の終了時刻が同じプロジェクトの後の完了記録の開始と等しい場合は修正を保存します', () => {
+      tested.correctTimes(先の完了記録.id, 開始時刻, 後の完了記録.startedAt)
+
+      repository.update.mock.results.should.toStrictEqual([{
+        type: 'return',
+        value: new TimeRecord(先の完了記録.id, 開始時刻, 後の完了記録.startedAt, 開発),
+      }])
+    })
+
     test('修正後の終了時刻が同じプロジェクトの別の完了記録の開始より前なら修正を保存します', () => {
       /** 後の記録の開始より15分前に修正する終了時刻。 */
       const 修正後の終了時刻 = 後の完了記録.startedAt.subtract({ minutes: 15 })
