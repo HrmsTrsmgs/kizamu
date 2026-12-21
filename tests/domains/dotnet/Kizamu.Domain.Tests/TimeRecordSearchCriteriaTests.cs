@@ -205,7 +205,7 @@ public sealed class TimeRecordSearchCriteriaTests
     }
 
     /// <summary>検索条件に期間の終わりを加えても元の検索条件は絞り込まれません。</summary>
-    [Fact(Skip = "記録検索・C#のDomain 20: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void 検索条件に期間の終わりを加えても元の検索条件は絞り込まれません()
     {
         _ = tested.StartedBefore(期間の終わり);

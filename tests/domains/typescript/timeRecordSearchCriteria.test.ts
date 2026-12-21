@@ -162,8 +162,7 @@ describe('TimeRecordSearchCriteria', () => {
     tested.matches(arrangeRecord({ startedAt: 期間の始まり.subtract({ nanoseconds: 1 }) })).should.equal(true)
   })
 
-  // 記録検索・TypeScriptのDomain 20: このグループのRGRで、この番号のRedに着手するときに解除する。
-  it.skip('検索条件に期間の終わりを加えても元の検索条件は絞り込まれません', () => {
+  it('検索条件に期間の終わりを加えても元の検索条件は絞り込まれません', () => {
     tested.startedBefore(期間の終わり)
 
     tested.matches(arrangeRecord({ startedAt: 期間の終わり })).should.equal(true)
