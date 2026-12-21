@@ -102,7 +102,7 @@ public sealed class TimeRecordApportionmentTests
     }
 
     /// <summary>一方に含まれる記録は重なる時間を分け、外側の記録は単独時間も計上します。</summary>
-    [Fact(Skip = "均等按分 2: 独立したサイクルで確認するため保留。一方が他方に含まれる記録の計算に着手するときに解除する")]
+    [Fact]
     public void 二件の一方が他方に含まれると重なる区間だけを均等に按分します()
     {
         var 外側の記録 = Arrange記録("A", Arrange時刻(9), Arrange時刻(12));
