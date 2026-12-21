@@ -32,25 +32,25 @@ describe('projectApiClient', () => {
     projects.should.toStrictEqual([new Project('開発', 'development'), new Project('調査', 'research')])
   })
 
-  // 07-本人取得-10 本人情報の空のプロジェクト一覧は未検証です。Reactで本人情報のprojects配列が空の場合を確認するときに解除します。
-  it.skip('本人情報取得APIのJSON応答のprojectsが空配列の場合も空のプロジェクト一覧を取得できます', async () => {
-    http.arrangeNextJsonResponse({ projects: [] })
-
-    /** 本人情報の応答から復元されたプロジェクトの一覧。 */
-    const projects = await tested.getProjects()
-
-    http.request.should.have.callCount(1)
-    readFetchRequest(http.request.mock.calls[0]).should.include({
-      url: '/api/me',
-      method: 'GET',
-      authorization: 'Bearer id-token',
-    })
-    projects.should.toStrictEqual([])
-  })
-
   describe('本人情報取得APIのJSON応答のprojectsが空配列のとき', () => {
     beforeEach(() => {
       http.arrangeNextJsonResponse({ projects: [] })
+    })
+
+    it('本人情報取得APIのJSON応答のprojectsが空配列の場合も空のプロジェクト一覧を取得できます', async () => {
+      /** 本人情報の応答から復元されたプロジェクトの一覧。 */
+      const projects = await tested.getProjects()
+
+      http.request.should.have.callCount(1)
+      readFetchRequest(http.request.mock.calls[0]).should.include({
+        /** API クライアントが要求を送る URL。 */
+        url: '/api/me',
+        /** API クライアントの要求で使う HTTP メソッド。 */
+        method: 'GET',
+        /** 要求に付ける Authorization ヘッダーの値。 */
+        authorization: 'Bearer id-token',
+      })
+      projects.should.toStrictEqual([])
     })
 
     it('本人情報取得APIへ認証情報を送ります', async () => {
