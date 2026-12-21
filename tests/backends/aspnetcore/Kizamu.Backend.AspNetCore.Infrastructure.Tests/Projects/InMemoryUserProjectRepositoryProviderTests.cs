@@ -67,7 +67,7 @@ public sealed class InMemoryUserProjectRepositoryProviderTests
     }
 
     /// <summary>識別子が一致しないときは置き換えに失敗し、登録内容と順序が保たれることを確かめます。</summary>
-    [Fact(Skip = "06-保存-02 未登録の識別子での置き換えは未検証です。失敗を返して一覧を維持することを確認するRedで解除します。")]
+    [Fact]
     public void 未登録の識別子で置き換えると失敗を返し一覧は変わりません()
     {
         Arrange本人のプロジェクトを登録(開発, 調査);
