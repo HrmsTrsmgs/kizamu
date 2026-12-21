@@ -71,8 +71,7 @@ describe('ProjectOperations', () => {
     調査.should.have.property('id').that.is.a('string').and.matches(/\S/).and.not.equal(開発.id)
   })
 
-  // 06-業務-04 保存先が置き換えに失敗した場合の戻り値は未検証です。名前変更が失敗を返すことを確認するRedで解除します。
-  test.skip('保存先が置き換えに失敗すると名前変更は失敗を返します', () => {
+  test('保存先が置き換えに失敗すると名前変更は失敗を返します', () => {
     tested.rename('development', '製品開発').should.equal(false)
   })
 
