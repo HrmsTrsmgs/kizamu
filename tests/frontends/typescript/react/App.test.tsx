@@ -141,6 +141,16 @@ describe('Appの環境注記', () => {
       .filter(it => !it.textContent?.trim()).should.have.length(0)
   })
 
+  it('環境注記が空文字の場合は注記欄を表示しません', () => {
+    vi.stubEnv('VITE_ENVIRONMENT_NOTICE', '')
+
+    /** 描画されたアプリの要素を検索するためのコンテナ。 */
+    const { container } = アプリを表示する()
+
+    Array.from(container.querySelectorAll('header h1 ~ p'))
+      .filter(it => !it.textContent?.trim()).should.have.length(0)
+  })
+
   it('環境注記が空白だけの場合は注記欄を表示しません', () => {
     vi.stubEnv('VITE_ENVIRONMENT_NOTICE', ' \t\r\n')
 
