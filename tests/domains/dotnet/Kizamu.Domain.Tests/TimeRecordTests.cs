@@ -154,6 +154,26 @@ public sealed class TimeRecordTests
             修正した記録.Should().Be(new TimeRecord(記録ID, 修正後の開始時刻, 修正後の終了時刻, 開発));
             tested.Should().Be(new TimeRecord(記録ID, 開始時刻, 終了時刻, 開発));
         }
+
+        /// <summary>完了記録の修正後の開始・終了時刻が同じ場合に例外が発生し、元の記録が保たれることを検証します。</summary>
+        [Fact]
+        public void 完了記録の修正後の開始時刻と終了時刻が同じ場合は例外が発生し元の記録は変わりません()
+        {
+            var 時刻を修正する = () => tested.CorrectTimes(開始時刻, 開始時刻);
+
+            時刻を修正する.Should().ThrowExactly<ArgumentException>();
+            tested.Should().Be(new TimeRecord(記録ID, 開始時刻, 終了時刻, 開発));
+        }
+
+        /// <summary>完了記録の修正後の終了時刻が開始時刻より前なら例外が発生し、元の記録が保たれることを検証します。</summary>
+        [Fact(Skip = "時刻修正不正-01 時刻修正の後続サイクルで検証する例です。本文と期待結果のレビューおよびユーザーの許可後にこの例を有効化します。")]
+        public void 完了記録の修正後の終了時刻が開始時刻より前の場合は例外が発生し元の記録は変わりません()
+        {
+            var 時刻を修正する = () => tested.CorrectTimes(開始時刻, 開始時刻.AddMinutes(-1));
+
+            時刻を修正する.Should().ThrowExactly<ArgumentException>();
+            tested.Should().Be(new TimeRecord(記録ID, 開始時刻, 終了時刻, 開発));
+        }
     }
 
     /// <summary>プロジェクトを指定して開始した記録の開始時刻、所属、記録中の状態と識別子を検証します。</summary>
