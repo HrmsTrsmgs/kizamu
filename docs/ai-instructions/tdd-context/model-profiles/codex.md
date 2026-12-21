@@ -1,5 +1,7 @@
 # Codexのモデル方針
 
+Lunaの進行役は独立したGreenチェックを兼ねない。指定を満たせなければ未実施と理由を報告し、依存工程を保留する。
+
 共通TDDの参照版。正本は `codex-workflows/skills/tdd-workflow/references/model-profiles/codex.md`。
 
 委任できる場合の割り当ては次のとおり。
