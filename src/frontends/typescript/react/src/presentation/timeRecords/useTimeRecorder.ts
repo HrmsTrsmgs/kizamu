@@ -20,6 +20,13 @@ export function useTimeRecorder(timeRecords: TimeRecordGateway) {
     ...snapshot,
     /** 全記録を基に指定した記録の実質時間を返す。 */
     apportionedDurationFor: (record: Parameters<typeof viewModel.apportionedDurationFor>[0]) => viewModel.apportionedDurationFor(record),
+    /**
+     * 全記録を基に指定した記録の按分時間帯を時系列で返し、記録中なら null を返します。
+     * @param record 対象記録。終了済みの場合は一覧に同じ ID の終了済み記録が必要です。
+     * @returns 指定記録の按分時間帯。記録中なら null。
+     * @throws {TypeError} 終了済みの指定記録と同じ ID の終了済み記録が一覧にない場合。
+     */
+    apportionedPeriodsFor: (record: Parameters<typeof viewModel.apportionedPeriodsFor>[0]) => viewModel.apportionedPeriodsFor(record),
     /** 選択した所属の記録を取得する。 */
     recordsFor: (project: Parameters<typeof viewModel.recordsFor>[0]) => viewModel.recordsFor(project),
     /** 指定した所属に進行中の記録がある場合に返す。 */

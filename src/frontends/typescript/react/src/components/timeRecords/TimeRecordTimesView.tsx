@@ -1,6 +1,6 @@
-import type { TimeRecord } from 'kizamu-domain-typescript'
+import type { TimeRecord, TimeRecordApportionmentResult } from 'kizamu-domain-typescript'
 import type { Temporal } from 'temporal-polyfill'
-import { formatDurationHoursAndMinutes } from '../../presentation/timeRecords/formatTimeRecordTimes'
+import { formatApportionedPercentage, formatDurationHoursAndMinutes } from '../../presentation/timeRecords/formatTimeRecordTimes'
 import { useTimeRecordTimes } from '../../presentation/timeRecords/useTimeRecordTimes'
 import { formatHtmlDateTime } from './htmlDateTime'
 
@@ -10,6 +10,8 @@ type TimeRecordTimesViewProps = {
   record: TimeRecord
   /** 重複を按分した実質時間。未確定の場合は表示しません。 */
   apportionedDuration?: Temporal.Duration | null | undefined
+  /** この記録の按分時間帯。未確定の場合は表示しません。 */
+  apportionedPeriods?: TimeRecordApportionmentResult['periods'] | null | undefined
   /** 操作欄で開始・終了の時刻要素に個別のアクセシブル名を付ける指定。 */
   labelled?: boolean
 }
@@ -18,6 +20,7 @@ type TimeRecordTimesViewProps = {
 export default function TimeRecordTimesView({
   record,
   apportionedDuration,
+  apportionedPeriods,
   labelled = false,
 }: TimeRecordTimesViewProps) {
   /** この記録について画面に表示する日時と作業時間の文字列。 */
@@ -63,6 +66,10 @@ export default function TimeRecordTimesView({
           <span>実質時間</span>
           <span>{formatDurationHoursAndMinutes(displayDuration)}</span>
         </div>
+      )}
+      {apportionedPeriods?.map(
+        /** @param period 表示順の按分時間帯。 */
+        period => <span key={period.startedAt.toString()}>{formatApportionedPercentage(period.concurrentCount)}</span>
       )}
     </div>
   )

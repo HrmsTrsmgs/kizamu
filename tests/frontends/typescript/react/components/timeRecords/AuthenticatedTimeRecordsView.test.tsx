@@ -30,7 +30,7 @@ describe('AuthenticatedTimeRecordsView', () => {
   /** プロジェクトの選択・登録状態をケースごとに指定するフックの戻り値。 */
   let tabs: ReturnType<typeof useProjectTabs>
   /** 未指定タブの操作パネルへ渡す記録状態と操作。 */
-  let recorder: Omit<ReturnType<typeof useTimeRecorder>, 'recordsFor' | 'activeRecordFor' | 'apportionedDurationFor'>
+  let recorder: Omit<ReturnType<typeof useTimeRecorder>, 'recordsFor' | 'activeRecordFor' | 'apportionedDurationFor' | 'apportionedPeriodsFor'>
   /** タブに表示し、選択にも使う同一のプロジェクト。 */
   const プロジェクト = new Project('プロジェクトA')
   /** 記録中の状態を子画面へ渡すための作業記録。 */
@@ -51,7 +51,7 @@ describe('AuthenticatedTimeRecordsView', () => {
     recorder = {
       records: [記録], activeRecord: 記録, canOperate: true, isStateUnconfirmed: false, isAuthenticationRequired: false, toggleRecording: vi.fn(),
     }
-    vi.mocked(useTimeRecorder).mockReturnValue({ ...recorder, apportionedDurationFor: vi.fn(() => null), recordsFor: vi.fn(() => []), activeRecordFor: vi.fn(() => null) })
+    vi.mocked(useTimeRecorder).mockReturnValue({ ...recorder, apportionedDurationFor: vi.fn(() => null), apportionedPeriodsFor: vi.fn(() => null), recordsFor: vi.fn(() => []), activeRecordFor: vi.fn(() => null) })
   })
 
   describe('未指定タブを選択した初期画面', () => {
