@@ -51,8 +51,7 @@ test('プロジェクトを登録していない利用者が本人情報を要�
   response.json().should.be.an('object').and.have.property('projects').that.deep.equals([])
 })
 
-// 07-本人取得-06 本人情報応答の識別子非公開は未検証です。Nodeで本人情報のJSONルートを確認するときに解除します。
-test.skip('認証済み利用者が本人情報を要求するとJSONのルートには本人識別子を含めずprojectsだけが返ります', async () => {
+test('認証済み利用者が本人情報を要求するとJSONのルートには本人識別子を含めずprojectsだけが返ります', async () => {
   /** 認証済み利用者の本人情報を要求した応答。 */
   const response = await tested.inject({
     method: 'GET', url: '/api/me',
