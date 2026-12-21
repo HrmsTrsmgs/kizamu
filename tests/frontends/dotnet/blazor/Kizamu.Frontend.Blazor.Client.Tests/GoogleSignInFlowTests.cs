@@ -59,12 +59,12 @@ public sealed class GoogleSignInFlowTests : IDisposable
             () => handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Get, "/api/time-records", "Bearer next-id-token", Times.Once()));
     }
 
-    /// <summary>ログイン時の本人情報から本人のプロジェクトをタブに表示し、旧一覧APIにはGETを送らないことを確認します。</summary>
+    /// <summary>ログイン時に本人情報APIへ認証付きGETを1回以上送り、本人のプロジェクトをタブに表示し、旧一覧APIにはGETを送らないことを確認します。</summary>
     /// <returns>ログイン後のタブ表示とHTTP要求の確認が完了するまでのタスク。</returns>
-    [Fact(Skip = "07-本人取得-11 本人情報取得と画面の接続は未検証です。Blazorのログイン後にGET /api/meの応答からタブが表示されることを確認するときに解除します。")]
+    [Fact]
     public async Task ログインすると本人情報のプロジェクトがタブに表示され旧一覧APIは呼び出しません()
     {
-        Arrange本人情報と空の記録一覧(new
+        ArrangeForログインすると本人情報のプロジェクトがタブに表示され旧一覧APIは呼び出しません(new
         {
             projects = new[] { new { id = "development", name = "開発" }, new { id = "research", name = "調査" } },
         });
@@ -79,7 +79,7 @@ public sealed class GoogleSignInFlowTests : IDisposable
 
     /// <summary>指定した本人情報と空の記録一覧をHTTPで返す画面を用意します。</summary>
     /// <param name="user">本人情報APIが返すJSON本文。</param>
-    void Arrange本人情報と空の記録一覧(object user)
+    void ArrangeForログインすると本人情報のプロジェクトがタブに表示され旧一覧APIは呼び出しません(object user)
     {
         context.Services.AddProjectGatewayFactory();
         handler.RespondWith(
