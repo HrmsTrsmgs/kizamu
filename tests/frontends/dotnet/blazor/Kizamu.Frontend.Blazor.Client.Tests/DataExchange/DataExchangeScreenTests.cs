@@ -136,7 +136,7 @@ public sealed class DataExchangeScreenTests : IDisposable
     }
 
     /// <summary>保存先が未登録のとき、ファイルと追記を選んでも取り込みボタンを表示しないことを確認します。</summary>
-    [Fact(Skip = "保存先が未登録の画面表示をRedから確認するときに解除します。")]
+    [Fact]
     public async Task 取り込み先が未登録ならExcelを選んでも取り込みボタンは表示されません()
     {
         var (tested, 取り込みファイル) = await Arrange取り込み先が未登録の本人画面とExcel();
@@ -149,7 +149,7 @@ public sealed class DataExchangeScreenTests : IDisposable
     }
 
     /// <summary>取り込み方法の切り替えに選択表示が両方向で追従することを確認します。</summary>
-    [Fact(Skip = "取り込み方法の切り替え表示をRedから確認するときに解除します。")]
+    [Fact]
     public async Task 取り込み方法を追記と再構築に切り替えると選択表示が変わります()
     {
         var tested = await Arrange本人として開いた画面();
@@ -168,7 +168,7 @@ public sealed class DataExchangeScreenTests : IDisposable
     }
 
     /// <summary>追記の選択とファイル入力が、取り込みボタンの操作可否の表示につながることを確認します。</summary>
-    [Fact(Skip = "追記の実行可否と画面の接続をRedから確認するときに解除します。")]
+    [Fact]
     public async Task 追記を選んでExcelファイルを選択すると取り込みボタンを操作できます()
     {
         var (tested, 取り込みファイル, _) = await Arrange取り込みを行う画面();
@@ -184,7 +184,7 @@ public sealed class DataExchangeScreenTests : IDisposable
     }
 
     /// <summary>再構築への切り替えで取り込みを開始できず、保存要求も送らないことを確認します。</summary>
-    [Fact(Skip = "再構築への切り替え時の操作可否をRedから確認するときに解除します。")]
+    [Fact]
     public async Task Excelと追記を選んでから再構築に切り替えると取り込みはできません()
     {
         var (tested, 保存要求) = await Arrange追記可能な取り込み画面();
@@ -196,7 +196,7 @@ public sealed class DataExchangeScreenTests : IDisposable
     }
 
     /// <summary>追記ボタンから選んだExcelの内容がログインした本人の追記操作につながることを確認します。</summary>
-    [Fact(Skip = "選択ファイルの本人への追記をRedから確認するときに解除します。")]
+    [Fact]
     public async Task Excelを追記で取り込むと本人の保存先に選んだファイルの内容を渡します()
     {
         var (tested, 保存要求) =
@@ -212,7 +212,7 @@ public sealed class DataExchangeScreenTests : IDisposable
     }
 
     /// <summary>再ログイン後に取り込み方法が初期化されることを確認します。</summary>
-    [Fact(Skip = "再ログイン時の取り込み方法の初期化をRedから確認するときに解除します。")]
+    [Fact]
     public async Task 再ログインすると取り込み方法が初期化されます()
     {
         var (tested, ファイル, _, _) = await Arrange再ログイン前の取り込み選択();
@@ -224,7 +224,7 @@ public sealed class DataExchangeScreenTests : IDisposable
     }
 
     /// <summary>再ログイン後に選択したファイルが初期化されることを確認します。</summary>
-    [Fact(Skip = "再ログイン時のファイル選択の初期化をRedから確認するときに解除します。")]
+    [Fact]
     public async Task 再ログインすると取り込みファイルが初期化されます()
     {
         var (tested, _, _, _) = await Arrange再ログイン前の取り込み選択();
@@ -236,7 +236,7 @@ public sealed class DataExchangeScreenTests : IDisposable
     }
 
     /// <summary>再ログイン後の追記が新しい本人の保存先に渡ることを確認します。</summary>
-    [Fact(Skip = "再ログイン後の本人への追記をRedから確認するときに解除します。")]
+    [Fact]
     public async Task 再ログインすると新しい本人の保存先に追記します()
     {
         var (tested, ファイル, 最初の要求, 次の要求) = await Arrange再ログイン前の取り込み選択();
