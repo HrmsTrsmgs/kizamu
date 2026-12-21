@@ -33,6 +33,9 @@ public sealed record User(string Id)
     /// <returns>開始した作業記録。</returns>
     public TimeRecord StartRecording(DateTimeOffset at, Project? project = null)
     {
+        if (project is not null && !projects.Contains(project))
+            throw new ProjectNotOwnedException();
+
         var record = new TimeRecord(Guid.NewGuid(), at, null, project);
         records.Add(record);
         return record;
@@ -58,3 +61,6 @@ public sealed record User(string Id)
     /// <returns>識別子のハッシュコード。</returns>
     public override int GetHashCode() => Id.GetHashCode();
 }
+
+/// <summary>利用者が所有しないプロジェクトを操作の対象に指定したことを示します。</summary>
+public sealed class ProjectNotOwnedException : Exception;

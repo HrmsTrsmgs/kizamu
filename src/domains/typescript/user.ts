@@ -35,6 +35,7 @@ export class User {
    * @returns 開始した作業記録。
    */
   startRecording(at: Temporal.Instant, project?: Project): TimeRecord {
+    if (project && !this.registeredProjects.includes(project)) throw new ProjectNotOwnedError()
     const record = new TimeRecord(Math.random().toString(36), at, null, project)
     this.records.push(record)
     return record
@@ -63,3 +64,6 @@ export class User {
     return project
   }
 }
+
+/** 利用者が所有しないプロジェクトを操作の対象に指定したことを示します。 */
+export class ProjectNotOwnedError extends Error {}
