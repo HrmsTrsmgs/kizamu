@@ -48,9 +48,7 @@ describe('TimeRecordTimesView', () => {
       should.not.exist(screen.queryByText('実時間', { exact: true }))
     })
 
-    // 実質時間・部品契約 2: Blazorの実質時間がnullなら実質時間の欄を表示しない契約に対応します。
-    // Reactの実質時間を渡さない表示の契約を確認する工程で解除する。
-    it.skip('実質時間がなければ実質時間の欄を表示しません', () => {
+    it('実質時間がなければ実質時間の欄を表示しません', () => {
       should.not.exist(screen.queryByText('実質時間', { exact: true }))
     })
 
