@@ -191,6 +191,8 @@ test('本人の保存先にない記録の時刻修正を要求すると不在�
 describe('別の記録が保存されている場合の時刻修正', () => {
   /** 修正対象の所属先。 */
   let 開発: Project
+  /** 先の完了記録の終了時刻。 */
+  let 先の終了時刻: Temporal.Instant
   /** 09:00から10:00までの完了記録。 */
   let 先の完了記録: TimeRecord
   /** 10:30から11:00までの完了記録。 */
@@ -198,7 +200,8 @@ describe('別の記録が保存されている場合の時刻修正', () => {
 
   beforeEach(() => {
     開発 = new Project('開発', 'development')
-    先の完了記録 = new TimeRecord('first', 開始時刻, 開始時刻.add({ hours: 1 }), 開発)
+    先の終了時刻 = 開始時刻.add({ hours: 1 })
+    先の完了記録 = new TimeRecord('first', 開始時刻, 先の終了時刻, 開発)
     後の完了記録 = new TimeRecord('next', 終了時刻, 再終了時刻, 開発)
   })
 
@@ -298,6 +301,16 @@ describe('別の記録が保存されている場合の時刻修正', () => {
     arrangeListedRecords([先の完了記録, new TimeRecord('ongoing', 開始時刻.add({ hours: 3 }), null, 開発)])
     arrangeSavedRecordForUpdate(先の完了記録)
   }
+
+  test('修正後の開始時刻が同じプロジェクトの先の完了記録の終了と等しい場合は修正を保存します', () => {
+    arrangeLaterRecordForUpdate()
+    tested.correctTimes(後の完了記録.id, 先の終了時刻, 再終了時刻)
+
+    repository.update.mock.results.should.toStrictEqual([{
+      type: 'return',
+      value: new TimeRecord(後の完了記録.id, 先の終了時刻, 再終了時刻, 開発),
+    }])
+  })
 
   test('修正後の開始時刻が同じプロジェクトの別の完了記録の終了より後なら修正を保存します', () => {
     arrangeLaterRecordForUpdate()
