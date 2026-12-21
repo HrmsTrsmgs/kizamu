@@ -72,11 +72,6 @@ public sealed class ProjectTabsViewModel
         tabs.Add(project);
     }
 
-    /// <summary>指定したプロジェクトの名前変更をサービスに要求します。</summary>
-    /// <param name="project">名前を変更するプロジェクト。</param>
-    /// <param name="name">新しい名前。</param>
-    /// <returns>名前変更要求の完了を表すタスク。</returns>
-    public Task RenameProjectAsync(Project project, string name) => gateway.RenameProjectAsync(project, name);
     /// <summary>表示するプロジェクトを選択します。</summary>
     /// <param name="project">選択するプロジェクト。未指定の場合はnull。</param>
     public void SelectProject(Project? project) => SelectedProject = project;
