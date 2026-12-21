@@ -15,10 +15,10 @@ export function createProjectApiClient(token: string): ProjectGateway {
      * @returns サーバーの応答順のプロジェクト一覧を返す Promise。通信や一覧・要素の応答形式の失敗は拒否で伝えます。
      */
     async getProjects() {
-      /** 配列かどうかを検証する前の一覧応答。 */
-      const body = await requestAuthenticatedJson('/api/projects', token)
-      if (!Array.isArray(body)) throw new Error()
-      return body.map(readProjectResponse)
+      /** プロジェクト一覧を含む本人情報の応答。 */
+      const body = await requestAuthenticatedJson('/api/me', token)
+      if (typeof body !== 'object' || body === null || !('projects' in body) || !Array.isArray(body.projects)) throw new Error()
+      return body.projects.map(readProjectResponse)
     },
     /**
      * 指定した名前のプロジェクトの新規登録を要求します。

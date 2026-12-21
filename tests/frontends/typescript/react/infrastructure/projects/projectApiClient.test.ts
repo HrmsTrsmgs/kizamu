@@ -12,8 +12,7 @@ describe('projectApiClient', () => {
   /** 各ケースの通信を観測し、既定では登録済みのプロジェクトを返す代役。 */
   const http = setupFetchMock(() => Response.json({ name: '登録済み', id: 'registered' }, { status: HttpStatus.HTTP_STATUS_CREATED }))
 
-  // 07-本人取得-08 本人情報からのプロジェクト一覧取得は未実装です。ReactでGET /api/meへの移行と一覧の復元を行うときに解除します。
-  it.skip('認証付きの本人情報取得APIから本人の全プロジェクトを識別子と名前で復元できます', async () => {
+  it('認証付きの本人情報取得APIから本人の全プロジェクトを識別子と名前で復元できます', async () => {
     http.arrangeNextJsonResponse({
       projects: [
         { id: 'development', name: '開発' },
@@ -49,18 +48,18 @@ describe('projectApiClient', () => {
     projects.should.toStrictEqual([])
   })
 
-  describe('プロジェクト一覧APIが空の一覧を返すとき', () => {
+  describe('本人情報取得APIが空の一覧を返すとき', () => {
     beforeEach(() => {
-      http.arrangeNextJsonResponse([])
+      http.arrangeNextJsonResponse({ projects: [] })
     })
 
-    it('プロジェクト一覧APIへ認証情報を送ります', async () => {
+    it('本人情報取得APIへ認証情報を送ります', async () => {
       await tested.getProjects()
 
       http.request.should.have.callCount(1)
       readFetchRequest(http.request.mock.calls[0]).should.include({
         /** API クライアントが要求を送る URL。 */
-        url: '/api/projects',
+        url: '/api/me',
         /** API クライアントの要求で使う HTTP メソッド。 */
         method: 'GET',
         /** 要求に付ける Authorization ヘッダーの値。 */
@@ -73,38 +72,38 @@ describe('projectApiClient', () => {
     })
   })
 
-  it('プロジェクト一覧APIが返した名前と識別子を持つプロジェクトを応答順に取得できます', async () => {
-    http.arrangeNextJsonResponse([
+  it('本人情報取得APIが返した名前と識別子を持つプロジェクトを応答順に取得できます', async () => {
+    http.arrangeNextJsonResponse({ projects: [
       { name: '開発', id: 'development' },
       { name: '調査', id: 'research' },
-    ])
+    ] })
 
     ;(await tested.getProjects()).should.toStrictEqual([new Project('開発', 'development'), new Project('調査', 'research')])
   })
 
-  it('プロジェクト一覧APIが認証を拒否すると再ログインが必要なことを通知します', async () => {
-    http.arrangeNextJsonResponse([], HttpStatus.HTTP_STATUS_UNAUTHORIZED)
+  it('本人情報取得APIが認証を拒否すると再ログインが必要なことを通知します', async () => {
+    http.arrangeNextJsonResponse({ projects: [] }, HttpStatus.HTTP_STATUS_UNAUTHORIZED)
 
     await tested.getProjects().should.rejects.toThrow(AuthenticationRequiredError)
   })
 
   it.each([{
-    /** 一覧の形式として受理されない JSON 応答の本文。 */
+    /** 一覧またはその要素の形式として受理されない projects の値。 */
     body: null
   }, {
-    /** 一覧の形式として受理されない JSON 応答の本文。 */
+    /** 一覧またはその要素の形式として受理されない projects の値。 */
     body: {}
   }, {
-    /** 一覧の形式として受理されない JSON 応答の本文。 */
+    /** 一覧またはその要素の形式として受理されない projects の値。 */
     body: [{
       /** 文字列以外のプロジェクト名として拒否されるテスト値。 */
       name: 1
     }]
   }, {
-    /** 一覧の形式として受理されない JSON 応答の本文。 */
+    /** 一覧またはその要素の形式として受理されない projects の値。 */
     body: [{}]
-  }])('プロジェクト一覧APIの応答が一覧でないか要素が不正なときはエラーを返します ($body)', async ({ body }) => {
-    http.arrangeNextJsonResponse(body)
+  }])('本人情報取得APIのprojectsが一覧でないか要素が不正なときはエラーを返します ($body)', async ({ body }) => {
+    http.arrangeNextJsonResponse({ projects: body })
 
     await tested.getProjects().should.rejects.toThrow()
   })
