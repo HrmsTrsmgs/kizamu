@@ -81,7 +81,7 @@ public sealed class ProjectOperationsTests
     }
 
     /// <summary>保存先で対象が見つからなかった場合は、名前変更の呼び出し元にも失敗を返すことを確かめます。</summary>
-    [Fact(Skip = "06-業務-02 保存先が置き換えに失敗した場合の戻り値は未検証です。名前変更が失敗を返すことを確認するRedで解除します。")]
+    [Fact]
     public void 保存先が置き換えに失敗すると名前変更は失敗を返します()
     {
         Arrange置き換えの成否(成功: false);
