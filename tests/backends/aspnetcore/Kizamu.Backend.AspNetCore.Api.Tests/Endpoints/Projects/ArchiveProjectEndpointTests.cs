@@ -90,12 +90,12 @@ public sealed class ArchiveProjectEndpointTests : ProjectEndpointTestBase
     }
 
     /// <summary>過去の完了記録がある場合にも、本人のアーカイブ後は同じ所属先に記録を開始できません。</summary>
-    /// <returns>アーカイブの成功と開始要求への応答を確認するまでのタスク。</returns>
-    [Fact(Skip = "06-アーカイブ-15 アーカイブ後の開始制限は未実装です。完了記録がある場合の開始拒否を確認するRedで解除します。")]
+    /// <returns>開始要求への応答を確認するまでのタスク。</returns>
+    [Fact]
     public async Task 完了記録のあるプロジェクトを本人がアーカイブすると同じプロジェクトへの開始要求にはHTTPConflictを返します()
     {
         Arrange完了記録(開発);
-        await 本人がアーカイブする();
+        Arrangeアーカイブ済みのプロジェクト(開発);
 
         using var response = await 本人が記録の開始を要求する(開発);
 

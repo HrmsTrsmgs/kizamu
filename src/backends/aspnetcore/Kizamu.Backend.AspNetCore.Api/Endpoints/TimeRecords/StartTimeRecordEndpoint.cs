@@ -42,6 +42,10 @@ static class StartTimeRecordEndpoint
                             {
                                 return Results.NotFound();
                             }
+                            catch (ProjectArchivedException)
+                            {
+                                return Results.Conflict();
+                            }
                             catch (TimeRecordAlreadyRecordingException)
                             {
                                 return Results.Conflict();
