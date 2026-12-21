@@ -40,7 +40,7 @@ public sealed class ExcelImportViewModelTests
     }
 
     /// <summary>追記から再構築に変更できることを確認します。</summary>
-    [Fact(Skip = "再構築への選択変更をRedから確認するときに解除します。")]
+    [Fact]
     public void 追記を選んでから再構築を選ぶと選択中の取り込み方法が再構築になります()
     {
         tested.SelectMethod(ExcelImportMethod.Append);
