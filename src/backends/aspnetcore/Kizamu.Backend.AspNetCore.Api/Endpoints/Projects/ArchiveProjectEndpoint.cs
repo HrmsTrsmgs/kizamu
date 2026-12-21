@@ -11,7 +11,7 @@ static class ArchiveProjectEndpoint
     /// <param name="self">アーカイブ経路を追加するグループ。</param>
     extension(RouteGroupBuilder self)
     {
-        /// <summary>認証済み利用者のアーカイブ要求にHTTP 204で応答するPOST経路を追加します。</summary>
+        /// <summary>認証済み利用者のアーカイブ要求にHTTP 204で応答し、本人の保存先に対象がない場合はHTTP 404で応答するPOST経路を追加します。</summary>
         internal void MapArchiveProjectEndpoint()
         {
             self.MapPost(
