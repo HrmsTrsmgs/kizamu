@@ -52,13 +52,7 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
     /// 記録中の記録は按分の対象に含めず、一覧上で記録中の記録を指定した場合はnull。
     /// </returns>
     public TimeSpan? ApportionedDurationFor(TimeRecord record) =>
-        TimeRecordApportionment
-            .Calculate(
-                [
-                    .. from it in records
-                       where !it.IsRecording
-                       select it
-                ])
+        CalculateCompletedApportionments()
             .SingleOrDefault(it => it.Record.Id == record.Id)
                 ?.Duration;
 
@@ -69,13 +63,18 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
     public IReadOnlyList<TimeRecordApportionmentPeriod>? ApportionedPeriodsFor(TimeRecord record) =>
         record.IsRecording
             ? null
-            : TimeRecordApportionment.Calculate(
-                    [
-                        .. from it in records
-                           where !it.IsRecording
-                           select it
-                    ])
+            : CalculateCompletedApportionments()
                 .First(it => it.Record.Id == record.Id).Periods;
+
+    /// <summary>現在の終了済み記録を対象に、重複時間を按分します。</summary>
+    /// <returns>終了済み記録ごとの按分結果。</returns>
+    IReadOnlyList<TimeRecordApportionmentResult> CalculateCompletedApportionments() =>
+        TimeRecordApportionment.Calculate(
+            [
+                .. from it in records
+                   where !it.IsRecording
+                   select it
+            ]);
 
     /// <summary>初回一覧の取得が完了し、記録操作を受け付ける状態かどうかを取得します。</summary>
     public bool CanOperate => state == State.Ready;
