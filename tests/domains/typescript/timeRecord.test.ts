@@ -27,6 +27,18 @@ describe('TimeRecord', () => {
       tested.should.have.property('project', 開発)
     })
 
+    it('記録中の開始時刻を修正すると識別子と所属を保った記録中の新しい記録が返り元の記録は変わりません', () => {
+      /** 開始時刻を15分早めた修正後の時刻。 */
+      const 修正後の開始時刻 = 開始時刻.subtract({ minutes: 15 })
+      /** 修正によって返された記録。 */
+      const 修正後 = tested.correctStartTime(修正後の開始時刻)
+
+      修正後.should.toStrictEqual(new TimeRecord(記録ID, 修正後の開始時刻, null, 開発))
+      修正後.isRecording.should.equal(true)
+      tested.should.toStrictEqual(new TimeRecord(記録ID, 開始時刻, null, 開発))
+      tested.isRecording.should.equal(true)
+    })
+
     it('プロジェクトの記録を終了しても所属は変わりません', () => {
       tested.end(終了時刻).should.have.property('project', 開発)
     })

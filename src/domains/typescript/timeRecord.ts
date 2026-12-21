@@ -4,6 +4,15 @@ import type { Project } from './project.js'
 /** 開始時刻から終了時刻までの作業を表します。終了操作は新しい記録を返します。 */
 export class TimeRecord {
   /**
+   * 進行中の記録について、識別子と所属を保ち、元の記録を変えずに開始時刻を修正します。
+   * @param startedAt 修正後の開始時刻。
+   * @returns 指定した開始時刻を持つ進行中の新しい記録。
+   */
+  correctStartTime(startedAt: Temporal.Instant): TimeRecord {
+    return new TimeRecord(this.id, startedAt, null, this.project)
+  }
+
+  /**
    * 識別子と時刻を維持したまま記録の所属を変更します。元の記録は変更しません。
    * @param project 割り当てるプロジェクト。null は所属の解除を表します。
    * @returns 指定した所属を持つ新しい作業記録。
