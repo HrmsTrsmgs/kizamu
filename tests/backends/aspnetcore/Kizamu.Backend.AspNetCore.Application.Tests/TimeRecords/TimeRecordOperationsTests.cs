@@ -226,6 +226,32 @@ public sealed class TimeRecordOperationsTests
         更新後の記録.Should().Equal(new TimeRecord(記録.Id, 修正後の開始時刻, 修正後の終了時刻, 開発));
     }
 
+    /// <summary>本人の進行中記録の開始時刻を修正し、識別子と所属を保って記録中のまま保存することを確かめます。</summary>
+    [Fact]
+    public void 進行中記録の開始時刻を修正すると同じ識別子と所属で記録中のまま保存します()
+    {
+        var 記録 = ArrangeFor進行中記録の開始時刻を修正すると同じ識別子と所属で記録中のまま保存します(早い時刻, null, 開発);
+        var 修正後の開始時刻 = 早い時刻.AddMinutes(-15);
+
+        tested.CorrectStartTime(記録.Id, 修正後の開始時刻);
+
+        var 保存された記録 = 更新後の記録.Should().ContainSingle().Which;
+        保存された記録.Should().Be(new TimeRecord(記録.Id, 修正後の開始時刻, null, 開発));
+        保存された記録.IsRecording.Should().BeTrue();
+    }
+
+    /// <summary>本人の進行中記録を保存先に用意し、更新内容を観測できるようにします。</summary>
+    /// <param name="startedAt">保存済み記録の開始時刻。</param>
+    /// <param name="endedAt">保存済み記録の終了時刻。記録中の場合は null。</param>
+    /// <param name="project">保存済み記録の所属先。</param>
+    /// <returns>保存済みの記録。</returns>
+    TimeRecord ArrangeFor進行中記録の開始時刻を修正すると同じ識別子と所属で記録中のまま保存します(DateTimeOffset startedAt, DateTimeOffset? endedAt, Project? project)
+    {
+        var 記録 = Arrange更新対象の記録(startedAt, endedAt, project);
+        Arrange保存済みの一覧([記録]);
+        return 記録;
+    }
+
     /// <summary>本人の保存先に時刻修正の対象がない場合、記録の不在を示す例外が呼び出し側へ届くことを確かめます。</summary>
     [Fact]
     public void 本人の保存先にない記録の時刻修正を要求するとTimeRecordNotFoundExceptionが投げられます()

@@ -83,6 +83,14 @@ public sealed class TimeRecordOperations(
         });
     }
 
+    /// <summary>本人の進行中記録の開始時刻を修正し、同じ識別子と所属で記録中のまま保存します。</summary>
+    /// <param name="id">修正する記録の識別子。</param>
+    /// <param name="startedAt">修正後の開始時刻。</param>
+    /// <exception cref="TimeRecordNotFoundException">この利用者の保存先に指定した記録がない場合。</exception>
+    /// <exception cref="Kizamu.Domain.TimeRecordAlreadyEndedException">指定した記録が終了済みの場合。</exception>
+    public void CorrectStartTime(Guid id, DateTimeOffset startedAt) =>
+        repository.Update(id, record => record.CorrectStartTime(startedAt));
+
     /// <summary>取得時点で利用者が所有する記録を保存順に取得します。</summary>
     /// <returns>利用者の記録一覧。記録がなければ空です。記録中の終了時刻はnullです。</returns>
     public GetTimeRecordResult[] GetRecords() =>
