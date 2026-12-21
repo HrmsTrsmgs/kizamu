@@ -1,5 +1,5 @@
 import { act, render, screen } from '@testing-library/react'
-import { beforeEach, describe, it, vi, type Mock } from 'vitest'
+import { afterEach, beforeEach, describe, it, vi, type Mock } from 'vitest'
 import { should } from '../../../should.mjs'
 import App from '../../../../src/frontends/typescript/react/src/App'
 import { createProjectGatewayStub } from './test/createProjectGatewayStub'
@@ -23,18 +23,19 @@ vi.mock('../../../../src/frontends/typescript/react/src/components/timeRecords/A
   default: vi.fn(() => <div data-testid="authenticated-view" />),
 }))
 
+/** フッターに引き渡される正常性確認の接続先。 */
+const health: HealthGateway = { checkHealth: vi.fn() }
+/** ログイン欄へ渡す描画処理を識別するためのモック。 */
+const renderGoogleButton = vi.fn<RenderGoogleButton>()
+
 describe('App', () => {
   /** ログインごとに使う記録サービスの生成引数と回数を記録するモック。 */
   let createTimeRecords: Mock<(/** 認証結果として Google から受け取る ID トークン。 */ token: string) => TimeRecordGateway>
-  /** フッターに引き渡される正常性確認の接続先。 */
-  const health: HealthGateway = { checkHealth: vi.fn() }
-  /** ログイン欄へ渡す描画処理を識別するためのモック。 */
-  const renderGoogleButton = vi.fn<RenderGoogleButton>()
 
   beforeEach(() => {
     vi.clearAllMocks()
     createTimeRecords = vi.fn(() => createTimeRecordGatewayStub())
-    render(<App health={health} renderGoogleButton={renderGoogleButton} createTimeRecords={createTimeRecords} createProjects={createProjectGatewayStub} />)
+    アプリを表示する(createTimeRecords)
   })
 
   it('ログイン前は記録画面ではなくGoogleのログイン欄を表示します', () => {
@@ -113,6 +114,62 @@ describe('App', () => {
     return { 最初のサービス, 次のサービス }
   }
 })
+
+describe('Appの環境注記', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('環境注記を設定すると画面の見出し下にテキストとして表示します', () => {
+    /** HTMLタグとして処理されずに、そのまま表示されるべき注記。 */
+    const 注記 = '<strong>検証環境</strong>'
+    vi.stubEnv('VITE_ENVIRONMENT_NOTICE', 注記)
+
+    アプリを表示する()
+
+    /** 画面に表示された設定値そのものを持つ要素。 */
+    const 注記欄 = screen.getByText(注記)
+    注記欄.should.toBeVisible()
+    should.exist(注記欄.closest('header h1 ~ *'))
+  })
+
+  it('環境注記を設定していない場合は注記欄を表示しません', () => {
+    vi.stubEnv('VITE_ENVIRONMENT_NOTICE', undefined)
+
+    /** 描画されたアプリの要素を検索するためのコンテナ。 */
+    const { container } = アプリを表示する()
+
+    Array.from(container.querySelectorAll('header h1 ~ p'))
+      .filter(it => !it.textContent?.trim()).should.have.length(0)
+  })
+
+  it('環境注記が空文字の場合は注記欄を表示しません', () => {
+    vi.stubEnv('VITE_ENVIRONMENT_NOTICE', '')
+
+    /** 描画されたアプリの要素を検索するためのコンテナ。 */
+    const { container } = アプリを表示する()
+
+    Array.from(container.querySelectorAll('header h1 ~ p'))
+      .filter(it => !it.textContent?.trim()).should.have.length(0)
+  })
+
+  it('環境注記が空白だけの場合は注記欄を表示しません', () => {
+    vi.stubEnv('VITE_ENVIRONMENT_NOTICE', ' \t\r\n')
+
+    /** 描画されたアプリの要素を検索するためのコンテナ。 */
+    const { container } = アプリを表示する()
+
+    Array.from(container.querySelectorAll('header h1 ~ p'))
+      .filter(it => !it.textContent?.trim()).should.have.length(0)
+  })
+})
+
+/**
+ * 記録画面と認証欄のテスト用依存を使い、未ログインのアプリを描画します。
+ * @param createTimeRecords ログイン時に使う記録サービスの生成処理。省略時は既定の代役を作ります。
+ * @returns 初回描画したアプリを観測するためのテストライブラリの結果。
+ */
+function アプリを表示する(createTimeRecords: (/** 認証結果として Google から受け取る ID トークン。 */ token: string) => TimeRecordGateway = () => createTimeRecordGatewayStub()) {
+  return render(<App health={health} renderGoogleButton={renderGoogleButton} createTimeRecords={createTimeRecords} createProjects={createProjectGatewayStub} />)
+}
 
 /**
  * 直近に表示されたログイン欄を通して、指定した認証結果を親へ通知します。
