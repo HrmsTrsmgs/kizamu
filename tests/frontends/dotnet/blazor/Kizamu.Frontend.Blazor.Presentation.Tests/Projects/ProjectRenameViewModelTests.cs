@@ -4,7 +4,7 @@ using Kizamu.Frontend.Blazor.Presentation.Projects;
 
 namespace Kizamu.Frontend.Blazor.Presentation.Tests.Projects;
 
-/// <summary>名前変更の対象を切り替えた際の対象と入力状態を検証します。</summary>
+/// <summary>名前変更の対象と入力状態を検証します。</summary>
 public sealed class ProjectRenameViewModelTests
 {
     /// <summary>変更を保存せずに切り替えるたびに、名前変更の対象と入力欄が選んだプロジェクトとその現在名になります。</summary>
@@ -28,5 +28,14 @@ public sealed class ProjectRenameViewModelTests
 
         tested.ProjectName.Should().Be("開発");
         tested.TargetProject.Should().BeSameAs(開発);
+    }
+
+    /// <summary>作成直後の名前変更対象は未選択を表すnullです。</summary>
+    [Fact(Skip = "06-状態-01 切替テストでは初期の未選択状態を確認していません。初期状態の公開契約を独立して確認する工程で解除します。")]
+    public void 作成直後は名前変更の対象が未選択です()
+    {
+        var tested = new ProjectRenameViewModel();
+
+        tested.TargetProject.Should().BeNull();
     }
 }
