@@ -9,8 +9,8 @@ using Kizamu.Frontend.Blazor.TestSupport;
 namespace Kizamu.Frontend.Blazor.Client.Tests.DataExchange;
 
 using static TimeRecords.TimeRecordGatewayMocks;
-using static ExcelStreamContract;
 using static ExcelStreamTestSupport;
+using static Kizamu.TestSupport.TestCancellation;
 
 /// <summary>画面やHTTP、JavaScriptに依存しないExcel出力モデルの入力と出力の契約を検証します。</summary>
 public sealed class ExcelExportStreamViewModelTests
@@ -35,11 +35,11 @@ public sealed class ExcelExportStreamViewModelTests
     {
         var (開く, 開いた入力) = Arrange標準Excel();
         標準入力 = 開いた入力;
-        tested = CreateExport(() => Task.FromResult(開く()), SaveAsync);
+        tested = new(() => Task.FromResult(開く()), SaveAsync);
     }
 
     /// <summary>ひな型の選択だけでは出力が始まらないことを確認します。</summary>
-    [Fact(Skip = "[Excel出力Stream 1] Streamひな型の選択を実装するときに解除します。旧ExcelExportViewModelTestsの選択時未出力テストの置換候補です。")]
+    [Fact]
     public void Excelひな型の入力を指定しただけでは出力しません()
     {
         var (開く, _) = Arrange指定Excel();
@@ -50,7 +50,7 @@ public sealed class ExcelExportStreamViewModelTests
     }
 
     /// <summary>標準ひな型に本人の記録と登録プロジェクトを出力する契約を確認します。</summary>
-    [Fact(Skip = "[Excel出力Stream 2] 標準ひな型の取得から出力までをStream契約へ移すときに解除します。旧標準Excelへの出力テストの置換候補です。")]
+    [Fact]
     public async Task ひな型を指定せずに出力すると標準Excelに本人の記録とプロジェクトが入ります()
     {
         await tested.DownloadAsync(session);
@@ -70,7 +70,7 @@ public sealed class ExcelExportStreamViewModelTests
     }
 
     /// <summary>指定ひな型で残した列に本人の記録を入れ、標準ひな型を取得しないことを確認します。</summary>
-    [Fact(Skip = "[Excel出力Stream 3] 選択したひな型からの出力をStream契約へ移すときに解除します。旧指定Excelへの出力テストの置換候補です。")]
+    [Fact]
     public async Task 終了日時列を省いたExcelひな型の入力を指定して出力すると開始日時欄に値が入ります()
     {
         Arrangeひな型を選択した状態();
@@ -86,7 +86,7 @@ public sealed class ExcelExportStreamViewModelTests
     }
 
     /// <summary>ひな型を指定した時点では入力をまだ開かないことを確認します。</summary>
-    [Fact(Skip = "[Excel出力Stream 4] ひな型の入力を実行時まで開かない契約の実装時に解除します。")]
+    [Fact]
     public void Excelひな型の入力を指定しただけではストリームを開きません()
     {
         var (開く, 開いた入力) = Arrange指定Excel();
@@ -96,8 +96,33 @@ public sealed class ExcelExportStreamViewModelTests
         開いた入力.Should().BeEmpty();
     }
 
+    /// <summary>位置を変更できない指定ひな型の入力が出力時に開かれることを確認します。</summary>
+    [Fact]
+    public async Task 位置を変更できないExcelひな型を指定して出力すると指定入力を開きます()
+    {
+        var 開いた入力 = Arrangeひな型を選択した状態(forwardOnly: true);
+
+        await tested.DownloadAsync(session);
+
+        開いた入力.Should().ContainSingle();
+    }
+
+    /// <summary>位置を変更できない指定ひな型の列構成が出力に反映されることを確認します。</summary>
+    [Fact]
+    public async Task 位置を変更できないExcelひな型を指定して出力すると指定ひな型の列が残ります()
+    {
+        Arrangeひな型を選択した状態(forwardOnly: true);
+
+        await tested.DownloadAsync(session);
+
+        var (_, 内容) = 出力要求.Should().ContainSingle().Which;
+        using var stream = new MemoryStream(内容);
+        using var ブック = KizamuDataBook.Open(stream, allowMissingTargets: true);
+        ブック.TimeRecords.Columns.Select(it => it.Name).Should().Equal("開始日時");
+    }
+
     /// <summary>読み取り位置を移動できないひな型からもExcelを出力できることを確認します。</summary>
-    [Fact(Skip = "[Excel出力Stream 5] 位置の変更ができない入力からの出力契約の実装時に解除します。")]
+    [Fact]
     public async Task 位置を戻せないExcelひな型の入力からも出力できます()
     {
         Arrangeひな型を選択した状態(forwardOnly: true);
@@ -111,7 +136,7 @@ public sealed class ExcelExportStreamViewModelTests
     }
 
     /// <summary>標準ひな型からの出力が完了したら取得した入力を閉じることを確認します。</summary>
-    [Fact(Skip = "[Excel出力Stream 6] 標準ひな型の正常完了時の破棄契約の実装時に解除します。")]
+    [Fact]
     public async Task 標準Excelへの出力が完了すると出力モデルが開いた入力は閉じられます()
     {
         await tested.DownloadAsync(session);
@@ -120,7 +145,7 @@ public sealed class ExcelExportStreamViewModelTests
     }
 
     /// <summary>指定ひな型からの出力が完了したら開いた入力を閉じることを確認します。</summary>
-    [Fact(Skip = "[Excel出力Stream 7] 指定ひな型の正常完了時の破棄契約の実装時に解除します。")]
+    [Fact]
     public async Task 指定Excelへの出力が完了すると出力モデルが開いた入力は閉じられます()
     {
         var 開いた入力 = Arrangeひな型を選択した状態();
@@ -131,7 +156,7 @@ public sealed class ExcelExportStreamViewModelTests
     }
 
     /// <summary>ひな型の読み取りが失敗しても、開いた入力を閉じることを確認します。</summary>
-    [Fact(Skip = "[Excel出力Stream 8] ひな型読み取り失敗時の取得済み入力の破棄契約の実装時に解除します。")]
+    [Fact]
     public async Task 読み取りが失敗したひな型でも出力モデルが開いた入力は閉じられます()
     {
         var (開く, 開いた入力) = Arrange読み取りに失敗する入力();
@@ -145,12 +170,12 @@ public sealed class ExcelExportStreamViewModelTests
     }
 
     /// <summary>出力を受け取る処理が完了するまで読める状態を保ち、完了後は出力ストリームを閉じることを確認します。</summary>
-    [Fact(Skip = "[Excel出力Stream 9] 出力先の読み出し完了待ちと出力ストリームの破棄契約の実装時に解除します。")]
+    [Fact]
     public async Task 出力先が読み終えるまで出力は読み取ることができ読み終えると閉じられます()
     {
         var (tested, 渡された出力, 受け取り完了) = ArrangeFor出力先が読み終えるまで出力は読み取ることができ読み終えると閉じられます();
         var 操作 = tested.DownloadAsync(session);
-        var cancellationToken = TestContext.Current.CancellationToken;
+        var cancellationToken = CancellationToken;
 
         try
         {
@@ -180,7 +205,7 @@ public sealed class ExcelExportStreamViewModelTests
         var (開く, _) = Arrange標準Excel();
         var 渡された出力 = new TaskCompletionSource<Stream>(TaskCreationOptions.RunContinuationsAsynchronously);
         var 受け取り完了 = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var tested = CreateExport(() => Task.FromResult(開く()), (_, stream) =>
+        var tested = new ExcelExportViewModel(() => Task.FromResult(開く()), (_, stream) =>
         {
             渡された出力.SetResult(stream);
             return 受け取り完了.Task;
@@ -189,7 +214,7 @@ public sealed class ExcelExportStreamViewModelTests
     }
 
     /// <summary>受け取り処理の失敗後にもモデルが所有していた出力を閉じることを確認します。</summary>
-    [Fact(Skip = "[Excel出力Stream 10] 出力先の受け取り失敗時の出力ストリームの破棄契約の実装時に解除します。")]
+    [Fact]
     public async Task 出力先の受け取りが失敗した場合も出力ストリームを閉じます()
     {
         var (tested, 受け取った出力) = ArrangeFor出力先の受け取りが失敗した場合も出力ストリームを閉じます();
@@ -205,7 +230,7 @@ public sealed class ExcelExportStreamViewModelTests
     {
         var (開く, _) = Arrange標準Excel();
         List<Stream> 受け取った出力 = [];
-        return (CreateExport(() => Task.FromResult(開く()), (_, stream) =>
+        return (new ExcelExportViewModel(() => Task.FromResult(開く()), (_, stream) =>
         {
             受け取った出力.Add(stream);
             return Task.FromException(new IOException());
