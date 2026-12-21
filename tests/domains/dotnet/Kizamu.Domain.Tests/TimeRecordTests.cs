@@ -16,7 +16,7 @@ public sealed class TimeRecordTests
     /// <summary>固定の時刻に開始し、終了や経過時間の取得に使う進行中の記録です。</summary>
     readonly TimeRecord tested = TimeRecord.Start(開始時刻);
 
-    /// <summary>所属先を指定して復元した記録で、終了操作をまたいで同じプロジェクトを参照できることを検証します。</summary>
+    /// <summary>所属先を指定して復元した進行中の記録の所属と、終了や開始時刻の修正を検証します。</summary>
     public sealed class WithProjectTests
     {
         /// <summary>復元前後と終了後の所属を同じインスタンスで検証するプロジェクトです。</summary>
@@ -39,6 +39,19 @@ public sealed class TimeRecordTests
         public void プロジェクトの記録を終了しても所属は変わりません()
         {
             tested.End(終了時刻).Project.Should().Be(開発);
+        }
+        /// <summary>進行中の記録の開始時刻を修正しても識別子と所属、記録中の状態と元の記録が保たれることを検証します。</summary>
+        [Fact]
+        public void 進行中の記録の開始時刻を修正すると同じ識別子と所属で記録中のまま元の記録は変わりません()
+        {
+            var 修正後の開始時刻 = 開始時刻.AddMinutes(-15);
+
+            var 修正した記録 = tested.CorrectStartTime(修正後の開始時刻);
+
+            修正した記録.Should().Be(new TimeRecord(記録ID, 修正後の開始時刻, null, 開発));
+            修正した記録.IsRecording.Should().BeTrue();
+            tested.Should().Be(new TimeRecord(記録ID, 開始時刻, null, 開発));
+            tested.IsRecording.Should().BeTrue();
         }
     }
 

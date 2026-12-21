@@ -64,6 +64,11 @@ public sealed record TimeRecord
             ? throw new ArgumentException()
             : this with { StartedAt = startedAt, EndedAt = endedAt };
 
+    /// <summary>進行中の記録について、元の記録を変えずに識別子と所属を保ち、開始時刻を修正した進行中の記録を返します。</summary>
+    /// <param name="startedAt">修正後の開始時刻。</param>
+    /// <returns>指定した開始時刻を持つ進行中の作業記録。</returns>
+    public TimeRecord CorrectStartTime(DateTimeOffset startedAt) => this with { StartedAt = startedAt };
+
     /// <summary>作業記録が記録中かどうかを取得します。</summary>
     public bool IsRecording => EndedAt is null;
 
