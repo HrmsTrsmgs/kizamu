@@ -279,7 +279,7 @@ public sealed class ProjectApiClientTests : IDisposable
     [Theory]
     [InlineData("""{"name":"開発"}""")]
     [InlineData("""{"name":"開発","id":null}""")]
-    [InlineData("""{"name":"開発","id":123}""", Skip = "76-プロジェクト応答-15 登録応答の数値のidを拒否する対応時に解除します。")]
+    [InlineData("""{"name":"開発","id":123}""")]
     [InlineData("""{"id":"development"}""", Skip = "76-プロジェクト応答-16 登録応答のname欠落を拒否する対応時に解除します。")]
     [InlineData("""{"id":"development","name":null}""", Skip = "76-プロジェクト応答-17 登録応答のnullのnameを拒否する対応時に解除します。")]
     [InlineData("""{"id":"development","name":123}""", Skip = "76-プロジェクト応答-18 登録応答の数値のnameを拒否する対応時に解除します。")]
