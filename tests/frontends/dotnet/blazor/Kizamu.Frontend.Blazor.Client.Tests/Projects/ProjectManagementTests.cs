@@ -30,7 +30,7 @@ public sealed class ProjectManagementTests : IDisposable
 
     /// <summary>プロジェクト管理の一覧を表示していても、名前変更の対象が選択されるまでは名前変更ダイアログを表示しません。</summary>
     /// <returns>管理一覧の表示と名前変更ダイアログがないことの確認が完了するまでのタスク。</returns>
-    [Fact(Skip = "06-画面-13 現在の画面テストは名前変更の対象を選んだ後の表示を確認しています。未選択時に名前変更欄が表示されない接続を独立して確認する工程で解除します。")]
+    [Fact]
     public async Task 管理一覧を開いて名前変更の対象を選ぶ前は名前変更欄が表示されません()
     {
         var tested = await Arrangeプロジェクト管理一覧();
