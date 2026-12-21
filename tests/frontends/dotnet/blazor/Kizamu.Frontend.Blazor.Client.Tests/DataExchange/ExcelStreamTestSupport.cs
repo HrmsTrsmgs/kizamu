@@ -51,7 +51,7 @@ static class ExcelStreamTestSupport
 
     /// <summary>記入例のExcelを読み込みます。</summary>
     /// <returns>記入例の内容。</returns>
-    static byte[] ReadSample() =>
+    public static byte[] ReadSample() =>
         File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "DataExchange", "TestData", "KizamuDataSample.xlsx"));
 
     /// <summary>読み取りの失敗を記録するストリームです。</summary>
