@@ -74,8 +74,7 @@ public sealed class ProjectTabsViewModel
 
     /// <summary>アーカイブの成功を受けて、対象のプロジェクトをタブの候補から外します。</summary>
     /// <param name="project">アーカイブに成功したプロジェクト。</param>
-    /// <exception cref="NotImplementedException">アーカイブ成功の反映は未実装です。</exception>
-    public void ProjectArchived(Project project) => throw new NotImplementedException();
+    public void ProjectArchived(Project project) => tabs.Remove(project);
 
     /// <summary>一つ前のタブの位置を取得します。先頭からは末尾へ移動します。</summary>
     /// <param name="tabIndex"><see cref="Tabs"/> 内でフォーカスされているタブの位置。</param>

@@ -40,7 +40,7 @@ public sealed class ProjectTabsViewModelTests
 
     /// <summary>アーカイブ成功の通知を受けても、未指定と対象以外のプロジェクトを選択候補に残します。</summary>
     /// <returns>一覧の読み込みと通知後の候補の確認が終わるまでのタスク。</returns>
-    [Fact(Skip = "06-アーカイブ-17 アーカイブ成功の反映は未実装です。対象だけを候補から外すRedで解除します。")]
+    [Fact]
     public async Task アーカイブ成功の通知を受けると対象のプロジェクトだけがタブの候補から外れます()
     {
         var 開発 = new Project("開発", "development");
