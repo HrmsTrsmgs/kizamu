@@ -68,7 +68,8 @@ export class TimeRecordOperations {
    * @param startedAt 修正後の開始時刻。
    * @param endedAt 修正後の終了時刻。
    * @throws {TimeRecordNotFoundError} この利用者の保存先に指定した記録がない場合。
-   * @throws {TimeRecordOverlapError} 修正後の期間が同じプロジェクトの修正対象以外の記録と重なる場合。
+   * @throws {TimeRecordOverlapError} 同じプロジェクトまたは双方が所属なしの別の記録について、修正後の終了時刻がその開始時刻より後で、かつ、その記録が進行中か、修正後の開始時刻がその終了時刻より前の場合。終了時刻が開始時刻以前でも先に検査します。
+   * @throws {RangeError} 上記の重複条件に該当せず、修正後の終了時刻が開始時刻と同じか、それより前の場合。
    */
   correctTimes(id: string, startedAt: Temporal.Instant, endedAt: Temporal.Instant): void {
     this.repository.update(id,
