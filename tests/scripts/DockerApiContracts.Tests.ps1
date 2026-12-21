@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 param(
     [ValidateSet('AspNetCore-Clean', 'AspNetCore-Stale', 'Blazor-Clean', 'Blazor-Stale', 'Node-Clean', 'Node-Stale', 'React-Clean', 'React-Stale')]
-    [string[]]$RunCase = @('AspNetCore-Clean', 'AspNetCore-Stale', 'Blazor-Clean', 'Blazor-Stale', 'Node-Clean', 'Node-Stale', 'React-Clean'),
+    [string[]]$RunCase = @('AspNetCore-Clean', 'AspNetCore-Stale', 'Blazor-Clean', 'Blazor-Stale', 'Node-Clean', 'Node-Stale', 'React-Clean', 'React-Stale'),
     [string[]]$AdditionalSourceFiles = @()
 )
 $ErrorActionPreference = 'Stop'
@@ -118,7 +118,7 @@ function Test-DockerBuildGeneratesApiContracts([string]$Dockerfile, [bool]$Stale
     finally { Remove-Item -LiteralPath $fixture -Recurse -Force }
 }
 
-# このスクリプトは既存の通常テスト実行経路に未登録です。AspNetCore、Blazor、Nodeの各ケースとReact-Cleanを既定で実行し、React-StaleはRunCaseで個別に有効化します。
+# このスクリプトは既存の通常テスト実行経路に未登録です。全ケースを既定で実行し、RunCaseで個別に選択できます。
 $cases = @(
     @{ Id = 'AspNetCore-Clean'; Dockerfile = 'src/backends/aspnetcore/Dockerfile'; Stale = $false },
     @{ Id = 'AspNetCore-Stale'; Dockerfile = 'src/backends/aspnetcore/Dockerfile'; Stale = $true },
@@ -131,7 +131,7 @@ $cases = @(
 )
 foreach ($case in $cases) {
     if ($RunCase -notcontains $case.Id) {
-        Write-Output "SKIP $($case.Id): Docker個別ビルドの生成DTO対応が未実施。対象例のRed開始時に -RunCase $($case.Id) で有効化します。"
+        Write-Output "SKIP $($case.Id): RunCaseで選択されていません。"
         continue
     }
     Test-DockerBuildGeneratesApiContracts $case.Dockerfile $case.Stale
