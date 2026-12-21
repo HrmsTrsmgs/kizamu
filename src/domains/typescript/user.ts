@@ -1,9 +1,14 @@
+import type { Temporal } from 'temporal-polyfill'
 import { Project } from './project.js'
+import { TimeRecord } from './timeRecord.js'
 
 /** 作業時間を記録する利用者。 */
 export class User {
   /** 本人が登録したプロジェクト。 */
   private readonly registeredProjects: Project[] = []
+
+  /** 本人の作業記録。 */
+  private readonly records: TimeRecord[] = []
 
   /**
    * 利用者別のプロジェクトと記録を照合するための利用者を作成します。
@@ -16,6 +21,36 @@ export class User {
    * @returns 本人のプロジェクト。
    */
   get projects(): readonly Project[] { return this.registeredProjects }
+
+  /**
+   * 本人の作業記録を取得します。
+   * @returns 本人の作業記録。
+   */
+  timeRecords(): readonly TimeRecord[] { return this.records }
+
+  /**
+   * 本人の作業記録を開始します。
+   * @param at 開始時刻。
+   * @param project 本人の所属先。省略時は未指定。
+   * @returns 開始した作業記録。
+   */
+  startRecording(at: Temporal.Instant, project?: Project): TimeRecord {
+    const record = new TimeRecord(Math.random().toString(36), at, null, project)
+    this.records.push(record)
+    return record
+  }
+
+  /**
+   * 本人の作業記録を終了します。
+   * @param record 本人の終了対象の記録。
+   * @param at 終了時刻。
+   * @returns 終了した作業記録。
+   */
+  endRecording(record: TimeRecord, at: Temporal.Instant): TimeRecord {
+    const ended = record.end(at)
+    this.records[this.records.indexOf(record)] = ended
+    return ended
+  }
 
   /**
    * 指定された名前のプロジェクトを本人に登録します。

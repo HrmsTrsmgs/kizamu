@@ -23,18 +23,18 @@ public sealed class UserOwnershipContractTests
     }
 
     /// <summary>本人のプロジェクトで開始して終了すると所属と開始終了時刻が保持されます</summary>
-    [Fact(Skip = "[利用者所有 2] この例の Red 着手時に仮入口を対象の公開操作へ置き換えて解除します。")]
+    [Fact]
     public void 本人のプロジェクトで開始して終了すると所属と開始終了時刻が保持されます()
     {
         var user = new User("user-a");
         var project = user.RegisterProject("開発");
         var started = user.StartRecording(StartedAt, project);
         user.EndRecording(started, EndedAt);
-        var record = Assert.Single(user.TimeRecords());
-        Assert.NotNull(project.Id);
-        Assert.Equal(project.Id, record.Project?.Id);
-        Assert.Equal(StartedAt, record.StartedAt);
-        Assert.Equal(EndedAt, record.EndedAt);
+        var record = user.TimeRecords().Should().ContainSingle().Which;
+        project.Id.Should().NotBeNull();
+        (record.Project?.Id).Should().Be(project.Id);
+        record.StartedAt.Should().Be(StartedAt);
+        record.EndedAt.Should().Be(EndedAt);
     }
 
     /// <summary>他の利用者のプロジェクトでは記録を開始できません</summary>
@@ -167,25 +167,6 @@ static class UserOwnershipProposals
     /// <param name="records">置き換える作業記録。</param>
     /// <exception cref="NotImplementedException">仮入口のため常に送出します。</exception>
     public static void Rebuild(this User user, IReadOnlyList<Project> projects, IReadOnlyList<TimeRecord> records) => throw new NotImplementedException();
-    /// <summary>本人の記録を取得する仮入口です。</summary>
-    /// <param name="user">取得する本人。</param>
-    /// <returns>本人の作業記録の仮の一覧。</returns>
-    /// <exception cref="NotImplementedException">仮入口のため常に送出します。</exception>
-    public static IReadOnlyList<TimeRecord> TimeRecords(this User user) => throw new NotImplementedException();
-    /// <summary>本人の作業記録を開始する仮入口です。</summary>
-    /// <param name="user">開始する本人。</param>
-    /// <param name="at">開始時刻。</param>
-    /// <param name="project">本人の所属先。未指定の場合は null。</param>
-    /// <returns>開始した記録の仮の戻り値。</returns>
-    /// <exception cref="NotImplementedException">仮入口のため常に送出します。</exception>
-    public static TimeRecord StartRecording(this User user, DateTimeOffset at, Project? project = null) => throw new NotImplementedException();
-    /// <summary>本人の作業記録を終了する仮入口です。</summary>
-    /// <param name="user">終了する本人。</param>
-    /// <param name="record">本人の終了対象の記録。</param>
-    /// <param name="at">終了時刻。</param>
-    /// <returns>終了した記録の仮の戻り値。</returns>
-    /// <exception cref="NotImplementedException">仮入口のため常に送出します。</exception>
-    public static TimeRecord EndRecording(this User user, TimeRecord record, DateTimeOffset at) => throw new NotImplementedException();
 }
 /// <summary>他人のプロジェクトを指定した場合の仮の失敗型です。</summary>
 sealed class ProjectNotOwnedException : Exception;

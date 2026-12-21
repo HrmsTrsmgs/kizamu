@@ -16,14 +16,14 @@ it('[利用者所有 1] 本人がプロジェクトを登録すると本人の�
   user.projects.should.toStrictEqual([project])
 })
 
-it.skip('[利用者所有 2] 本人のプロジェクトで開始して終了すると所属と開始終了時刻が保持されます（次の Red 着手時に仮入口を切替）', () => {
-  const user = createUser('user-a')
+it('[利用者所有 2] 本人のプロジェクトで開始して終了すると所属と開始終了時刻が保持されます', () => {
+  const user = new User('user-a')
   const project = user.registerProject('開発')
   const started = user.startRecording(startedAt, project)
   user.endRecording(started, endedAt)
-  expect(project.id).toBeDefined()
-  expect(user.timeRecords()).toHaveLength(1)
-  expect(user.timeRecords()[0]).toMatchObject({ project: { id: project.id }, startedAt, endedAt })
+  should.exist(project.id)
+  user.timeRecords().should.have.length(1)
+  user.timeRecords()[0].should.toMatchObject({ project: { id: project.id }, startedAt, endedAt })
 })
 
 it.skip('[利用者所有 3] 他の利用者のプロジェクトでは記録を開始できません（次の Red 着手時に仮入口を切替）', () => {
