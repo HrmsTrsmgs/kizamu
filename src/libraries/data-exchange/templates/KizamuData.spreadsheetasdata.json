@@ -5,6 +5,7 @@
   "TimeRecords.終了日時": "EndedAt",
   "TimeRecords.プロジェクト番号": "ProjectNumber",
   "TimeRecords.プロジェクト": "ProjectName",
+  "TimeRecords.実時間": "ActualTime",
   "Projects.番号": "Number",
   "Projects.プロジェクト名": "Name",
   "Projects.アーカイブ済み": "IsArchived"

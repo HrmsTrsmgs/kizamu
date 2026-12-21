@@ -52,6 +52,22 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     }
 
     /// <summary>
+    /// 標準ひな型に24時間を超える終了済み記録の実時間を Excel の値として出力することを確認します。
+    /// </summary>
+    [Fact]
+    public void 標準Excelひな型に24時間を超える終了済み記録を出力すると実時間が入ります()
+    {
+        using var 標準ひな型 = ArrangeStandardTemplate();
+        var 終了日時 = 開始日時.AddHours(26).AddMinutes(15);
+
+        ExcelTimeRecordExporter.Export(
+            [TimeRecord.Start(開始日時).End(終了日時)], registeredProjects: [], template: 標準ひな型, destination: 出力);
+
+        using var ブック = OpenExportedDataBook();
+        ブック.TimeRecords.Single().ActualTime.Should().Be(DateTime.FromOADate(new TimeSpan(26, 15, 0).TotalDays));
+    }
+
+    /// <summary>
     /// 作業記録の所属先でもある登録プロジェクトの名前が、標準ひな型のプロジェクト表に一度だけ入ることを確認します。
     /// </summary>
     [Fact]

@@ -89,7 +89,7 @@ public static partial class ExcelTimeRecordExporter
     /// 番号を付けた作業記録を、作業記録表の行に変換します。
     /// </summary>
     /// <param name="record">行に変換する、所属先の番号を付けた作業記録。</param>
-    /// <returns>開始日時、終了日時、所属先の番号と名前を入れた作業記録表の行。</returns>
+    /// <returns>開始日時、終了日時、実時間、所属先の番号と名前を入れた作業記録表の行。記録中は終了日時と実時間が空欄です。</returns>
     [MapNestedProperties(nameof(NumberedTimeRecord.Record))]
     [MapProperty($"{nameof(NumberedTimeRecord.Record)}.{nameof(TimeRecord.Project)}.{nameof(Project.Name)}", nameof(TimeRecordRow.ProjectName))]
     private static partial TimeRecordRow ToTimeRecordRow(NumberedTimeRecord record);
@@ -122,5 +122,13 @@ public static partial class ExcelTimeRecordExporter
     /// </summary>
     /// <param name="Record">作業記録。</param>
     /// <param name="ProjectNumber">所属先のファイル内の番号。所属がない場合は <see langword="null"/>。</param>
-    private sealed record NumberedTimeRecord(TimeRecord Record, int? ProjectNumber);
+    private sealed record NumberedTimeRecord(TimeRecord Record, int? ProjectNumber)
+    {
+        /// <summary>
+        /// 終了済み記録の実時間を Excel の期間シリアル値に対応する日時として取得します。実行中の場合は空欄です。
+        /// </summary>
+        public DateTime? ActualTime => Record.EndedAt is { } endedAt
+            ? DateTime.FromOADate(Record.DurationAt(endedAt).TotalDays)
+            : null;
+    }
 }
