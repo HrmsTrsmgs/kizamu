@@ -138,8 +138,7 @@ function Test-InvalidIdIsRejectedBeforeDocker {
 }
 
 Test-DefaultRunsAllCasesInDefinitionOrder
-# Skip selection-02: レビューと解除の了承待ち。了承後に実行する。
-# Test-ReversedSelectionRunsInDefinitionOrder
+Test-ReversedSelectionRunsInDefinitionOrder
 # Skip selection-03: レビューと解除の了承待ち。了承後に実行する。
 # Test-EmptySelectionSkipsAllCases
 # Skip selection-04: レビューと解除の了承待ち。了承後に実行する。
