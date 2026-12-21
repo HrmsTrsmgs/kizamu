@@ -124,13 +124,11 @@ public sealed class ProjectApiClientTests : IDisposable
             it => it.WithStrictOrdering());
     }
 
-    /// <summary>本人情報の projects 配列が空でも一覧取得は成功し、空の一覧を返すことを確かめます。</summary>
+    /// <summary>本人情報取得 API に認証付き GET を1回送り、projects 配列が空でも空の一覧を返すことを確かめます。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
-    [Fact(Skip = "07-本人取得-09 本人情報の空のプロジェクト一覧は未検証です。Blazorで本人情報のprojects配列が空の場合を確認するときに解除します。")]
+    [Fact]
     public async Task 本人情報取得APIのJSON応答のprojectsが空配列の場合も空のプロジェクト一覧を取得できます()
     {
-        handler.RespondWithJson(new { projects = Array.Empty<object>() });
-
         var projects = await tested.GetProjectsAsync();
 
         handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Get, "/api/me", "Bearer id-token", Times.Once());
