@@ -71,20 +71,6 @@ describe('ProjectOperations', () => {
     調査.should.have.property('id').that.is.a('string').and.matches(/\S/).and.not.equal(開発.id)
   })
 
-  // 06-業務-03 名前変更時の置き換え要求は未検証です。指定した識別子と新しい名前で一度だけ要求し成功を返すことを確認するRedで解除します。
-  test.skip('指定した識別子と新しい名前で一度だけ置き換えを要求し成功を返します', () => {
-    arrangeFor指定した識別子と新しい名前で一度だけ置き換えを要求し成功を返します()
-
-    tested.rename('development', '製品開発').should.equal(true)
-
-    repository.replace.should.toHaveBeenCalledExactlyOnceWith(new Project('製品開発', 'development'))
-  })
-
-  /** 保存先がプロジェクトの置き換えに成功するようにします。 */
-  function arrangeFor指定した識別子と新しい名前で一度だけ置き換えを要求し成功を返します() {
-    repository.replace.mockReturnValue(true)
-  }
-
   // 06-業務-04 保存先が置き換えに失敗した場合の戻り値は未検証です。名前変更が失敗を返すことを確認するRedで解除します。
   test.skip('保存先が置き換えに失敗すると名前変更は失敗を返します', () => {
     tested.rename('development', '製品開発').should.equal(false)
