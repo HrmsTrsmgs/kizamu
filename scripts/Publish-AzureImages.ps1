@@ -15,6 +15,7 @@ WindowsでDockerを実行するWSLディストリビューション名。
 System.Object
 Docker CLIの標準出力。
 .NOTES
+環境変数KIZAMU_ENVIRONMENT_NOTICEを画面イメージのビルドに渡します。未設定、空文字または空白のみの場合、注記は表示されません。
 この呼び出し専用の認証領域を使用し、成功・失敗のどちらでも処理後に片付けます。
 #>
 param(

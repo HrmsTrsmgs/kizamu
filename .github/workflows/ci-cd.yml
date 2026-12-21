@@ -73,4 +73,5 @@ jobs:
         shell: pwsh
         env:
           GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+          KIZAMU_ENVIRONMENT_NOTICE: ${{ vars.KIZAMU_ENVIRONMENT_NOTICE }}
         run: ./scripts/Deploy-AzureDemo.ps1 -ImageTag $env:GITHUB_SHA
