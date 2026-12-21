@@ -5,6 +5,8 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'test/ExpectedCalls.ps1')
 $temporaryFiles = [Collections.Generic.List[string]]::new()
 $authDirectories = [Collections.Generic.List[string]]::new()
+# ビルドで受け取った引数の境界を、コマンド文字列の照合とは別に確認します。
+$imageBuildArguments = [Collections.Generic.List[object]]::new()
 $deployScript = Join-Path $PSScriptRoot '../../scripts/Deploy-AzureDemo.ps1'
 $publishScript = Join-Path $PSScriptRoot '../../scripts/Publish-AzureImages.ps1'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
@@ -92,7 +94,7 @@ function Register-AuthDirectory([string]$Path) {
 System.Object
 照合した呼び出しに設定した標準出力。
 .NOTES
-専用の認証領域と引数を確認し、実際のDocker操作は行いません。
+専用の認証領域と引数を確認し、ビルドで受け取った引数の配列も記録します。実際のDocker操作は行いません。
 #>
 function Invoke-FakeDocker([object[]]$Arguments, [object[]]$LoginInput) {
     $parts = @($Arguments)
@@ -106,6 +108,7 @@ function Invoke-FakeDocker([object[]]$Arguments, [object[]]$LoginInput) {
     if ($parts[2] -eq 'login') {
         if ($LoginInput.Count -ne 1 -or $LoginInput[0] -cne 'fixture-login-input') { throw 'ログイン入力が異なります。' }
     }
+    if ($parts[2] -eq 'build') { $imageBuildArguments.Add($parts.Clone()) }
     $parts = @($parts | ForEach-Object { ([string]$_).Replace($dockerRoot, '<root>') })
     Complete-Call "docker $($parts -join ' ')"
 }
@@ -247,10 +250,12 @@ function Expect-Registry {
 Windowsでビルド元のパス変換が失敗するケースを指定します。
 .PARAMETER AuthPathFailure
 Windowsで認証領域のパス変換が失敗するケースを指定します。
+.PARAMETER NoticeBuildArguments
+注記を渡すイメージのキーと、そのイメージに期待する注記のビルド引数の対応。
 .NOTES
 失敗を指定した地点までだけ期待呼び出しに登録します。
 #>
-function Expect-Publish([switch]$BuildFailure, [switch]$PushFailure, [switch]$LoginFailure, [switch]$RootPathFailure, [switch]$AuthPathFailure) {
+function Expect-Publish([switch]$BuildFailure, [switch]$PushFailure, [switch]$LoginFailure, [switch]$RootPathFailure, [switch]$AuthPathFailure, [hashtable]$NoticeBuildArguments = @{}) {
     Expect-Registry
     if ($IsWindows) {
         if ($RootPathFailure) { Expect-Call 'wslpath <root>' -ExitCode 7; return }
@@ -266,6 +271,7 @@ function Expect-Publish([switch]$BuildFailure, [switch]$PushFailure, [switch]$Lo
         $target = "$registry/$($row.Repository):$tag"
         $build = "docker --config <auth> build --file <root>/$($row.Dockerfile) --tag $target"
         if ($row.Google) { $build += " --build-arg GOOGLE_CLIENT_ID=$clientId" }
+        if ($NoticeBuildArguments.ContainsKey($row.Key)) { $build += " --build-arg $($NoticeBuildArguments[$row.Key])" }
         if ($BuildFailure) {
             Expect-Call "$build <root>" -ExitCode 7
             return
@@ -326,6 +332,20 @@ function Expect-PublicHealthChecks {
 
 <#
 .SYNOPSIS
+イメージを新規発行して配備し、四つの公開画面を確認する一連のCLIとHTTP呼び出しを期待値として登録します。
+.PARAMETER NoticeBuildArguments
+注記を渡すイメージのキーと、そのイメージに期待する注記のビルド引数の対応。
+#>
+function Expect-NewImageDeployment([hashtable]$NoticeBuildArguments = @{}) {
+    Expect-Template 'foundation' $false
+    Expect-Registry
+    Expect-Publish -NoticeBuildArguments $NoticeBuildArguments
+    Expect-Template 'apps' $false
+    Expect-PublicHealthChecks
+}
+
+<#
+.SYNOPSIS
 配備またはイメージ発行のケースを実行し、終了理由・呼び出し履歴・一時領域の片付けを確認します。
 .PARAMETER Options
 配備またはイメージ発行スクリプトへ追加で渡すケースの設定。
@@ -365,7 +385,9 @@ function Invoke-DeploymentCase([hashtable]$Options, [string]$ExpectedError, [swi
 }
 
 $configPath = [IO.Path]::GetTempFileName()
+$originalNotice = $env:KIZAMU_ENVIRONMENT_NOTICE
 try {
+    $env:KIZAMU_ENVIRONMENT_NOTICE = $null
     @{
         resourceGroup = 'test-group'; location = 'test-location'; registryName = 'test-registry'
         registrySku = 'test-sku'; environmentName = 'test-env'; logsName = 'test-logs'
@@ -411,17 +433,37 @@ try {
     Invoke-DeploymentCase @{ ImageTag = $tag; UseExistingImages = $true } -ExpectedError 'blazor-aspnet-app の公開経路を確認できませんでした: 画面の応答が不正です。'
     Write-Output 'HTTP OK以外の画面応答では従来どおり再試行し、失敗を報告します。'
 
-    Expect-Template 'foundation' $false
-    Expect-Registry
-    Expect-Publish
-    Expect-Template 'apps' $false
-    Expect-PublicHealthChecks
+    Expect-NewImageDeployment
     $output = @(Invoke-DeploymentCase @{ ImageTag = $tag })
     if ($output -notcontains 'mock-login-output') { throw 'Dockerログインの出力が転送されていません。' }
     foreach ($row in $rows) {
         if ($output -notcontains "mock-build-$($row.Key)" -or $output -notcontains "mock-push-$($row.Key)") { throw 'ビルドまたはpushの出力が転送されていません。' }
     }
     Write-Output '通常配備では4イメージを順にビルド・pushし、画面用2件だけにGoogle設定を渡します。'
+
+    $noticeBuildArguments = @{
+        blazor = 'ENVIRONMENT_NOTICE_JSON="テスト用の注記 \"確認\""'
+        react = 'VITE_ENVIRONMENT_NOTICE=テスト用の注記 "確認"'
+    }
+    $imageBuildArguments.Clear()
+    try {
+        $env:KIZAMU_ENVIRONMENT_NOTICE = 'テスト用の注記 "確認"'
+        Expect-NewImageDeployment -NoticeBuildArguments $noticeBuildArguments
+
+        [void](Invoke-DeploymentCase @{ ImageTag = $tag })
+
+        foreach ($key in $noticeBuildArguments.Keys) {
+            $builds = @($imageBuildArguments.Where({ $_ -ccontains $taggedImages[$key] }))
+            if ($builds.Count -ne 1) { throw "$key のビルドを1回期待しました。" }
+            $noticeIndex = [Array]::IndexOf($builds[0], $noticeBuildArguments[$key])
+            if ($noticeIndex -lt 1 -or $builds[0][$noticeIndex - 1] -cne '--build-arg') {
+                throw "$key で注記の値が一つのビルド引数として渡されていません。"
+            }
+        }
+    } finally {
+        $env:KIZAMU_ENVIRONMENT_NOTICE = $null
+    }
+    Write-Output '環境注記を通常配備で画面用2件だけにビルド引数として渡します。'
 
     Expect-Template 'foundation' $true -ExitCode 7
     Invoke-DeploymentCase @{ Preview = $true } -ExpectedError 'Azure CLIが失敗しました: az deployment group'
@@ -451,5 +493,6 @@ try {
     Invoke-DeploymentCase @{} -ExpectedError 'デプロイにはImageTagを指定してください。'
     Write-Output '照合・パス変換・ログイン・ビルド・pushの失敗時とタグ欠落時は後続処理を行わず、生成した一時領域を片付けます。'
 } finally {
+    $env:KIZAMU_ENVIRONMENT_NOTICE = $originalNotice
     [IO.File]::Delete($configPath)
 }

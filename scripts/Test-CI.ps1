@@ -12,6 +12,9 @@ Node.js、npmの復元済み依存関係、.NET SDKが利用可能な環境が�
 $ErrorActionPreference = 'Stop'
 Push-Location (Join-Path $PSScriptRoot '..')
 try {
+    dotnet tool restore
+    if ($LASTEXITCODE -ne 0) { throw '.NETツールの復元に失敗しました。' }
+    ./scripts/Generate-ApiContracts.ps1
     npm run lint
     if ($LASTEXITCODE -ne 0) { throw 'npm lintに失敗しました。' }
     npm run build

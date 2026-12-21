@@ -32,6 +32,9 @@ type AppProps = {
  * @returns アプリの見出し、現在の認証状態に応じた操作画面と接続状態の表示。
  */
 export default function App({ health, createTimeRecords, createProjects, renderGoogleButton }: AppProps) {
+  /** 環境ごとに表示する注記。未設定または空白の場合は表示しません。 */
+  const environmentNotice = import.meta.env.VITE_ENVIRONMENT_NOTICE
+
   /** 現在のセッションと、ログイン・ログアウト・再認証の通知先。 */
   const { session, isAuthenticationRequired, signIn, signOut, requireAuthentication } = useRecordingSession(createTimeRecords, createProjects)
 
@@ -39,6 +42,9 @@ export default function App({ health, createTimeRecords, createProjects, renderG
     <main>
       <header className="app-header">
         <h1>Kizamu</h1>
+        {environmentNotice?.trim() && (
+          <p>{environmentNotice}</p>
+        )}
         <p className="app-description">作業時間を記録します。</p>
       </header>
       {session

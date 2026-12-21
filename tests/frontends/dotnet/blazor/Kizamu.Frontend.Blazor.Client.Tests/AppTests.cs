@@ -11,6 +11,7 @@ using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 using Kizamu.Frontend.Blazor.Presentation.Projects;
 using Kizamu.Frontend.Blazor.Presentation.Authentication;
 using Kizamu.Frontend.Blazor.TestSupport;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 
@@ -108,6 +109,43 @@ public sealed class AppTests : IDisposable
     public void 画面の見出しにアプリ名を表示します()
     {
         Tested.Find("h1").TextContent.Should().Be("Kizamu");
+    }
+
+    /// <summary>設定された環境注記を、ログインしていなくても主見出しの後に文字列として表示することを確かめます。</summary>
+    [Fact]
+    public void 環境注記を設定すると画面の見出し下にテキストとして表示します()
+    {
+        const string 注記 = "<strong>検証環境</strong>";
+        Arrange環境注記を設定する(注記);
+
+        Tested.FindAll("header h1 ~ *").Select(it => it.TextContent).Should().Contain(注記);
+    }
+
+    /// <summary>環境注記の設定キーが存在しない場合に空の表示領域を作らないことを確かめます。</summary>
+    [Fact]
+    public void 環境注記を設定していない場合は注記欄を表示しません()
+    {
+        context.Services.AddSingleton<IConfiguration>(new ConfigurationManager());
+
+        Tested.FindAll("header h1 ~ p").Should().NotContain(it => string.IsNullOrWhiteSpace(it.TextContent));
+    }
+
+    /// <summary>環境注記を空文字で設定した場合に空の表示領域を作らないことを確かめます。</summary>
+    [Fact]
+    public void 環境注記が空文字の場合は注記欄を表示しません()
+    {
+        Arrange環境注記を設定する("");
+
+        Tested.FindAll("header h1 ~ p").Should().NotContain(it => string.IsNullOrWhiteSpace(it.TextContent));
+    }
+
+    /// <summary>空白だけの環境注記に対して空の表示領域を作らないことを確かめます。</summary>
+    [Fact]
+    public void 環境注記が空白だけの場合は注記欄を表示しません()
+    {
+        Arrange環境注記を設定する(" \t\r\n");
+
+        Tested.FindAll("header h1 ~ p").Should().NotContain(it => string.IsNullOrWhiteSpace(it.TextContent));
     }
 
     /// <summary>画面のフッターにサーバー接続状態のコンポーネントを配置します。</summary>
@@ -238,6 +276,241 @@ public sealed class AppTests : IDisposable
         await プロジェクト名を入力する(projectName);
     }
 
+    /// <summary>登録成功後は開いたダイアログを閉じ終えてから取り除きます。</summary>
+    [Fact]
+    public async Task 登録成功後は開いたダイアログを閉じ終えてから取り除きます()
+    {
+        var (module, 閉じる処理, 開いたダイアログ) = await ArrangeFor登録成功後は開いたダイアログを閉じ終えてから取り除きます();
+
+        var 登録 = Tested.Find(".project-register-button").ClickAsync(new());
+
+        var 呼び出し = module.VerifyInvoke("closeModal");
+        呼び出し.Arguments.Should().ContainSingle().Which.Should().Be(開いたダイアログ);
+        Tested.FindAll("dialog").Should().ContainSingle();
+        閉じる処理.SetVoidResult();
+        await 登録;
+        Tested.WaitForAssertion(() => Tested.FindAll("dialog").Should().BeEmpty());
+    }
+
+    /// <summary>実際の登録ダイアログを開き、有効なプロジェクト名を入力します。</summary>
+    async Task<(BunitJSModuleInterop Module, JSRuntimeInvocationHandler Close, object? OpenedElement)>
+        ArrangeFor登録成功後は開いたダイアログを閉じ終えてから取り除きます()
+    {
+        var dialog = await Arrange実際のダイアログを開きます();
+        Tested.Find("dialog input").Change("プロジェクトA");
+        return dialog;
+    }
+
+    /// <summary>モーダルの表示完了前に登録に成功した場合も、終了完了までダイアログを保持します。</summary>
+    [Fact]
+    public async Task モーダル表示の完了前に登録に成功すると終了完了後にダイアログを除去します()
+    {
+        var (module, pending, 閉じる呼び出し, 開いたダイアログ, 開く操作) =
+            await ArrangeForモーダル表示の完了前に登録に成功すると終了完了後にダイアログを除去します();
+        await using var 保留 = pending;
+
+        var 登録 = 保留.操作を記録(Tested.Find(".project-register-button").ClickAsync(new()));
+        Tested.WaitForAssertion(() => プロジェクトタブ.Get(it => it.ViewModel).Registration.IsOpen.Should().BeFalse());
+        await Tested.InvokeAsync(() =>
+        {
+            登録.IsCompleted.Should().BeFalse();
+            module.VerifyNotInvoke("closeModal");
+            Tested.FindAll("dialog").Should().ContainSingle();
+        });
+        保留.表示を完了();
+        await 開く操作.WaitAsync(TimeSpan.FromSeconds(1), Xunit.TestContext.Current.CancellationToken);
+        await 閉じる呼び出し.WaitAsync(TimeSpan.FromSeconds(1), Xunit.TestContext.Current.CancellationToken);
+        await Tested.InvokeAsync(() => { module.VerifyInvoke("closeModal"); });
+        module.VerifyInvoke("closeModal").Arguments.Should().ContainSingle().Which.Should().Be(開いたダイアログ);
+        Tested.FindAll("dialog").Should().ContainSingle();
+        保留.終了を完了();
+        await 登録.WaitAsync(TimeSpan.FromSeconds(1), Xunit.TestContext.Current.CancellationToken);
+        Tested.WaitForAssertion(() => Tested.FindAll("dialog").Should().BeEmpty());
+    }
+
+    /// <summary>実際のダイアログの表示と終了を保留し、有効なプロジェクト名を入力します。</summary>
+    async Task<(BunitJSModuleInterop Module, 保留したダイアログ操作 Pending, Task CloseCalled,
+        object? OpenedElement, Task Open)> ArrangeForモーダル表示の完了前に登録に成功すると終了完了後にダイアログを除去します()
+    {
+        var module = Arrange実際のダイアログ();
+        var (show, showCalled) = ArrangeJavaScript呼び出しを保留(module, "showModal");
+        var (close, closeCalled) = ArrangeJavaScript呼び出しを保留(module, "closeModal");
+        var pending = new 保留したダイアログ操作(show, close);
+        try
+        {
+            await ログインする();
+            var open = pending.操作を記録(追加ダイアログを開く());
+            await showCalled.WaitAsync(TimeSpan.FromSeconds(1), Xunit.TestContext.Current.CancellationToken);
+            await Tested.InvokeAsync(() => { module.VerifyInvoke("showModal"); });
+            var openedElement = module.VerifyInvoke("showModal").Arguments.Should().ContainSingle().Which;
+            openedElement.ShouldBeElementReferenceTo(Tested.Find("dialog"));
+            Tested.Find("dialog input").Change("プロジェクトA");
+            return (module, pending, closeCalled, openedElement, open);
+        }
+        catch
+        {
+            await pending.DisposeAsync();
+            throw;
+        }
+    }
+
+    /// <summary>JavaScript呼び出しの開始を通知し、応答を保留します。</summary>
+    static (JSRuntimeInvocationHandler Handler, Task Called) ArrangeJavaScript呼び出しを保留(
+        BunitJSModuleInterop module, string identifier)
+    {
+        var called = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var handler = module.SetupVoid(identifier, _ => { called.TrySetResult(); return true; });
+        return (handler, called.Task);
+    }
+
+    /// <summary>保留した応答と開始済み操作の寿命を管理します。</summary>
+    sealed class 保留したダイアログ操作(JSRuntimeInvocationHandler show, JSRuntimeInvocationHandler close) : IAsyncDisposable
+    {
+        /// <summary>保留した表示応答です。</summary>
+        readonly JSRuntimeInvocationHandler show = show;
+        /// <summary>保留した終了応答です。</summary>
+        readonly JSRuntimeInvocationHandler close = close;
+        /// <summary>解放後に完了を待つ操作です。</summary>
+        readonly List<Task> operations = [];
+        /// <summary>表示応答の解放済み状態です。</summary>
+        bool showCompleted;
+        /// <summary>終了応答の解放済み状態です。</summary>
+        bool closeCompleted;
+
+        /// <summary>開始した操作を後始末の対象として記録します。</summary>
+        public Task 操作を記録(Task operation)
+        {
+            operations.Add(operation);
+            return operation;
+        }
+
+        /// <summary>保留した表示を完了します。</summary>
+        public void 表示を完了()
+        {
+            show.SetVoidResult();
+            showCompleted = true;
+        }
+
+        /// <summary>保留した終了を完了します。</summary>
+        public void 終了を完了()
+        {
+            close.SetVoidResult();
+            closeCompleted = true;
+        }
+
+        /// <summary>未完了の応答を解放し、開始した操作の終了を一定時間待ちます。</summary>
+        public async ValueTask DisposeAsync()
+        {
+            if (!showCompleted) 表示を完了();
+            if (!closeCompleted) 終了を完了();
+            foreach (var operation in operations) await 保留解除後の操作を待ちます(operation);
+        }
+    }
+
+    /// <summary>時間内の完了を待ち、それ以降を含めて失敗を観測します。</summary>
+    static async Task 保留解除後の操作を待ちます(Task operation)
+    {
+        _ = operation.ContinueWith(
+            static task => _ = task.Exception,
+            CancellationToken.None,
+            TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
+#pragma warning disable xUnit1051 // テストが取り消されても、解放後の処理を待ちます。
+        await Task.WhenAny(operation, Task.Delay(TimeSpan.FromSeconds(1), CancellationToken.None));
+#pragma warning restore xUnit1051
+    }
+
+    /// <summary>キャンセル後は標準モーダルを閉じ終えてからdialog要素を外します。</summary>
+    [Fact]
+    public async Task キャンセル後は標準モーダルを閉じ終えてからdialog要素を外します()
+    {
+        var (module, 閉じる処理, 開いたダイアログ) = await Arrange実際のダイアログを開きます();
+
+        var キャンセル = Tested.Find(".project-cancel-button").ClickAsync(new());
+
+        var 呼び出し = module.VerifyInvoke("closeModal");
+        呼び出し.Arguments.Should().ContainSingle().Which.Should().Be(開いたダイアログ);
+        Tested.FindAll("dialog").Should().ContainSingle();
+        閉じる処理.SetVoidResult();
+        await キャンセル;
+        Tested.FindAll("dialog").Should().BeEmpty();
+    }
+
+    /// <summary>登録通信中にキャンセルした後、遅れて成功してもダイアログを再表示しません。</summary>
+    [Fact]
+    public async Task 登録通信中にキャンセルした後に成功応答が届いてもダイアログを再表示しません()
+    {
+        var 応答 = new TaskCompletionSource<Project>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var (gateway, pending) = await Arrange登録応答を保留したダイアログ(応答);
+        await using var 保留 = pending;
+
+        var 登録 = 保留.操作を記録(Tested.Find(".project-register-button").ClickAsync(new()));
+        gateway.ShouldHaveReceivedRegistrationRequest("プロジェクトA", Times.Once());
+        var キャンセル = 保留.操作を記録(Tested.Find(".project-cancel-button").ClickAsync(new()));
+        保留.終了を完了();
+        await キャンセル.WaitAsync(TimeSpan.FromSeconds(1), Xunit.TestContext.Current.CancellationToken);
+        Tested.FindAll("dialog").Should().BeEmpty();
+
+        応答.SetResult(new Project("プロジェクトA"));
+        await 登録.WaitAsync(TimeSpan.FromSeconds(1), Xunit.TestContext.Current.CancellationToken);
+
+        Tested.FindAll("dialog").Should().BeEmpty();
+    }
+
+    /// <summary>登録応答を待つ間にキャンセルして開き直すと、先の登録成功後も新しいダイアログと入力を保ちます。</summary>
+    [Fact]
+    public async Task 登録応答を待つ間にキャンセルして開き直すと先の登録成功後も新しいダイアログと入力を保ちます()
+    {
+        var 応答 = new TaskCompletionSource<Project>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var (_, pending) = await Arrange登録応答を保留したダイアログ(応答);
+        await using var 保留 = pending;
+
+        var 登録 = 保留.操作を記録(Tested.Find(".project-register-button").ClickAsync(new()));
+        var キャンセル = 保留.操作を記録(Tested.Find(".project-cancel-button").ClickAsync(new()));
+        保留.終了を完了();
+        await キャンセル.WaitAsync(TimeSpan.FromSeconds(1), Xunit.TestContext.Current.CancellationToken);
+        await 追加ダイアログを開く();
+        Tested.Find("dialog input").Change("プロジェクトB");
+
+        応答.SetResult(new Project("プロジェクトA"));
+        await 登録.WaitAsync(TimeSpan.FromSeconds(1), Xunit.TestContext.Current.CancellationToken);
+
+        プロジェクトタブ.Get(it => it.ViewModel).Tabs.Select(it => it?.Name).Should().Equal(null, "プロジェクトA");
+        Tested.FindAll("dialog").Should().ContainSingle();
+        Tested.Find("dialog input").GetAttribute("value").Should().Be("プロジェクトB");
+    }
+
+    /// <summary>登録応答とダイアログ終了、開始済み操作の寿命を管理します。</summary>
+    sealed class 保留した登録操作(TaskCompletionSource<Project> response, JSRuntimeInvocationHandler close) : IAsyncDisposable
+    {
+        /// <summary>解放後に完了を待つ操作です。</summary>
+        readonly List<Task> operations = [];
+        /// <summary>終了応答の解放済み状態です。</summary>
+        bool closeCompleted;
+
+        /// <summary>開始した操作を後始末の対象として記録します。</summary>
+        public Task 操作を記録(Task operation)
+        {
+            operations.Add(operation);
+            return operation;
+        }
+
+        /// <summary>保留した終了を完了します。</summary>
+        public void 終了を完了()
+        {
+            close.SetVoidResult();
+            closeCompleted = true;
+        }
+
+        /// <summary>未完了の応答を解放し、開始した操作の終了を待ちます。</summary>
+        public async ValueTask DisposeAsync()
+        {
+            if (!closeCompleted) 終了を完了();
+            response.TrySetResult(new Project("プロジェクトA"));
+            foreach (var operation in operations) await 保留解除後の操作を待ちます(operation);
+        }
+    }
+
     /// <summary>タブで選んだプロジェクトをタブと記録画面の両方へ渡します。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
@@ -305,10 +578,58 @@ public sealed class AppTests : IDisposable
         await 追加ダイアログを開く();
     }
 
+    /// <summary>登録応答を保留し、実際のダイアログにプロジェクト名を入力します。</summary>
+    async Task<(IProjectGateway Gateway, 保留した登録操作 Pending)>
+        Arrange登録応答を保留したダイアログ(TaskCompletionSource<Project> response)
+    {
+        var gateway = ProjectGatewayMocks.Create();
+        gateway.RespondWithRegistration(response.Task);
+        Arrangeプロジェクトサービスの生成(_ => gateway);
+        var (_, close, _) = await Arrange実際のダイアログを開きます();
+        var pending = new 保留した登録操作(response, close);
+        try
+        {
+            Tested.Find("dialog input").Change("プロジェクトA");
+            return (gateway, pending);
+        }
+        catch
+        {
+            await pending.DisposeAsync();
+            throw;
+        }
+    }
+
+    /// <summary>実際の登録ダイアログを開き、閉じる処理を後から完了できるようにします。</summary>
+    async Task<(BunitJSModuleInterop Module, JSRuntimeInvocationHandler Close, object? OpenedElement)>
+        Arrange実際のダイアログを開きます()
+    {
+        var module = Arrange実際のダイアログ();
+        module.SetupVoid("showModal", _ => true).SetVoidResult();
+        var close = module.SetupVoid("closeModal", _ => true);
+        await Arrange追加ダイアログ();
+
+        var openedElement = module.VerifyInvoke("showModal").Arguments.Should().ContainSingle().Which;
+        openedElement.ShouldBeElementReferenceTo(Tested.Find("dialog"));
+        return (module, close, openedElement);
+    }
+
+    /// <summary>登録ダイアログのスタブを外し、JavaScriptモジュールを準備します。</summary>
+    BunitJSModuleInterop Arrange実際のダイアログ()
+    {
+        var dialogFactory = context.ComponentFactories.Single(it => it.CanCreate(typeof(ProjectRegistrationDialog)));
+        context.ComponentFactories.Remove(dialogFactory);
+        return context.JSInterop.SetupModule("./project-registration-dialog.js");
+    }
+
     /// <summary>認証結果ごとにどの記録サービスを使うかをテスト側で指定します。</summary>
     /// <param name="create">ログイン時の認証結果からテスト用記録サービスを生成する関数。</param>
     void Arrange記録サービスの生成(Func<string, ITimeRecordGateway> create) =>
         context.Services.AddSingleton(create);
+
+    /// <summary>画面描画前に、環境設定から指定の注記を取得できるようにします。</summary>
+    /// <param name="notice">環境注記として設定する未加工の文字列。</param>
+    void Arrange環境注記を設定する(string notice) =>
+        context.Services.AddSingleton<IConfiguration>(new ConfigurationManager { ["EnvironmentNotice"] = notice });
 
     /// <summary>ログイン時に生成されるプロジェクトサービスをテスト用に差し替えます。</summary>
     /// <param name="create">ログイン時の認証結果からテスト用プロジェクトサービスを生成する関数。</param>

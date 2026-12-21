@@ -1,10 +1,17 @@
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS contracts
+WORKDIR /src
+COPY dotnet-tools.json ./
+COPY contracts/ contracts/
+RUN dotnet tool restore && dotnet tool run nswag run contracts/nswag.json
+
 FROM node:24.18.0-bookworm-slim AS base
 WORKDIR /app
 
 FROM base AS build
 COPY package.json package-lock.json ./
 COPY tsconfig.base.json tsconfig.node-next.json ./
-COPY src/api/typescript/ src/api/typescript/
+COPY src/api/typescript/package.json src/api/typescript/package.json
+COPY --from=contracts /src/src/api/typescript/apiContracts.d.ts src/api/typescript/apiContracts.d.ts
 COPY src/domains/typescript/ src/domains/typescript/
 COPY src/backends/node/ src/backends/node/
 RUN npm ci --workspace=kizamu-backend-node

@@ -71,6 +71,13 @@ public sealed class ProjectRegistrationViewModelTests
             tested = Arrange名前入力済みのダイアログ(ProjectGatewayMocks.Create(), 登録されたプロジェクト.Add);
         }
 
+        /// <summary>ダイアログを閉じた登録の結果を返します。</summary>
+        [Fact]
+        public async Task 登録成功でダイアログを閉じるとtrueを返します()
+        {
+            (await tested.RegisterAsync()).Should().BeTrue();
+        }
+
         /// <summary>プロジェクトの追加をキャンセルすると追加ダイアログが閉じます。</summary>
         [Fact]
         public void プロジェクトの追加をキャンセルすると追加ダイアログが閉じます()
@@ -146,6 +153,13 @@ public sealed class ProjectRegistrationViewModelTests
             tested = Arrange登録に失敗する名前入力済みのダイアログ(new InvalidOperationException(), 登録されたプロジェクト.Add);
         }
 
+        /// <summary>通常の登録失敗の結果を返します。</summary>
+        [Fact]
+        public async Task 登録に失敗するとfalseを返します()
+        {
+            (await tested.RegisterAsync()).Should().BeFalse();
+        }
+
         /// <summary>登録に失敗すると入力した名前を保持します。</summary>
         /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
         [Fact]
@@ -199,6 +213,13 @@ public sealed class ProjectRegistrationViewModelTests
             tested = Arrange登録に失敗する名前入力済みのダイアログ(new AuthenticationRequiredException(), _ => { });
         }
 
+        /// <summary>認証切れ時の登録結果を返します。</summary>
+        [Fact]
+        public async Task 登録時に認証切れになるとfalseを返します()
+        {
+            (await tested.RegisterAsync()).Should().BeFalse();
+        }
+
         /// <summary>登録時に認証を確認できないと再認証が必要になります。</summary>
         /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
         [Fact]
@@ -220,12 +241,114 @@ public sealed class ProjectRegistrationViewModelTests
         }
     }
 
+    /// <summary>キャンセル前の登録が成功した場合も、新しい下書きと開いた状態を保ち、登録結果を一覧へ渡します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact]
+    public async Task 先の登録が成功しても開き直した追加ダイアログと下書きを保持します()
+    {
+        var 応答 = Arrange登録の応答を保留();
+        const string 新しい下書き = "プロジェクトB";
+
+        tested.Open();
+        tested.ProjectName = プロジェクトA.Name;
+        var 最初の登録 = tested.RegisterAsync();
+        tested.Cancel();
+        tested.Open();
+        tested.ProjectName = 新しい下書き;
+        応答.SetResult(プロジェクトA);
+        await 最初の登録;
+
+        登録されたプロジェクト.Should().ContainSingle().Which.Should().BeSameAs(プロジェクトA);
+        tested.IsOpen.Should().BeTrue();
+        tested.ProjectName.Should().Be(新しい下書き);
+    }
+
+    /// <summary>キャンセル前の登録が通常の失敗で終わった場合、開き直したダイアログには失敗を表示しません。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact]
+    public async Task 先の登録が失敗しても開き直した追加ダイアログに失敗を表示しません()
+    {
+        var 応答 = Arrange登録の応答を保留();
+
+        tested.Open();
+        var 最初の登録 = tested.RegisterAsync();
+        tested.Cancel();
+        tested.Open();
+        応答.SetException(new InvalidOperationException());
+        await 最初の登録;
+
+        tested.IsRegistrationFailed.Should().BeFalse();
+    }
+
+    /// <summary>キャンセル前の登録が通常の失敗で終わっても、開き直したダイアログで新しい名前の入力を続けられます。</summary>
+    /// <returns>先の登録が失敗し、ダイアログの開閉状態と下書きの検証が完了するまでのタスク。</returns>
+    [Fact]
+    public async Task 先の登録が失敗しても開き直した追加ダイアログと下書きを保持します()
+    {
+        var 応答 = Arrange登録の応答を保留();
+        const string 新しい下書き = "プロジェクトB";
+
+        tested.Open();
+        tested.ProjectName = プロジェクトA.Name;
+        var 最初の登録 = tested.RegisterAsync();
+        tested.Cancel();
+        tested.Open();
+        tested.ProjectName = 新しい下書き;
+        応答.SetException(new InvalidOperationException());
+        await 最初の登録;
+
+        tested.IsOpen.Should().BeTrue();
+        tested.ProjectName.Should().Be(新しい下書き);
+    }
+
+    /// <summary>キャンセル前の登録が認証切れになった場合は、開き直した後も再認証が必要になります。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact]
+    public async Task 先の登録が認証切れになると開き直した後も再認証が必要になります()
+    {
+        var 応答 = Arrange登録の応答を保留();
+
+        tested.Open();
+        var 最初の登録 = tested.RegisterAsync();
+        tested.Cancel();
+        tested.Open();
+        応答.SetException(new AuthenticationRequiredException());
+        await 最初の登録;
+
+        tested.IsAuthenticationRequired.Should().BeTrue();
+    }
+
+    /// <summary>キャンセル後の旧登録の結果を返します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact]
+    public async Task キャンセル後に先の登録が成功するとfalseを返します()
+    {
+        var 応答 = Arrange登録の応答を保留();
+        tested.Open();
+        var 登録 = tested.RegisterAsync();
+        tested.Cancel();
+        tested.Open();
+        応答.SetResult(プロジェクトA);
+        (await 登録).Should().BeFalse();
+    }
+
+    /// <summary>応答待ちの重複操作の結果を返します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact]
+    public async Task 登録応答待ちの重複操作はfalseを返します()
+    {
+        Arrange登録の応答を保留();
+        var 最初の登録 = tested.RegisterAsync();
+
+        await tested.Awaiting(it => it.RegisterAsync()).Should().CompleteWithinAsync(TimeSpan.FromSeconds(1)).WithResult(false);
+    }
+
     /// <summary>登録の応答を待っている間は重ねて登録しません。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task 登録の応答を待っている間は重ねて登録しません()
     {
-        var 応答 = ArrangeFor登録の応答を待っている間は重ねて登録しません();
+        var 応答 = Arrange登録の応答を保留();
 
         var 最初の登録 = tested.RegisterAsync();
         var 二度目の登録 = tested.RegisterAsync();
@@ -233,15 +356,6 @@ public sealed class ProjectRegistrationViewModelTests
         await Task.WhenAll(最初の登録, 二度目の登録);
 
         gateway.ShouldHaveReceivedRegistrationRequest("", Times.Once());
-    }
-
-    /// <summary>プロジェクト登録の応答を保留し、後から確定したプロジェクトを返せるようにします。</summary>
-    /// <returns>プロジェクトの登録応答を後から完了させるための完了源。</returns>
-    TaskCompletionSource<Project> ArrangeFor登録の応答を待っている間は重ねて登録しません()
-    {
-        var response = new TaskCompletionSource<Project>();
-        gateway.RespondWithRegistration(response.Task);
-        return response;
     }
 
     /// <summary>登録の失敗後は再度登録できます。</summary>
@@ -287,5 +401,14 @@ public sealed class ProjectRegistrationViewModelTests
         registration.Open();
         registration.ProjectName = "プロジェクトA";
         return registration;
+    }
+
+    /// <summary>プロジェクト登録の応答を保留し、後から確定したプロジェクトを返せるようにします。</summary>
+    /// <returns>プロジェクトの登録応答を後から完了させるための完了源。</returns>
+    TaskCompletionSource<Project> Arrange登録の応答を保留()
+    {
+        var response = new TaskCompletionSource<Project>();
+        gateway.RespondWithRegistration(response.Task);
+        return response;
     }
 }

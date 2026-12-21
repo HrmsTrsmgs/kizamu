@@ -175,8 +175,14 @@ function Assert-ApiPersistence($App, $Foundation, [string]$ContainerImage, [stri
             $lastStage -match '(?im)^\s*(?:ARG|ENV)\s+[^\r\n]*\bAPP_UID\b') {
             throw "$($App.name) の公式イメージまたはAPP_UIDの設定が想定と異なります。"
         }
-    } elseif ($base -cne 'base' -or $stages[1] -cnotmatch '(?im)^node:24\.18\.0-bookworm-slim\s+AS\s+base\s*$') {
-        throw "$($App.name) の公式イメージが想定と異なります。"
+    } else {
+        $baseStages = @($stages | Select-Object -Skip 1 -SkipLast 1 | ForEach-Object {
+            ($_ -split '\r?\n', 2)[0].Trim()
+        } | Where-Object { $_ -match '\s+AS\s+base$' })
+        if ($base -cne 'base' -or $baseStages.Count -ne 1 -or
+            $baseStages[0] -notmatch '^node:24\.18\.0-bookworm-slim\s+AS\s+base$') {
+            throw "$($App.name) の公式イメージが想定と異なります。"
+        }
     }
     if ($options['uid'] -cne "$Uid" -or $options['file_mode'] -cnotmatch '^0?[0-7]{3}$' -or $options['dir_mode'] -cnotmatch '^0?[0-7]{3}$') {
         throw "$($App.name) のマウント所有者またはモードが設定されていません。"

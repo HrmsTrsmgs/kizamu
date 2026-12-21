@@ -53,6 +53,8 @@ az bicep install --version v0.49.2
 
 初回セットアップとは別に、同じGitHub Environmentへ `GOOGLE_CLIENT_ID` を手動で登録する。値には既存のGoogle OAuth WebクライアントIDを使う。Google側の承認済みJavaScript生成元には、`infra/azure/demo.json` の4画面に対応するHTTPSオリジンを登録する。1つのWebクライアントIDには複数のオリジンを登録できる。公開前に実際の4画面URLと登録内容を照合する。[Googleの設定手順](https://developers.google.com/identity/oauth2/web/guides/get-google-api-clientid)
 
+画面のヘッダーに環境固有の注記を表示する場合は、同じGitHub Environmentの変数 `KIZAMU_ENVIRONMENT_NOTICE` に表示するプレーンテキストを設定する。未設定、空文字または空白のみの場合は表示しない。値は次回の画面イメージのビルド時にBlazorとReactへ組み込まれるため、変数の変更だけでは公開済みイメージに反映されない。既存イメージの再利用ではなく、新しいイメージをビルドして配備する。
+
 通常のCI用IDにはロールを付与する権限を与えない。初回セットアップを繰り返しても、同じ対象への同じロールを重複作成しない。既存Environmentに異なるブランチ規則や保護設定がある場合は、上書きする前に停止する。
 
 OIDC subjectはGitHubの現在設定から取得する。所有者・リポジトリIDを含む形式にも対応する。独自にカスタマイズしたsubjectは自動で変更しない。[GitHubのOIDC設定](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-azure)、[subject形式](https://docs.github.com/en/actions/reference/security/oidc)

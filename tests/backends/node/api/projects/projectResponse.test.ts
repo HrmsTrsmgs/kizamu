@@ -6,6 +6,6 @@ test('識別子があるプロジェクトは名前と識別子を持つ応答DT
   toProjectResponse(new Project('review', 'project')).should.toStrictEqual({ name: 'review', id: 'project' })
 })
 
-test('識別子がないプロジェクトのJSONではidを省略します', () => {
-  JSON.parse(JSON.stringify(toProjectResponse(new Project('review')))).should.toStrictEqual({ name: 'review' })
+test('識別子がないプロジェクトを応答DTOに変換するとエラーになります', () => {
+  (() => toProjectResponse(new Project('review'))).should.throw()
 })
