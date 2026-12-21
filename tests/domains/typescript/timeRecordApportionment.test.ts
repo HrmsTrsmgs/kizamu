@@ -82,7 +82,7 @@ describe('TimeRecordApportionment', () => {
       .map(it => it.duration.total('minutes')).should.deep.equal([60])
   })
 
-  test.skip('均等按分 1: 異なるプロジェクトの二件が完全に重なると各記録に半分ずつ計上します（独立したサイクルで確認するため保留。完全に重なる記録の計算に着手するときに解除）', () => {
+  test('異なるプロジェクトの二件が完全に重なると各記録に半分ずつ計上します', () => {
     /** 9時から10時までの一件目の記録です。 */
     const 記録A = arrange記録('A', arrange時刻(9), arrange時刻(10))
     /** 一件目と同じ時間帯の別プロジェクトの記録です。 */
