@@ -1,3 +1,4 @@
+using Kizamu.Frontend.Blazor.Infrastructure.DataExchange;
 using Kizamu.Frontend.Blazor.Presentation.DataExchange;
 using Microsoft.AspNetCore.Components.Forms;
 
@@ -13,14 +14,11 @@ enum ExcelImportMethod
 }
 
 /// <summary>本人のデータをExcelから取り込む画面の状態を管理します。</summary>
-sealed class ExcelImportViewModel
+/// <param name="gateway">本人のデータの取り込み先。</param>
+sealed class ExcelImportViewModel(IDataImportGateway gateway)
 {
     /// <summary>取り込み時に選択された入力を開く操作です。</summary>
     Func<Stream>? openRead;
-
-    /// <summary>本人のデータの取り込み先を指定します。</summary>
-    /// <param name="gateway">本人のデータの取り込み先。現段階では保持も使用もしません。</param>
-    public ExcelImportViewModel(IDataImportGateway gateway) { }
 
     /// <summary>選択中の取り込み方法を取得します。</summary>
     public ExcelImportMethod Method { get; private set; } = ExcelImportMethod.Rebuild;
@@ -41,8 +39,17 @@ sealed class ExcelImportViewModel
     /// <param name="method">選択する取り込み方法。</param>
     public void SelectMethod(ExcelImportMethod method) => Method = method;
 
-    /// <summary>選択中の方法とファイルで本人のデータを取り込みます。</summary>
+    /// <summary>選択中の方法とファイルで本人のデータを取り込みます。入力を開き、処理終了時に破棄します。</summary>
+    /// <remarks>呼び出し前に入力を選択し、CanImport を確認してください。</remarks>
+    /// <exception cref="NotImplementedException">再構築は未実装です。</exception>
     /// <returns>選択内容の保存操作が完了したことを示すタスク。</returns>
-    /// <exception cref="NotImplementedException">現段階ではこの操作は未実装です。</exception>
-    public Task ImportAsync() => throw new NotImplementedException();
+    public async Task ImportAsync()
+    {
+        if (Method != ExcelImportMethod.Append)
+            throw new NotImplementedException();
+
+        using var source = openRead!();
+        var (records, projects) = ExcelTimeRecordImporter.Import(source);
+        await gateway.AppendAsync(projects, records);
+    }
 }
