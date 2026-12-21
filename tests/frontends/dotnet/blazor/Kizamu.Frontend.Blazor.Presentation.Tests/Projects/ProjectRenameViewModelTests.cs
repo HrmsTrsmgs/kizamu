@@ -42,7 +42,7 @@ public sealed class ProjectRenameViewModelTests
     }
 
     /// <summary>作成直後の名前変更対象は未選択を表すnullです。</summary>
-    [Fact(Skip = "06-状態-01 切替テストでは初期の未選択状態を確認していません。初期状態の公開契約を独立して確認する工程で解除します。")]
+    [Fact]
     public void 作成直後は名前変更の対象が未選択です()
     {
         tested.TargetProject.Should().BeNull();
