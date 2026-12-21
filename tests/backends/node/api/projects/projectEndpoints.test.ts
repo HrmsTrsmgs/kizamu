@@ -249,12 +249,13 @@ describe('本人が開発プロジェクトを登録済みのとき', () => {
       ])
     })
 
-    // 06-アーカイブ-14 アーカイブ後の開始制限は未実装です。別のプロジェクトでの開始と所属を確認するRedで解除します。
-    test.skip('開発をアーカイブしても調査で記録を開始すると HTTP Created を返し応答JSONの所属は調査です', async () => {
+    test('開発をアーカイブしても調査で記録を開始すると HTTP Created を返し応答JSONの所属は調査です', async () => {
+      /** 開始先として登録し、応答の所属と照合する調査の識別子。 */
       const 調査ID = 'research'
       arrangeSavedProjects(defaultUser, new Project('調査', 調査ID))
-      await 本人がアーカイブする()
+      arrangeArchivedProject(開発)
 
+      /** 調査への記録開始要求に対する応答。 */
       const response = await 本人が記録の開始を要求する(調査ID)
 
       response.statusCode.should.equal(HttpStatus.HTTP_STATUS_CREATED)
@@ -270,6 +271,14 @@ describe('本人が開発プロジェクトを登録済みのとき', () => {
 
       response.statusCode.should.equal(HttpStatus.HTTP_STATUS_CONFLICT)
     })
+
+    /**
+     * 本人の保存先にあるプロジェクトをアーカイブ済みに置き換えます。
+     * @param project 本人の保存先に登録済みのプロジェクト。
+     */
+    function arrangeArchivedProject(project: Project) {
+      repositories.for(new User(defaultUser)).replace(project.archive())
+    }
 
     /**
      * 本人の作業記録に、指定のプロジェクトで完了した一件を保存します。
