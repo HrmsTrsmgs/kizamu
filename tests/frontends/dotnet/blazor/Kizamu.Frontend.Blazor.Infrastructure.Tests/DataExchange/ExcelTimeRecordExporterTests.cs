@@ -68,6 +68,21 @@ public sealed class ExcelTimeRecordExporterTests : IDisposable
     }
 
     /// <summary>
+    /// 標準ひな型に記録中の作業記録を出力すると実時間が空欄になることを確認します。
+    /// </summary>
+    [Fact]
+    public void 標準Excelひな型に記録中の作業記録を出力すると実時間は空欄です()
+    {
+        using var 標準ひな型 = ArrangeStandardTemplate();
+
+        ExcelTimeRecordExporter.Export(
+            [TimeRecord.Start(開始日時)], registeredProjects: [], template: 標準ひな型, destination: 出力);
+
+        using var ブック = OpenExportedDataBook();
+        ブック.TimeRecords.Single().ActualTime.Should().BeNull();
+    }
+
+    /// <summary>
     /// 作業記録の所属先でもある登録プロジェクトの名前が、標準ひな型のプロジェクト表に一度だけ入ることを確認します。
     /// </summary>
     [Fact]
