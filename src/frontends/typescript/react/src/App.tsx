@@ -39,6 +39,7 @@ export default function App({ health, createTimeRecords, createProjects, renderG
     <main>
       <header className="app-header">
         <h1>Kizamu</h1>
+        <p>{import.meta.env.VITE_ENVIRONMENT_NOTICE}</p>
         <p className="app-description">作業時間を記録します。</p>
       </header>
       {session
