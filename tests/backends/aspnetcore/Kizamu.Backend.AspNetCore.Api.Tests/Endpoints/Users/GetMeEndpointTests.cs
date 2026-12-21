@@ -124,7 +124,7 @@ public sealed class GetMeEndpointTests(
 
     /// <summary>認証と要求元の両条件を満たさない場合、要求元の拒否が優先されることを確かめます。</summary>
     /// <returns>テスト操作と検証の完了を表すタスク。</returns>
-    [Fact(Skip = "07-本人取得-15 要求元と認証の優先順は未検証です。ASP.NET Coreで両条件を満たさない要求を確認するときに解除します。")]
+    [Fact]
     public async Task 認証情報と同一オリジンを欠く本人情報要求にはHTTPForbiddenが返ります()
     {
         using var response = await HTTP要求を送る(HttpMethod.Get, "/api/me", null);
