@@ -109,7 +109,7 @@ public sealed class ExcelImportViewModelTests
     }
 
     /// <summary>追記から再構築への切り替えだけでは保存要求を送らないことを確認します。</summary>
-    [Fact(Skip = "再構築への切り替えだけでは保存要求を送らないことをRedから確認するときに解除します。")]
+    [Fact]
     public void 再構築に切り替えただけでは保存要求を送りません()
     {
         tested.SelectFile(開かれない入力);
