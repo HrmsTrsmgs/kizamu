@@ -1,14 +1,14 @@
 # TDDの入口
 
-[共通版の選び方](../../AGENTS.md#共通版の選び方) で対応版を確認できたら、共通Skill `tdd-workflow` を使う。それ以外は [同梱の進行手順](tdd-context/run.md) を使う。固有の制約と記録先は [AGENTS.md](../../AGENTS.md) に従う。
+[共通版の選び方](../../AGENTS.md#共通版の選び方) で対応版を確認できたら、共通Skill `tdd-workflow` を使う。それ以外は [同梱の進行手順](tdd-workflow/run.md) を使う。固有の制約と記録先は [AGENTS.md](../../AGENTS.md) に従う。
 
-進行役は選んだ進行手順とモデル方針、委任された工程担当は同じ側の [工程共通](tdd-context/common.md) と担当工程だけを読む。共通Skillと参照版を混用しない。レビュー・コミット・段階停止の詳細は進行手順に集約する。
+進行役は選んだ進行手順とモデル方針、委任された工程担当は同じ側の [工程共通](tdd-workflow/common.md) と担当工程だけを読む。共通Skillと参照版を混用しない。レビュー・コミット・段階停止の詳細は進行手順に集約する。
 
-- [テスト記述・Skip解除](tdd-context/test-writing.md)
-- [Red](tdd-context/red.md)
-- [Green](tdd-context/green.md)
-- [Refactor](tdd-context/refactor.md)
-- [モデル方針（工程開始前に確認）](tdd-context/models.md)
+- [テスト記述・Skip解除](tdd-workflow/test-writing.md)
+- [Red](tdd-workflow/red.md)
+- [Green](tdd-workflow/green.md)
+- [Refactor](tdd-workflow/refactor.md)
+- [モデル方針（工程開始前に確認）](tdd-workflow/models.md)
 
 ## モデル割り当てと引き継ぎ
 
@@ -46,7 +46,7 @@ Claude Codeで委任するときは、共通版のClaude Codeのモデル方針�
 | Refactorの実施（Green後・単独） | TDD進行役と同じ | TDD進行役と同じ |
 | テスト・Green後・単独Refactorの判定と再判定 | 最低 `claude-sonnet-5-5`。TDD進行役の設定がそれより高ければTDD進行役と同じ | 最低 `high`。TDD進行役の設定がそれより高ければ引き継ぐ |
 
-すでに動いているTDD進行役では、現在の有効な設定を基準にする。判定担当をTDD進行役と同じモデルで起動できなければ理由を報告し、`claude-sonnet-5-5` で `high` を使えるか確認する。判定の下限を満たす担当がいなければ、判定は未実施と報告し、その判定を必要とする次の工程は保留する。それ以外の組み合わせで起動できない場合は、該当工程と理由を報告し、[共通の代行手順](tdd-context/models.md)に従う。
+すでに動いているTDD進行役では、現在の有効な設定を基準にする。判定担当をTDD進行役と同じモデルで起動できなければ理由を報告し、`claude-sonnet-5-5` で `high` を使えるか確認する。判定の下限を満たす担当がいなければ、判定は未実施と報告し、その判定を必要とする次の工程は保留する。それ以外の組み合わせで起動できない場合は、該当工程と理由を報告し、[共通の代行手順](tdd-workflow/models.md)に従う。
 
 起動では次の点を守る。
 
