@@ -70,7 +70,8 @@ public sealed class TimeRecordOperations(
     /// <param name="startedAt">修正後の開始時刻。</param>
     /// <param name="endedAt">修正後の終了時刻。</param>
     /// <exception cref="TimeRecordNotFoundException">この利用者の保存先に指定した記録がない場合。</exception>
-    /// <exception cref="TimeRecordOverlapException">修正後の期間が本人の同じプロジェクトの別の記録と重なる場合。</exception>
+    /// <exception cref="TimeRecordOverlapException">同じプロジェクトまたは双方が所属なしの別の記録について、修正後の終了時刻がその開始時刻より後で、かつ、その記録が進行中か、修正後の開始時刻がその終了時刻より前の場合。終了時刻が開始時刻以前でも先に検査します。</exception>
+    /// <exception cref="ArgumentException">上記の重複条件に該当せず、修正後の終了時刻が開始時刻と同じか、それより前の場合。</exception>
     public void CorrectTimes(Guid id, DateTimeOffset startedAt, DateTimeOffset endedAt)
     {
         repository.Update(id, record =>
