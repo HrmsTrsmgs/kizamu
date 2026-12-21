@@ -168,10 +168,31 @@ public sealed class TimeRecordSearchCriteriaTests
     }
 
     /// <summary>プロジェクトを指定した後に期間の終わりを加えてもプロジェクトの条件は保たれます。</summary>
-    [Fact(Skip = "記録検索・C#のDomain 18: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void プロジェクトを指定した後に期間の終わりを加えてもプロジェクトの条件は保たれます()
     {
         tested.BelongingTo(開発).StartedBefore(期間の終わり).Matches(Arrange記録(project: 調査)).Should().BeFalse();
+    }
+
+    /// <summary>プロジェクトを指定した後に期間の終わりを加えてもそのプロジェクトの記録は検索に一致します。</summary>
+    [Fact(Skip = "記録検索・C#のDomain 23: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    public void プロジェクトを指定した後に期間の終わりを加えてもそのプロジェクトの記録は検索に一致します()
+    {
+        tested.BelongingTo(開発).StartedBefore(期間の終わり).Matches(Arrange記録(project: 開発)).Should().BeTrue();
+    }
+
+    /// <summary>未指定を指定した後に期間の始まりを加えてもプロジェクトに属する記録は検索に一致しません。</summary>
+    [Fact(Skip = "記録検索・C#のDomain 24: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    public void 未指定を指定した後に期間の始まりを加えてもプロジェクトに属する記録は検索に一致しません()
+    {
+        tested.BelongingTo(null).StartedFrom(期間の始まり).Matches(Arrange記録(project: 開発)).Should().BeFalse();
+    }
+
+    /// <summary>未指定を指定した後に期間の始まりを加えても所属のない記録は検索に一致します。</summary>
+    [Fact(Skip = "記録検索・C#のDomain 25: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    public void 未指定を指定した後に期間の始まりを加えても所属のない記録は検索に一致します()
+    {
+        tested.BelongingTo(null).StartedFrom(期間の始まり).Matches(Arrange記録()).Should().BeTrue();
     }
 
     /// <summary>検索条件に期間の始まりを加えても元の検索条件は絞り込まれません。</summary>

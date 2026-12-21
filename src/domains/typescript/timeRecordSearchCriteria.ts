@@ -37,10 +37,11 @@ export class TimeRecordSearchCriteria {
    * @returns この条件を加えた新しい検索条件。
    */
   startedBefore(instant: Temporal.Instant): TimeRecordSearchCriteria {
-    /** 期間の始まりを引き継ぎ、期間の終わりを加えた新しい検索条件です。 */
+    /** 期間の始まりと所属の条件を引き継ぎ、期間の終わりを加えた新しい検索条件です。 */
     const criteria = new TimeRecordSearchCriteria()
     criteria.periodStart = this.periodStart
     criteria.periodEnd = instant
+    criteria.project = this.project
     return criteria
   }
 
