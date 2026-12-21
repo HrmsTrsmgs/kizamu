@@ -1,15 +1,17 @@
 # Azure共有デモのCI/CD
 
-現在の4画面・2 APIをGitHub ActionsとBicepで構成する。この定義は共有メモリによるデモを対象にする。Googleログインに使用する既存のWebクライアントIDを4画面と2 APIへ渡す。DBは別作業とする。
+現在の4画面・2 APIをGitHub ActionsとBicepで構成する。公開デモ向けにSQLiteをAzure Filesへ保存する構成を実装した。Googleログインに使用する既存のWebクライアントIDを4画面と2 APIへ渡す。Azureへの初回配備と両APIのマウントは確認済みである。2026-12-20に、公開デモのBlazorと両APIの各組み合わせで記録1件を開始・終了し、各APIを同じイメージとAzure Files共有で別revisionへ再配備した。旧API停止後、新APIのSQLiteでそれぞれ開始・終了時刻が一致する記録1件を確認した。Nodeでは読み取り専用で照合し、ミリ秒まで一致することを確認した。
 
 ## 構成と更新
 
-- PRではnpmのlint・build・testと.NETのbuild・test、Bicepのコンパイルを実行する。
+- PRではnpmのlint・build・testと.NETのbuild・test、Bicepのコンパイルを実行する。コンパイル後、架空のIDによるローカルのスナップショット検証でDBパス・マウント・共有の構造を確認し、再デプロイ前後の共有IDと共有直下のSQLiteファイル名を照合し、マウント設定の条件を検査する。Azureでの動作検証ではない。
 - mainへのpushとmainを選んだ手動実行では、検証成功後にAzureへデプロイする。
 - レジストリ、ログ、Container Apps環境、取得用IDを構成し、4種類のイメージをコミットSHAで登録する。
 - ReactとBlazorの各イメージを二つの画面へ配置する。画面の接続先は環境変数で固定し、APIは各実装につき1サービスとする。
 - 画面はHTTPSで公開し、APIのingressは環境内に限定する。画面の `/api` 中継は外部から利用できる。
 - 最後に4画面のHTTP応答とAPI healthを確認する。失敗はworkflowの失敗となる。デプロイ全体の自動ロールバックは行わない。
+
+ストレージアカウントはリソースグループIDから決定的に名前を生成し、StorageV2・Standard_LRSを使う。両APIにそれぞれ別のAzure Files SMB共有を用意し、各APIの `/data` にマウントして `kizamu.db` を保存する。4画面はこの共有を使わず、API間でもデータを共有しない。同じリソースグループ・アプリ名・共有を維持する再デプロイで保持する構成であり、リソースグループや共有を削除するとデータも失われる。ファイルのバックアップ・復元は任意で、今回の提供範囲外とする。
 
 通常のデプロイは `azure-demo` Environmentを使用する。同時デプロイは1件に制限し、実行中のデプロイを新しいpushで中断しない。
 
@@ -37,7 +39,7 @@ az bicep install --version v0.49.2
 ./scripts/Initialize-AzureDemo.ps1
 ```
 
-初回の実行者には、対象グループの作成・リソース管理・ロール割り当てと、GitHub Environment・変数の設定権限が必要となる。未登録のAzureリソースプロバイダーも登録する。
+初回の実行者には、対象グループの作成・リソース管理・ロール割り当てと、GitHub Environment・変数の設定権限が必要となる。初回セットアップは `Microsoft.Storage` を含む必要なAzureリソースプロバイダーを確認し、未登録なら登録完了まで待つ。既存環境でも永続化の初回デプロイ前に、登録権限のある実行者が初回セットアップを再実行する。`-Preview` は変更を行わず、未登録プロバイダーへの配備プレビューの成功は保証しない。
 
 セットアップでは以下を設定する。
 
@@ -50,6 +52,8 @@ az bicep install --version v0.49.2
 | Environment変数 | `AZURE_CLIENT_ID`、`AZURE_TENANT_ID`、`AZURE_SUBSCRIPTION_ID` |
 
 初回セットアップとは別に、同じGitHub Environmentへ `GOOGLE_CLIENT_ID` を手動で登録する。値には既存のGoogle OAuth WebクライアントIDを使う。Google側の承認済みJavaScript生成元には、`infra/azure/demo.json` の4画面に対応するHTTPSオリジンを登録する。1つのWebクライアントIDには複数のオリジンを登録できる。公開前に実際の4画面URLと登録内容を照合する。[Googleの設定手順](https://developers.google.com/identity/oauth2/web/guides/get-google-api-clientid)
+
+画面のヘッダーに環境固有の注記を表示する場合は、同じGitHub Environmentの変数 `KIZAMU_ENVIRONMENT_NOTICE` に表示するプレーンテキストを設定する。未設定、空文字または空白のみの場合は表示しない。値は次回の画面イメージのビルド時にBlazorとReactへ組み込まれるため、変数の変更だけでは公開済みイメージに反映されない。既存イメージの再利用ではなく、新しいイメージをビルドして配備する。
 
 通常のCI用IDにはロールを付与する権限を与えない。初回セットアップを繰り返しても、同じ対象への同じロールを重複作成しない。既存Environmentに異なるブランチ規則や保護設定がある場合は、上書きする前に停止する。
 
@@ -94,6 +98,8 @@ Bicep CLI 0.49.2と公式Actionsを使用する。Actionsは確認したリリ�
 
 ## 現在の制約
 
-記録はAPIのメモリ上にある。イメージ更新やスケール停止で記録が消える。全サービスは最小0・最大1レプリカとし、アクセスがないと0台まで停止できる。
+全サービスはSingle active revision、最小0・最大1レプリカとし、アクセスがないと0台まで停止できる。ただし更新時に新旧revisionが一時的に並存し得るため、複数クライアント間の相互排他を保証しない。同時書き込みは避ける。
 
-Googleログインは、ReactとBlazorの公開用イメージをビルドするときにクライアントIDを含め、両APIには配置時に `GOOGLE_CLIENT_ID` を渡す。IDが未指定または形式不正なら、Azureの変更を始める前にデプロイスクリプトを停止する。公開前にGoogle側の4画面の承認済みJavaScript生成元、公開環境でのログインと利用者別の操作を確認する。ページ・healthの検証だけではログインの動作を保証しない。DB・カスタムドメイン・ポートフォリオのポータルサイトはこの構成の対象外である。
+両APIのAzure Files SMBマウントには、サーバーへのバイト範囲ロック要求を送信しない `nobrl` を指定する。[MicrosoftのLinux向けAzure Files手順](https://learn.microsoft.com/en-us/azure/storage/files/storage-how-to-use-files-linux)は単一クライアントの用途でこのオプションを案内している。複数クライアントの同時書き込みでは相互排他を保証できず、SQLiteはネットワークファイルシステム上の同期・ロックの問題によってもデータが破損する恐れがある。この構成とリスクの許容は公開デモに限る。WALはネットワークファイルシステムに対応しない。両バックエンドのローカルで `PRAGMA journal_mode` が `delete` であることは確認済みだが、Azure Files上の安全性を保証するものではない。[SQLiteのネットワーク利用](https://sqlite.org/useovernet.html)、[WALの制約](https://sqlite.org/wal.html)、[Container Appsのストレージマウント](https://learn.microsoft.com/en-us/azure/container-apps/storage-mounts)
+
+Googleログインは、ReactとBlazorの公開用イメージをビルドするときにクライアントIDを含め、両APIには配置時に `GOOGLE_CLIENT_ID` を渡す。IDが未指定または形式不正なら、Azureの変更を始める前にデプロイスクリプトを停止する。公開前にGoogle側の4画面の承認済みJavaScript生成元、公開環境でのログインと利用者別の操作を確認する。ページ・healthの検証だけではログインの動作を保証しない。自分用SQL Server実運用・カスタムドメイン・ポートフォリオのポータルサイトはこの構成の対象外である。
