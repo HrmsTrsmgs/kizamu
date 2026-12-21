@@ -8,6 +8,7 @@
     <ItemGroup>
         <ProjectReference Include="../../../../../src/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Client/Kizamu.Frontend.Blazor.Client.csproj" />
         <ProjectReference Include="../TestSupport/Kizamu.Frontend.Blazor.TestSupport.csproj" />
+        <ProjectReference Include="../../../../TestSupport/Kizamu.TestSupport.csproj" />
     </ItemGroup>
     <ItemGroup>
         <None Include="../../../../backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure.Tests/DataExchange/TestData/KizamuDataSample.xlsx" Link="DataExchange/TestData/KizamuDataSample.xlsx" CopyToOutputDirectory="PreserveNewest" />

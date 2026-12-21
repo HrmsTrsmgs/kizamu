@@ -44,7 +44,7 @@ public sealed class ExcelExportConnectionTests : IDisposable
     }
 
     /// <summary>選択したひな型がない場合の標準ひな型の取得経路と要求回数を確認します。</summary>
-    [Fact(Skip = "[Excel出力画面接続 1] 標準ひな型のHTTP取得を新しい出力モデルへ接続するときに解除します。")]
+    [Fact]
     public async Task ひな型を指定せずに出力すると標準Excelの配信先に一度だけ要求します()
     {
         var tested = await Arrange本人として開いた画面();
@@ -55,7 +55,7 @@ public sealed class ExcelExportConnectionTests : IDisposable
     }
 
     /// <summary>指定ひな型の選択が標準ひな型のHTTP取得を省くことにつながるか確認します。</summary>
-    [Fact(Skip = "[Excel出力画面接続 2] 指定ひな型への出力を新しい出力モデルに接続するときに解除します。")]
+    [Fact]
     public async Task Excelひな型を選んで出力すると標準Excelの配信先に要求しません()
     {
         var tested = await Arrange指定ひな型を選んだ画面();
@@ -66,7 +66,7 @@ public sealed class ExcelExportConnectionTests : IDisposable
     }
 
     /// <summary>出力先のファイル名が画面からブラウザーのファイル保存へ渡ることを確認します。</summary>
-    [Fact(Skip = "[Excel出力画面接続 3] 出力モデルからブラウザーのダウンロード操作を接続するときに解除します。")]
+    [Fact]
     public async Task Excel出力はKizamuDataのExcelファイル名でブラウザーへ渡します()
     {
         var tested = await Arrange本人として開いた画面();
