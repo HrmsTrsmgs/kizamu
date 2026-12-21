@@ -278,7 +278,7 @@ public sealed class ProjectApiClientTests : IDisposable
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Theory]
     [InlineData("""{"name":"開発"}""")]
-    [InlineData("""{"name":"開発","id":null}""", Skip = "76-プロジェクト応答-14 登録応答のnullのidを拒否する対応時に解除します。")]
+    [InlineData("""{"name":"開発","id":null}""")]
     [InlineData("""{"name":"開発","id":123}""", Skip = "76-プロジェクト応答-15 登録応答の数値のidを拒否する対応時に解除します。")]
     [InlineData("""{"id":"development"}""", Skip = "76-プロジェクト応答-16 登録応答のname欠落を拒否する対応時に解除します。")]
     [InlineData("""{"id":"development","name":null}""", Skip = "76-プロジェクト応答-17 登録応答のnullのnameを拒否する対応時に解除します。")]

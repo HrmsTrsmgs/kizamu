@@ -49,7 +49,7 @@ public sealed class ProjectApiClient(HttpClient client, string token) : IProject
     /// <returns>サーバーが登録したプロジェクト。</returns>
     /// <exception cref="Kizamu.Frontend.Blazor.Presentation.Authentication.AuthenticationRequiredException">現在の利用者の認証情報が受け入れられず、再ログインが必要な場合。</exception>
     /// <exception cref="HttpRequestException">通信に失敗した場合、または 401 以外の失敗ステータスが返った場合。</exception>
-    /// <exception cref="System.Text.Json.JsonException">登録応答を読み取れない場合、または必須の名前がない場合。</exception>
+    /// <exception cref="System.Text.Json.JsonException">登録応答を読み取れない場合、または必須の識別子や名前がない場合。</exception>
     public async Task<Project> RegisterProjectAsync(string name)
     {
         using var request =
@@ -60,6 +60,8 @@ public sealed class ProjectApiClient(HttpClient client, string token) : IProject
         var response =
             await AuthenticatedJsonApiClient.SendAsync(
                 client, token, request, ApiJsonContext.Default.ProjectResponse);
+        if (response.Id is null)
+            throw new JsonException("プロジェクトの識別子がnullです。");
         return ToDomain(response);
     }
 
