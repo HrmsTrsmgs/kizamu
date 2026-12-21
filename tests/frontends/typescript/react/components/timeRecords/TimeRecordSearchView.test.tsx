@@ -14,6 +14,10 @@ vi.mock('../../../../../../src/frontends/typescript/react/src/components/timeRec
 const 開発 = new Project('開発', 'development')
 /** 開発の次に表示する別のプロジェクト。 */
 const 調査 = new Project('調査', 'research')
+/** 同じ名前で登録された二つのプロジェクトの一つ目。 */
+const 同名の一つ目 = new Project('同名', 'same-1')
+/** 一つ目と同じ名前で登録された別のプロジェクト。 */
+const 同名の二つ目 = new Project('同名', 'same-2')
 /** 日本時間の8月1日に開始した、開発に属する記録。 */
 const 一日の開発の記録 = new TimeRecord(
   'development-1', Temporal.Instant.from('2026-08-01T09:00:00+09:00'), Temporal.Instant.from('2026-08-01T10:00:00+09:00'), 開発)
@@ -38,6 +42,16 @@ describe('TimeRecordSearchView', () => {
   it('プロジェクトの選択肢にすべてと未指定と登録済みのプロジェクトを順に表示します', () => {
     within(プロジェクト欄()).getAllByRole('option').map(option => option.textContent)
       .should.deep.equal(['すべて', '未指定', '開発', '調査'])
+  })
+
+  it('同じ名前のプロジェクトを含む一覧へ更新しても選択肢を渡された順にすべて表示します', () => {
+    同名のプロジェクトだけを表示する()
+
+    rerender(<TimeRecordSearchView
+      records={[一日の開発の記録, 二日の未指定の記録]} projects={[調査, 同名の一つ目, 同名の二つ目]} />)
+
+    within(プロジェクト欄()).getAllByRole('option').map(option => option.textContent)
+      .should.deep.equal(['すべて', '未指定', '調査', '同名', '同名'])
   })
 
   // 記録検索・Reactの検索欄 3: このグループのRGRで、この番号のRedに着手するときに解除する。
@@ -79,6 +93,14 @@ describe('TimeRecordSearchView', () => {
 
     検索結果().should.toStrictEqual([一日の開発の記録, 増えた開発の記録])
   })
+
+  /**
+   * 同じ名前の二つのプロジェクトだけを選択肢にして再描画します。
+   */
+  function 同名のプロジェクトだけを表示する() {
+    rerender(<TimeRecordSearchView
+      records={[一日の開発の記録, 二日の未指定の記録]} projects={[同名の一つ目, 同名の二つ目]} />)
+  }
 })
 
 /**

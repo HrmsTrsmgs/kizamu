@@ -23,8 +23,11 @@ export default function TimeRecordSearchView({ records, projects }: TimeRecordSe
         <select>
           <option>すべて</option>
           <option>未指定</option>
-          {projects.map(/** @param project 選択肢に表示する登録済みのプロジェクト。 */ project => (
-            <option key={project.name}>{project.name}</option>
+          {projects.map(/**
+           * @param project 選択肢に表示する登録済みのプロジェクト。
+           * @param index 同名のプロジェクトを区別する、渡された順の位置。
+           */ (project, index) => (
+            <option key={index}>{project.name}</option>
           ))}
         </select>
       </label>
