@@ -283,7 +283,7 @@ public sealed class ProjectApiClientTests : IDisposable
     [InlineData("""{"id":"research"}""", Skip = "76-プロジェクト応答-04 一覧のname欠落を画面に取得失敗として伝える対応時に解除します。")]
     [InlineData("""{"id":"research","name":null}""", Skip = "76-プロジェクト応答-05 一覧のnullのnameを拒否して画面に取得失敗を伝える対応時に解除します。")]
     [InlineData("""{"id":"research","name":123}""", Skip = "76-プロジェクト応答-06 一覧の数値のnameを画面に取得失敗として伝える対応時に解除します。")]
-    public async Task 必須の文字列項目が不正なプロジェクトを含む一覧を画面向けの取得失敗として伝えます(string invalidProjectJson)
+    public async Task JSONの必須の文字列項目が不正なプロジェクトを含む一覧を画面向けの取得失敗として伝えます(string invalidProjectJson)
     {
         Arrange不正な要素を含む一覧応答(invalidProjectJson);
 
@@ -310,5 +310,5 @@ public sealed class ProjectApiClientTests : IDisposable
 
     /// <summary>JSONの必須項目である名前がないプロジェクトを一件含む一覧応答を用意します。</summary>
     void Arrange名前がない一覧のJSON応答() =>
-        handler.RespondWithJson(new[] { new { } });
+        handler.RespondWithJson(new[] { new { id = "research" } });
 }
