@@ -273,6 +273,25 @@ public sealed class ProjectApiClientTests : IDisposable
         await 操作.Should().ThrowAsync<JsonException>();
     }
 
+    /// <summary>登録成功ステータスの応答でも必須の文字列項目が不正なら、プロジェクトを復元せずJSONの読み取り失敗を伝えます。</summary>
+    /// <param name="invalidProjectJson">idまたはnameの片方が欠落、null、あるいは数値であるプロジェクトのJSON。</param>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Theory]
+    [InlineData("""{"name":"開発"}""")]
+    [InlineData("""{"name":"開発","id":null}""", Skip = "76-プロジェクト応答-14 登録応答のnullのidを拒否する対応時に解除します。")]
+    [InlineData("""{"name":"開発","id":123}""", Skip = "76-プロジェクト応答-15 登録応答の数値のidを拒否する対応時に解除します。")]
+    [InlineData("""{"id":"development"}""", Skip = "76-プロジェクト応答-16 登録応答のname欠落を拒否する対応時に解除します。")]
+    [InlineData("""{"id":"development","name":null}""", Skip = "76-プロジェクト応答-17 登録応答のnullのnameを拒否する対応時に解除します。")]
+    [InlineData("""{"id":"development","name":123}""", Skip = "76-プロジェクト応答-18 登録応答の数値のnameを拒否する対応時に解除します。")]
+    public async Task 必須の文字列項目が不正な登録応答はJsonExceptionとして伝えます(string invalidProjectJson)
+    {
+        handler.RespondWithJson(JsonSerializer.Deserialize<JsonElement>(invalidProjectJson), HttpStatusCode.Created);
+
+        var 操作 = () => Gateway.RegisterProjectAsync("開発");
+
+        await 操作.Should().ThrowAsync<JsonException>();
+    }
+
     /// <summary>このテストケースが所有するHTTPクライアントを解放します。</summary>
     public void Dispose() => client.Dispose();
 

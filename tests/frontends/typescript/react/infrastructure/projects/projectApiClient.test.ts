@@ -135,6 +135,13 @@ describe('projectApiClient', () => {
     },
   )
 
+  // 76-プロジェクト応答-19 登録結果のnameがnullの応答を拒否する対応時に解除します。
+  it.skip('プロジェクト登録APIの応答のnameがnullだと登録結果を取得できません', async () => {
+    http.arrangeNextJsonResponse({ id: 'development', name: null }, HttpStatus.HTTP_STATUS_CREATED)
+
+    await tested.registerProject('開発').should.rejects.not.toThrow(AuthenticationRequiredError)
+  })
+
   it('プロジェクト登録APIの応答をプロジェクトへ変換します', async () => {
     ;(await tested.registerProject('開発')).should.toStrictEqual(new Project('登録済み', 'registered'))
   })
