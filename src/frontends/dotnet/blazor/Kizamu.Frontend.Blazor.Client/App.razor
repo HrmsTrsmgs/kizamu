@@ -51,8 +51,8 @@
         <label>取り込むExcelファイル<InputFile id="excel-import-file" accept=".xlsx" OnChange="args => importFile = args.File" /></label>
         <fieldset>
             <legend>取り込み方法</legend>
-            <label><input type="radio" name="excel-import-method" checked @onchange="() => append = false" />再構築</label>
-            <label><input type="radio" name="excel-import-method" @onchange="() => append = true" />追記</label>
+            <label><input type="radio" name="excel-import-method" checked="@(!append)" @onchange="() => append = false" />再構築</label>
+            <label><input type="radio" name="excel-import-method" checked="@append" @onchange="() => append = true" />追記</label>
         </fieldset>
         @if (importGateway is not null)
         {

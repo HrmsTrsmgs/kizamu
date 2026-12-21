@@ -149,7 +149,7 @@ public sealed class DataExchangeScreenTests : IDisposable
     }
 
     /// <summary>取り込み方法の切り替えに選択表示が両方向で追従することを確認します。</summary>
-    [Fact(Skip = "取り込み方法の切り替え表示をRedから確認するときに解除します。")]
+    [Fact]
     public async Task 取り込み方法を追記と再構築に切り替えると選択表示が変わります()
     {
         var tested = await Arrange本人として開いた画面();
