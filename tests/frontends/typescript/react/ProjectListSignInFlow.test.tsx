@@ -75,24 +75,30 @@ describe('通信クライアントで本人情報を取得する画面', () => {
   /** 本人情報の取得要求を観測し、応答を差し替えます。 */
   const http = setupFetchMock()
 
-  // 07-本人取得-12 本人情報取得と画面の接続は未検証です。Reactのログイン後にGET /api/meの応答からタブが表示されることを確認するときに解除します。
-  it.skip('ログインすると本人情報のプロジェクトがタブに表示され旧一覧APIは呼び出しません', async () => {
+  it('ログインすると本人情報のプロジェクトがタブに表示され旧一覧APIは呼び出しません', async () => {
     /** 本人情報を通信クライアントで取得するログイン操作。 */
     const ログインする = arrangeSignInApp(createProjectApiClient)
     http.arrangeNextJsonResponse({
       projects: [{ id: 'development', name: '開発' }, { id: 'research', name: '調査' }],
     })
 
-    ログインする('google-id-token')
+    ログインする()
 
     await waitFor(() => screen.getAllByRole('tab').map(
       /** @param tab 表示名を確認するタブ要素。 */
       tab => tab.textContent).should.deep.equal(['未指定', '開発', '調査']))
-    http.request.mock.calls.map(readFetchRequest)
+    /** ログイン後に送信された要求の検証用履歴。 */
+    const requests = http.request.mock.calls.map(readFetchRequest)
+    requests
       .map(({ url, method, authorization }) => ({ url, method, authorization })).should.deep.include({
-      url: '/api/me', method: 'GET', authorization: 'Bearer google-id-token',
+      /** 本人情報を取得する URL。 */
+      url: '/api/me',
+      /** 本人情報の取得に使う HTTP メソッド。 */
+      method: 'GET',
+      /** ログイン時の認証情報を含むヘッダー。 */
+      authorization: 'Bearer google-id-token',
     })
-    http.request.mock.calls.map(readFetchRequest)
+    requests
       .filter(({ url, method }) => url === '/api/projects' && method === 'GET').should.have.length(0)
   })
 })
