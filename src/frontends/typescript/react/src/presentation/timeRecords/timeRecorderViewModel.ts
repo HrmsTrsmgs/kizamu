@@ -57,7 +57,7 @@ export class TimeRecorderViewModel {
    * @returns 按分された実質時間。進行中の記録を含め、按分結果がない場合は null。
    */
   apportionedDurationFor(record: TimeRecord): Temporal.Duration | null {
-    return TimeRecordApportionment.calculate(this.snapshot.records.filter(current => !current.isRecording))
+    return this.calculateCompletedApportionments()
       .find(allocation => allocation.record.id === record.id)?.duration ?? null
   }
 
@@ -69,8 +69,15 @@ export class TimeRecorderViewModel {
    */
   apportionedPeriodsFor(record: TimeRecord): TimeRecordApportionmentResult['periods'] | null {
     if (record.isRecording) return null
-    return TimeRecordApportionment.calculate(this.snapshot.records.filter(current => !current.isRecording))
+    return this.calculateCompletedApportionments()
       .filter(allocation => allocation.record.id === record.id)[0].periods
+  }
+
+  /** 現在の終了済み記録を対象に、重複時間を按分します。
+   * @returns 終了済み記録ごとの按分結果。
+   */
+  private calculateCompletedApportionments(): readonly TimeRecordApportionmentResult[] {
+    return TimeRecordApportionment.calculate(this.snapshot.records.filter(current => !current.isRecording))
   }
 
   /** セッションの最初の一度だけ記録一覧を取得します。 */
