@@ -65,6 +65,21 @@ public sealed class TimeRecorderPanelTests : IDisposable
         tested.Find("button").HasAttribute("disabled").Should().Be(!操作できる);
     }
 
+    /// <summary>再読み込みの案内が不要な場合は操作が可能になるまで記録の状態確認を待つよう案内することを確かめます。</summary>
+    [Fact]
+    public void 再読み込みの案内が不要な場合は記録操作が可能になるまで記録の状態確認を待つよう案内します()
+    {
+        var tested = Arrangeパネル(canOperate: false);
+
+        tested.FindAll("p:not([hidden]):not([aria-hidden=true])").Select(it => it.TextContent.Trim())
+            .Should().Contain("記録の状態を確認しています。しばらくお待ちください。");
+
+        tested.Render(parameters => parameters.Add(it => it.CanOperate, true));
+
+        tested.FindAll("p").Select(it => it.TextContent.Trim())
+            .Should().NotContain("記録の状態を確認しています。しばらくお待ちください。");
+    }
+
     /// <summary>最新状態が未確認の場合は再取得ボタンを表示せずページの再読み込みを案内します。</summary>
     [Fact]
     public void 最新状態が未確認の場合は再取得ボタンを表示せずページの再読み込みを案内します()

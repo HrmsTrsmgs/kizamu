@@ -14,6 +14,10 @@
         {
             <p role="alert">通信に失敗し、最新状態を確認できません。ページを再読み込みしてください。</p>
         }
+        else if (!CanOperate)
+        {
+            <p>記録の状態を確認しています。しばらくお待ちください。</p>
+        }
         @if (ActiveRecord is { } active)
         {
             <TimeRecordTimesView Record="active" Labelled="true" />

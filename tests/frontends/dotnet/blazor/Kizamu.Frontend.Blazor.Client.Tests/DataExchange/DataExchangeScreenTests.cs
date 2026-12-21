@@ -27,6 +27,9 @@ using static ExcelImportTestSupport;
 /// </summary>
 public sealed class DataExchangeScreenTests : IDisposable
 {
+    /// <summary>取り込みに使う記入例のファイル名です。</summary>
+    const string 取り込み記入例ファイル名 = "KizamuDataSample.xlsx";
+
     /// <summary>テストで本人として開くログイン画面の認証結果です。</summary>
     const string 本人の認証結果 = "signed-in-user";
 
@@ -116,7 +119,7 @@ public sealed class DataExchangeScreenTests : IDisposable
     [Fact]
     public async Task Excelの取り込みを始めると初期状態では再構築が選ばれています()
     {
-        var (tested, 取り込みファイル) = await ArrangeForExcelの取り込みを始めると初期状態では再構築が選ばれています();
+        var (tested, 取り込みファイル) = await Arrange取り込み先が未登録の本人画面とExcel();
 
         Excelファイルを選択する(tested, "取り込むExcelファイル", 取り込みファイル);
 
@@ -132,13 +135,40 @@ public sealed class DataExchangeScreenTests : IDisposable
         追記.IsChecked.Should().BeFalse();
     }
 
-    /// <summary>本人として開いた画面と、全項目のある取り込み用Excelの記入例を用意します。</summary>
-    /// <returns>本人として開いた画面と取り込み用Excelファイル。</returns>
-    async Task<(IRenderedComponent<Client.App>, InputFileContent)> ArrangeForExcelの取り込みを始めると初期状態では再構築が選ばれています()
-        => (await Arrange本人として開いた画面(), ArrangeExcelファイル("KizamuDataSample.xlsx"));
+    /// <summary>保存先が未登録のとき、ファイルと追記を選んでも取り込みボタンを表示しないことを確認します。</summary>
+    [Fact(Skip = "保存先が未登録の画面表示をRedから確認するときに解除します。")]
+    public async Task 取り込み先が未登録ならExcelを選んでも取り込みボタンは表示されません()
+    {
+        var (tested, 取り込みファイル) = await Arrange取り込み先が未登録の本人画面とExcel();
+
+        Excelファイルを選択する(tested, "取り込むExcelファイル", 取り込みファイル);
+        var 追記 = ラベルの付いた入力欄(tested, "追記");
+        追記.Change(追記.Value);
+
+        tested.FindAll("button").Where(it => it.TextContent.Trim() == "Excelを取り込む").Should().BeEmpty();
+    }
+
+    /// <summary>取り込み方法の切り替えに選択表示が両方向で追従することを確認します。</summary>
+    [Fact(Skip = "取り込み方法の切り替え表示をRedから確認するときに解除します。")]
+    public async Task 取り込み方法を追記と再構築に切り替えると選択表示が変わります()
+    {
+        var tested = await Arrange本人として開いた画面();
+
+        var 追記 = ラベルの付いた入力欄(tested, "追記");
+        追記.Change(追記.Value);
+
+        ラベルの付いた入力欄(tested, "追記").IsChecked.Should().BeTrue();
+        ラベルの付いた入力欄(tested, "再構築").IsChecked.Should().BeFalse();
+
+        var 再構築 = ラベルの付いた入力欄(tested, "再構築");
+        再構築.Change(再構築.Value);
+
+        ラベルの付いた入力欄(tested, "再構築").IsChecked.Should().BeTrue();
+        ラベルの付いた入力欄(tested, "追記").IsChecked.Should().BeFalse();
+    }
 
     /// <summary>追記の選択とファイル入力が、取り込みボタンの操作可否の表示につながることを確認します。</summary>
-    [Fact(Skip = "[Excel取り込みの画面接続 1] 追記の実行可否をモデルから画面へつなぐときに解除します。")]
+    [Fact(Skip = "追記の実行可否と画面の接続をRedから確認するときに解除します。")]
     public async Task 追記を選んでExcelファイルを選択すると取り込みボタンを操作できます()
     {
         var (tested, 取り込みファイル, _) = await Arrange取り込みを行う画面();
@@ -146,7 +176,6 @@ public sealed class DataExchangeScreenTests : IDisposable
         var 追記 = ラベルの付いた入力欄(tested, "追記");
         追記.Change(追記.Value);
 
-        ラベルの付いた入力欄(tested, "追記").IsChecked.Should().BeTrue();
         取り込みボタン(tested).HasAttribute("disabled").Should().BeTrue();
 
         Excelファイルを選択する(tested, "取り込むExcelファイル", 取り込みファイル);
@@ -154,45 +183,71 @@ public sealed class DataExchangeScreenTests : IDisposable
         取り込みボタン(tested).HasAttribute("disabled").Should().BeFalse();
     }
 
-    /// <summary>追記の選択とファイル入力だけでは、本人の追記要求が生じないことを確認します。</summary>
-    [Fact(Skip = "[Excel取り込みの画面接続 2] 取り込みモデルを画面の入力と接続するときに解除します。")]
-    public async Task Excelファイルと追記を選んだだけでは本人の保存先に要求しません()
+    /// <summary>再構築への切り替えで取り込みを開始できず、保存要求も送らないことを確認します。</summary>
+    [Fact(Skip = "再構築への切り替え時の操作可否をRedから確認するときに解除します。")]
+    public async Task Excelと追記を選んでから再構築に切り替えると取り込みはできません()
     {
-        var (tested, 取り込みファイル, 保存要求) = await Arrange取り込みを行う画面();
+        var (tested, 保存要求) = await Arrange追記可能な取り込み画面();
+        var 再構築 = ラベルの付いた入力欄(tested, "再構築");
+        再構築.Change(再構築.Value);
 
-        Excelファイルを選択する(tested, "取り込むExcelファイル", 取り込みファイル);
-        var 追記 = ラベルの付いた入力欄(tested, "追記");
-        追記.Change(追記.Value);
-
+        取り込みボタン(tested).HasAttribute("disabled").Should().BeTrue();
         保存要求.Should().BeEmpty();
     }
 
     /// <summary>追記ボタンから選んだExcelの内容がログインした本人の追記操作につながることを確認します。</summary>
-    [Fact(Skip = "[Excel取り込みの画面接続 3] 追記の操作を画面から本人の取り込みモデルへ接続するときに解除します。")]
+    [Fact(Skip = "選択ファイルの本人への追記をRedから確認するときに解除します。")]
     public async Task Excelを追記で取り込むと本人の保存先に選んだファイルの内容を渡します()
     {
         var (tested, 保存要求) =
-            await ArrangeForExcelを追記で取り込むと本人の保存先に選んだファイルの内容を渡します();
+            await Arrange追記可能な取り込み画面();
 
+        保存要求.Should().BeEmpty();
         await 取り込みボタン(tested).ClickAsync();
 
-        var (プロジェクト一覧, 作業記録一覧) = 保存要求.Should().ContainSingle().Which;
+        var (プロジェクト一覧, 作業記録一覧) = 保存要求.Single();
         プロジェクト一覧.Select(it => it.Name).Should().Contain("資料作成");
         作業記録一覧.Select(it => it.StartedAt).Should().Contain(
             new DateTimeOffset(2026, 11, 30, 9, 15, 20, TimeSpan.FromHours(9)));
     }
 
-    /// <summary>本人の画面を開き、追記方法と記入例のファイルを選びます。</summary>
-    /// <returns>ファイルと追記を選択した画面、本人の追記要求の一覧。</returns>
-    async Task<(IRenderedComponent<Client.App> Tested,
-        List<(IReadOnlyCollection<Project> Projects, IReadOnlyList<TimeRecord> Records)> Requests)>
-        ArrangeForExcelを追記で取り込むと本人の保存先に選んだファイルの内容を渡します()
+    /// <summary>再ログイン後に取り込み方法が初期化されることを確認します。</summary>
+    [Fact(Skip = "再ログイン時の取り込み方法の初期化をRedから確認するときに解除します。")]
+    public async Task 再ログインすると取り込み方法が初期化されます()
     {
-        var (tested, 取り込みファイル, 保存要求) = await Arrange取り込みを行う画面();
-        Excelファイルを選択する(tested, "取り込むExcelファイル", 取り込みファイル);
+        var (tested, ファイル, _, _) = await Arrange再ログイン前の取り込み選択();
+        await 再ログインする(tested);
+
+        ラベルの付いた入力欄(tested, "再構築").IsChecked.Should().BeTrue();
+        Excelファイルを選択する(tested, "取り込むExcelファイル", ファイル);
+        取り込みボタン(tested).HasAttribute("disabled").Should().BeTrue();
+    }
+
+    /// <summary>再ログイン後に選択したファイルが初期化されることを確認します。</summary>
+    [Fact(Skip = "再ログイン時のファイル選択の初期化をRedから確認するときに解除します。")]
+    public async Task 再ログインすると取り込みファイルが初期化されます()
+    {
+        var (tested, _, _, _) = await Arrange再ログイン前の取り込み選択();
+        await 再ログインする(tested);
+
         var 追記 = ラベルの付いた入力欄(tested, "追記");
         追記.Change(追記.Value);
-        return (tested, 保存要求);
+        取り込みボタン(tested).HasAttribute("disabled").Should().BeTrue();
+    }
+
+    /// <summary>再ログイン後の追記が新しい本人の保存先に渡ることを確認します。</summary>
+    [Fact(Skip = "再ログイン後の本人への追記をRedから確認するときに解除します。")]
+    public async Task 再ログインすると新しい本人の保存先に追記します()
+    {
+        var (tested, ファイル, 最初の要求, 次の要求) = await Arrange再ログイン前の取り込み選択();
+        await 再ログインする(tested);
+
+        var 追記 = ラベルの付いた入力欄(tested, "追記");
+        追記.Change(追記.Value);
+        Excelファイルを選択する(tested, "取り込むExcelファイル", ファイル);
+        await 取り込みボタン(tested).ClickAsync();
+        最初の要求.Should().BeEmpty();
+        次の要求.Should().ContainSingle();
     }
 
     /// <summary>追記の後に保存済みのデータと取り込んだデータの両方を取得できることを確認します。</summary>
@@ -233,6 +288,54 @@ public sealed class DataExchangeScreenTests : IDisposable
     /// <summary>ケース内で使った描画環境を解放します。</summary>
     public void Dispose() => context.Dispose();
 
+    /// <summary>最初の本人でファイルと追記を選択し、取り込み可能な画面を用意します。</summary>
+    /// <returns>画面、ファイルと各本人の要求一覧。</returns>
+    async Task<(IRenderedComponent<Client.App> Tested, InputFileContent File,
+        List<(IReadOnlyCollection<Project> Projects, IReadOnlyList<TimeRecord> Records)> First,
+        List<(IReadOnlyCollection<Project> Projects, IReadOnlyList<TimeRecord> Records)> Next)> Arrange再ログイン前の取り込み選択()
+    {
+        var (tested, ファイル, 最初の要求, 次の要求) = await Arrange再ログイン用の本人画面();
+        追記可能にする(tested, ファイル);
+        return (tested, ファイル, 最初の要求, 次の要求);
+    }
+
+    /// <summary>サインアウトして次の本人としてログインします。</summary>
+    /// <param name="tested">操作する画面。</param>
+    static async Task 再ログインする(IRenderedComponent<Client.App> tested)
+    {
+        var 認証欄 = tested.FindComponent<Stub<AuthenticationControls>>().Instance.Parameters;
+        await tested.InvokeAsync(() => 認証欄.Get(it => it.OnSignOut).InvokeAsync());
+        認証欄 = tested.FindComponent<Stub<AuthenticationControls>>().Instance.Parameters;
+        await tested.InvokeAsync(() => 認証欄.Get(it => it.OnCredential).InvokeAsync("next-user"));
+    }
+    /// <summary>認証結果ごとに別の保存先を用意し、最初の本人として画面を開きます。</summary>
+    /// <returns>画面、記入例Excelとそれぞれの本人の追記要求一覧。</returns>
+    async Task<(IRenderedComponent<Client.App> Tested, InputFileContent File,
+        List<(IReadOnlyCollection<Project> Projects, IReadOnlyList<TimeRecord> Records)> First,
+        List<(IReadOnlyCollection<Project> Projects, IReadOnlyList<TimeRecord> Records)> Next)>
+        Arrange再ログイン用の本人画面()
+    {
+        var (firstGateway, firstRequests) = Arrange追記要求の受け取り();
+        var (nextGateway, nextRequests) = Arrange追記要求の受け取り();
+        context.Services.AddSingleton<Func<string, IDataImportGateway>>(
+            token => token switch { 本人の認証結果 => firstGateway, "next-user" => nextGateway, _ => throw new InvalidOperationException() });
+        return (await Arrange本人として開いた画面(), ArrangeExcelファイル(取り込み記入例ファイル名), firstRequests, nextRequests);
+    }
+
+    /// <summary>ファイルと追記を選び、取り込み可能な画面と保存要求の受け取りを用意します。</summary>
+    /// <returns>画面と本人への追記要求の一覧。</returns>
+    async Task<(IRenderedComponent<Client.App> Tested,
+        List<(IReadOnlyCollection<Project> Projects, IReadOnlyList<TimeRecord> Records)> Requests)> Arrange追記可能な取り込み画面()
+    {
+        var (tested, ファイル, 保存要求) = await Arrange取り込みを行う画面();
+        追記可能にする(tested, ファイル);
+        return (tested, 保存要求);
+    }
+    /// <summary>取り込み先の gateway を登録せず、本人の画面と全項目のある記入例Excelを用意します。</summary>
+    /// <returns>本人として開いた画面と取り込み用Excelファイル。</returns>
+    async Task<(IRenderedComponent<Client.App>, InputFileContent)> Arrange取り込み先が未登録の本人画面とExcel()
+        => (await Arrange本人として開いた画面(), ArrangeExcelファイル(取り込み記入例ファイル名));
+
     /// <summary>記入例のExcelと本人の追記要求を観測できる保存サービスを用意し、本人としてログインした画面を開きます。</summary>
     /// <returns>本人の画面、選ぶExcel、本人の追記操作に渡されたプロジェクトと作業記録の組を呼び出しごとに保持する一覧。</returns>
     async Task<(IRenderedComponent<Client.App> Tested, InputFileContent File,
@@ -242,15 +345,26 @@ public sealed class DataExchangeScreenTests : IDisposable
         var (gateway, 保存要求) = Arrange追記要求の受け取り();
         context.Services.AddSingleton<Func<string, IDataImportGateway>>(
             token => token == 本人の認証結果 ? gateway : throw new InvalidOperationException());
-        return (await Arrange本人として開いた画面(), ArrangeExcelファイル("KizamuDataSample.xlsx"), 保存要求);
+        return (await Arrange本人として開いた画面(), ArrangeExcelファイル(取り込み記入例ファイル名), 保存要求);
+    }
+
+    /// <summary>ファイルと追記を選択し、取り込み可能な状態を確認します。</summary>
+    /// <param name="tested">操作する画面。</param>
+    /// <param name="ファイル">選択するExcelファイル。</param>
+    static void 追記可能にする(IRenderedComponent<Client.App> tested, InputFileContent ファイル)
+    {
+        Excelファイルを選択する(tested, "取り込むExcelファイル", ファイル);
+        var 追記 = ラベルの付いた入力欄(tested, "追記");
+        追記.Change(追記.Value);
+        取り込みボタン(tested).HasAttribute("disabled").Should().BeFalse();
     }
 
     /// <summary>画面の取り込みボタンを取得します。</summary>
     /// <param name="tested">対象の画面。</param>
     /// <returns>操作に対応する唯一のボタン。</returns>
     static AngleSharp.Dom.IElement 取り込みボタン(IRenderedComponent<Client.App> tested) =>
-        tested.FindAll("button").Should().ContainSingle(
-            it => it.TextContent.Trim() == "Excelを取り込む").Which;
+        tested.FindAll("button").Single(
+            it => it.TextContent.Trim() == "Excelを取り込む");
 
     /// <summary>テストデータのExcelをブラウザーのファイル選択に渡せる形で用意します。</summary>
     /// <param name="ファイル名">テストデータのファイル名。</param>
@@ -306,8 +420,8 @@ public sealed class DataExchangeScreenTests : IDisposable
     {
         var 入力欄 = ラベルの付いた入力欄(tested, ラベル);
         入力欄.Type.Should().Be("file");
-        tested.FindComponents<InputFile>().Should().ContainSingle(
-            it => it.Find("input").Id == 入力欄.Id).Which.UploadFiles(ファイル);
+        tested.FindComponents<InputFile>().Single(
+            it => it.Find("input").Id == 入力欄.Id).UploadFiles(ファイル);
     }
 
     /// <summary>画面に表示されるラベルが一意で、その中の入力欄も一意であることを確認して取得します。</summary>
@@ -316,9 +430,9 @@ public sealed class DataExchangeScreenTests : IDisposable
     /// <returns>ラベルに内包された入力欄。</returns>
     static IHtmlInputElement ラベルの付いた入力欄(IRenderedComponent<Client.App> tested, string ラベル)
     {
-        var label = tested.FindAll("label").OfType<IHtmlLabelElement>().Should().ContainSingle(
-            it => it.TextContent.Trim() == ラベル).Which;
-        return label.QuerySelectorAll("input").OfType<IHtmlInputElement>().Should().ContainSingle().Which;
+        var label = tested.FindAll("label").OfType<IHtmlLabelElement>().Single(
+            it => it.TextContent.Trim() == ラベル);
+        return label.QuerySelectorAll("input").OfType<IHtmlInputElement>().Single();
     }
 
     /// <summary>画面のExcel出力ボタンから、ブラウザーに渡されるファイルを受け取る操作を用意します。</summary>
@@ -327,9 +441,9 @@ public sealed class DataExchangeScreenTests : IDisposable
         {
             var (_, content) = await Excelをダウンロードする(
                 context.JSInterop,
-                () => tested.FindAll("button").Should().ContainSingle(
+                () => tested.FindAll("button").Single(
                     it => it.TextContent.Contains("Excel", StringComparison.Ordinal)
-                        && it.TextContent.Contains("ダウンロード", StringComparison.Ordinal)).Which.ClickAsync());
+                        && it.TextContent.Contains("ダウンロード", StringComparison.Ordinal)).ClickAsync());
             return content;
         };
 }
