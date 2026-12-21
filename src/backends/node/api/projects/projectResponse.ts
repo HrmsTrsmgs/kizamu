@@ -1,3 +1,4 @@
+import { transformInto } from '@typesugar/mapper'
 import type { ProjectResponse } from 'kizamu-api-typescript'
 import type { Project } from 'kizamu-domain-typescript'
 
@@ -9,5 +10,5 @@ import type { Project } from 'kizamu-domain-typescript'
  */
 export function toProjectResponse(project: Project): ProjectResponse {
   if (project.id === undefined) throw new Error()
-  return { name: project.name, id: project.id }
+  return transformInto<Project, ProjectResponse>(project)
 }

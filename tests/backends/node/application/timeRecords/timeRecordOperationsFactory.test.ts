@@ -24,7 +24,7 @@ beforeEach(() => {
   tested = new TimeRecordOperationsFactory(repositories, () => 'issued-id', () => 操作時刻)
 })
 
-test('利用者を指定するとその利用者の保存先を使う記録操作が得られます', () => {
+test('利用者を指定するとその利用者の保存先を使う記録操作が得られます', async () => {
   /** 本人とは異なる保存先を利用する利用者。 */
   const 別の利用者 = new User('second-user')
   /** 本人の保存先のみに含まれる記録。 */
@@ -33,8 +33,8 @@ test('利用者を指定するとその利用者の保存先を使う記録操�
   const 別の利用者の記録 = TimeRecord.start('second', 操作時刻)
   arrangeIndependentRepositories(本人の記録, 別の利用者, 別の利用者の記録)
 
-  tested.for(本人).getRecords().should.toStrictEqual([本人の記録])
-  tested.for(別の利用者).getRecords().should.toStrictEqual([別の利用者の記録])
+  ;(await tested.for(本人).getRecords()).should.toStrictEqual([本人の記録])
+  ;(await tested.for(別の利用者).getRecords()).should.toStrictEqual([別の利用者の記録])
   repositories.for.mock.calls.should.toStrictEqual([[本人], [別の利用者]])
 })
 
@@ -58,8 +58,8 @@ function arrangeIndependentRepositories(本人の記録: TimeRecord, 別の利�
   })
 }
 
-test('提供された記録操作はFactoryに指定した識別子の発行元と時計を使います', () => {
-  tested.for(本人).start().should.toStrictEqual(TimeRecord.start('issued-id', 操作時刻))
+test('提供された記録操作はFactoryに指定した識別子の発行元と時計を使います', async () => {
+  ;(await tested.for(本人).start()).should.toStrictEqual(TimeRecord.start('issued-id', 操作時刻))
 })
 
 /**
@@ -70,6 +70,6 @@ test('提供された記録操作はFactoryに指定した識別子の発行元�
 function arrangeRepositoryWithRecord(record: TimeRecord) {
   /** 他の利用者と独立に一覧応答を設定する保存先。 */
   const repository = createTimeRecordRepositoryMock()
-  repository.all.mockReturnValue([record])
+  repository.all.mockResolvedValue([record])
   return repository
 }

@@ -509,6 +509,64 @@ Total,All,1,3,0,0,3
 
 <#
 .SYNOPSIS
+TypeScriptの正規表現リテラルの文字クラスにあるコメント開始記号はコードであり、続く行をコメントにしないことを検証します。
+#>
+function Test-TreatsCommentMarkerInTypeScriptRegexLiteralAsCode {
+    $repository = Arrange-CounterRepository @{ 'src/separators.ts' = @'
+const separators = /[/*]/;
+const next = 1;
+'@ }
+
+    $actual = & $repository.ScriptPath -AsObject
+
+    Assert-Report $actual @'
+src,TypeScript,1,2,0,0,2
+Total,All,1,2,0,0,2
+'@
+    Write-Output '正規表現リテラル内のコメント記号は正規表現の一部です。'
+}
+
+<#
+.SYNOPSIS
+TypeScriptの正規表現リテラルの文字クラス外でエスケープした/は終端ではなく、続く*をコメント開始にしないことを検証します。
+#>
+function Test-DoesNotEndTypeScriptRegexLiteralAtEscapedSlash {
+    $repository = Arrange-CounterRepository @{ 'src/slashes.ts' = @'
+const pattern = /\/*/;
+const next = 1;
+'@ }
+
+    $actual = & $repository.ScriptPath -AsObject
+
+    Assert-Report $actual @'
+src,TypeScript,1,2,0,0,2
+Total,All,1,2,0,0,2
+'@
+    Write-Output 'エスケープした/では正規表現リテラルが閉じません。'
+}
+
+<#
+.SYNOPSIS
+TypeScriptの=の直後のブロックコメントは、正規表現リテラルではなくコメントであることを検証します。
+#>
+function Test-TreatsBlockCommentAfterAssignmentInTypeScriptAsComment {
+    $repository = Arrange-CounterRepository @{ 'src/ratio.ts' = @'
+const ratio = /* a/b
+の比 */
+1;
+'@ }
+
+    $actual = & $repository.ScriptPath -AsObject
+
+    Assert-Report $actual @'
+src,TypeScript,1,3,0,1,2
+Total,All,1,3,0,1,2
+'@
+    Write-Output '=の直後の/*はブロックコメントの開始です。'
+}
+
+<#
+.SYNOPSIS
 CSSの複数行のブロックコメントはコメント行であることを検証します。
 #>
 function Test-ClassifiesCssBlockCommentLines {
@@ -1052,6 +1110,9 @@ try {
     Test-TreatsCommentMarkerInTypeScriptSingleQuotedStringAsCode
     Test-TreatsCommentMarkersInTypeScriptTemplateAsCode
     Test-KeepsTypeScriptTemplateOpenAtEscapedBacktick
+    Test-TreatsCommentMarkerInTypeScriptRegexLiteralAsCode
+    Test-DoesNotEndTypeScriptRegexLiteralAtEscapedSlash
+    Test-TreatsBlockCommentAfterAssignmentInTypeScriptAsComment
     Test-ClassifiesCssBlockCommentLines
     Test-DoesNotStartLineCommentAtDoubleSlashInCss
     Test-ClassifiesHtmlCommentLines

@@ -80,6 +80,16 @@ public sealed class AppTests : IDisposable
         認証欄.Get(it => it.IsSignedIn).Should().BeTrue();
     }
 
+    /// <summary>ログイン後の画面から標準Excelひな型の配信先を選べることを確かめます。</summary>
+    [Fact]
+    public async Task ログイン後の画面に標準Excelひな型のダウンロードリンクを表示します()
+    {
+        await Arrangeログイン済みの画面();
+
+        var リンク = Tested.Find("a[download][href='/templates/KizamuData.xlsx']");
+        リンク.TextContent.Should().Contain("Excel").And.Contain("ひな型");
+    }
+
     /// <summary>ログアウトすると記録画面を外して認証欄へ未認証を渡します。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]

@@ -8,8 +8,13 @@
     <ItemGroup>
         <ProjectReference Include="..\..\..\TestSupport\Kizamu.TestSupport.csproj" />
         <ProjectReference Include="..\TestSupport\Kizamu.Backend.AspNetCore.TestSupport.csproj" />
+        <ProjectReference Include="..\..\..\..\src\libraries\data-exchange\Kizamu.DataExchange.Templates.csproj" />
         <ProjectReference Include="..\..\..\..\src\domains\dotnet\Kizamu.Domain\Kizamu.Domain.csproj" />
         <ProjectReference Include="..\..\..\..\src\backends\aspnetcore\Kizamu.Backend.AspNetCore.Infrastructure\Kizamu.Backend.AspNetCore.Infrastructure.csproj" />
     </ItemGroup>
+
+  <ItemGroup>
+    <None Update="DataExchange\TestData\KizamuDataSample.docx;DataExchange\TestData\KizamuDataSample.xlsx" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 
 </Project>

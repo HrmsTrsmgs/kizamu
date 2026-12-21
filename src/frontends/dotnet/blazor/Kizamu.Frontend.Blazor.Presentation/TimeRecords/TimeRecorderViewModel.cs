@@ -25,7 +25,7 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
     /// <summary>確定した作業記録を表示順で保持する一覧です。</summary>
     List<TimeRecord> records = [];
 
-    /// <summary>取得した順序に、新たに開始した記録を追加した一覧を取得します。</summary>
+    /// <summary>取得した記録と、この画面で新たに開始した記録の一覧を取得します。</summary>
     public IReadOnlyList<TimeRecord> Records => records;
 
     /// <summary>指定したプロジェクトと同じ所属識別子を持つ記録を取得します。</summary>
@@ -44,6 +44,25 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
     /// <returns>一覧で最初の該当する記録中の作業。該当する記録がなければnull。</returns>
     public TimeRecord? ActiveRecordFor(Project? project) =>
         RecordsFor(project).FirstOrDefault(it => it.IsRecording);
+
+    /// <summary>記録パネルに表示する進行中の作業と、開始または終了の操作可否を取得します。</summary>
+    /// <param name="project">選択中のプロジェクト。未指定の場合はnull。</param>
+    /// <returns>未指定なら一覧全体、指定時はそのプロジェクトの進行中の作業と、操作を受け付けるかどうか。</returns>
+    public (TimeRecord? ActiveRecord, bool CanOperate) PanelStateFor(Project? project)
+    {
+        if (project is null) return (ActiveRecord, CanOperate);
+
+        var active = ActiveRecordFor(project);
+        return (active, CanOperate);
+    }
+
+    /// <summary>操作時点のパネルの状態を確認し、選択したプロジェクトの記録を終了します。</summary>
+    /// <param name="project">終了対象のプロジェクト。</param>
+    /// <returns>記録の終了と状態更新の完了。操作できない場合は何もせず完了します。</returns>
+    internal Task EndProjectRecordingAsync(Project project) =>
+        PanelStateFor(project) is { CanOperate: true, ActiveRecord: { } active }
+            ? RunOperationAsync(() => EndRecordingAsync(active))
+            : Task.CompletedTask;
 
     /// <summary>初回一覧の取得が完了し、記録操作を受け付ける状態かどうかを取得します。</summary>
     public bool CanOperate => state == State.Ready;

@@ -5,17 +5,17 @@ using Kizamu.Domain;
 
 namespace Kizamu.Backend.AspNetCore.Infrastructure.Tests.TimeRecords;
 
-/// <summary>保存方式に共通する、追加順の一覧、更新の結果と失敗時の保存状態を検証します。</summary>
+/// <summary>保存方式に共通する、保存した記録の一覧、更新の結果と失敗時の保存状態を検証します。</summary>
 /// <param name="createRepository">各テスト専用の空の保存先を作る関数。</param>
 public abstract class TimeRecordRepositoryContractTests(Func<ITimeRecordRepository> createRepository) : IDisposable
 {
     /// <summary>最初の記録の開始と終了時刻の算出に使う UTC 時刻です。</summary>
     static readonly DateTimeOffset 開始時刻 = new(2026, 8, 1, 9, 0, 0, TimeSpan.Zero);
-    /// <summary>開始時刻順と追加順を区別するための、より遅い UTC 時刻です。</summary>
+    /// <summary>二件目の記録の開始に使う UTC 時刻です。</summary>
     static readonly DateTimeOffset 次の開始時刻 = new(2026, 8, 1, 10, 30, 0, TimeSpan.Zero);
     /// <summary>各ケースが必要に応じて保存先に加える未終了の記録です。</summary>
     readonly TimeRecord 最初の記録 = TimeRecord.Start(開始時刻);
-    /// <summary>開始時刻の順序や別の識別子を検証するときに使う二件目の記録です。</summary>
+    /// <summary>異なる識別子と開始時刻を持つ二件目の記録です。</summary>
     readonly TimeRecord 次の記録 = TimeRecord.Start(次の開始時刻);
 
     /// <summary>このケースの開始時に新しく用意した検証対象の保存先です。</summary>
@@ -37,14 +37,14 @@ public abstract class TimeRecordRepositoryContractTests(Func<ITimeRecordReposito
         Tested.All.Should().Equal([最初の記録]);
     }
 
-    /// <summary>開始時刻と逆順に追加しても、一覧には追加順で二件が並ぶことを確かめます。</summary>
+    /// <summary>二件の追加後に、その二件だけが一覧に含まれることを確かめます。</summary>
     [Fact]
-    public void 作業記録を二件追加すると一覧には両方の記録が追加順に並びます()
+    public void 作業記録を二件追加すると一覧にはその二件だけが含まれます()
     {
         Tested.Add(次の記録);
         Tested.Add(最初の記録);
 
-        Tested.All.Should().Equal([次の記録, 最初の記録]);
+        Tested.All.Should().BeEquivalentTo([次の記録, 最初の記録]);
     }
 
     /// <summary>保存済みの記録を終了する更新を適用すると、戻り値と取得し直した記録に同じ終了時刻が含まれることを確かめます。</summary>
@@ -59,15 +59,15 @@ public abstract class TimeRecordRepositoryContractTests(Func<ITimeRecordReposito
         Tested.All.Should().Equal([終了した記録]);
     }
 
-    /// <summary>先に追加した記録を終了しても一覧内の位置が変わらず、終了時刻が反映されることを確かめます。</summary>
+    /// <summary>一件を終了すると、指定した記録にだけ終了時刻が反映されることを確かめます。</summary>
     [Fact]
-    public void 作業記録を終了済みに更新すると一覧での位置は変わらず終了時刻が反映されます()
+    public void 作業記録を終了済みに更新すると一覧ではその記録だけに終了時刻が反映されます()
     {
         Arrange保存済みの記録(最初の記録, 次の記録);
         var 終了した記録 = 最初の記録.End(次の開始時刻);
 
         Tested.Update(最初の記録.Id, it => it.End(次の開始時刻)).Should().Be(終了した記録);
-        Tested.All.Should().Equal([終了した記録, 次の記録]);
+        Tested.All.Should().BeEquivalentTo([終了した記録, 次の記録]);
     }
 
     /// <summary>空の保存先で更新を要求すると記録の不在を示す例外が発生し、一覧も空のままであることを確かめます。</summary>
@@ -92,9 +92,9 @@ public abstract class TimeRecordRepositoryContractTests(Func<ITimeRecordReposito
         Tested.All.Should().Equal([最初の記録]);
     }
 
-    /// <summary>終了済み記録に再度終了を適用して失敗しても、保存内容と一覧の順序が保たれることを確かめます。</summary>
+    /// <summary>終了済み記録に再度終了を適用して失敗しても、保存内容が保たれることを確かめます。</summary>
     [Fact]
-    public void 更新処理が失敗しても保存済みの記録と一覧の順序は変わりません()
+    public void 更新処理が失敗しても保存済みの記録は変わりません()
     {
         var 終了済みの記録 = 最初の記録.End(次の開始時刻);
         Arrange保存済みの記録(終了済みの記録, 次の記録);
@@ -104,7 +104,7 @@ public abstract class TimeRecordRepositoryContractTests(Func<ITimeRecordReposito
                 終了済みの記録.Id, it => it.End(次の開始時刻.AddMinutes(30)));
 
         更新する.Should().ThrowExactly<Kizamu.Domain.TimeRecordAlreadyEndedException>();
-        Tested.All.Should().Equal(終了済みの記録, 次の記録);
+        Tested.All.Should().BeEquivalentTo([終了済みの記録, 次の記録]);
     }
 
     /// <summary>同じ記録の終了が競合しても片方だけが成功し、その更新結果が唯一の保存内容となることを確かめます。</summary>
@@ -148,7 +148,7 @@ public abstract class TimeRecordRepositoryContractTests(Func<ITimeRecordReposito
         GC.SuppressFinalize(this);
     }
 
-    /// <summary>指定された記録を、並び順を保って更新前の保存先へ用意します。</summary>
+    /// <summary>指定された記録を更新前の保存先へ用意します。</summary>
     /// <param name="records">更新前の保存状態として配列の順に追加する記録群。</param>
     void Arrange保存済みの記録(params TimeRecord[] records)
     {
