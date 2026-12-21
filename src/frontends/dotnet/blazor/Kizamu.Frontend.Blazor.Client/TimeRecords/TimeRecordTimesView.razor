@@ -29,6 +29,13 @@
             <span class="time-record-actual-value">@TimeRecordTimesFormatter.FormatDuration(Record, Clock)</span>
         }
     </div>
+    @if (ApportionedPeriods is { } periods)
+    {
+        @foreach (var period in periods)
+        {
+            <span>@TimeRecordTimesFormatter.FormatApportionedPercentage(period.ConcurrentCount)</span>
+        }
+    }
     @if (ApportionedDuration is { } apportionedDuration)
     {
         <div class="record-time">
@@ -50,6 +57,10 @@
     /// <summary>終了済みの記録の実質時間を取得または設定します。値を渡すと作業時間の欄を実時間の欄に置き換え、実質時間の欄を表示します。nullの場合は作業時間の欄を表示し、実質時間の欄は表示しません。</summary>
     [Parameter]
     public TimeSpan? ApportionedDuration { get; set; }
+
+    /// <summary>実質時間を按分した時間帯を取得または設定します。指定された順序で割合を表示します。nullの場合は割合を表示しません。</summary>
+    [Parameter]
+    public IReadOnlyList<TimeRecordApportionmentPeriod>? ApportionedPeriods { get; set; }
 
     /// <summary>記録中の表示を再描画するタイマー。パラメーター変更をまたいで使い、画面を閉じるときに破棄します。</summary>
     TimeRecordDurationRefreshTimer? refreshTimer;

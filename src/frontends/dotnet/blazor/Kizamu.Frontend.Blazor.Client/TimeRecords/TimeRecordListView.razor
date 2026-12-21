@@ -8,7 +8,7 @@
         {
             <li @key="record.Id">
                 <span class="record-status @(record.IsRecording ? "is-active" : "")" aria-hidden="true"></span>
-                <TimeRecordTimesView Record="record" ApportionedDuration="ApportionedDurationFor(record)" />
+                <TimeRecordTimesView Record="record" ApportionedDuration="ApportionedDurationFor(record)" ApportionedPeriods="ApportionedPeriodsFor?.Invoke(record)" />
             </li>
         }
     </ul>
@@ -25,4 +25,8 @@
     /// <summary>各記録の実質時間を返す関数を取得または設定します。nullを返した記録には実質時間を表示しません。記録中の記録にはnullを返す必要があります。</summary>
     [Parameter, EditorRequired]
     public Func<TimeRecord, TimeSpan?> ApportionedDurationFor { get; set; } = default!;
+
+    /// <summary>各記録の按分時間帯を時系列で返す関数を取得または設定します。未指定またはnullを返した記録には割合を表示しません。記録中の記録にはnullを返します。</summary>
+    [Parameter]
+    public Func<TimeRecord, IReadOnlyList<TimeRecordApportionmentPeriod>?>? ApportionedPeriodsFor { get; set; }
 }

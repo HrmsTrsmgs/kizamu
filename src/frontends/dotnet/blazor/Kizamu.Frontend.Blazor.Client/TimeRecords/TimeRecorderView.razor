@@ -5,7 +5,8 @@
                        ActiveRecord="SelectedProject is null ? ViewModel.ActiveRecord : ViewModel.ActiveRecordFor(SelectedProject)"
                        OnToggleRecording="ToggleRecordingAsync" />
     <TimeRecordListView Records="ViewModel.RecordsFor(SelectedProject)"
-                        ApportionedDurationFor="ViewModel.ApportionedDurationFor" />
+                        ApportionedDurationFor="ViewModel.ApportionedDurationFor"
+                        ApportionedPeriodsFor="ViewModel.ApportionedPeriodsFor" />
 </div>
 
 @code {
