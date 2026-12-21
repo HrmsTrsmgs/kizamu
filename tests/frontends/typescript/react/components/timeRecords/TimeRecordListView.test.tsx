@@ -18,7 +18,7 @@ const 終了済み記録 = new TimeRecord(
 )
 
 describe('TimeRecordListView', () => {
-  beforeEach(() => vi.clearAllMocks())
+  beforeEach(() => vi.resetAllMocks())
 
   it('終了済みの記録が一件あると画面に「1件」と表示します', () => {
     render(<TimeRecordListView records={[終了済み記録]} />)
@@ -33,19 +33,30 @@ describe('TimeRecordListView', () => {
       .should.toStrictEqual([進行中の記録, 終了済み記録])
   })
 
-  // 実質時間・部品契約 1: Blazorの各行の時刻表示にはその行の記録の実質時間を渡す契約に対応します。
-  // Reactの一覧から各行への実質時間の受け渡しを確認する工程で解除する。
-  it.skip('各行の時刻表示にはその行の記録の実質時間を渡します', () => {
-    /** 実質時間45分を渡す、1時間の終了済み記録。 */
+  it('各行にはその行の記録の実質時間を表示します', async () => {
+    await ArrangeFor各行にはその行の記録の実質時間を表示します()
+    /** 実質時間45分を表示する、1時間の終了済み記録。 */
     const 一時間の終了済み記録 = new TimeRecord('one-hour-record', 終了済み記録.startedAt, 進行中の記録.startedAt)
     render(<TimeRecordListView
       records={[進行中の記録, 一時間の終了済み記録]}
       apportionedDurationFor={record => record.isRecording ? null : Temporal.Duration.from({ minutes: 45 })}
     />)
 
-    vi.mocked(TimeRecordTimesView).mock.calls.map(([props]) => props.apportionedDuration)
-      .should.toStrictEqual([null, Temporal.Duration.from({ minutes: 45 })])
+    /** 各記録の実質時間の表示を確認する一覧行。 */
+    const rows = within(screen.getByRole('list', { name: '作業記録一覧' })).getAllByRole('listitem')
+    rows.should.have.length(2)
+    rows[0].textContent.should.not.contain('実質時間')
+    rows[1].textContent.should.contain('実質時間0時間45分')
   })
+
+  /** 各行の実質時間を描画できるよう、時刻表示に実コンポーネントを使う。 */
+  async function ArrangeFor各行にはその行の記録の実質時間を表示します() {
+    vi.mocked(TimeRecordTimesView).mockImplementation(
+      (await vi.importActual<typeof import('../../../../../../src/frontends/typescript/react/src/components/timeRecords/TimeRecordTimesView')>(
+        '../../../../../../src/frontends/typescript/react/src/components/timeRecords/TimeRecordTimesView',
+      )).default,
+    )
+  }
 
   it('一覧では進行中の記録だけに記録中の印を付けます', () => {
     render(<TimeRecordListView records={[終了済み記録, 進行中の記録]} />)
