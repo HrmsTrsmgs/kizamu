@@ -11,6 +11,7 @@ using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 using Kizamu.Frontend.Blazor.Presentation.Projects;
 using Kizamu.Frontend.Blazor.Presentation.Authentication;
 using Kizamu.Frontend.Blazor.TestSupport;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 
@@ -108,6 +109,43 @@ public sealed class AppTests : IDisposable
     public void 画面の見出しにアプリ名を表示します()
     {
         Tested.Find("h1").TextContent.Should().Be("Kizamu");
+    }
+
+    /// <summary>設定された環境注記を、ログインしていなくても主見出しの後に文字列として表示することを確かめます。</summary>
+    [Fact]
+    public void 環境注記を設定すると画面の見出し下にテキストとして表示します()
+    {
+        const string 注記 = "<strong>検証環境</strong>";
+        Arrange環境注記を設定する(注記);
+
+        Tested.FindAll("header h1 ~ *").Select(it => it.TextContent).Should().Contain(注記);
+    }
+
+    /// <summary>環境注記の設定キーが存在しない場合に空の表示領域を作らないことを確かめます。</summary>
+    [Fact]
+    public void 環境注記を設定していない場合は注記欄を表示しません()
+    {
+        context.Services.AddSingleton<IConfiguration>(new ConfigurationManager());
+
+        Tested.FindAll("header h1 ~ p").Should().NotContain(it => string.IsNullOrWhiteSpace(it.TextContent));
+    }
+
+    /// <summary>環境注記を空文字で設定した場合に空の表示領域を作らないことを確かめます。</summary>
+    [Fact]
+    public void 環境注記が空文字の場合は注記欄を表示しません()
+    {
+        Arrange環境注記を設定する("");
+
+        Tested.FindAll("header h1 ~ p").Should().NotContain(it => string.IsNullOrWhiteSpace(it.TextContent));
+    }
+
+    /// <summary>空白だけの環境注記に対して空の表示領域を作らないことを確かめます。</summary>
+    [Fact]
+    public void 環境注記が空白だけの場合は注記欄を表示しません()
+    {
+        Arrange環境注記を設定する(" \t\r\n");
+
+        Tested.FindAll("header h1 ~ p").Should().NotContain(it => string.IsNullOrWhiteSpace(it.TextContent));
     }
 
     /// <summary>画面のフッターにサーバー接続状態のコンポーネントを配置します。</summary>
@@ -587,6 +625,11 @@ public sealed class AppTests : IDisposable
     /// <param name="create">ログイン時の認証結果からテスト用記録サービスを生成する関数。</param>
     void Arrange記録サービスの生成(Func<string, ITimeRecordGateway> create) =>
         context.Services.AddSingleton(create);
+
+    /// <summary>画面描画前に、環境設定から指定の注記を取得できるようにします。</summary>
+    /// <param name="notice">環境注記として設定する未加工の文字列。</param>
+    void Arrange環境注記を設定する(string notice) =>
+        context.Services.AddSingleton<IConfiguration>(new ConfigurationManager { ["EnvironmentNotice"] = notice });
 
     /// <summary>ログイン時に生成されるプロジェクトサービスをテスト用に差し替えます。</summary>
     /// <param name="create">ログイン時の認証結果からテスト用プロジェクトサービスを生成する関数。</param>

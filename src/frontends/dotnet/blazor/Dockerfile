@@ -10,7 +10,14 @@ COPY src/libraries/data-exchange/ src/libraries/data-exchange/
 COPY src/api/dotnet/Kizamu.Api.Contracts/Kizamu.Api.Contracts.csproj src/api/dotnet/Kizamu.Api.Contracts/
 RUN dotnet tool restore
 ARG GOOGLE_CLIENT_ID
-RUN printf '{"Google":{"ClientId":"%s"}}\n' "$GOOGLE_CLIENT_ID" > src/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Client/wwwroot/appsettings.json
+ARG ENVIRONMENT_NOTICE_JSON
+RUN { \
+    printf '{"Google":{"ClientId":"%s"}' "$GOOGLE_CLIENT_ID"; \
+    if [ -n "$ENVIRONMENT_NOTICE_JSON" ]; then \
+        printf ',"EnvironmentNotice":%s' "$ENVIRONMENT_NOTICE_JSON"; \
+    fi; \
+    printf '}\n'; \
+} > src/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Client/wwwroot/appsettings.json
 RUN dotnet publish src/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Server -c Release -o /app/publish
 
 FROM mcr.microsoft.com/dotnet/aspnet:11.0

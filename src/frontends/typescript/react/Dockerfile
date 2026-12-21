@@ -18,6 +18,7 @@ COPY src/frontends/typescript/react/ src/frontends/typescript/react/
 RUN npm ci --workspace=kizamu-frontend-react
 ARG GOOGLE_CLIENT_ID
 ENV VITE_GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID
+ARG VITE_ENVIRONMENT_NOTICE
 RUN npm run build --workspace=kizamu-frontend-react
 
 FROM base AS dependencies
