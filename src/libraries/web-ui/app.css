@@ -229,6 +229,18 @@ h1 {
   box-shadow: 0 1rem 2.5rem rgb(38 55 47 / 12%);
 }
 
+.project-management-layout {
+  display: grid;
+  grid-template-columns: 1fr 28rem;
+  gap: 1rem;
+}
+.project-management-layout section button {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 38rem) {
+  .project-management-layout { grid-template-columns: 1fr; }
+}
+
 .project-dialog h2 { margin: 0 0 0.25rem; font-size: 1.25rem; }
 .project-dialog label { color: #43524a; font-size: 0.9rem; font-weight: 650; }
 .project-dialog input {

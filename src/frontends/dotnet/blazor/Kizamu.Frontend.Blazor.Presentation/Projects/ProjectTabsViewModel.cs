@@ -18,10 +18,14 @@ public sealed class ProjectTabsViewModel
     {
         this.gateway = gateway;
         Registration = new(gateway, AddProject);
+        Rename = new(gateway);
     }
 
     /// <summary>同じ一覧へプロジェクトを追加する登録ダイアログの状態と操作を取得します。</summary>
     public ProjectRegistrationViewModel Registration { get; }
+
+    /// <summary>プロジェクト名変更の対象、入力と保存操作を取得します。</summary>
+    public ProjectRenameViewModel Rename { get; }
 
     /// <summary>先頭の未指定タブに続けて、登録したプロジェクトを表示順で取得します。</summary>
     public IReadOnlyList<Project?> Tabs => tabs;
