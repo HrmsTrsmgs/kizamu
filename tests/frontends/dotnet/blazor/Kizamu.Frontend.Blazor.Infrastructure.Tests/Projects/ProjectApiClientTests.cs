@@ -273,6 +273,33 @@ public sealed class ProjectApiClientTests : IDisposable
         await 操作.Should().ThrowAsync<JsonException>();
     }
 
+    /// <summary>正常な要素の後に必須の文字列項目が不正な要素がある一覧は、一覧全体を取得失敗として伝えます。</summary>
+    /// <param name="invalidProjectJson">idまたはnameの片方が欠落、null、あるいは数値であるプロジェクトのJSON。</param>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Theory]
+    [InlineData("""{"name":"調査"}""", Skip = "76-プロジェクト応答-01 一覧のid欠落を拒否して画面に取得失敗を伝える対応時に解除します。")]
+    [InlineData("""{"name":"調査","id":null}""", Skip = "76-プロジェクト応答-02 一覧のnullのidを拒否して画面に取得失敗を伝える対応時に解除します。")]
+    [InlineData("""{"name":"調査","id":123}""", Skip = "76-プロジェクト応答-03 一覧の数値のidを拒否して画面に取得失敗を伝える対応時に解除します。")]
+    [InlineData("""{"id":"research"}""", Skip = "76-プロジェクト応答-04 一覧のname欠落を画面に取得失敗として伝える対応時に解除します。")]
+    [InlineData("""{"id":"research","name":null}""", Skip = "76-プロジェクト応答-05 一覧のnullのnameを拒否して画面に取得失敗を伝える対応時に解除します。")]
+    [InlineData("""{"id":"research","name":123}""", Skip = "76-プロジェクト応答-06 一覧の数値のnameを画面に取得失敗として伝える対応時に解除します。")]
+    public async Task 必須の文字列項目が不正なプロジェクトを含む一覧を画面向けの取得失敗として伝えます(string invalidProjectJson)
+    {
+        Arrange不正な要素を含む一覧応答(invalidProjectJson);
+
+        var 操作 = () => Gateway.GetProjectsAsync();
+
+        await 操作.Should().ThrowAsync<ProjectListUnavailableException>();
+    }
+
+    /// <summary>正常なプロジェクトの後に指定された不正なプロジェクトを含む一覧を返します。</summary>
+    /// <param name="invalidProjectJson">一覧の二つ目に置く不正なプロジェクトのJSON。</param>
+    void Arrange不正な要素を含む一覧応答(string invalidProjectJson) =>
+        handler.RespondWithJson<object[]>([
+            new { name = "開発", id = "development" },
+            JsonSerializer.Deserialize<JsonElement>(invalidProjectJson)
+        ]);
+
     /// <summary>このテストケースが所有するHTTPクライアントを解放します。</summary>
     public void Dispose() => client.Dispose();
 

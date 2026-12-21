@@ -135,6 +135,56 @@ describe('projectApiClient', () => {
     },
   )
 
+  // 76-プロジェクト応答-07 正常要素の後でidが欠落した一覧全体を拒否する対応時に解除します。
+  it.skip('一覧の要素にidがないとプロジェクト一覧全体の取得に失敗します', async () => {
+    arrangeInvalidProjectInList({ name: '調査' })
+
+    await tested.getProjects().should.rejects.not.toThrow(AuthenticationRequiredError)
+  })
+
+  // 76-プロジェクト応答-08 正常要素の後でidがnullの一覧全体を拒否する対応時に解除します。
+  it.skip('一覧の要素のidがnullだとプロジェクト一覧全体の取得に失敗します', async () => {
+    arrangeInvalidProjectInList({ name: '調査', id: null })
+
+    await tested.getProjects().should.rejects.not.toThrow(AuthenticationRequiredError)
+  })
+
+  // 76-プロジェクト応答-09 正常要素の後でidが数値の一覧全体を拒否する対応時に解除します。
+  it.skip('一覧の要素のidが数値だとプロジェクト一覧全体の取得に失敗します', async () => {
+    arrangeInvalidProjectInList({ name: '調査', id: 123 })
+
+    await tested.getProjects().should.rejects.not.toThrow(AuthenticationRequiredError)
+  })
+
+  // 76-プロジェクト応答-10 正常要素の後でnameが欠落した一覧全体を拒否する対応時に解除します。
+  it.skip('一覧の要素にnameがないとプロジェクト一覧全体の取得に失敗します', async () => {
+    arrangeInvalidProjectInList({ id: 'research' })
+
+    await tested.getProjects().should.rejects.not.toThrow(AuthenticationRequiredError)
+  })
+
+  // 76-プロジェクト応答-11 正常要素の後でnameがnullの一覧全体を拒否する対応時に解除します。
+  it.skip('一覧の要素のnameがnullだとプロジェクト一覧全体の取得に失敗します', async () => {
+    arrangeInvalidProjectInList({ id: 'research', name: null })
+
+    await tested.getProjects().should.rejects.not.toThrow(AuthenticationRequiredError)
+  })
+
+  // 76-プロジェクト応答-12 正常要素の後でnameが数値の一覧全体を拒否する対応時に解除します。
+  it.skip('一覧の要素のnameが数値だとプロジェクト一覧全体の取得に失敗します', async () => {
+    arrangeInvalidProjectInList({ id: 'research', name: 123 })
+
+    await tested.getProjects().should.rejects.not.toThrow(AuthenticationRequiredError)
+  })
+
+  /**
+   * 正常なプロジェクトの後に指定の不正な要素がある一覧応答を用意します。
+   * @param invalidProject 一覧の二つ目に置く不正なプロジェクトのJSON値。
+   */
+  function arrangeInvalidProjectInList(invalidProject: unknown) {
+    http.arrangeNextJsonResponse([{ name: '開発', id: 'development' }, invalidProject])
+  }
+
   it('プロジェクト登録APIの応答をプロジェクトへ変換します', async () => {
     ;(await tested.registerProject('開発')).should.toStrictEqual(new Project('登録済み', 'registered'))
   })
