@@ -35,8 +35,7 @@ describe('TimeRecordSearchView', () => {
     検索結果().should.toStrictEqual([一日の開発の記録, 二日の未指定の記録])
   })
 
-  // 記録検索・Reactの検索欄 2: このグループのRGRで、この番号のRedに着手するときに解除する。
-  it.skip('プロジェクトの選択肢にすべてと未指定と登録済みのプロジェクトを順に表示します', () => {
+  it('プロジェクトの選択肢にすべてと未指定と登録済みのプロジェクトを順に表示します', () => {
     within(プロジェクト欄()).getAllByRole('option').map(option => option.textContent)
       .should.deep.equal(['すべて', '未指定', '開発', '調査'])
   })

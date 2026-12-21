@@ -1,4 +1,13 @@
-@* 渡された作業記録を、渡された順のまま検索結果として一覧部品へ渡します。条件による絞り込みと入力欄は未実装です。 *@
+@* 渡された作業記録を、渡された順のまま検索結果として一覧部品へ渡します。プロジェクトの選択欄は選択肢を表示するだけで、選んだ値による絞り込みは未実装です。 *@
+
+<select>
+    <option>すべて</option>
+    <option>未指定</option>
+    @foreach (var project in Projects)
+    {
+        <option>@project.Name</option>
+    }
+</select>
 
 <TimeRecordListView Records="Records" />
 

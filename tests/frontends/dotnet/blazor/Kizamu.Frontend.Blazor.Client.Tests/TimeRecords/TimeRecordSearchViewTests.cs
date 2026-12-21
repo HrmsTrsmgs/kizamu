@@ -49,13 +49,12 @@ public sealed class TimeRecordSearchViewTests : IDisposable
     }
 
     /// <summary>プロジェクトの選択肢にすべてと未指定と登録済みのプロジェクトを順に表示します。</summary>
-    [Fact(Skip = "記録検索・Blazorの検索欄 2: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void プロジェクトの選択肢にすべてと未指定と登録済みのプロジェクトを順に表示します()
     {
-        var 選択肢 =
-            from option in Tested.FindAll("option")
-            select option.TextContent;
-        選択肢.Should().Equal("すべて", "未指定", "開発", "調査");
+        (from option in Tested.FindAll("option")
+         select option.TextContent)
+            .Should().Equal("すべて", "未指定", "開発", "調査");
     }
 
     /// <summary>開始日を入力するとその日以降に開始した記録だけを一覧へ渡します。</summary>

@@ -11,10 +11,24 @@ type TimeRecordSearchViewProps = {
 }
 
 /**
- * 渡された作業記録を、渡された順のまま検索結果として一覧表示へ渡します。条件による絞り込みと入力欄は未実装です。
+ * プロジェクトの選択欄を表示し、渡された作業記録を渡された順のまま検索結果として一覧表示へ渡します。選択欄は選択肢を表示するだけで、選んだ値による絞り込みは未実装です。
  * @param props 検索の対象となる記録と、プロジェクトの選択肢。
- * @returns 検索結果を表示する一覧表示。
+ * @returns プロジェクトの選択欄と検索結果を表示する一覧表示。
  */
-export default function TimeRecordSearchView({ records }: TimeRecordSearchViewProps): ReactNode {
-  return <TimeRecordListView records={records} />
+export default function TimeRecordSearchView({ records, projects }: TimeRecordSearchViewProps): ReactNode {
+  return (
+    <>
+      <label>
+        プロジェクト
+        <select>
+          <option>すべて</option>
+          <option>未指定</option>
+          {projects.map(/** @param project 選択肢に表示する登録済みのプロジェクト。 */ project => (
+            <option key={project.name}>{project.name}</option>
+          ))}
+        </select>
+      </label>
+      <TimeRecordListView records={records} />
+    </>
+  )
 }
