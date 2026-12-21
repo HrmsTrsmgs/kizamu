@@ -101,7 +101,7 @@ public sealed class TimeRecordSearchCriteriaTests
     }
 
     /// <summary>未指定を指定すると識別子のないプロジェクトに属する記録は検索に一致しません。</summary>
-    [Fact(Skip = "記録検索・C#のDomain 21: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void 未指定を指定すると識別子のないプロジェクトに属する記録は検索に一致しません()
     {
         var 識別子のないプロジェクト = new Project("開発");

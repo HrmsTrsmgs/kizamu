@@ -78,8 +78,7 @@ describe('TimeRecordSearchCriteria', () => {
       tested.belongingTo(null).matches(arrangeRecord()).should.equal(true)
     })
 
-    // 記録検索・TypeScriptのDomain 21: このグループのRGRで、この番号のRedに着手するときに解除する。
-    it.skip('未指定を指定すると識別子のないプロジェクトに属する記録は検索に一致しません', () => {
+    it('未指定を指定すると識別子のないプロジェクトに属する記録は検索に一致しません', () => {
       /** 識別子を持たないプロジェクト。未指定の条件に一致しないことを確かめます。 */
       const 識別子のないプロジェクト = new Project('開発')
 
