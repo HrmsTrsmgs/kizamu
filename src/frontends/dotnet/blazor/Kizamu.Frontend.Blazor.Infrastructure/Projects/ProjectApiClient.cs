@@ -20,11 +20,11 @@ public sealed class ProjectApiClient(HttpClient client, string token) : IProject
     /// <exception cref="System.Text.Json.JsonException">応答を一覧として読み取れない場合、または要素に必須の名前がない場合。</exception>
     public async Task<ImmutableArray<Project>> GetProjectsAsync()
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, "api/projects");
+        using var request = new HttpRequestMessage(HttpMethod.Get, "api/me");
         var response =
             await AuthenticatedJsonApiClient.SendAsync(
-                client, token, request, ApiJsonContext.Default.ImmutableArrayProjectResponse);
-        return [.. response.Select(ToDomain)];
+                client, token, request, ApiJsonContext.Default.MeResponse);
+        return [.. response.Projects.Select(ToDomain)];
     }
 
     /// <summary>ログインした利用者のプロジェクト一覧を取得します。通信で取得できなければ一覧取得失敗として通知します。</summary>

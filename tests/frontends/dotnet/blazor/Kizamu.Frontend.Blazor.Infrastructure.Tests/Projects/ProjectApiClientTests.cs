@@ -108,8 +108,8 @@ public sealed class ProjectApiClientTests : IDisposable
 
     /// <summary>本人情報の取得 API に認証付き GET を送り、本人の全プロジェクトを名前と識別子から復元します。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
-    [Fact(Skip = "07-本人取得-07 本人情報からのプロジェクト一覧取得は未実装です。BlazorでGET /api/meへの移行と一覧の復元を行うときに解除します。")]
-    public async Task 認証付きの本人情報取得APIから本人の全プロジェクトを識別子と名前で復元できます()
+    [Fact]
+    public async Task 認証付きの本人情報取得APIのJSONから本人の全プロジェクトを識別子と名前で復元できます()
     {
         handler.RespondWithJson(new
         {
@@ -140,51 +140,51 @@ public sealed class ProjectApiClientTests : IDisposable
     /// <summary>一覧応答の各プロジェクトの識別子を、サーバーの応答順で取得できることを確かめます。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
-    public async Task プロジェクト一覧APIのJSON応答順で識別子を各モデルから取得できます()
+    public async Task 本人情報取得APIのJSON応答順で識別子を各モデルから取得できます()
     {
-        handler.RespondWithJson(new[] { new { name = "開発", id = "development" }, new { name = "調査", id = "research" } });
+        handler.RespondWithJson(new { projects = new[] { new { name = "開発", id = "development" }, new { name = "調査", id = "research" } } });
 
         var projects = await tested.GetProjectsAsync();
 
         projects.Select(it => it.Id).Should().Equal("development", "research");
     }
 
-    /// <summary>プロジェクト一覧APIへ認証情報を送ります。</summary>
+    /// <summary>本人情報取得APIへ認証情報を送ります。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
-    public async Task プロジェクト一覧APIへ認証情報を送ります()
+    public async Task 本人情報取得APIへ認証情報を送ります()
     {
         await tested.GetProjectsAsync();
 
-        handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Get, "/api/projects", "Bearer id-token", Times.Once());
+        handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Get, "/api/me", "Bearer id-token", Times.Once());
     }
 
-    /// <summary>プロジェクト一覧APIのJSON応答を順序を保ってプロジェクト一覧へ変換します。</summary>
+    /// <summary>本人情報取得APIのJSON応答を順序を保ってプロジェクト一覧へ変換します。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
-    public async Task プロジェクト一覧APIのJSON応答を順序を保ってプロジェクト一覧へ変換します()
+    public async Task 本人情報取得APIのJSON応答を順序を保ってプロジェクト一覧へ変換します()
     {
-        handler.RespondWithJson(new[] { new { name = "開発" }, new { name = "調査" } });
+        handler.RespondWithJson(new { projects = new[] { new { name = "開発" }, new { name = "調査" } } });
 
         var projects = await tested.GetProjectsAsync();
 
         projects.Should().BeEquivalentTo([new Project("開発"), new Project("調査")], it => it.WithStrictOrdering());
     }
 
-    /// <summary>プロジェクト一覧APIの空のJSON配列は空の一覧になります。</summary>
+    /// <summary>本人情報取得APIのprojectsの空のJSON配列は空の一覧になります。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
-    public async Task プロジェクト一覧APIの空のJSON配列は空の一覧になります()
+    public async Task 本人情報取得APIのprojectsの空のJSON配列は空の一覧になります()
     {
         var projects = await tested.GetProjectsAsync();
 
         projects.Should().BeEmpty();
     }
 
-    /// <summary>プロジェクト一覧APIが認証を拒否すると再ログインが必要なことを通知します。</summary>
+    /// <summary>本人情報取得APIが認証を拒否すると再ログインが必要なことを通知します。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
-    public async Task プロジェクト一覧APIが認証を拒否すると再ログインが必要なことを通知します()
+    public async Task 本人情報取得APIが認証を拒否すると再ログインが必要なことを通知します()
     {
         Arrange空の一覧応答(HttpStatusCode.Unauthorized);
         var 操作 = () => tested.GetProjectsAsync();
@@ -192,22 +192,34 @@ public sealed class ProjectApiClientTests : IDisposable
         await 操作.Should().ThrowAsync<AuthenticationRequiredException>();
     }
 
-    /// <summary>プロジェクト一覧APIのJSON応答にnullの要素があるとJsonExceptionが発生します。</summary>
+    /// <summary>本人情報のJSON応答にprojectsがない場合、一覧を読み取れずJsonExceptionが発生することを確かめます。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
-    public async Task プロジェクト一覧APIのJSON応答にnullの要素があるとJsonExceptionが発生します()
+    public async Task 本人情報取得APIのJSON応答にprojectsがないとJsonExceptionが発生します()
     {
-        handler.RespondWithJson<object?[]>([null]);
+        handler.RespondWithJson(new { });
 
         var 操作 = () => tested.GetProjectsAsync();
 
         await 操作.Should().ThrowAsync<JsonException>();
     }
 
-    /// <summary>プロジェクト一覧APIのJSON応答に名前がないとJsonExceptionが発生します。</summary>
+    /// <summary>本人情報取得APIのJSON応答にnullの要素があるとJsonExceptionが発生します。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
-    public async Task プロジェクト一覧APIのJSON応答に名前がないとJsonExceptionが発生します()
+    public async Task 本人情報取得APIのJSON応答にnullの要素があるとJsonExceptionが発生します()
+    {
+        handler.RespondWithJson(new { projects = new object?[] { null } });
+
+        var 操作 = () => tested.GetProjectsAsync();
+
+        await 操作.Should().ThrowAsync<JsonException>();
+    }
+
+    /// <summary>本人情報取得APIのJSON応答に名前がないとJsonExceptionが発生します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact]
+    public async Task 本人情報取得APIのJSON応答に名前がないとJsonExceptionが発生します()
     {
         Arrange名前がない一覧のJSON応答();
         var 操作 = () => tested.GetProjectsAsync();
@@ -278,7 +290,7 @@ public sealed class ProjectApiClientTests : IDisposable
 
     /// <summary>通常のプロジェクト一件を含む一覧応答を用意します。</summary>
     void ArrangeFor一覧取得に成功すると画面用の境界からもJSON応答をプロジェクト一覧に変換して返します() =>
-        handler.RespondWithJson(new[] { new { name = "開発", id = "development" } });
+        handler.RespondWithJson(new { projects = new[] { new { name = "開発", id = "development" } } });
 
     /// <summary>画面用の一覧取得境界で認証切れは通常の一覧取得失敗に変換しません。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
@@ -310,9 +322,9 @@ public sealed class ProjectApiClientTests : IDisposable
     /// <summary>プロジェクトを含まない一覧の応答に指定したHTTP状態を設定します。</summary>
     /// <param name="statusCode">空の一覧を本文とする応答の HTTP ステータス。省略時は正常な一覧取得。</param>
     void Arrange空の一覧応答(HttpStatusCode statusCode = HttpStatusCode.OK) =>
-        handler.RespondWithJson(Array.Empty<object>(), statusCode);
+        handler.RespondWithJson(new { projects = Array.Empty<object>() }, statusCode);
 
     /// <summary>JSONの必須項目である名前がないプロジェクトを一件含む一覧応答を用意します。</summary>
     void Arrange名前がない一覧のJSON応答() =>
-        handler.RespondWithJson(new[] { new { } });
+        handler.RespondWithJson(new { projects = new[] { new { } } });
 }

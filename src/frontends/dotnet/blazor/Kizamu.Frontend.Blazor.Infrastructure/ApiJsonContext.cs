@@ -14,5 +14,12 @@ namespace Kizamu.Frontend.Blazor.Infrastructure;
 [JsonSerializable(typeof(StartTimeRecordRequest))]
 [JsonSerializable(typeof(ProjectRegistrationRequest))]
 [JsonSerializable(typeof(ProjectResponse))]
-[JsonSerializable(typeof(ImmutableArray<ProjectResponse>))]
+[JsonSerializable(typeof(MeResponse))]
 sealed partial class ApiJsonContext : JsonSerializerContext;
+
+/// <summary>本人情報の応答から所属プロジェクトを取得します。</summary>
+sealed class MeResponse
+{
+    /// <summary>本人に所属するプロジェクトを応答順に保持します。</summary>
+    public required ImmutableArray<ProjectResponse> Projects { get; init; }
+}
