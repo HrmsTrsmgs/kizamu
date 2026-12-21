@@ -55,7 +55,7 @@ public sealed class ArchiveProjectEndpointTests : ProjectEndpointTestBase
 
     /// <summary>アーカイブ後の一覧で、以前の完了記録の識別子、時刻と所属を確認します。</summary>
     /// <returns>アーカイブ後の作業記録一覧を確認するまでのタスク。</returns>
-    [Fact(Skip = "06-HTTP-07 アーカイブAPIは未実装です。過去の完了記録と所属を維持するRedで解除します。")]
+    [Fact]
     public async Task プロジェクトをアーカイブしても一覧JSONに以前の完了記録と所属が残ります()
     {
         var 完了記録 = Arrange完了記録(開発);
