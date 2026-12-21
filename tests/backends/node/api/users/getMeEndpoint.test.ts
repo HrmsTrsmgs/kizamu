@@ -124,8 +124,7 @@ test('同一オリジンでも認証情報なしで本人情報を要求する�
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
 })
 
-// 07-本人取得-20 認証失敗は未検証です。Nodeで無効な認証情報を確認するときに解除します。
-test.skip('同一オリジンでも無効なBearer認証情報で本人情報を要求するとHTTP Unauthorizedが返ります', async () => {
+test('同一オリジンでも無効なBearer認証情報で本人情報を要求するとHTTP Unauthorizedが返ります', async () => {
   arrangeNextUnidentifiedUser(verifyToken)
 
   /** 同一オリジンで無効な認証情報を渡した要求の応答。 */
