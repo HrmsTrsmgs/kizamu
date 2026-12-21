@@ -75,8 +75,7 @@ describe('本人のプロジェクトを保存したとき', () => {
       tested.for(本人).all().should.toStrictEqual([new Project('製品開発', 'development'), new Project('調査', 'research')])
     })
 
-    // 06-保存-05 未登録の識別子での置き換えは未検証です。失敗を返して一覧を維持することを確認するRedで解除します。
-    test.skip('未登録の識別子で置き換えると失敗を返し一覧は変わりません', () => {
+    test('未登録の識別子で置き換えると失敗を返し一覧は変わりません', () => {
       tested.for(本人).replace(new Project('製品開発', 'missing')).should.equal(false)
 
       tested.for(本人).all().should.toStrictEqual([開発, 調査])
