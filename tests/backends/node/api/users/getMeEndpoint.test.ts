@@ -62,6 +62,14 @@ test('認証済み利用者が本人情報を要求するとJSONのルートに�
   response.json().should.be.an('object').and.have.all.keys('projects')
 })
 
+test('認証済みでもsame-siteの要求元から本人情報を要求するとHTTP Forbiddenが返ります', async () => {
+  /** 有効な資格情報とsame-siteの要求元による応答。 */
+  const response = await tested.inject({ method: 'GET', url: '/api/me', headers: {
+    authorization: authorization(), 'sec-fetch-site': 'same-site',
+  } })
+  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_FORBIDDEN)
+})
+
 // 07-本人取得-14 要求元の検証は未実装です。Nodeで同一オリジンを示さない要求を確認するときに解除します。
 test.skip.each(同一オリジンを示さないヘッダー値)('認証済みでも同一オリジンを示さずに本人情報を要求するとHTTP Forbiddenが返ります (%s)', async (
   /** Sec-Fetch-Siteの値。 */
