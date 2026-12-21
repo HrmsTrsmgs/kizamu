@@ -59,13 +59,15 @@ type ProjectTabsViewAction =
  * プロジェクト一覧の取得結果と登録操作をタブの状態へ反映します。
  * @param state 操作を反映する前の画面状態。
  * @param action 画面で起きた操作または通信結果を表すイベント。
- * @returns 通知を反映したタブ・選択・登録ダイアログの状態。一覧取得時は応答順を保ち、同じ保存済み ID のプロジェクトは既存の参照を維持し、応答にない登録済みタブは末尾に残します。登録時は同じ保存済み ID のタブを重複追加しません。
- * @throws {Error} アーカイブ成功の反映は未実装です。
+ * @returns 通知を反映したタブ・選択・登録ダイアログの状態。一覧取得時は応答順を保ち、同じ保存済み ID のプロジェクトは既存の参照を維持し、応答にない登録済みタブは末尾に残します。登録時は同じ保存済み ID のタブを重複追加せず、アーカイブ成功時は通知されたプロジェクトのタブを除きます。
  */
 export function projectTabsReducer(state: ProjectTabsViewState, action: ProjectTabsViewAction): ProjectTabsViewState {
   switch (action.type) {
-    case 'projectArchived':
-      throw new Error('Not implemented')
+    case 'projectArchived': {
+      /** 未指定を除いた現在のプロジェクトタブ。 */
+      const [, ...projects] = state.tabs
+      return { ...state, tabs: [null, ...projects.filter(project => project !== action.project)] }
+    }
     case 'projectSelected':
       return { ...state, selectedProject: action.project }
     case 'projectsLoaded': {

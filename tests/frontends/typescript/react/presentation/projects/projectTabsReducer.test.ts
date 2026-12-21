@@ -88,12 +88,15 @@ describe('projectTabsReducer', () => {
     })
   })
 
-  // 06-アーカイブ-18 アーカイブ成功時のタブ更新は未実装です。対象だけを選択候補から外すRedで解除します。
-  it.skip('アーカイブ成功の通知を受けると対象のプロジェクトだけがタブの選択候補から外れます', () => {
+  it('アーカイブ成功の通知を受けると対象のプロジェクトだけがタブの選択候補から外れます', () => {
+    /** 通知後も候補に残るプロジェクト。 */
     const 残すプロジェクト = arrangeDevelopmentProject('A')
+    /** アーカイブ成功を通知するプロジェクト。 */
     const 対象 = arrangeDevelopmentProject('B')
+    /** 未指定と両プロジェクトを候補に含む通知前の状態。 */
     const state = arrangeRegisteredTabs([残すプロジェクト, 対象])
 
+    /** アーカイブ成功の通知を反映した状態。 */
     const tested = projectTabsReducer(state, { type: 'projectArchived', project: 対象 })
 
     tested.tabs.should.toStrictEqual([null, 残すプロジェクト])
