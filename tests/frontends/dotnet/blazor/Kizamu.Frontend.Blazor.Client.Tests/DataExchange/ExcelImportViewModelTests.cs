@@ -99,7 +99,7 @@ public sealed class ExcelImportViewModelTests
     }
 
     /// <summary>ファイルと追記の選択だけでは保存要求を送らないことを確認します。</summary>
-    [Fact(Skip = "選択だけでは保存要求を送らないことをRedから確認するときに解除します。")]
+    [Fact]
     public void Excelと追記を選んだだけでは保存要求を送りません()
     {
         tested.SelectFile(開かれない入力);
