@@ -48,7 +48,7 @@ describe('projectApiClient', () => {
     projects.should.toStrictEqual([])
   })
 
-  describe('本人情報取得APIが空の一覧を返すとき', () => {
+  describe('本人情報取得APIのJSON応答のprojectsが空配列のとき', () => {
     beforeEach(() => {
       http.arrangeNextJsonResponse({ projects: [] })
     })
@@ -67,18 +67,18 @@ describe('projectApiClient', () => {
       })
     })
 
-    it('空の応答は空の一覧になります', async () => {
+    it('空のprojects配列から空の一覧を取得できます', async () => {
       ;(await tested.getProjects()).should.toStrictEqual([])
     })
   })
 
   it('本人情報取得APIが返した名前と識別子を持つプロジェクトを応答順に取得できます', async () => {
     http.arrangeNextJsonResponse({ projects: [
-      { name: '開発', id: 'development' },
       { name: '調査', id: 'research' },
+      { name: '開発', id: 'development' },
     ] })
 
-    ;(await tested.getProjects()).should.toStrictEqual([new Project('開発', 'development'), new Project('調査', 'research')])
+    ;(await tested.getProjects()).should.toStrictEqual([new Project('調査', 'research'), new Project('開発', 'development')])
   })
 
   it('本人情報取得APIが認証を拒否すると再ログインが必要なことを通知します', async () => {
@@ -102,7 +102,7 @@ describe('projectApiClient', () => {
   }, {
     /** 一覧またはその要素の形式として受理されない projects の値。 */
     body: [{}]
-  }])('本人情報取得APIのprojectsが一覧でないか要素が不正なときはエラーを返します ($body)', async ({ body }) => {
+  }])('本人情報取得APIのJSON応答のprojectsが一覧でないか要素が不正なときはエラーを返します ($body)', async ({ body }) => {
     http.arrangeNextJsonResponse({ projects: body })
 
     await tested.getProjects().should.rejects.toThrow()

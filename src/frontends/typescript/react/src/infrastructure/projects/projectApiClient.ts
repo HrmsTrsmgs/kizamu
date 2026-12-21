@@ -17,7 +17,14 @@ export function createProjectApiClient(token: string): ProjectGateway {
     async getProjects() {
       /** プロジェクト一覧を含む本人情報の応答。 */
       const body = await requestAuthenticatedJson('/api/me', token)
-      if (typeof body !== 'object' || body === null || !('projects' in body) || !Array.isArray(body.projects)) throw new Error()
+      if (
+        typeof body !== 'object' ||
+        body === null ||
+        !('projects' in body) ||
+        !Array.isArray(body.projects)
+      ) {
+        throw new Error()
+      }
       return body.projects.map(readProjectResponse)
     },
     /**
