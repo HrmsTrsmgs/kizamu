@@ -184,7 +184,7 @@ public sealed class DataExchangeScreenTests : IDisposable
     }
 
     /// <summary>再構築への切り替えで取り込みを開始できず、保存要求も送らないことを確認します。</summary>
-    [Fact(Skip = "再構築への切り替え時の操作可否をRedから確認するときに解除します。")]
+    [Fact]
     public async Task Excelと追記を選んでから再構築に切り替えると取り込みはできません()
     {
         var (tested, 保存要求) = await Arrange追記可能な取り込み画面();
