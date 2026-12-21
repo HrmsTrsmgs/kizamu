@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using AwesomeAssertions;
+using Kizamu.Backend.AspNetCore.Application.Projects;
 using Kizamu.Backend.AspNetCore.Application.TimeRecords;
 using Kizamu.Domain;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -74,12 +75,12 @@ public sealed class ArchiveProjectEndpointTests : ProjectEndpointTestBase
 
     /// <summary>アーカイブしていない本人の別のプロジェクトには記録を開始できることを確認します。</summary>
     /// <returns>開始応答のステータスと所属先を確認するまでのタスク。</returns>
-    [Fact(Skip = "06-アーカイブ-13 アーカイブ後の開始制限は未実装です。別のプロジェクトでの開始を確認するRedで解除します。")]
+    [Fact]
     public async Task アーカイブ後も別のプロジェクトへの開始要求にはHTTPCreatedを返し応答JSONの所属は指定したプロジェクトです()
     {
         var 調査 = new Project("調査", "research");
         Arrange保存済みのプロジェクト(既定の利用者, 調査);
-        await 本人がアーカイブする();
+        Arrangeアーカイブ済みのプロジェクト(開発);
 
         using var response = await 本人が記録の開始を要求する(調査);
 
@@ -133,6 +134,14 @@ public sealed class ArchiveProjectEndpointTests : ProjectEndpointTestBase
         開始応答.StatusCode.Should().Be(HttpStatusCode.Created);
         var json = await 開始応答.Content.ReadFromJsonAsync<JsonObject>(CancellationToken);
         (json?["projectId"]?.GetValue<string>()).Should().Be(開発.Id);
+    }
+
+    /// <summary>本人の保存先にある指定のプロジェクトをアーカイブ済みに置き換えます。</summary>
+    /// <param name="project">本人の保存先に登録済みのプロジェクト。</param>
+    void Arrangeアーカイブ済みのプロジェクト(Project project)
+    {
+        var projects = ConfiguredFactory.Services.GetRequiredService<IUserProjectRepositoryProvider>().For(new(既定の利用者));
+        projects.Replace(project.Archive());
     }
 
     /// <summary>本人の作業記録に、指定のプロジェクトで完了した一件を保存します。</summary>
