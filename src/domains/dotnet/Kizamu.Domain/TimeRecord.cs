@@ -67,7 +67,11 @@ public sealed record TimeRecord
     /// <summary>進行中の記録について、元の記録を変えずに識別子と所属を保ち、開始時刻を修正した進行中の記録を返します。</summary>
     /// <param name="startedAt">修正後の開始時刻。</param>
     /// <returns>指定した開始時刻を持つ進行中の作業記録。</returns>
-    public TimeRecord CorrectStartTime(DateTimeOffset startedAt) => this with { StartedAt = startedAt };
+    /// <exception cref="TimeRecordAlreadyEndedException">すでに終了済みの場合。</exception>
+    public TimeRecord CorrectStartTime(DateTimeOffset startedAt) =>
+        IsRecording
+            ? this with { StartedAt = startedAt }
+            : throw new TimeRecordAlreadyEndedException();
 
     /// <summary>作業記録が記録中かどうかを取得します。</summary>
     public bool IsRecording => EndedAt is null;
@@ -104,5 +108,5 @@ public sealed record TimeRecord
             : throw new TimeRecordAlreadyEndedException();
 }
 
-/// <summary>終了済みの作業記録を再度終了しようとしたことを示します。</summary>
+/// <summary>終了済みの作業記録に対して記録中専用の操作を試みたことを示します。</summary>
 public sealed class TimeRecordAlreadyEndedException : Exception;

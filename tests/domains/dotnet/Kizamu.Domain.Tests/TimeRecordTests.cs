@@ -155,6 +155,16 @@ public sealed class TimeRecordTests
             tested.AssignProject(null).Should().Be(new TimeRecord(記録ID, 開始時刻, 終了時刻));
         }
 
+        /// <summary>完了記録の開始時刻だけの修正は拒否され、元の識別子、時刻と所属が保たれることを検証します。</summary>
+        [Fact]
+        public void 完了記録の開始時刻だけを修正すると例外が発生し元の記録は変わりません()
+        {
+            var 開始時刻を修正する = () => tested.CorrectStartTime(開始時刻.AddMinutes(-15));
+
+            開始時刻を修正する.Should().ThrowExactly<TimeRecordAlreadyEndedException>();
+            tested.Should().Be(new TimeRecord(記録ID, 開始時刻, 終了時刻, 開発));
+        }
+
         /// <summary>完了記録の開始・終了時刻の修正が、識別子と所属を保った別の記録を返すことを検証します。</summary>
         [Fact]
         public void 完了記録の時刻を修正すると同じ識別子と所属で指定した時刻の記録が返り元の記録は変わりません()
