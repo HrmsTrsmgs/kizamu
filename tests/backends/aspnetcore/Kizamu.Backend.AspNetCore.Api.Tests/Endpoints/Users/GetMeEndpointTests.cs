@@ -55,7 +55,7 @@ public sealed class GetMeEndpointTests(
 
     /// <summary>本人情報取得の JSON 応答のルートには、本人の識別子を含めずプロジェクト一覧だけを返すことを確かめます。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
-    [Fact(Skip = "07-本人取得-05 本人情報応答の識別子非公開は未検証です。ASP.NET Coreで本人情報のJSONルートを確認するときに解除します。")]
+    [Fact]
     public async Task 認証済み利用者が本人情報を要求するとJSONのルートには本人識別子を含めずprojectsだけが返ります()
     {
         using var response = await HTTP要求を送る(HttpMethod.Get, "/api/me", 認証情報を用意する(), 同一オリジン);
