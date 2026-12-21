@@ -116,7 +116,7 @@ public sealed class TimeRecordApportionmentTests
     }
 
     /// <summary>入力順を逆にしても各記録に対応する時間帯と並行数を取得できます。</summary>
-    [Fact(Skip = "均等按分 3: 独立したサイクルで確認するため保留。入力順を入れ替えた記録と結果の対応の確認に着手するときに解除する")]
+    [Fact]
     public void 部分的に重なる記録の入力順を入れ替えても各記録の時間帯を取得できます()
     {
         var 按分結果 = TimeRecordApportionment.Calculate([設計の記録, 開発の記録]);
