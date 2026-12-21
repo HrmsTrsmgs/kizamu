@@ -100,6 +100,25 @@ describe('TimeRecord', () => {
       tested = new TimeRecord(記録ID, 開始時刻, 終了時刻, 開発)
     })
 
+    it('完了記録の修正後の開始と終了が同時刻なら例外が投げられ元の記録は変わりません', () => {
+      /** 同時刻への修正を例外アサーションで実行します。 */
+      const 修正する = () => tested.correctTimes(終了時刻, 終了時刻)
+
+      修正する.should.throw(RangeError)
+      tested.should.toStrictEqual(new TimeRecord(記録ID, 開始時刻, 終了時刻, 開発))
+      tested.should.have.property('project', 開発)
+    })
+
+    // 時刻修正不正-01: 後続サイクル待ち。本文と期待結果のレビューおよびユーザーの許可後に1例ずつ解除します。
+    it.skip('完了記録の修正後の終了が開始より前なら例外が投げられ元の記録は変わりません', () => {
+      /** 終了が開始より前になる修正を例外アサーションで実行します。 */
+      const 修正する = () => tested.correctTimes(開始時刻, 開始時刻.subtract({ minutes: 1 }))
+
+      修正する.should.throw(RangeError)
+      tested.should.toStrictEqual(new TimeRecord(記録ID, 開始時刻, 終了時刻, 開発))
+      tested.should.have.property('project', 開発)
+    })
+
     it('完了記録の時刻を修正すると同じ識別子と所属で指定した時刻の記録が返り元の記録は変わりません', () => {
       /** 開始を15分早める修正後の開始時刻。 */
       const 修正後の開始時刻 = 開始時刻.subtract({ minutes: 15 })

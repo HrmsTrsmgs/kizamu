@@ -16,9 +16,11 @@ export class TimeRecord {
    * 識別子と所属を維持したまま、開始時刻と終了時刻を指定した値に修正します。元の記録は変更しません。
    * @param startedAt 修正後の開始時刻。
    * @param endedAt 修正後の終了時刻。
+   * @throws RangeError 修正後の開始時刻と終了時刻が同じ場合。
    * @returns 指定した開始・終了時刻を持ち、元の識別子と所属を維持した新しい記録。
    */
   correctTimes(startedAt: Temporal.Instant, endedAt: Temporal.Instant): TimeRecord {
+    if (startedAt.epochNanoseconds === endedAt.epochNanoseconds) throw new RangeError()
     return new TimeRecord(this.id, startedAt, endedAt, this.project)
   }
 
