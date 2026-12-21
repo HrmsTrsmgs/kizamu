@@ -8,7 +8,7 @@ static class ExcelStreamTestSupport
     /// <returns>入力を開く関数と、開いたストリームの一覧。</returns>
     public static (Func<Stream> Open, List<Stream> Opened) Arrange取り込み用Excel(bool forwardOnly = false) =>
         ArrangeStream(
-            File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "DataExchange", "TestData", "KizamuDataSample.xlsx")),
+            ReadSample(),
             forwardOnly);
 
     /// <summary>配布される標準Excelを実行時に開けるように準備します。</summary>
@@ -47,6 +47,11 @@ static class ExcelStreamTestSupport
         List<FailingReadStream> opened = [];
         return (() => { var stream = new FailingReadStream(); opened.Add(stream); return stream; }, opened);
     }
+
+    /// <summary>記入例のExcelを読み込みます。</summary>
+    /// <returns>記入例の内容。</returns>
+    public static byte[] ReadSample() =>
+        File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "DataExchange", "TestData", "KizamuDataSample.xlsx"));
 
     /// <summary>読み取りの失敗を記録するストリームです。</summary>
     public sealed class FailingReadStream : Stream

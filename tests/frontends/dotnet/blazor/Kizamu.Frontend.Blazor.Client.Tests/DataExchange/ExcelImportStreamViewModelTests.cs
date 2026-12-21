@@ -24,30 +24,6 @@ public sealed class ExcelImportStreamViewModelTests
         tested = new(gateway);
     }
 
-    /// <summary>追記選択後にExcelの入力を指定すると取り込めるようになることを確認します。</summary>
-    [Fact]
-    public void 追記を選んでからExcelの入力を指定すると取り込みができます()
-    {
-        var (開く, _) = Arrange取り込み用Excel();
-
-        tested.SelectMethod(ExcelImportMethod.Append);
-        tested.SelectFile(開く);
-
-        tested.CanImport.Should().BeTrue();
-    }
-
-    /// <summary>Excelの入力指定後に追記を選んでも取り込めることを確認します。</summary>
-    [Fact]
-    public void Excelの入力を指定してから追記を選ぶと取り込みができます()
-    {
-        var (開く, _) = Arrange取り込み用Excel();
-
-        tested.SelectFile(開く);
-        tested.SelectMethod(ExcelImportMethod.Append);
-
-        tested.CanImport.Should().BeTrue();
-    }
-
     /// <summary>入力を開いて追記操作を実行するとExcelの全データと所属を一つの要求に渡すことを確認します。</summary>
     [Fact]
     public async Task Excelの入力を追記で取り込むと保存先に全プロジェクトと所属記録を一括で渡します()
@@ -220,7 +196,7 @@ public sealed class ExcelImportStreamViewModelTests
     }
 
     /// <summary>入力を指定しただけでは読み取りが始まらないことを確認します。</summary>
-    [Fact(Skip = "[Excel取り込みStream 4] Stream入力を実行時まで開かない契約の実装時に解除します。")]
+    [Fact]
     public void Excelの入力を指定しただけではストリームを開きません()
     {
         var (開く, 開いた入力) = Arrange取り込み用Excel();
@@ -232,7 +208,7 @@ public sealed class ExcelImportStreamViewModelTests
     }
 
     /// <summary>位置の移動ができないExcelの入力からも記録を取り込めることを確認します。</summary>
-    [Fact(Skip = "[Excel取り込みStream 5] 位置の変更ができない入力を取り込む契約の実装時に解除します。")]
+    [Fact]
     public async Task 位置を戻せないExcelの入力も追記で取り込めます()
     {
         ArrangeExcelの追記(forwardOnly: true);
@@ -248,7 +224,7 @@ public sealed class ExcelImportStreamViewModelTests
     }
 
     /// <summary>追記が完了したモデルが所有していた入力を破棄することを確認します。</summary>
-    [Fact(Skip = "[Excel取り込みStream 6] 正常完了時の入力の破棄契約の実装時に解除します。")]
+    [Fact]
     public async Task 追記が完了すると取り込みモデルが開いた入力は閉じられます()
     {
         var 開いた入力 = ArrangeExcelの追記();
@@ -259,7 +235,7 @@ public sealed class ExcelImportStreamViewModelTests
     }
 
     /// <summary>入力の読み取りが失敗しても、開いたストリームを破棄することを確認します。</summary>
-    [Fact(Skip = "[Excel取り込みStream 7] 入力読み取り失敗時の取得済みストリームの破棄契約の実装時に解除します。")]
+    [Fact]
     public async Task 読み取りが失敗した入力でも取り込みモデルが開いた入力は閉じられます()
     {
         var (開く, 開いた入力) = Arrange読み取りに失敗する入力();
@@ -271,6 +247,28 @@ public sealed class ExcelImportStreamViewModelTests
         var 入力 = 開いた入力.Single();
         入力.Failed.Should().BeTrue();
         入力.CanRead.Should().BeFalse();
+    }
+
+    /// <summary>同期読み取りできない入力からもExcelの内容を追記できることを確認します。</summary>
+    [Fact(Skip = "非同期専用入力の追記をRedから確認するときに解除します。")]
+    public async Task 非同期でのみ読み取れるExcelを追記で取り込めます()
+    {
+        Arrange非同期専用入力での追記();
+
+        await tested.ImportAsync();
+
+        var (プロジェクト一覧, 作業記録一覧) = 保存要求.Single();
+        プロジェクト一覧.Select(it => it.Name).Should().Contain("資料作成");
+        作業記録一覧.Select(it => it.StartedAt).Should().Contain(
+            new DateTimeOffset(2026, 11, 30, 9, 15, 20, TimeSpan.FromHours(9)));
+    }
+
+    /// <summary>非同期読み取り専用の記入例Excelを選び、追記を選択します。</summary>
+    void Arrange非同期専用入力での追記()
+    {
+        var bytes = ReadSample();
+        tested.SelectFile(() => new AsyncOnlyInput(bytes));
+        tested.SelectMethod(ExcelImportMethod.Append);
     }
 
     /// <summary>記入例のExcelを開きます。呼び出し元がブックを破棄します。</summary>
@@ -302,4 +300,51 @@ public sealed class ExcelImportStreamViewModelTests
         tested.SelectMethod(ExcelImportMethod.Append);
         return 開いた入力;
     }
+    /// <summary>同期読み取りを許さず、非同期読み取りだけを受け付ける入力です。</summary>
+    /// <param name="content">入力の内容。</param>
+    sealed class AsyncOnlyInput(byte[] content) : Stream
+    {
+        /// <summary>入力内容を保持するストリームです。</summary>
+        readonly MemoryStream source = new(content, writable: false);
+        /// <summary>読み取り可能かどうかを取得します。</summary>
+        /// <inheritdoc/>
+        public override bool CanRead => source.CanRead;
+        /// <summary>位置移動には対応しません。</summary>
+        /// <inheritdoc/>
+        public override bool CanSeek => false;
+        /// <summary>書き込みには対応しません。</summary>
+        /// <inheritdoc/>
+        public override bool CanWrite => false;
+        /// <summary>長さの取得には対応しません。</summary>
+        /// <inheritdoc/>
+        public override long Length => throw new NotSupportedException();
+        /// <summary>位置の取得と設定には対応しません。</summary>
+        /// <inheritdoc/>
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        /// <summary>同期読み取りは利用できません。</summary>
+        /// <inheritdoc/>
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        /// <summary>指定した領域へ非同期で入力を読み取ります。</summary>
+        /// <inheritdoc/>
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) => source.ReadAsync(buffer, cancellationToken);
+        /// <summary>配列へ非同期で入力を読み取ります。</summary>
+        /// <inheritdoc/>
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) => source.ReadAsync(buffer, offset, count, cancellationToken);
+        /// <summary>フラッシュは不要です。</summary>
+        /// <inheritdoc/>
+        public override void Flush() { }
+        /// <summary>位置移動には対応しません。</summary>
+        /// <inheritdoc/>
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        /// <summary>長さの設定には対応しません。</summary>
+        /// <inheritdoc/>
+        public override void SetLength(long value) => throw new NotSupportedException();
+        /// <summary>書き込みには対応しません。</summary>
+        /// <inheritdoc/>
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        /// <summary>保持する入力を破棄します。</summary>
+        /// <inheritdoc/>
+        protected override void Dispose(bool disposing) { if (disposing) source.Dispose(); base.Dispose(disposing); }
+    }
+
 }

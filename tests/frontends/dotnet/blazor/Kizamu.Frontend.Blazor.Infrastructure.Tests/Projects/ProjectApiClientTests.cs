@@ -65,18 +65,18 @@ public sealed class ProjectApiClientTests : IDisposable
     /// <summary>登録要求のメディアタイプと本文を捕捉し、確認用に返すタスクを用意します。</summary>
     /// <returns>登録要求の本文が到着した時点で、そのメディアタイプと内容を返すタスク。</returns>
     Task<(string? MediaType, string Body)> ArrangeForプロジェクト登録APIへ認証付きPOSTで名前をJSONで送ります() =>
-        handler.RespondWithJsonCapturingContent(new { name = "開発" }, HttpStatusCode.Created);
+        handler.RespondWithJsonCapturingContent(new { name = "開発", id = "development" }, HttpStatusCode.Created);
 
     /// <summary>登録要求に指定した名前と応答の名前が異なる場合でも、応答の名前を持つプロジェクトが返ることを確かめます。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
     public async Task プロジェクト登録APIのJSON応答は要求名と異なっても応答の名前を持つプロジェクトへ変換します()
     {
-        handler.RespondWithJson(new { name = "登録済み" }, HttpStatusCode.Created);
+        handler.RespondWithJson(new { name = "登録済み", id = "registered" }, HttpStatusCode.Created);
 
         Project 受信したプロジェクト = await tested.RegisterProjectAsync("開発");
 
-        受信したプロジェクト.Should().BeEquivalentTo(new Project("登録済み"));
+        受信したプロジェクト.Should().BeEquivalentTo(new Project("登録済み", "registered"));
     }
 
     /// <summary>プロジェクト登録APIが認証を拒否すると再ログインが必要なことを通知します。</summary>
@@ -133,11 +133,11 @@ public sealed class ProjectApiClientTests : IDisposable
     [Fact]
     public async Task プロジェクト一覧APIのJSON応答を順序を保ってプロジェクト一覧へ変換します()
     {
-        handler.RespondWithJson(new[] { new { name = "開発" }, new { name = "調査" } });
+        handler.RespondWithJson(new[] { new { name = "開発", id = "development" }, new { name = "調査", id = "research" } });
 
         var projects = await tested.GetProjectsAsync();
 
-        projects.Should().BeEquivalentTo([new Project("開発"), new Project("調査")], it => it.WithStrictOrdering());
+        projects.Should().BeEquivalentTo([new Project("開発", "development"), new Project("調査", "research")], it => it.WithStrictOrdering());
     }
 
     /// <summary>プロジェクト一覧APIの空のJSON配列は空の一覧になります。</summary>
