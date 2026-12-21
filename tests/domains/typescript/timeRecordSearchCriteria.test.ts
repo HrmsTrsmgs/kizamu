@@ -124,8 +124,7 @@ describe('TimeRecordSearchCriteria', () => {
     tested.matches(arrangeRecord({ project: 調査 })).should.equal(true)
   })
 
-  // 記録検索・TypeScriptのDomain 16: このグループのRGRで、この番号のRedに着手するときに解除する。
-  it.skip('期間の終わりを指定した後に始まりを加えても終わりの条件は保たれます', () => {
+  it('期間の終わりを指定した後に始まりを加えても終わりの条件は保たれます', () => {
     tested.startedBefore(期間の終わり).startedFrom(期間の始まり).matches(arrangeRecord({ startedAt: 期間の終わり })).should.equal(false)
   })
 

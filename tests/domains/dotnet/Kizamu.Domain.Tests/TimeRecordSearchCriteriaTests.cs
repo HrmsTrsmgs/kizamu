@@ -147,7 +147,7 @@ public sealed class TimeRecordSearchCriteriaTests
     }
 
     /// <summary>期間の終わりを指定した後に始まりを加えても終わりの条件は保たれます。</summary>
-    [Fact(Skip = "記録検索・C#のDomain 16: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void 期間の終わりを指定した後に始まりを加えても終わりの条件は保たれます()
     {
         tested.StartedBefore(期間の終わり).StartedFrom(期間の始まり).Matches(Arrange記録(期間の終わり)).Should().BeFalse();
