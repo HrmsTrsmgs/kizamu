@@ -19,6 +19,7 @@
     <header class="app-header">
         <h1>Kizamu</h1>
         <p class="app-description">作業時間を記録します。</p>
+        <p>@(Services.GetService<IConfiguration>()?["EnvironmentNotice"])</p>
     </header>
     <AuthenticationControls IsSignedIn="@(Sessions.Session is not null)"
                             OnCredential="Sessions.SignInAsync"

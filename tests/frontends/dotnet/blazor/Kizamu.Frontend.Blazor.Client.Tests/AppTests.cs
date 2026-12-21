@@ -11,6 +11,7 @@ using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 using Kizamu.Frontend.Blazor.Presentation.Projects;
 using Kizamu.Frontend.Blazor.Presentation.Authentication;
 using Kizamu.Frontend.Blazor.TestSupport;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 
@@ -108,6 +109,16 @@ public sealed class AppTests : IDisposable
     public void 画面の見出しにアプリ名を表示します()
     {
         Tested.Find("h1").TextContent.Should().Be("Kizamu");
+    }
+
+    /// <summary>設定された環境注記を、ログインしていなくても主見出しの後に文字列として表示することを確かめます。</summary>
+    [Fact]
+    public void 環境注記を設定すると画面の見出し下にテキストとして表示します()
+    {
+        const string 注記 = "<strong>検証環境</strong>";
+        context.Services.AddSingleton<IConfiguration>(new ConfigurationManager { ["EnvironmentNotice"] = 注記 });
+
+        Tested.FindAll("header h1 ~ *").Select(it => it.TextContent).Should().Contain(注記);
     }
 
     /// <summary>画面のフッターにサーバー接続状態のコンポーネントを配置します。</summary>
