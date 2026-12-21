@@ -45,8 +45,8 @@
                               OnLoad="() => Sessions.LoadRecordsAsync(currentSession)"
                               OnToggleRecording="() => Sessions.ToggleSelectedRecordingAsync(currentSession)" />
         </div>
-        <a href="@ExcelExportViewModel.StandardExcelTemplatePath" download>Excelひな型をダウンロード</a>
-        <label>出力に使うExcelひな型<InputFile OnChange="args => ExcelExport.SelectTemplate(args.File)" accept=".xlsx" /></label>
+        <a href="@standardExcelTemplatePath" download>Excelひな型をダウンロード</a>
+        <label>出力に使うExcelひな型<InputFile OnChange="args => ExcelExport.SelectTemplate(() => args.File.OpenReadStream(args.File.Size))" accept=".xlsx" /></label>
         <button type="button" @onclick="() => ExcelExport.DownloadAsync(currentSession)">本人のデータをExcelでダウンロード</button>
         <label>取り込むExcelファイル<InputFile id="excel-import-file" accept=".xlsx" OnChange="args => importFile = args.File" /></label>
         <fieldset>
@@ -76,7 +76,22 @@
     RecordingSessionViewModel Sessions => field ??= new(CreateTimeRecords, CreateAuthenticatedProjects);
 
     /// <summary>この画面のExcelひな型選択と出力操作を管理するモデルです。</summary>
-    ExcelExportViewModel ExcelExport => field ??= new(Http, JS);
+    ExcelExportViewModel ExcelExport => field ??= new(() => Http.GetStreamAsync(standardExcelTemplatePath), SaveExcelAsync);
+
+    /// <summary>標準ひな型の配信先です。</summary>
+    const string standardExcelTemplatePath = "/templates/KizamuData.xlsx";
+
+    /// <summary>Excelの出力をブラウザーへ渡し、読み取りとダウンロード要求の完了を待ちます。</summary>
+    /// <param name="name">保存するファイル名。</param>
+    /// <param name="output">先頭から読み取れる、呼び出し元が所有する出力。</param>
+    /// <returns>出力の読み取りとダウンロード要求が完了したときに完了するタスク。</returns>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "BL0016",
+        Justification = "WebAssembly専用のダウンロードです。失敗時はBlazorのイベント境界へ例外を伝えます。")]
+    async Task SaveExcelAsync(string name, Stream output)
+    {
+        using var stream = new DotNetStreamReference(output, leaveOpen: true);
+        await JS.InvokeVoidAsync("downloadFileFromStream", name, stream);
+    }
 
     /// <summary>本人の認証結果に対応する取り込み先です。未接続の場合は取り込み操作を表示しません。</summary>
     IDataImportGateway? importGateway;
