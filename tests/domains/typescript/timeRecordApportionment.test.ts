@@ -110,7 +110,7 @@ describe('TimeRecordApportionment', () => {
     tested.filter(it => it.record === 内側の記録).map(it => it.duration.total('minutes')).should.deep.equal([30])
   })
 
-  test.skip('均等按分 3: 部分的に重なる記録の入力順を入れ替えても各記録の時間帯を取得できます（独立したサイクルで確認するため保留。入力順を入れ替えた記録と結果の対応の確認に着手するときに解除）', () => {
+  test('部分的に重なる記録の入力順を入れ替えても各記録の時間帯を取得できます', () => {
     /** 元の記録と各記録の按分結果を照合します。 */
     const tested = TimeRecordApportionment.calculate([設計の記録, 開発の記録])
 
