@@ -69,8 +69,7 @@ describe('本人のプロジェクトを保存したとき', () => {
       arrangeSavedProjects(本人, 調査)
     })
 
-    // 06-保存-04 複数件のうち一件の置き換えは未検証です。同じ識別子の要素だけを置き換えて登録順を保ち成功を返すことを確認するRedで解除します。
-    test.skip('保存済みの二件のうち一件を置き換えると成功を返し同じ識別子の要素だけが変わり登録順は保たれます', () => {
+    test('保存済みの二件のうち一件を置き換えると成功を返し同じ識別子の要素だけが変わり登録順は保たれます', () => {
       tested.for(本人).replace(new Project('製品開発', 開発.id)).should.equal(true)
 
       tested.for(本人).all().should.toStrictEqual([new Project('製品開発', 'development'), new Project('調査', 'research')])
