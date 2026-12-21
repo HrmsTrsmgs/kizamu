@@ -102,6 +102,15 @@ public sealed class GetMeEndpointTests(
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
+    /// <summary>認証済みで Sec-Fetch-Site を欠く本人情報要求に HTTP 403 が返ることを確かめます。</summary>
+    /// <returns>テスト操作と検証の完了を表すタスク。</returns>
+    [Fact]
+    public async Task 認証済みでもSecFetchSiteを欠く本人情報要求にはHTTPForbiddenが返ります()
+    {
+        using var response = await HTTP要求を送る(HttpMethod.Get, "/api/me", 認証情報を用意する(), null);
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
     /// <summary>認証済みでも同一オリジンを示さない要求が拒否されることを確かめます。</summary>
     /// <param name="origin">Sec-Fetch-Site の値。null は省略を表します。</param>
     /// <returns>テスト操作と検証の完了を表すタスク。</returns>
