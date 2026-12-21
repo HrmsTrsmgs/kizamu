@@ -40,7 +40,7 @@ public sealed class ArchiveProjectEndpointTests : ProjectEndpointTestBase
 
     /// <summary>アーカイブの成功後、同じプロジェクトを新しい記録の所属先にできないことを確かめます。</summary>
     /// <returns>開始要求への応答と本人の記録一覧を確認するまでのタスク。</returns>
-    [Fact(Skip = "06-HTTP-05 アーカイブ後の開始制限は未実装です。アーカイブ済みのプロジェクトへの開始を拒否するRedで解除します。")]
+    [Fact]
     public async Task アーカイブしたプロジェクトへの開始要求にはHTTPConflictを返し記録を作成せず本人の記録一覧JSONは空のままです()
     {
         await 本人がアーカイブする();

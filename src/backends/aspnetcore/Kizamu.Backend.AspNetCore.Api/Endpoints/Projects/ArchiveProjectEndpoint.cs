@@ -18,7 +18,11 @@ static class ArchiveProjectEndpoint
                 (string id, HttpRequest httpRequest, AuthenticatedProjectOperationsProvider authentication) =>
                     EndpointAuthentication.WithAuthenticatedOperationsAsync(
                         httpRequest, authentication.ForTokenAsync,
-                        _ => Results.NoContent()));
+                        operations =>
+                        {
+                            operations.Archive(id);
+                            return Results.NoContent();
+                        }));
         }
     }
 }
