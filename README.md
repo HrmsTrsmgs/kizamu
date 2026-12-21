@@ -118,6 +118,12 @@ dotnet tool restore
 ./scripts/Generate-ApiContracts.ps1
 ~~~
 
+生成したDTOの契約テストは、ルートで次を実行します。事前に上記のツール復元とDTO生成、およびnpmの依存関係のインストールが必要です。
+
+~~~powershell
+node node_modules/typescript/bin/tsc --noEmit --strict --skipLibCheck tests/contracts/typescript/projectResponse.contract.ts
+~~~
+
 ## ビルドと検証
 
 BlazorとASP.NET Coreを確認する場合は、ルートで次を実行します。.NETのテストは `global.json` で指定されたMicrosoft.Testing.Platformで実行します。
