@@ -4,7 +4,7 @@ using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 
 namespace Kizamu.Frontend.Blazor.Presentation.Tests.TimeRecords;
 
-/// <summary>選んだ日付を日本時間の期間として扱うことと、プロジェクトの選択・解除による検索結果を検証します。</summary>
+/// <summary>選んだ日付を日本時間の期間として扱うことと、プロジェクトの選択・解除による検索結果、検索欄の開閉、選んでいるプロジェクトの読み取りを検証します。</summary>
 public sealed class TimeRecordSearchViewModelTests
 {
     /// <summary>検索の期間として選ぶ日本時間の日付です。</summary>
@@ -44,7 +44,7 @@ public sealed class TimeRecordSearchViewModelTests
     }
 
     /// <summary>条件を選ばなければすべての記録を渡された順に取得できます。</summary>
-    [Fact(Skip = "記録検索・Blazorの検索条件 1: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void 条件を選ばなければすべての記録を渡された順に取得できます()
     {
         tested.Search([翌日の最初の記録, 前日の最後の記録]).Should().Equal(翌日の最初の記録, 前日の最後の記録);
@@ -129,6 +129,73 @@ public sealed class TimeRecordSearchViewModelTests
         tested.SelectProject(開発);
 
         tested.Search([前日の開発の記録, .. 所属の異なる記録]).Should().Equal(開発の記録);
+    }
+
+    /// <summary>生成直後は検索欄が閉じています。</summary>
+    [Fact(Skip = "記録検索・Blazorの検索条件 10: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    public void 生成直後は検索欄が閉じています()
+    {
+        tested.IsOpen.Should().BeFalse();
+    }
+
+    /// <summary>開くと検索欄が開いた状態になります。</summary>
+    [Fact(Skip = "記録検索・Blazorの検索条件 11: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    public void 開くと検索欄が開いた状態になります()
+    {
+        tested.Open();
+
+        tested.IsOpen.Should().BeTrue();
+    }
+
+    /// <summary>開いた検索欄を閉じると閉じた状態になります。</summary>
+    [Fact(Skip = "記録検索・Blazorの検索条件 12: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    public void 開いた検索欄を閉じると閉じた状態になります()
+    {
+        tested.Open();
+
+        tested.Close();
+
+        tested.IsOpen.Should().BeFalse();
+    }
+
+    /// <summary>生成直後はすべてのプロジェクトを選んでいます。</summary>
+    [Fact(Skip = "記録検索・Blazorの検索条件 13: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    public void 生成直後はすべてのプロジェクトを選んでいます()
+    {
+        tested.IsAllProjectsSelected.Should().BeTrue();
+        tested.SelectedProject.Should().BeNull();
+    }
+
+    /// <summary>プロジェクトを選ぶとそのプロジェクトを選んでいる状態になります。</summary>
+    [Fact(Skip = "記録検索・Blazorの検索条件 14: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    public void プロジェクトを選ぶとそのプロジェクトを選んでいる状態になります()
+    {
+        tested.SelectProject(開発);
+
+        tested.SelectedProject.Should().BeSameAs(開発);
+        tested.IsAllProjectsSelected.Should().BeFalse();
+    }
+
+    /// <summary>未指定を選ぶと、すべてではなく所属のない記録を選んでいる状態になります。</summary>
+    [Fact(Skip = "記録検索・Blazorの検索条件 15: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    public void 未指定を選ぶとすべてではなく所属のない記録を選んでいる状態になります()
+    {
+        tested.SelectProject(null);
+
+        tested.SelectedProject.Should().BeNull();
+        tested.IsAllProjectsSelected.Should().BeFalse();
+    }
+
+    /// <summary>プロジェクトを選んだ後にすべてへ戻すとすべてのプロジェクトを選んでいる状態に戻ります。</summary>
+    [Fact(Skip = "記録検索・Blazorの検索条件 16: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    public void プロジェクトを選んだ後にすべてへ戻すとすべてのプロジェクトを選んでいる状態に戻ります()
+    {
+        tested.SelectProject(開発);
+
+        tested.SelectAllProjects();
+
+        tested.IsAllProjectsSelected.Should().BeTrue();
+        tested.SelectedProject.Should().BeNull();
     }
 
     /// <summary>指定した時刻に開始し、30分後に終了した記録を用意します。</summary>
