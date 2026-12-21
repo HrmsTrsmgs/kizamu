@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 param(
     [ValidateSet('AspNetCore-Clean', 'AspNetCore-Stale', 'Blazor-Clean', 'Blazor-Stale', 'Node-Clean', 'Node-Stale', 'React-Clean', 'React-Stale')]
-    [string[]]$RunCase = @('AspNetCore-Clean', 'AspNetCore-Stale', 'Blazor-Clean', 'Blazor-Stale', 'Node-Clean', 'Node-Stale', 'React-Clean', 'React-Stale'),
+    [string[]]$RunCase,
     [string[]]$AdditionalSourceFiles = @()
 )
 $ErrorActionPreference = 'Stop'
@@ -130,7 +130,7 @@ $cases = @(
     @{ Id = 'React-Stale'; Dockerfile = 'src/frontends/typescript/react/Dockerfile'; Stale = $true }
 )
 foreach ($case in $cases) {
-    if ($RunCase -notcontains $case.Id) {
+    if ($PSBoundParameters.ContainsKey('RunCase') -and $RunCase -notcontains $case.Id) {
         Write-Output "SKIP $($case.Id): RunCaseで選択されていません。"
         continue
     }
