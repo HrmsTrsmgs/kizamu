@@ -196,7 +196,7 @@ public sealed class DataExchangeScreenTests : IDisposable
     }
 
     /// <summary>追記ボタンから選んだExcelの内容がログインした本人の追記操作につながることを確認します。</summary>
-    [Fact(Skip = "選択ファイルの本人への追記をRedから確認するときに解除します。")]
+    [Fact]
     public async Task Excelを追記で取り込むと本人の保存先に選んだファイルの内容を渡します()
     {
         var (tested, 保存要求) =
