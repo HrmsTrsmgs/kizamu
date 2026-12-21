@@ -13,7 +13,7 @@ export class ProjectRenameViewModel {
 
   /** 名前変更の対象を取得します。対象を選んでいないときは null です。 */
   get targetProject(): Project | null {
-    throw new Error('未実装です。')
+    return null
   }
 
   /** 名前変更の入力欄に表示する下書きを取得します。 */

@@ -22,8 +22,8 @@ describe('ProjectRenameViewModel', () => {
     tested = new ProjectRenameViewModel(createProjectGatewayStubWith({ renameProject }))
   })
 
-  // 06-状態-03 Reactの名前変更対象の初期状態が未検証です。対象未選択の公開契約を直接確認する工程で解除します。
-  it.skip('作成直後は名前変更の対象が未選択です', () => {
+  // 06-状態-03
+  it('作成直後は名前変更の対象が未選択です', () => {
     should.equal(tested.targetProject, null)
   })
 
