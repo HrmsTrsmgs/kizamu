@@ -142,7 +142,7 @@ public sealed class GetMeEndpointTests(
 
     /// <summary>同一オリジンでも無効な認証情報による要求が拒否されることを確かめます。</summary>
     /// <returns>テスト操作と検証の完了を表すタスク。</returns>
-    [Fact(Skip = "07-本人取得-19 認証失敗は未検証です。ASP.NET Coreで無効な認証情報を確認するときに解除します。")]
+    [Fact]
     public async Task 同一オリジンでも無効な認証情報で本人情報を要求するとHTTPUnauthorizedが返ります()
     {
         using var response = await HTTP要求を送る(HttpMethod.Get, "/api/me", new("Bearer", "invalid"), 同一オリジン);
