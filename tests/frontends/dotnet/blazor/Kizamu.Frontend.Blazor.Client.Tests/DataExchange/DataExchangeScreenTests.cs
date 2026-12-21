@@ -168,7 +168,7 @@ public sealed class DataExchangeScreenTests : IDisposable
     }
 
     /// <summary>追記の選択とファイル入力が、取り込みボタンの操作可否の表示につながることを確認します。</summary>
-    [Fact(Skip = "追記の実行可否と画面の接続をRedから確認するときに解除します。")]
+    [Fact]
     public async Task 追記を選んでExcelファイルを選択すると取り込みボタンを操作できます()
     {
         var (tested, 取り込みファイル, _) = await Arrange取り込みを行う画面();
