@@ -140,7 +140,7 @@ public sealed class TimeRecordSearchCriteriaTests
     }
 
     /// <summary>指定したプロジェクトの記録でも期間の終わりちょうどに開始していれば検索に一致しません。</summary>
-    [Fact(Skip = "記録検索・C#のDomain 15: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void 指定したプロジェクトの記録でも期間の終わりちょうどに開始していれば検索に一致しません()
     {
         期間内の開発.Matches(Arrange記録(期間の終わり, 開発)).Should().BeFalse();

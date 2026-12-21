@@ -29,7 +29,7 @@ public sealed class TimeRecordSearchCriteria
     /// <summary>指定した所属の記録だけに絞る条件を加えます。</summary>
     /// <param name="project">記録の所属先。識別子で照合します。<see langword="null"/> は所属のない記録だけに一致する条件を表します。</param>
     /// <returns>この条件を加えた新しい検索条件。</returns>
-    public TimeRecordSearchCriteria BelongingTo(Project? project) => new() { PeriodStart = this.PeriodStart, Project = project, HasProjectCondition = true };
+    public TimeRecordSearchCriteria BelongingTo(Project? project) => new() { PeriodStart = this.PeriodStart, PeriodEnd = this.PeriodEnd, Project = project, HasProjectCondition = true };
 
     /// <summary>記録が指定済みの条件をすべて満たすかどうかを調べます。</summary>
     /// <param name="record">条件と照合する作業記録。</param>

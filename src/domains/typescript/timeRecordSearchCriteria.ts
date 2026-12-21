@@ -48,9 +48,10 @@ export class TimeRecordSearchCriteria {
    * @returns この条件を加えた新しい検索条件。
    */
   belongingTo(project: Project | null): TimeRecordSearchCriteria {
-    /** 期間の始まりを引き継ぎ、所属の条件を加えた新しい検索条件です。 */
+    /** 期間の始まりと終わりを引き継ぎ、所属の条件を加えた新しい検索条件です。 */
     const criteria = new TimeRecordSearchCriteria()
     criteria.periodStart = this.periodStart
+    criteria.periodEnd = this.periodEnd
     criteria.project = project
     return criteria
   }
