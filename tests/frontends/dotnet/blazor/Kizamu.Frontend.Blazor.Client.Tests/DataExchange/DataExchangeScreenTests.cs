@@ -236,7 +236,7 @@ public sealed class DataExchangeScreenTests : IDisposable
     }
 
     /// <summary>再ログイン後の追記が新しい本人の保存先に渡ることを確認します。</summary>
-    [Fact(Skip = "再ログイン後の本人への追記をRedから確認するときに解除します。")]
+    [Fact]
     public async Task 再ログインすると新しい本人の保存先に追記します()
     {
         var (tested, ファイル, 最初の要求, 次の要求) = await Arrange再ログイン前の取り込み選択();
