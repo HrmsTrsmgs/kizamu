@@ -166,7 +166,7 @@ public sealed class TimeRecordTests
         }
 
         /// <summary>完了記録の修正後の終了時刻が開始時刻より前なら例外が発生し、元の記録が保たれることを検証します。</summary>
-        [Fact(Skip = "時刻修正不正-01 時刻修正の後続サイクルで検証する例です。本文と期待結果のレビューおよびユーザーの許可後にこの例を有効化します。")]
+        [Fact]
         public void 完了記録の修正後の終了時刻が開始時刻より前の場合は例外が発生し元の記録は変わりません()
         {
             var 時刻を修正する = () => tested.CorrectTimes(開始時刻, 開始時刻.AddMinutes(-1));

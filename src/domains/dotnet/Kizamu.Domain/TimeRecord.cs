@@ -58,9 +58,9 @@ public sealed record TimeRecord
     /// <param name="startedAt">修正後の開始時刻。</param>
     /// <param name="endedAt">修正後の終了時刻。</param>
     /// <returns>指定した開始・終了時刻を持つ作業記録。</returns>
-    /// <exception cref="ArgumentException">開始時刻と終了時刻が同じ場合。</exception>
+    /// <exception cref="ArgumentException">終了時刻が開始時刻以前の場合。</exception>
     public TimeRecord CorrectTimes(DateTimeOffset startedAt, DateTimeOffset endedAt) =>
-        startedAt == endedAt
+        startedAt >= endedAt
             ? throw new ArgumentException()
             : this with { StartedAt = startedAt, EndedAt = endedAt };
 
