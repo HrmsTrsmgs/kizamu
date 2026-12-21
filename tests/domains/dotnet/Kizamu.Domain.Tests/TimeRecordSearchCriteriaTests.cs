@@ -154,10 +154,17 @@ public sealed class TimeRecordSearchCriteriaTests
     }
 
     /// <summary>プロジェクトを指定した後に期間の始まりを加えてもプロジェクトの条件は保たれます。</summary>
-    [Fact(Skip = "記録検索・C#のDomain 17: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void プロジェクトを指定した後に期間の始まりを加えてもプロジェクトの条件は保たれます()
     {
         tested.BelongingTo(開発).StartedFrom(期間の始まり).Matches(Arrange記録(project: 調査)).Should().BeFalse();
+    }
+
+    /// <summary>プロジェクトを指定した後に期間の始まりを加えてもそのプロジェクトの記録は検索に一致します。</summary>
+    [Fact(Skip = "記録検索・C#のDomain 22: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    public void プロジェクトを指定した後に期間の始まりを加えてもそのプロジェクトの記録は検索に一致します()
+    {
+        tested.BelongingTo(開発).StartedFrom(期間の始まり).Matches(Arrange記録(project: 開発)).Should().BeTrue();
     }
 
     /// <summary>プロジェクトを指定した後に期間の終わりを加えてもプロジェクトの条件は保たれます。</summary>
