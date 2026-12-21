@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { Project } from 'kizamu-domain-typescript'
 import { beforeEach, describe, it } from 'vitest'
-import { getAdjacentProjectTabIndex, initialProjectTabsViewState, projectTabsReducer } from '../../../../../../src/frontends/typescript/react/src/presentation/projects/projectTabsReducer'
+import { getAdjacentProjectTabIndex, getProjectTabsView, initialProjectTabsViewState, projectTabsReducer } from '../../../../../../src/frontends/typescript/react/src/presentation/projects/projectTabsReducer'
 import { initialProjectRegistrationState } from '../../../../../../src/frontends/typescript/react/src/presentation/projects/projectRegistrationReducer'
 
 describe('projectTabsReducer', () => {
@@ -54,7 +54,7 @@ describe('projectTabsReducer', () => {
     })
 
     /** 新規登録後のタブ状態。登録前に選択していた参照を確認します。 */
-    const tested = projectTabsReducer(state, { type: 'projectRegistered', project: プロジェクトB })
+    const tested = projectTabsReducer(state, { type: 'projectRegistered', dialogId: initialProjectRegistrationState.dialogId, project: プロジェクトB })
 
     tested.should.have.property('selectedProject', プロジェクトA)
   })
@@ -74,7 +74,7 @@ describe('projectTabsReducer', () => {
     const named = arrangeOpenRegistration(プロジェクトA.name)
 
     /** 登録による一覧追加とフォームの初期化を合わせて照合する結果。 */
-    const tested = projectTabsReducer(named, { type: 'projectRegistered', project: プロジェクトA })
+    const tested = projectTabsReducer(named, { type: 'projectRegistered', dialogId: named.registration.dialogId, project: プロジェクトA })
 
     tested.should.toStrictEqual({
       /** 認証中の利用者のプロジェクト一覧。 */
@@ -83,9 +83,32 @@ describe('projectTabsReducer', () => {
       selectedProject: null,
       /** 一覧の取得に失敗し、表示内容を確定できないときに真。 */
       isListUnconfirmed: false,
+      /** 一覧取得で認証が失効しているかどうか。 */
+      isProjectListAuthenticationRequired: false,
       /** プロジェクト追加ダイアログの開閉状態と名前の下書き。 */
-      registration: { projectName: '', isOpen: false, error: 'none' },
+      registration: { projectName: '', isOpen: false, error: 'none', dialogId: named.registration.dialogId + 1 },
     })
+  })
+
+  it('一覧取得で認証が切れた後に登録が成功しても再認証が必要です', () => {
+    const named = arrangeOpenRegistration(プロジェクトA.name)
+    const listFailed = projectTabsReducer(named, { type: 'projectListAuthenticationRequired' })
+    const registered = projectTabsReducer(listFailed, { type: 'projectRegistered', dialogId: named.registration.dialogId, project: プロジェクトA })
+
+    getProjectTabsView(registered).registration.isAuthenticationRequired.should.equal(true)
+  })
+
+  it('閉じる前に送った登録が成功すると開き直した追加ダイアログと下書きを保って一覧に追加します', () => {
+    /** 最初の登録を送信した時点のダイアログ。 */
+    const 送信時 = arrangeOpenRegistration(プロジェクトA.name)
+    /** 応答前に閉じて開き直し、次の名前を入力した状態。 */
+    const 開き直し後 = arrangeReopenedRegistration(送信時, 'プロジェクトB')
+
+    /** 閉じる前に送った登録の成功を反映した状態。 */
+    const tested = projectTabsReducer(開き直し後, { type: 'projectRegistered', dialogId: 送信時.registration.dialogId, project: プロジェクトA })
+
+    tested.tabs.should.toStrictEqual([null, new Project('プロジェクトA')])
+    tested.registration.should.include({ isOpen: true, projectName: 'プロジェクトB' })
   })
 
   it('一覧にあるプロジェクトと同じIDの登録応答が届いてもタブを重複させません', () => {
@@ -94,7 +117,7 @@ describe('projectTabsReducer', () => {
 
     /** 同じ保存済みIDの登録応答を反映したタブ状態。 */
     const tested = projectTabsReducer(arrangeRegisteredTabs([一覧の項目]), {
-      type: 'projectRegistered',
+      type: 'projectRegistered', dialogId: initialProjectRegistrationState.dialogId,
       project: arrangeDevelopmentProject('A'),
     })
 
@@ -149,36 +172,40 @@ describe('projectTabsReducer', () => {
     const named = arrangeOpenRegistration(プロジェクトB.name, { tabs: [null, プロジェクトA] })
 
     /** 二件目の追加後に、元の登録順が保たれているかを確かめる状態。 */
-    const tested = projectTabsReducer(named, { type: 'projectRegistered', project: プロジェクトB })
+    const tested = projectTabsReducer(named, { type: 'projectRegistered', dialogId: initialProjectRegistrationState.dialogId, project: プロジェクトB })
 
     tested.tabs.should.toStrictEqual([null, new Project('プロジェクトA'), new Project('プロジェクトB')])
   })
   describe.each([
     {
-      /** 登録要求の通常失敗を表す通知。 */
-      type: 'projectRegistrationFailed'
+      /** このケースの失敗種別。 */
+      name: '通常の登録失敗',
+      /** 登録要求の通常失敗を表す通知を、対象のダイアログIDから作ります。 */
+      action: (dialogId: number) => ({ type: 'projectRegistrationFailed', dialogId }) as const
     },
     {
-      /** 再認証を要求する通知。 */
-      type: 'projectAuthenticationRequired'
+      /** このケースの失敗種別。 */
+      name: '認証切れ',
+      /** 再認証を要求する通知を作ります。 */
+      action: () => ({ type: 'projectAuthenticationRequired' }) as const
     }
-  ] as const)('登録の失敗 ($type)', /** @param action ケースごとに一覧の状態へ反映する登録失敗通知。 */ action => {
+  ])('登録の失敗 ($name)', /** @param testCase ケースごとの失敗通知の作り方。 */ ({ action }) => {
     it('空の一覧にプロジェクトを追加しません', () => {
-      projectTabsReducer(initialProjectTabsViewState, action).tabs.should.toStrictEqual([null])
+      projectTabsReducer(initialProjectTabsViewState, action(initialProjectTabsViewState.registration.dialogId)).tabs.should.toStrictEqual([null])
     })
 
     it('既存の一覧にプロジェクトを追加しません', () => {
       /** 登録要求の失敗前に表示していた既存の一覧。 */
       const state = arrangeTabState({ tabs: [null, 開発] })
 
-      projectTabsReducer(state, action).tabs.should.toStrictEqual([null, new Project('開発')])
+      projectTabsReducer(state, action(state.registration.dialogId)).tabs.should.toStrictEqual([null, new Project('開発')])
     })
   })
 
   it('一覧取得中に登録が成功してから一覧応答が届くと取得結果を登録済みの前へ並べます', () => {
     /** 一覧取得の応答より先に登録が確定したプロジェクトを含むタブ状態。 */
     const registered = projectTabsReducer(initialProjectTabsViewState, {
-      type: 'projectRegistered', project: 登録済み
+      type: 'projectRegistered', dialogId: initialProjectRegistrationState.dialogId, project: 登録済み
     })
 
     projectTabsReducer(registered, { type: 'projectsLoaded', projects: [調査, 開発] }).tabs
@@ -214,6 +241,20 @@ function arrangeOpenRegistration(name: string, overrides: Partial<typeof initial
     registration: { ...initialProjectRegistrationState, projectName: name, isOpen: true },
     ...overrides,
   })
+}
+
+/**
+ * 開いている追加ダイアログを閉じて開き直し、指定した名前を入力します。
+ * @param state 閉じる前のタブ状態。
+ * @param name 開き直した後に入力する名前。
+ * @returns 開き直して名前を入力したタブ状態。
+ */
+function arrangeReopenedRegistration(state: typeof initialProjectTabsViewState, name: string) {
+  return ([
+    { type: 'dialogCancelled' },
+    { type: 'dialogOpened' },
+    { type: 'projectNameChanged', name },
+  ] as const).reduce(projectTabsReducer, state)
 }
 
 /**

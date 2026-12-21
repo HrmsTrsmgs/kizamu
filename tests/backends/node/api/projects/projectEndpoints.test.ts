@@ -1,7 +1,7 @@
 import { constants as HttpStatus } from 'node:http2'
 import Fastify, { type FastifyInstance } from 'fastify'
 import { Project, User } from 'kizamu-domain-typescript'
-import { afterEach, beforeEach, describe, test } from 'vitest'
+import { afterEach, beforeEach, test } from 'vitest'
 import { registerProjectEndpoints } from '../../../../../src/backends/node/api/projects/projectEndpoints.js'
 import { ProjectOperationsFactory } from '../../../../../src/backends/node/application/projects/projectOperationsFactory.js'
 import { InMemoryUserProjectRepositoryProvider } from '../../../../../src/backends/node/infrastructure/projects/inMemoryUserProjectRepositoryProvider.js'
@@ -83,29 +83,24 @@ test('プロジェクトを登録した利用者が一覧を要求すると本�
   response.json().should.toStrictEqual([{ name: '開発', id: 'first-project' }])
 })
 
-describe('識別子ありと識別子なしのプロジェクトを保存済みのとき', () => {
-  /** 保存済みの一覧を登録した本人として取得する、同一オリジンの要求ヘッダー。 */
-  let 一覧要求ヘッダー: Record<string, string>
+test('プロジェクト一覧JSONは名前と識別子を保存順に返します', async () => {
+  arrangeSavedProjects('first-user', new Project('review', 'second-project'), new Project('development', 'first-project'))
 
-  beforeEach(() => {
-    const user = 'first-user'
-    arrangeSavedProjects(user, new Project('review', 'second-project'), new Project('development'))
-    一覧要求ヘッダー = { authorization: authorization(user), 'sec-fetch-site': 'same-origin' }
-  })
+  /** 保存済みのプロジェクト一覧を本人として取得した応答。 */
+  const response = await 一覧要求を送る({ authorization: authorization('first-user'), 'sec-fetch-site': 'same-origin' })
 
-  test('プロジェクト一覧JSONは保存順に並びます', async () => {
-    const response = await 一覧要求を送る(一覧要求ヘッダー)
+  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
+  response.json().should.toStrictEqual([{ name: 'review', id: 'second-project' }, { name: 'development', id: 'first-project' }])
+})
 
-    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
-    response.json<{ name: string }[]>().map(({ name }) => name).should.toStrictEqual(['review', 'development'])
-  })
+test('識別子のないプロジェクトを含む一覧の要求は HTTP Internal Server Error を返し一覧の名前を含みません', async () => {
+  arrangeSavedProjects('first-user', new Project('review', 'second-project'), new Project('development'))
 
-  test('プロジェクト一覧JSONは識別子がある項目にidを含め、ない項目ではidを省略します', async () => {
-    const response = await 一覧要求を送る(一覧要求ヘッダー)
+  const response = await 一覧要求を送る({ authorization: authorization('first-user'), 'sec-fetch-site': 'same-origin' })
 
-    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
-    response.json().should.have.deep.members([{ name: 'review', id: 'second-project' }, { name: 'development' }])
-  })
+  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_INTERNAL_SERVER_ERROR)
+  response.body.should.not.contain('review')
+  response.body.should.not.contain('development')
 })
 
 test('認証情報なしでプロジェクト一覧を要求すると HTTP Unauthorized が返ります', async () => {

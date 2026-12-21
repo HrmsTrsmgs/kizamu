@@ -14,6 +14,9 @@ resource pullIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-
   name: config.pullIdentityName
 }
 
+var databaseDirectory = '/data'
+var databasePath = '${databaseDirectory}/kizamu.db'
+
 var blazor = {
   image: images.blazor
   port: 8080
@@ -42,13 +45,23 @@ var definitions = concat([
     image: images.aspnetApi
     port: 8080
     external: false
-    env: [{ name: 'GOOGLE_CLIENT_ID', value: googleClientId }]
+    databaseStorage: { name: config.apps.aspnetApi.name, mountPath: databaseDirectory, options: 'uid=1654,file_mode=0600,dir_mode=0700,nobrl' }
+    env: [
+      { name: 'GOOGLE_CLIENT_ID', value: googleClientId }
+      { name: 'ConnectionStrings__Kizamu', value: 'Data Source=${databasePath}' }
+    ]
   })
   union(config.apps.nodeApi, {
     image: images.nodeApi
     port: 5213
     external: false
-    env: [{ name: 'HOST', value: '0.0.0.0' }, { name: 'PORT', value: '5213' }, { name: 'GOOGLE_CLIENT_ID', value: googleClientId }]
+    databaseStorage: { name: config.apps.nodeApi.name, mountPath: databaseDirectory, options: 'uid=1000,file_mode=0600,dir_mode=0700,nobrl' }
+    env: [
+      { name: 'HOST', value: '0.0.0.0' }
+      { name: 'PORT', value: '5213' }
+      { name: 'GOOGLE_CLIENT_ID', value: googleClientId }
+      { name: 'KIZAMU_DATABASE_PATH', value: databasePath }
+    ]
   })
 ], publicDefinitions)
 

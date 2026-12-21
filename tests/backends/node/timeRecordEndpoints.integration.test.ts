@@ -29,6 +29,7 @@ afterEach(async () => {
   try {
     await tested.close()
   } finally {
+    vi.unstubAllEnvs()
     vi.restoreAllMocks()
     vi.useRealTimers()
   }
@@ -117,6 +118,30 @@ test('プロジェクトを指定して開始し終了した記録は、アプ�
   response.json().should.deep.equal([{ id: 記録ID, startedAt: 開始時刻のJSON, endedAt: 終了時刻のJSON, projectId }])
 })
 
+/** 環境変数で指定した保存先を使うと、アプリの作り直し後も本人の終了済み記録を取得できることを確かめます。 */
+test('KIZAMU_DATABASE_PATHを設定すると、アプリを作り直しても本人の終了済み記録を終了時刻とともに取得できます', async () => {
+  vi.stubEnv('KIZAMU_DATABASE_PATH', 保存先)
+  await restartApp(createTestAppFromEnvironment)
+  const 記録ID = await arrangeStartedRecord()
+  await arrangeEndedRecord(記録ID, 終了時刻)
+
+  await restartApp()
+
+  const response = await getTimeRecordsResponse(tested)
+  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
+  response.json<TimeRecordResponse[]>().should.deep.equal([
+    { id: 記録ID, startedAt: 開始時刻のJSON, endedAt: 終了時刻のJSON },
+  ])
+
+  await restartApp(createTestAppFromEnvironment)
+
+  const environmentResponse = await getTimeRecordsResponse(tested)
+  environmentResponse.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
+  environmentResponse.json<TimeRecordResponse[]>().should.deep.equal([
+    { id: 記録ID, startedAt: 開始時刻のJSON, endedAt: 終了時刻のJSON },
+  ])
+})
+
 /**
  * 開始APIで利用者の未終了記録を作り、発行されたIDを返します。開始できなければテストを失敗させます。
  * @param options 開始の指定。省略すると、既定の利用者がプロジェクトを指定せずに開始します。
@@ -163,10 +188,13 @@ function getProjectsResponse() {
   })
 }
 
-/** 現在のアプリを閉じ終えてから、同じSQLiteファイルを保存先にしたアプリを `tested` に設定して戻ります。 */
-async function restartApp() {
+/**
+ * 現在のアプリを閉じ終えてから、指定された生成方法でアプリを作り直し、`tested` に設定して戻ります。
+ * @param createAppForTest 作り直すアプリの生成方法。省略時はテストのSQLiteファイルを明示的に保存先にします。
+ */
+async function restartApp(createAppForTest = createTestApp) {
   await tested.close()
-  tested = createTestApp()
+  tested = createAppForTest()
 }
 
 /**
@@ -175,4 +203,12 @@ async function restartApp() {
  */
 function createTestApp() {
   return createApp({ verify: createTokenVerifierMock() }, 保存先)
+}
+
+/**
+ * 保存先を引数で指定せず、環境変数に任せるアプリを組み立てます。作り直しても、検証器は同じ利用者を返します。
+ * @returns 待ち受けを開始していないアプリ。呼び出し側が閉じます。
+ */
+function createTestAppFromEnvironment() {
+  return createApp({ verify: createTokenVerifierMock() })
 }

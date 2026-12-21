@@ -1,1 +1,8 @@
-<Project Sdk="Microsoft.NET.Sdk" />
+<Project Sdk="Microsoft.NET.Sdk">
+    <Target Name="GenerateMissingApiContracts" BeforeTargets="CoreCompile" Condition="!Exists('$(MSBuildProjectDirectory)/ApiContracts.g.cs')">
+        <Exec Command="pwsh -NoProfile -File scripts/Generate-ApiContracts.ps1 -DotNetOnly" WorkingDirectory="$(MSBuildProjectDirectory)/../../../.." />
+        <ItemGroup>
+            <Compile Include="ApiContracts.g.cs" />
+        </ItemGroup>
+    </Target>
+</Project>

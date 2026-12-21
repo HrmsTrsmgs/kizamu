@@ -19,6 +19,11 @@
     <header class="app-header">
         <h1>Kizamu</h1>
         <p class="app-description">作業時間を記録します。</p>
+        @{ var notice = Services.GetService<IConfiguration>()?["EnvironmentNotice"]; }
+        @if (!string.IsNullOrWhiteSpace(notice))
+        {
+            <p>@notice</p>
+        }
     </header>
     <AuthenticationControls IsSignedIn="@(Sessions.Session is not null)"
                             OnCredential="Sessions.SignInAsync"
@@ -45,8 +50,8 @@
                               OnLoad="() => Sessions.LoadRecordsAsync(currentSession)"
                               OnToggleRecording="() => Sessions.ToggleSelectedRecordingAsync(currentSession)" />
         </div>
-        <a href="@ExcelExportViewModel.StandardExcelTemplatePath" download>Excelひな型をダウンロード</a>
-        <label>出力に使うExcelひな型<InputFile OnChange="args => ExcelExport.SelectTemplate(args.File)" accept=".xlsx" /></label>
+        <a href="@standardExcelTemplatePath" download>Excelひな型をダウンロード</a>
+        <label>出力に使うExcelひな型<InputFile OnChange="args => ExcelExport.SelectTemplate(() => args.File.OpenReadStream(args.File.Size))" accept=".xlsx" /></label>
         <button type="button" @onclick="() => ExcelExport.DownloadAsync(currentSession)">本人のデータをExcelでダウンロード</button>
         <label>取り込むExcelファイル<InputFile id="excel-import-file" accept=".xlsx" OnChange="args => importFile = args.File" /></label>
         <fieldset>
@@ -58,12 +63,14 @@
         {
             <button type="button" disabled="@(importFile is null || !append)" @onclick="AppendAsync">Excelを取り込む</button>
         }
-        @if (tabs.Registration.IsOpen)
+        @if (tabs.Registration.IsOpen || ReferenceEquals(projectRegistrationClosingSession, currentSession))
         {
             <ProjectRegistrationDialog @bind-ProjectName="tabs.Registration.ProjectName"
                                        IsRegistrationFailed="tabs.Registration.IsRegistrationFailed"
-                                       OnRegister="() => Sessions.RegisterProjectAsync(currentSession)"
-                                       OnCancel="tabs.Registration.Cancel" />
+                                       OnRegister="() => RegisterProjectAsync(currentSession)"
+                                       IsRegistrationOpen="() => tabs.Registration.IsOpen"
+                                       OnRegistrationCompleted="() => CompleteProjectRegistration(currentSession)"
+                                       OnCancel="() => CancelProjectRegistration(currentSession)" />
         }
     }
     <footer class="app-footer">
@@ -74,9 +81,27 @@
 @code {
     /// <summary>この画面のログイン状態とセッションを管理するモデルを取得します。画面の存続中は同じモデルです。</summary>
     RecordingSessionViewModel Sessions => field ??= new(CreateTimeRecords, CreateAuthenticatedProjects);
+    /// <summary>登録成功後にモーダル終了を待っているセッションです。</summary>
+    RecordingViewSession? projectRegistrationClosingSession;
+
 
     /// <summary>この画面のExcelひな型選択と出力操作を管理するモデルです。</summary>
-    ExcelExportViewModel ExcelExport => field ??= new(Http, JS);
+    ExcelExportViewModel ExcelExport => field ??= new(() => Http.GetStreamAsync(standardExcelTemplatePath), SaveExcelAsync);
+
+    /// <summary>標準ひな型の配信先です。</summary>
+    const string standardExcelTemplatePath = "/templates/KizamuData.xlsx";
+
+    /// <summary>Excelの出力をブラウザーへ渡し、読み取りとダウンロード要求の完了を待ちます。</summary>
+    /// <param name="name">保存するファイル名。</param>
+    /// <param name="output">先頭から読み取れる、呼び出し元が所有する出力。</param>
+    /// <returns>出力の読み取りとダウンロード要求が完了したときに完了するタスク。</returns>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "BL0016",
+        Justification = "WebAssembly専用のダウンロードです。失敗時はBlazorのイベント境界へ例外を伝えます。")]
+    async Task SaveExcelAsync(string name, Stream output)
+    {
+        using var stream = new DotNetStreamReference(output, leaveOpen: true);
+        await JS.InvokeVoidAsync("downloadFileFromStream", name, stream);
+    }
 
     /// <summary>本人の認証結果に対応する取り込み先です。未接続の場合は取り込み操作を表示しません。</summary>
     IDataImportGateway? importGateway;
@@ -114,4 +139,28 @@
 
     /// <summary>選択タブから記録画面の表示領域を参照する固有のIDです。</summary>
     readonly string timeRecorderPanelId = $"time-recorder-panel-{Guid.NewGuid():N}";
+
+    /// <summary>登録成功時はブラウザーのモーダルを閉じてから画面から取り除きます。</summary>
+    async Task RegisterProjectAsync(RecordingViewSession currentSession)
+    {
+        if (await Sessions.RegisterProjectAsync(currentSession)
+            && ReferenceEquals(Sessions.Session, currentSession))
+            projectRegistrationClosingSession = currentSession;
+    }
+
+    /// <summary>現在のセッションの登録をキャンセルし、開始済みの登録完了を閉鎖待ち対象から外します。</summary>
+    void CancelProjectRegistration(RecordingViewSession currentSession)
+    {
+        if (!ReferenceEquals(Sessions.Session, currentSession)) return;
+
+        currentSession.ProjectTabs.Registration.Cancel();
+    }
+
+    /// <summary>ダイアログが登録後の閉鎖を終えたため画面から取り除ける状態にします。</summary>
+    Task CompleteProjectRegistration(RecordingViewSession currentSession)
+    {
+        if (ReferenceEquals(projectRegistrationClosingSession, currentSession))
+            projectRegistrationClosingSession = null;
+        return Task.CompletedTask;
+    }
 }

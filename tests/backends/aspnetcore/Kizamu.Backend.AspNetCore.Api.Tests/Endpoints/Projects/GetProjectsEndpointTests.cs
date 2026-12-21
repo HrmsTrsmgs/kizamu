@@ -43,21 +43,34 @@ public sealed class GetProjectsEndpointTests(
         (project?["id"]?.GetValue<string>()).Should().Be("first-project");
     }
 
-    /// <summary>一覧は保存順で各要素の名前と識別子を返し、識別子がなければ id を JSON の null として返すことを確かめます。</summary>
+    /// <summary>一覧は保存順で各プロジェクトの名前と識別子を返します。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
-    public async Task プロジェクト一覧は保存順の名前と識別子をJSONで返し識別子がなければidはnullになります()
+    public async Task 複数のプロジェクトを保存すると一覧には保存順の名前と識別子が返ります()
     {
         Arrange保存済みのプロジェクト("first-user", new Project("review", "second-project"));
-        Arrange保存済みのプロジェクト("first-user", new Project("development"));
+        Arrange保存済みのプロジェクト("first-user", new Project("development", "first-project"));
 
         using var response = await HTTP要求を送る(HttpMethod.Get, "/api/projects", 認証情報を用意する("first-user"), 同一オリジン);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var json = await response.Content.ReadFromJsonAsync<JsonArray>(CancellationToken);
         json.Should().NotBeNull();
-        var expected = JsonNode.Parse("""[{"id":"second-project","name":"review"},{"id":null,"name":"development"}]""");
+        var expected = JsonNode.Parse("""[{"id":"second-project","name":"review"},{"id":"first-project","name":"development"}]""");
         JsonNode.DeepEquals(json, expected).Should().BeTrue("保存順、名前、識別子の値とキーの有無が一致するため");
+    }
+
+    /// <summary>保存済みプロジェクトに識別子がない場合、一覧要求がHTTP 500になることを確かめます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact]
+    public async Task 識別子のない保存済みプロジェクトがあると一覧要求にはHTTPInternalServerErrorが返ります()
+    {
+        Arrange保存済みのプロジェクト("first-user", new Project("review", "second-project"));
+        Arrange保存済みのプロジェクト("first-user", new Project("development"));
+
+        using var response = await HTTP要求を送る(HttpMethod.Get, "/api/projects", 認証情報を用意する("first-user"), 同一オリジン);
+
+        response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
     }
 
     /// <summary>指定利用者の保存済みプロジェクトを用意します。</summary>

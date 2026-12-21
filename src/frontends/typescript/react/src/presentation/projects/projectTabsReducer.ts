@@ -1,5 +1,6 @@
 import type { Project } from 'kizamu-domain-typescript'
 import {
+  getProjectRegistrationView,
   initialProjectRegistrationState,
   projectRegistrationReducer,
   type ProjectRegistrationViewAction,
@@ -14,6 +15,8 @@ type ProjectTabsViewState = Readonly<{
   selectedProject: Project | null
   /** 一覧取得が失敗し、最新のプロジェクト一覧を確認できていない状態。 */
   isListUnconfirmed: boolean
+  /** 一覧取得時のセッション認証切れ。登録の結果とは独立して保持します。 */
+  isProjectListAuthenticationRequired: boolean
   /** 登録ダイアログの入力・表示・エラー状態。 */
   registration: ProjectRegistrationState
 }>
@@ -26,6 +29,7 @@ export const initialProjectTabsViewState: ProjectTabsViewState = {
   tabs: [null],
   selectedProject: null,
   isListUnconfirmed: false,
+  isProjectListAuthenticationRequired: false,
   registration: initialProjectRegistrationState,
 }
 
@@ -47,6 +51,10 @@ type ProjectTabsViewAction =
   | {
     /** 一覧取得が失敗したことを示す識別子。 */
     type: 'projectsLoadFailed'
+  }
+  | {
+    /** 一覧取得時の認証切れを示す識別子。 */
+    type: 'projectListAuthenticationRequired'
   }
 
 /**
@@ -72,6 +80,8 @@ export function projectTabsReducer(state: ProjectTabsViewState, action: ProjectT
     }
     case 'projectsLoadFailed':
       return { ...state, isListUnconfirmed: true }
+    case 'projectListAuthenticationRequired':
+      return { ...state, isProjectListAuthenticationRequired: true }
     default:
       return {
         ...state,
@@ -81,6 +91,30 @@ export function projectTabsReducer(state: ProjectTabsViewState, action: ProjectT
           : state.tabs,
         registration: projectRegistrationReducer(state.registration, action),
       }
+  }
+}
+
+/**
+ * 一覧と登録ダイアログを表示するための状態を返します。
+ * @param state タブと登録ダイアログの現在の状態。
+ * @returns 選択中のタブ、一覧の取得状態、登録ダイアログの表示状態と再認証の要否。
+ */
+export function getProjectTabsView(state: ProjectTabsViewState) {
+  /** 登録操作の結果に応じた表示状態。 */
+  const registration = getProjectRegistrationView(state.registration)
+  return {
+    /** 認証中の利用者のプロジェクト一覧。 */
+    tabs: state.tabs,
+    /** 一覧の取得に失敗し、表示内容を確定できないときに真。 */
+    isListUnconfirmed: state.isListUnconfirmed,
+    /** 選択中のプロジェクト。「未指定」のタブでは null。 */
+    selectedProject: state.selectedProject,
+    /** 登録ダイアログの表示状態と再認証の要否。 */
+    registration: {
+      ...registration,
+      /** 登録または一覧取得で認証が失効し、再認証が必要な状態。 */
+      isAuthenticationRequired: registration.isAuthenticationRequired || state.isProjectListAuthenticationRequired,
+    },
   }
 }
 

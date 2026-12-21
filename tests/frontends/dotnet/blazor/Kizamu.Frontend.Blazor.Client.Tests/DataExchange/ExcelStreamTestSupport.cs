@@ -8,7 +8,7 @@ static class ExcelStreamTestSupport
     /// <returns>入力を開く関数と、開いたストリームの一覧。</returns>
     public static (Func<Stream> Open, List<Stream> Opened) Arrange取り込み用Excel(bool forwardOnly = false) =>
         ArrangeStream(
-            File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "DataExchange", "TestData", "KizamuDataSample.xlsx")),
+            ReadSample(),
             forwardOnly);
 
     /// <summary>配布される標準Excelを実行時に開けるように準備します。</summary>
@@ -48,9 +48,49 @@ static class ExcelStreamTestSupport
         return (() => { var stream = new FailingReadStream(); opened.Add(stream); return stream; }, opened);
     }
 
+    /// <summary>記入例のExcelを読み込みます。</summary>
+    /// <returns>記入例の内容。</returns>
+    public static byte[] ReadSample() =>
+        File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "DataExchange", "TestData", "KizamuDataSample.xlsx"));
+
     /// <summary>読み取りの失敗を記録するストリームです。</summary>
-    public sealed class FailingReadStream : MemoryStream
+    public sealed class FailingReadStream : Stream
     {
+        /// <summary>破棄済みかどうか。</summary>
+        bool disposed;
+        /// <summary>破棄前は読み取り操作を受け付けます。</summary>
+        public override bool CanRead => !disposed;
+        /// <summary>位置の移動には対応しません。</summary>
+        public override bool CanSeek => false;
+        /// <summary>書き込みには対応しません。</summary>
+        public override bool CanWrite => false;
+        /// <summary>長さの取得には対応しません。</summary>
+        /// <exception cref="NotSupportedException">この操作はサポートされません。</exception>
+        public override long Length => throw new NotSupportedException();
+        /// <summary>位置の取得と設定には対応しません。</summary>
+        /// <exception cref="NotSupportedException">この操作はサポートされません。</exception>
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        /// <summary>バッファーをフラッシュします。</summary>
+        public override void Flush() { }
+        /// <summary>位置の移動には対応しません。</summary>
+        /// <param name="offset">基準位置からの差分。</param>
+        /// <param name="origin">基準位置。</param>
+        /// <returns>変更後の位置。</returns>
+        /// <exception cref="NotSupportedException">この操作はサポートされません。</exception>
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        /// <summary>長さの変更には対応しません。</summary>
+        /// <param name="value">指定する長さ。</param>
+        /// <exception cref="NotSupportedException">この操作はサポートされません。</exception>
+        public override void SetLength(long value) => throw new NotSupportedException();
+        /// <summary>書き込みには対応しません。</summary>
+        /// <param name="buffer">書き込む配列。</param>
+        /// <param name="offset">配列の開始位置。</param>
+        /// <param name="count">書き込むバイト数。</param>
+        /// <exception cref="NotSupportedException">この操作はサポートされません。</exception>
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        /// <summary>入力を閉じ、読み取れない状態にします。</summary>
+        /// <param name="disposing">管理対象リソースを解放するかどうか。</param>
+        protected override void Dispose(bool disposing) { disposed = true; base.Dispose(disposing); }
         /// <summary>読み取りが失敗したかどうか。</summary>
         public bool Failed { get; private set; }
         /// <summary>読み取りに失敗します。</summary>
