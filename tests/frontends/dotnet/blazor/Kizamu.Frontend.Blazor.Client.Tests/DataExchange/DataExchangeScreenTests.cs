@@ -224,7 +224,7 @@ public sealed class DataExchangeScreenTests : IDisposable
     }
 
     /// <summary>再ログイン後に選択したファイルが初期化されることを確認します。</summary>
-    [Fact(Skip = "再ログイン時のファイル選択の初期化をRedから確認するときに解除します。")]
+    [Fact]
     public async Task 再ログインすると取り込みファイルが初期化されます()
     {
         var (tested, _, _, _) = await Arrange再ログイン前の取り込み選択();
