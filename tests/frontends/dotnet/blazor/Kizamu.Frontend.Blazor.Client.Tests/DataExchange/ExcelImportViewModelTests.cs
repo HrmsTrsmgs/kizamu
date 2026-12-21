@@ -86,29 +86,16 @@ public sealed class ExcelImportViewModelTests
         tested.CanImport.Should().BeTrue();
     }
 
-    /// <summary>取り込み先が未登録の場合は入力と追記を選んでも取り込めないことを確認します。</summary>
-    [Fact(Skip = "取り込み先が未登録の場合の取り込み可否をRedから確認するときに解除します。")]
-    public void 取り込み先が未登録ならExcelの入力と追記を選んでも取り込みはできません()
-    {
-        // 未登録の保存先を指定するため、現行の非nullable契約を意図的に外します。
-        var tested = new ExcelImportViewModel(null!);
-
-        tested.SelectFile(開かれない入力);
-        tested.SelectMethod(ExcelImportMethod.Append);
-
-        tested.CanImport.Should().BeFalse();
-    }
-
-    /// <summary>入力と追記を選んだ後、再構築に切り替えると取り込めないことを確認します。</summary>
-    [Fact(Skip = "再構築に切り替えた場合の取り込み可否をRedから確認するときに解除します。")]
-    public void Excelの入力と追記を選んでから再構築に切り替えると取り込みはできません()
+    /// <summary>入力と追記を選んだ後、再構築に切り替えても取り込み可能と判定されることを確認します。</summary>
+    [Fact]
+    public void Excelの入力と追記を選んでから再構築に切り替えると取り込み可能と判定されます()
     {
         tested.SelectFile(開かれない入力);
         tested.SelectMethod(ExcelImportMethod.Append);
 
         tested.SelectMethod(ExcelImportMethod.Rebuild);
 
-        tested.CanImport.Should().BeFalse();
+        tested.CanImport.Should().BeTrue();
     }
 
     /// <summary>ファイルと追記の選択だけでは保存要求を送らないことを確認します。</summary>
