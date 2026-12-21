@@ -224,13 +224,14 @@ describe('本人が開発プロジェクトを登録済みのとき', () => {
       開始応答.json().should.have.property('projectId', 開発ID)
     })
 
-    // 06-HTTP-06 アーカイブ後の開始制限は未実装です。アーカイブ済みのプロジェクトへの開始を拒否するRedで解除します。
-    test.skip('アーカイブしたプロジェクトへの開始要求には HTTP Conflict を返し記録を作成せず本人の記録一覧JSONは空のままです', async () => {
+    test('アーカイブしたプロジェクトへの開始要求には HTTP Conflict を返し記録を作成せず本人の記録一覧JSONは空のままです', async () => {
       await 本人がアーカイブする()
 
+      /** アーカイブ済みの開発への記録開始要求に対する応答。 */
       const response = await 本人が記録の開始を要求する(開発ID)
 
       response.statusCode.should.equal(HttpStatus.HTTP_STATUS_CONFLICT)
+      /** 開始要求後に取得した本人の記録一覧の応答。 */
       const 一覧 = await getTimeRecordsResponse(tested)
       一覧.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
       一覧.json().should.toStrictEqual([])
@@ -304,6 +305,7 @@ describe('本人が開発プロジェクトを登録済みのとき', () => {
      * @returns アーカイブの成功を確認するまでの待機処理。
      */
     async function 本人がアーカイブする() {
+      /** 本人の開発プロジェクトへのアーカイブ要求に対する応答。 */
       const response = await postFromSameOrigin(tested, アーカイブ先(開発ID))
       response.statusCode.should.be.within(200, 299)
     }
