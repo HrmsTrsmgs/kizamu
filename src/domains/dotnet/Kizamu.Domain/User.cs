@@ -45,8 +45,12 @@ public sealed record User(string Id)
     /// <param name="record">本人の終了対象の記録。</param>
     /// <param name="at">終了時刻。</param>
     /// <returns>終了した作業記録。</returns>
+    /// <exception cref="RecordNotOwnedException">記録が本人に属していません。</exception>
     public TimeRecord EndRecording(TimeRecord record, DateTimeOffset at)
     {
+        if (!records.Contains(record))
+            throw new RecordNotOwnedException();
+
         var ended = record.End(at);
         records[records.IndexOf(record)] = ended;
         return ended;
@@ -64,3 +68,6 @@ public sealed record User(string Id)
 
 /// <summary>利用者が所有しないプロジェクトを操作の対象に指定したことを示します。</summary>
 public sealed class ProjectNotOwnedException : Exception;
+
+/// <summary>利用者が所有しない作業記録を操作の対象に指定したことを示します。</summary>
+public sealed class RecordNotOwnedException : Exception;

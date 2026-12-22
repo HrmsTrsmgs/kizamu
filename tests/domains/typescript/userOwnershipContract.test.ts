@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { should } from '../../should.mjs'
-import { Project, User, TimeRecord, ProjectNotOwnedError } from 'kizamu-domain-typescript'
+import { Project, User, TimeRecord, ProjectNotOwnedError, RecordNotOwnedError } from 'kizamu-domain-typescript'
 import { Temporal } from 'temporal-polyfill'
 
 /** 記録の開始時刻。 */
@@ -34,9 +34,9 @@ it('[利用者所有 3] 他の利用者のプロジェクトでは記録を開�
   expect(user.timeRecords()).toEqual([])
 })
 
-it.skip('[利用者所有 4] 他の利用者の記録は終了できません（次の Red 着手時に仮入口を切替）', () => {
-  const user = createUser('user-a')
-  const other = createUser('user-b')
+it('別の利用者が記録の終了を要求すると拒否され所有者の一覧では終了時刻は未設定のままです', () => {
+  const user = new User('user-a')
+  const other = new User('user-b')
   const record = other.startRecording(startedAt)
   expect(() => user.endRecording(record, endedAt)).toThrow(RecordNotOwnedError)
   expect(other.timeRecords()[0]?.endedAt).toBeNull()
@@ -164,7 +164,5 @@ interface UserContract extends User {
  * @throws 常に仮入口であることを示すエラー。
  */
 function createUser(id: string): UserContract { throw new Error(`利用者 ${id} の仮入口`) }
-/** 他人の記録指定を表す仮の失敗型。 */
-class RecordNotOwnedError extends Error {}
 /** 同じプロジェクトの二重開始を表す仮の失敗型。 */
 class AlreadyRecordingError extends Error {}
