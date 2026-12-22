@@ -139,8 +139,7 @@ describe('TimeRecordSearchCriteria', () => {
     tested.belongingTo(開発).startedBefore(期間の終わり).matches(arrangeRecord({ project: 調査 })).should.equal(false)
   })
 
-  // 記録検索・TypeScriptのDomain 23: このグループのRGRで、この番号のRedに着手するときに解除する。
-  it.skip('プロジェクトを指定した後に期間の終わりを加えてもそのプロジェクトの記録は検索に一致します', () => {
+  it('プロジェクトを指定した後に期間の終わりを加えてもそのプロジェクトの記録は検索に一致します', () => {
     tested.belongingTo(開発).startedBefore(期間の終わり).matches(arrangeRecord({ project: 開発 })).should.equal(true)
   })
 
@@ -152,6 +151,16 @@ describe('TimeRecordSearchCriteria', () => {
   // 記録検索・TypeScriptのDomain 25: このグループのRGRで、この番号のRedに着手するときに解除する。
   it.skip('未指定を指定した後に期間の始まりを加えても所属のない記録は検索に一致します', () => {
     tested.belongingTo(null).startedFrom(期間の始まり).matches(arrangeRecord()).should.equal(true)
+  })
+
+  // 記録検索・TypeScriptのDomain 26: このグループのRGRで、この番号のRedに着手するときに解除する。
+  it.skip('未指定を指定した後に期間の終わりを加えてもプロジェクトに属する記録は検索に一致しません', () => {
+    tested.belongingTo(null).startedBefore(期間の終わり).matches(arrangeRecord({ project: 開発 })).should.equal(false)
+  })
+
+  // 記録検索・TypeScriptのDomain 27: このグループのRGRで、この番号のRedに着手するときに解除する。
+  it.skip('未指定を指定した後に期間の終わりを加えても所属のない記録は検索に一致します', () => {
+    tested.belongingTo(null).startedBefore(期間の終わり).matches(arrangeRecord()).should.equal(true)
   })
 
   it('検索条件に期間の始まりを加えても元の検索条件は絞り込まれません', () => {
