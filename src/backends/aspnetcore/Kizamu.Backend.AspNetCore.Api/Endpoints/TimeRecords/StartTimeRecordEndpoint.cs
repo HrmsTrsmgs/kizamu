@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using Kizamu.Backend.AspNetCore.Api.Endpoints.Authentication;
+using Kizamu.Backend.AspNetCore.Application.Projects;
 using Kizamu.Backend.AspNetCore.Application.TimeRecords;
 using Kizamu.Backend.AspNetCore.Infrastructure.TimeRecords;
 using Microsoft.AspNetCore.Http.Features;

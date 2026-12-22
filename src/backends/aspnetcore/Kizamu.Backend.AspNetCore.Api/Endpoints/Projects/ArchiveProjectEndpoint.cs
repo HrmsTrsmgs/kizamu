@@ -1,5 +1,5 @@
 using Kizamu.Backend.AspNetCore.Api.Endpoints.Authentication;
-using Kizamu.Backend.AspNetCore.Application.TimeRecords;
+using Kizamu.Backend.AspNetCore.Application.Projects;
 using Kizamu.Backend.AspNetCore.Infrastructure.Projects;
 
 namespace Kizamu.Backend.AspNetCore.Api.Endpoints.Projects;

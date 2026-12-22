@@ -1,4 +1,3 @@
-using Kizamu.Backend.AspNetCore.Application.TimeRecords;
 using Kizamu.Domain;
 
 namespace Kizamu.Backend.AspNetCore.Application.Projects;
