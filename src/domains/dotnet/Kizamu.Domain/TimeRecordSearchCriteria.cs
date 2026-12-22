@@ -19,7 +19,7 @@ public sealed class TimeRecordSearchCriteria
     /// <summary>指定した時刻以降に開始した記録だけに絞る条件を加えます。</summary>
     /// <param name="instant">期間の始まり。ちょうどこの時刻に開始した記録を含みます。</param>
     /// <returns>この条件を加えた新しい検索条件。</returns>
-    public TimeRecordSearchCriteria StartedFrom(DateTimeOffset instant) => new() { PeriodStart = instant, PeriodEnd = this.PeriodEnd, HasProjectCondition = this.HasProjectCondition };
+    public TimeRecordSearchCriteria StartedFrom(DateTimeOffset instant) => new() { PeriodStart = instant, PeriodEnd = this.PeriodEnd, Project = this.Project, HasProjectCondition = this.HasProjectCondition };
 
     /// <summary>指定した時刻より前に開始した記録だけに絞る条件を加えます。</summary>
     /// <param name="instant">期間の終わり。ちょうどこの時刻に開始した記録は含みません。</param>
