@@ -281,7 +281,7 @@ public sealed class ProjectApiClientTests : IDisposable
     [InlineData("""{"name":"開発","id":null}""")]
     [InlineData("""{"name":"開発","id":123}""")]
     [InlineData("""{"id":"development"}""")]
-    [InlineData("""{"id":"development","name":null}""", Skip = "76-プロジェクト応答-17 登録応答のnullのnameを拒否する対応時に解除します。")]
+    [InlineData("""{"id":"development","name":null}""")]
     [InlineData("""{"id":"development","name":123}""", Skip = "76-プロジェクト応答-18 登録応答の数値のnameを拒否する対応時に解除します。")]
     public async Task 必須の文字列項目が不正な登録応答はJsonExceptionとして伝えます(string invalidProjectJson)
     {

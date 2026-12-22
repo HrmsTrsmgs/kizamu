@@ -62,6 +62,8 @@ public sealed class ProjectApiClient(HttpClient client, string token) : IProject
                 client, token, request, ApiJsonContext.Default.ProjectResponse);
         if (response.Id is null)
             throw new JsonException("プロジェクトの識別子がnullです。");
+        if (response.Name is null)
+            throw new JsonException("プロジェクトの名前がnullです。");
         return ToDomain(response);
     }
 
