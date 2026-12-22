@@ -44,8 +44,8 @@ describe('ProjectRenameViewModel', () => {
     should.equal(tested.targetProject, 開発)
   })
 
-  // 06-状態-05 Reactの名前変更対象を切り替えた後の保存要求が未検証です。切り替え先と新しい入力による要求が一度だけ行われることを確認する工程で解除します。
-  it.skip('名前変更の対象を切り替えて保存すると切り替え先と新しく入力した名前で一度だけ変更を要求します', async () => {
+  // 06-状態-05
+  it('名前変更の対象を切り替えて保存すると切り替え先と新しく入力した名前で一度だけ変更を要求します', async () => {
     tested.open(開発)
     tested.changeName('製品開発')
     tested.open(調査)

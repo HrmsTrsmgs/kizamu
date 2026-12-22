@@ -3,6 +3,8 @@ import type { ProjectGateway } from './projectGateway'
 
 /** 名前変更の対象と下書きを管理し、選択中のプロジェクトへの変更を要求します。 */
 export class ProjectRenameViewModel {
+  /** 名前変更要求を送る通信先。 */
+  private readonly gateway: ProjectGateway
   /** 名前変更の対象。未選択時は null です。 */
   private selectedProject: Project | null = null
   /** 名前変更の入力欄の下書き。 */
@@ -13,7 +15,7 @@ export class ProjectRenameViewModel {
    * @param gateway ログイン中の利用者のプロジェクト通信先。
    */
   constructor(gateway: ProjectGateway) {
-    void gateway
+    this.gateway = gateway
   }
 
   /** 名前変更の対象を取得します。対象を選んでいないときは null です。 */
@@ -48,6 +50,6 @@ export class ProjectRenameViewModel {
    * @returns 通信先の名前変更要求が完了する Promise。
    */
   rename(): Promise<void> {
-    throw new Error('未実装です。')
+    return this.gateway.renameProject(this.selectedProject!, this.draftName)
   }
 }
