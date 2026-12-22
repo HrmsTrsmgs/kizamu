@@ -155,8 +155,7 @@ describe('projectApiClient', () => {
     JSON.parse(String(request.body)).should.have.property('name', '製品開発')
   })
 
-  // 06-通信-04 名前変更APIへの認証情報の送信が未検証です。PATCH要求のBearer認証情報を直接確認する工程で解除します。
-  it.skip('プロジェクトの名前変更APIへ認証情報を送ります', async () => {
+  it('プロジェクトの名前変更APIへ認証情報を送ります', async () => {
     http.arrangeResponse(null, HttpStatus.HTTP_STATUS_NO_CONTENT)
 
     await tested.renameProject(new Project('開発', 'development'), '製品開発')
