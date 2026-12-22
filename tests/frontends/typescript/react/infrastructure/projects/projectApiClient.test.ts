@@ -171,8 +171,7 @@ describe('projectApiClient', () => {
     })
   })
 
-  // 06-通信-07 名前変更APIの認証切れに対する通知が未検証です。HTTP 401に対する再認証の公開契約を確認する工程で解除します。
-  it.skip('プロジェクトの名前変更APIが認証を拒否すると再ログインが必要なことを通知します', async () => {
+  it('プロジェクトの名前変更APIが認証を拒否すると再ログインが必要なことを通知します', async () => {
     http.arrangeResponse(null, HttpStatus.HTTP_STATUS_UNAUTHORIZED)
 
     await tested.renameProject(new Project('開発', 'development'), '製品開発').should.rejects.toThrow(AuthenticationRequiredError)
