@@ -136,7 +136,7 @@ public sealed class ProjectApiClientTests : IDisposable
 
     /// <summary>名前変更要求の送信自体が失敗した場合、HTTP応答を受け取っていなくても通信失敗を呼び出し元に伝えます。</summary>
     /// <returns>名前変更要求の送信と通信失敗の確認が完了するまでのタスク。</returns>
-    [Fact(Skip = "06-通信-10 名前変更要求の送信自体の失敗が未検証です。応答前の通信失敗が呼び出し元へ伝わることを確認する工程で解除します。")]
+    [Fact]
     public async Task プロジェクト名前変更APIへの通信が応答前に失敗すると通信失敗を伝えます()
     {
         handler.RespondWith(() => throw new HttpRequestException());
