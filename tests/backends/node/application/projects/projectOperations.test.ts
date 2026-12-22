@@ -71,6 +71,31 @@ describe('ProjectOperations', () => {
     調査.should.have.property('id').that.is.a('string').and.matches(/\S/).and.not.equal(開発.id)
   })
 
+  test('保存済みのプロジェクトの改名は成功し一覧では識別子を保ったまま新しい名前を返します', () => {
+    arrangeFor保存済みのプロジェクトの改名は成功し一覧では識別子を保ったまま新しい名前を返します(new Project('開発', 'development'))
+
+    tested.rename('development', '製品開発').should.equal(true)
+
+    tested.getProjects().should.toStrictEqual([new Project('製品開発', 'development')])
+  })
+
+  /**
+   * 指定したプロジェクトが保存済みで、同じ識別子の置き換え後は更新した値を一覧から取得できる保存先を用意します。
+   * @param project 保存済みのプロジェクト。
+   */
+  function arrangeFor保存済みのプロジェクトの改名は成功し一覧では識別子を保ったまま新しい名前を返します(project: Project) {
+    /** 現在保存しているプロジェクト。 */
+    let 保存済み = project
+    repository.replace.mockImplementation(
+      /** @param replacement 保存先で同じ識別子のプロジェクトを置き換える値。 */
+      replacement => {
+        if (replacement.id !== 保存済み.id) return false
+        保存済み = replacement
+        return true
+      })
+    repository.all.mockImplementation(() => [保存済み])
+  }
+
   test('保存先が置き換えに失敗すると名前変更は失敗を返します', () => {
     tested.rename('development', '製品開発').should.equal(false)
   })
