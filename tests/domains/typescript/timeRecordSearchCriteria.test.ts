@@ -131,8 +131,7 @@ describe('TimeRecordSearchCriteria', () => {
     tested.belongingTo(開発).startedFrom(期間の始まり).matches(arrangeRecord({ project: 調査 })).should.equal(false)
   })
 
-  // 記録検索・TypeScriptのDomain 22: このグループのRGRで、この番号のRedに着手するときに解除する。
-  it.skip('プロジェクトを指定した後に期間の始まりを加えてもそのプロジェクトの記録は検索に一致します', () => {
+  it('プロジェクトを指定した後に期間の始まりを加えてもそのプロジェクトの記録は検索に一致します', () => {
     tested.belongingTo(開発).startedFrom(期間の始まり).matches(arrangeRecord({ project: 開発 })).should.equal(true)
   })
 
