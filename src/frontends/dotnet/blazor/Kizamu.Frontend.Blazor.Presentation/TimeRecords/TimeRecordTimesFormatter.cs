@@ -10,7 +10,7 @@ public static class TimeRecordTimesFormatter
     /// <param name="instant">表示する開始または終了時刻。元のオフセットにかかわらず日本時間に換算します。</param>
     /// <returns>年・月・日と 24 時間制の時・分を表す文字列。</returns>
     public static string FormatDateTime(DateTimeOffset instant) =>
-        instant.ToOffset(TimeSpan.FromHours(9)).ToString("yyyy/MM/dd HH:mm", CultureInfo.InvariantCulture);
+        instant.ToOffset(JapanTime.Offset).ToString("yyyy/MM/dd HH:mm", CultureInfo.InvariantCulture);
 
     /// <summary>終了済みの記録は終了時刻を、記録中だけ時計の現在時刻を使って作業時間を表示します。</summary>
     /// <param name="record">作業時間を表示する記録。</param>

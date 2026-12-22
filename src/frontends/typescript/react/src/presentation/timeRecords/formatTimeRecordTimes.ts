@@ -1,9 +1,9 @@
 import type { Temporal } from 'temporal-polyfill'
-import type { TimeRecord } from 'kizamu-domain-typescript'
+import { japanTimeZone, type TimeRecord } from 'kizamu-domain-typescript'
 
 /** 作業記録の日時を日本時間の年月日と24時間制の時分で表す書式。 */
 const dateTimeFormatter = new Intl.DateTimeFormat('ja-JP', {
-  timeZone: 'Asia/Tokyo',
+  timeZone: japanTimeZone,
   year: 'numeric',
   month: '2-digit',
   day: '2-digit',
