@@ -96,7 +96,7 @@ public sealed class ProjectApiClientTests : IDisposable
 
     /// <summary>名前変更APIへ送信する本文をJSONとして扱うメディアタイプを指定することを確かめます。</summary>
     /// <returns>名前変更要求の送信と本文形式の確認が完了するまでのタスク。</returns>
-    [Fact(Skip = "06-通信-05 名前変更APIの要求のメディアタイプが未検証です。application/jsonが送られることを直接確認する工程で解除します。")]
+    [Fact]
     public async Task プロジェクト名前変更APIの要求本文はJSON形式として送られます()
     {
         var request = Arrange名前変更成功時のJSON要求を捕捉する();
