@@ -46,8 +46,10 @@ export class User {
    * @param record 本人の終了対象の記録。
    * @param at 終了時刻。
    * @returns 終了した作業記録。
+   * @throws RecordNotOwnedError 記録が本人に属していない場合。
    */
   endRecording(record: TimeRecord, at: Temporal.Instant): TimeRecord {
+    if (!this.records.includes(record)) throw new RecordNotOwnedError()
     const ended = record.end(at)
     this.records[this.records.indexOf(record)] = ended
     return ended
@@ -67,3 +69,6 @@ export class User {
 
 /** 利用者が所有しないプロジェクトを操作の対象に指定したことを示します。 */
 export class ProjectNotOwnedError extends Error {}
+
+/** 利用者が所有しない作業記録を操作の対象に指定したことを示します。 */
+export class RecordNotOwnedError extends Error {}

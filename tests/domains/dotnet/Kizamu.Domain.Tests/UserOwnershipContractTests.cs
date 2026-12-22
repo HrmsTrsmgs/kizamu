@@ -48,9 +48,9 @@ public sealed class UserOwnershipContractTests
         Assert.Empty(user.TimeRecords());
     }
 
-    /// <summary>他の利用者の記録は終了できません</summary>
-    [Fact(Skip = "[利用者所有 4] この例の Red 着手時に仮入口を対象の公開操作へ置き換えて解除します。")]
-    public void 他の利用者の記録は終了できません()
+    /// <summary>別の利用者が記録の終了を要求すると拒否され所有者の一覧では終了時刻は未設定のままです</summary>
+    [Fact]
+    public void 別の利用者が記録の終了を要求すると拒否され所有者の一覧では終了時刻は未設定のままです()
     {
         var user = new User("user-a");
         var other = new User("user-b");
@@ -168,7 +168,5 @@ static class UserOwnershipProposals
     /// <exception cref="NotImplementedException">仮入口のため常に送出します。</exception>
     public static void Rebuild(this User user, IReadOnlyList<Project> projects, IReadOnlyList<TimeRecord> records) => throw new NotImplementedException();
 }
-/// <summary>他人の記録を指定した場合の仮の失敗型です。</summary>
-sealed class RecordNotOwnedException : Exception;
 /// <summary>同じプロジェクトで二重開始した場合の仮の失敗型です。</summary>
 sealed class AlreadyRecordingException : Exception;
