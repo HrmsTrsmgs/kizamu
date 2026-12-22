@@ -189,8 +189,7 @@ describe('projectApiClient', () => {
     http.request.should.toHaveBeenCalled()
   })
 
-  // 06-通信-11 名前変更要求の送信自体の失敗が未検証です。応答前の通信失敗が呼び出し元へ伝わることを確認する工程で解除します。
-  it.skip('プロジェクトの名前変更APIへの通信が応答前に失敗すると通信失敗を伝えます', async () => {
+  it('プロジェクトの名前変更APIへの通信が応答前に失敗すると通信失敗を伝えます', async () => {
     http.request.mockRejectedValue(new TypeError())
 
     /** 通信失敗が再認証以外のエラーで拒否されるかを照合する Promise。 */
