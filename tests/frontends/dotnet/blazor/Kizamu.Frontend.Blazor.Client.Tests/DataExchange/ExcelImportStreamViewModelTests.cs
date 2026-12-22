@@ -250,7 +250,7 @@ public sealed class ExcelImportStreamViewModelTests
     }
 
     /// <summary>同期読み取りできない入力からもExcelの内容を追記できることを確認します。</summary>
-    [Fact(Skip = "非同期専用入力の追記をRedから確認するときに解除します。")]
+    [Fact]
     public async Task 非同期でのみ読み取れるExcelを追記で取り込めます()
     {
         Arrange非同期専用入力での追記();

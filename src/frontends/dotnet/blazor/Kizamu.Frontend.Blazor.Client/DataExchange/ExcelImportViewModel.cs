@@ -49,7 +49,10 @@ sealed class ExcelImportViewModel(IDataImportGateway gateway)
             throw new NotImplementedException();
 
         using var source = openRead!();
-        var (records, projects) = ExcelTimeRecordImporter.Import(source);
+        using var workbook = new MemoryStream();
+        await source.CopyToAsync(workbook);
+        workbook.Position = 0;
+        var (records, projects) = ExcelTimeRecordImporter.Import(workbook);
         await gateway.AppendAsync(projects, records);
     }
 }
