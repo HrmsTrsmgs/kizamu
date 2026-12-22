@@ -432,6 +432,16 @@ MVP実装前に決めること:
 
 実Clockify確認は、Clockify連携を提供する版の公開前と連携変更時の手動スモークテストとする。先行するベータ公開には要求しない。
 
+実行前に、検証用アカウントから専用ワークスペース内の専用プロジェクトへ記録を作成・削除できることを確認する。プロジェクトやワークスペースでは、必須カスタムフィールドなど、クライアントが送らない値を要求しない。過去の同一日内から、既存記録と区別できる5分間を選ぶ。
+
+実行プロセスの環境変数に `KIZAMU_CLOCKIFY_SMOKE_API_KEY`、`KIZAMU_CLOCKIFY_SMOKE_WORKSPACE_ID`、`KIZAMU_CLOCKIFY_SMOKE_PROJECT_ID`、`KIZAMU_CLOCKIFY_SMOKE_START` を設定する。キーは実行時だけ渡す。開始時刻はオフセット付きで指定する（例 `2026-01-15T10:07:00+09:00`）。終了時刻は開始から5分後になる。リポジトリのルートで次を1回実行する。
+
+```powershell
+dotnet test --project tests/backends/aspnetcore/Kizamu.Backend.AspNetCore.Infrastructure.Tests --explicit only --filter-class "*ClockifyApiClientSmokeTests" --show-live-output on
+```
+
+合格条件は、空でない記録IDが返り、そのIDの記録が指定したプロジェクトに1件あり、Clockify側で開始と終了が指定した瞬間に一致していること。画面で照合する場合は表示タイムゾーンを確認する。照合後は作成した記録だけを削除する。タイムアウトなどで結果が不明な場合は、再実行の前に専用プロジェクトと時刻で作成の有無を確認する。
+
 ## フェーズ9: WordとExcelの入出力
 
 [Issue #39](https://github.com/HrmsTrsmgs/kizamu/issues/39)・[Issue #40](https://github.com/HrmsTrsmgs/kizamu/issues/40)。一つの機能として、所定書式のDOCXとXLSXに同じ取り込み条件を適用する。まず.NET構成で確認する。
