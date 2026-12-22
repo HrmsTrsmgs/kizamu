@@ -1,4 +1,4 @@
-import type { Project, TimeRecord } from 'kizamu-domain-typescript'
+import { japanTimeZone, TimeRecordSearchCriteria, type Project, type TimeRecord } from 'kizamu-domain-typescript'
 import type { Temporal } from 'temporal-polyfill'
 
 /** 記録の検索欄で選んでいる条件。 */
@@ -48,23 +48,32 @@ export const initialTimeRecordSearchViewState: TimeRecordSearchViewState = {
 }
 
 /**
- * 検索条件の入力を検索欄の状態へ反映します。現在は未実装エラーを送出します。
- * @param _state 入力を反映する前の検索条件。
- * @param _action 変更された検索条件を表すイベント。
+ * 検索条件の入力を検索欄の状態へ反映します。現在は開始日の入力だけを反映し、終了日と所属の入力、検索欄の開閉は未実装エラーを送出します。
+ * @param state 入力を反映する前の検索条件。
+ * @param action 変更された検索条件を表すイベント。
  * @returns 契約上は、変更された条件だけを置き換えた新しい状態。
- * @throws {Error} 現在は未実装のため、常に送出します。
+ * @throws {Error} 開始日以外の入力は未実装のため、送出します。
  */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function timeRecordSearchReducer(_state: TimeRecordSearchViewState, _action: TimeRecordSearchViewAction): TimeRecordSearchViewState {
+export function timeRecordSearchReducer(state: TimeRecordSearchViewState, action: TimeRecordSearchViewAction): TimeRecordSearchViewState {
+  if (action.type === 'startDateChanged') {
+    return { ...state, startDate: action.date }
+  }
   throw new Error('Not implemented')
 }
 
 /**
- * 選んでいる条件をすべて満たす記録を取り出します。現在は条件を見ず、渡された記録をすべて渡された順のまま返します。
- * @param _state 検索欄で選んでいる条件。
+ * 選んでいる条件をすべて満たす記録を取り出します。現在は開始日だけを条件とし、開始日を選んでいれば日本時間のその日の0時以降に開始した記録を、渡された順のまま返します。
+ * @param state 検索欄で選んでいる条件。
  * @param records 検索の対象となる作業記録の一覧。
- * @returns 契約上は、条件を満たす記録を元の順序で並べた一覧。現在は渡された記録と同じ内容・順序の一覧。
+ * @returns 契約上は、条件を満たす記録を元の順序で並べた一覧。現在は開始日の条件に一致する記録を渡された順に並べた一覧。
  */
-export function searchTimeRecords(_state: TimeRecordSearchViewState, records: readonly TimeRecord[]): readonly TimeRecord[] {
-  return records
+export function searchTimeRecords(state: TimeRecordSearchViewState, records: readonly TimeRecord[]): readonly TimeRecord[] {
+  if (state.startDate === null) {
+    return records
+  }
+  /** 選んだ開始日の日本時間0時の時点。 */
+  const startOfDay = state.startDate.toZonedDateTime({ timeZone: japanTimeZone }).toInstant()
+  /** 選んだ開始日の0時以降に開始した記録だけに一致する検索条件。 */
+  const criteria = new TimeRecordSearchCriteria().startedFrom(startOfDay)
+  return records.filter((record) => criteria.matches(record))
 }

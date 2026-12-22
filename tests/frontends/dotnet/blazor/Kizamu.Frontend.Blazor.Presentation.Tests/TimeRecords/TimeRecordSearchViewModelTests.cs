@@ -51,7 +51,7 @@ public sealed class TimeRecordSearchViewModelTests
     }
 
     /// <summary>開始日を選ぶと日本時間でその日の0時以降に開始した記録だけを取得できます。</summary>
-    [Fact(Skip = "記録検索・Blazorの検索条件 2: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void 開始日を選ぶと日本時間でその日の0時以降に開始した記録だけを取得できます()
     {
         tested.StartDate = 当日;

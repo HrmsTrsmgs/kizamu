@@ -38,34 +38,30 @@ describe('記録の検索条件', () => {
         .should.toStrictEqual([翌日の最初の記録, 前日の最後の記録])
     })
 
-    // 記録検索・Reactの検索条件 2: このグループのRGRで、この番号のRedに着手するときに解除する。
-    it.skip('開始日を選ぶと日本時間でその日の0時以降に開始した記録だけを取得できます', () => {
-      const state = 入力した状態({ type: 'startDateChanged', date: 当日 })
-
-      searchTimeRecords(state, records).should.toStrictEqual([当日の最初の記録, 当日の最後の記録, 翌日の最初の記録])
+    it('開始日を選ぶと日本時間でその日の0時以降に開始した記録だけを取得できます', () => {
+      searchTimeRecords(arrangeSearchState({ type: 'startDateChanged', date: 当日 }), records)
+        .should.toStrictEqual([当日の最初の記録, 当日の最後の記録, 翌日の最初の記録])
     })
 
     // 記録検索・Reactの検索条件 3: このグループのRGRで、この番号のRedに着手するときに解除する。
     it.skip('終了日を選ぶと日本時間でその日のうちに開始した記録までを取得できます', () => {
-      const state = 入力した状態({ type: 'endDateChanged', date: 当日 })
-
-      searchTimeRecords(state, records).should.toStrictEqual([前日の最後の記録, 当日の最初の記録, 当日の最後の記録])
+      searchTimeRecords(arrangeSearchState({ type: 'endDateChanged', date: 当日 }), records)
+        .should.toStrictEqual([前日の最後の記録, 当日の最初の記録, 当日の最後の記録])
     })
 
     // 記録検索・Reactの検索条件 4: このグループのRGRで、この番号のRedに着手するときに解除する。
     it.skip('開始日と終了日に同じ日を選ぶとその日に開始した記録だけを取得できます', () => {
-      const state = 入力した状態({ type: 'startDateChanged', date: 当日 }, { type: 'endDateChanged', date: 当日 })
-
-      searchTimeRecords(state, records).should.toStrictEqual([当日の最初の記録, 当日の最後の記録])
+      searchTimeRecords(arrangeSearchState({ type: 'startDateChanged', date: 当日 }, { type: 'endDateChanged', date: 当日 }), records)
+        .should.toStrictEqual([当日の最初の記録, 当日の最後の記録])
     })
 
     // 記録検索・Reactの検索条件 5: このグループのRGRで、この番号のRedに着手するときに解除する。
     it.skip('選んだ開始日と終了日を空に戻すとすべての記録を取得できます', () => {
-      const state = 入力した状態(
-        { type: 'startDateChanged', date: 当日 }, { type: 'endDateChanged', date: 当日 },
-        { type: 'startDateChanged', date: null }, { type: 'endDateChanged', date: null })
-
-      searchTimeRecords(state, records).should.toStrictEqual(records)
+      searchTimeRecords(
+        arrangeSearchState(
+          { type: 'startDateChanged', date: 当日 }, { type: 'endDateChanged', date: 当日 },
+          { type: 'startDateChanged', date: null }, { type: 'endDateChanged', date: null }),
+        records).should.toStrictEqual(records)
     })
   })
 
@@ -91,30 +87,29 @@ describe('記録の検索条件', () => {
 
     // 記録検索・Reactの検索条件 6: このグループのRGRで、この番号のRedに着手するときに解除する。
     it.skip('プロジェクトを選ぶとそのプロジェクトの記録だけを取得できます', () => {
-      searchTimeRecords(入力した状態({ type: 'projectSelected', project: 開発 }), records)
+      searchTimeRecords(arrangeSearchState({ type: 'projectSelected', project: 開発 }), records)
         .should.toStrictEqual([開発の記録])
     })
 
     // 記録検索・Reactの検索条件 7: このグループのRGRで、この番号のRedに着手するときに解除する。
     it.skip('未指定を選ぶと所属のない記録だけを取得できます', () => {
-      searchTimeRecords(入力した状態({ type: 'projectSelected', project: null }), records)
+      searchTimeRecords(arrangeSearchState({ type: 'projectSelected', project: null }), records)
         .should.toStrictEqual([未指定の記録])
     })
 
     // 記録検索・Reactの検索条件 8: このグループのRGRで、この番号のRedに着手するときに解除する。
     it.skip('プロジェクトを選んだ後にすべてへ戻すとすべての記録を取得できます', () => {
-      const state = 入力した状態(
-        { type: 'projectSelected', project: 開発 }, { type: 'projectSelected', project: undefined })
-
-      searchTimeRecords(state, records).should.toStrictEqual(records)
+      searchTimeRecords(
+        arrangeSearchState({ type: 'projectSelected', project: 開発 }, { type: 'projectSelected', project: undefined }),
+        records).should.toStrictEqual(records)
     })
 
     // 記録検索・Reactの検索条件 9: このグループのRGRで、この番号のRedに着手するときに解除する。
     it.skip('開始日とプロジェクトを選ぶと両方の条件を満たす記録だけを取得できます', () => {
       const 前日の開発の記録 = arrangeRecord('2026-08-01T09:00:00+09:00', 開発)
-      const state = 入力した状態({ type: 'startDateChanged', date: 当日 }, { type: 'projectSelected', project: 開発 })
-
-      searchTimeRecords(state, [前日の開発の記録, ...records]).should.toStrictEqual([開発の記録])
+      searchTimeRecords(
+        arrangeSearchState({ type: 'startDateChanged', date: 当日 }, { type: 'projectSelected', project: 開発 }),
+        [前日の開発の記録, ...records]).should.toStrictEqual([開発の記録])
     })
   })
 
@@ -126,12 +121,12 @@ describe('記録の検索条件', () => {
 
     // 記録検索・Reactの検索条件 11: このグループのRGRで、この番号のRedに着手するときに解除する。
     it.skip('開くと検索欄が開いた状態になります', () => {
-      入力した状態({ type: 'searchOpened' }).should.have.property('isOpen', true)
+      arrangeSearchState({ type: 'searchOpened' }).should.have.property('isOpen', true)
     })
 
     // 記録検索・Reactの検索条件 12: このグループのRGRで、この番号のRedに着手するときに解除する。
     it.skip('開いた検索欄を閉じると閉じた状態になります', () => {
-      入力した状態({ type: 'searchOpened' }, { type: 'searchClosed' }).should.have.property('isOpen', false)
+      arrangeSearchState({ type: 'searchOpened' }, { type: 'searchClosed' }).should.have.property('isOpen', false)
     })
   })
 
@@ -145,17 +140,17 @@ describe('記録の検索条件', () => {
 
     // 記録検索・Reactの検索条件 13: このグループのRGRで、この番号のRedに着手するときに解除する。
     it.skip('プロジェクトを選ぶとそのプロジェクトを選んでいる状態になります', () => {
-      入力した状態({ type: 'projectSelected', project: 開発 }).should.have.property('project', 開発)
+      arrangeSearchState({ type: 'projectSelected', project: 開発 }).should.have.property('project', 開発)
     })
 
     // 記録検索・Reactの検索条件 14: このグループのRGRで、この番号のRedに着手するときに解除する。
     it.skip('未指定を選ぶとすべてではなく所属のない記録を選んでいる状態になります', () => {
-      入力した状態({ type: 'projectSelected', project: null }).should.have.property('project', null)
+      arrangeSearchState({ type: 'projectSelected', project: null }).should.have.property('project', null)
     })
 
     // 記録検索・Reactの検索条件 15: このグループのRGRで、この番号のRedに着手するときに解除する。
     it.skip('プロジェクトを選んだ後にすべてへ戻すとすべてのプロジェクトを選んでいる状態に戻ります', () => {
-      入力した状態({ type: 'projectSelected', project: 開発 }, { type: 'projectSelected', project: undefined })
+      arrangeSearchState({ type: 'projectSelected', project: 開発 }, { type: 'projectSelected', project: undefined })
         .should.have.property('project', undefined)
     })
   })
@@ -166,7 +161,7 @@ describe('記録の検索条件', () => {
  * @param actions 検索条件の入力。先頭から順に反映します。
  * @returns すべての入力を反映した検索条件。
  */
-function 入力した状態(...actions: readonly TimeRecordSearchViewAction[]) {
+function arrangeSearchState(...actions: readonly TimeRecordSearchViewAction[]) {
   return actions.reduce(timeRecordSearchReducer, initialTimeRecordSearchViewState)
 }
 

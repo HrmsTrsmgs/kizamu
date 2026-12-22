@@ -3,7 +3,7 @@ using Kizamu.Domain;
 namespace Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 
 /// <summary>記録の検索欄で選んでいる期間とプロジェクトを管理し、条件に合う記録を取り出します。</summary>
-/// <remarks>生成した直後は絞り込みません。現在は日付による絞り込みを行わず、渡された記録を渡された順のまま返します。検索欄の開閉、所属の選択操作と選んでいる所属の取得は未実装例外を送出します。</remarks>
+/// <remarks>生成した直後は絞り込みません。現在は開始日だけを絞り込みに反映し、終了日による絞り込みは未実装です。検索欄の開閉、所属の選択操作と選んでいる所属の取得は未実装例外を送出します。</remarks>
 public sealed class TimeRecordSearchViewModel
 {
     /// <summary>検索欄を開いているかどうかを取得します。生成した直後は閉じています。</summary>
@@ -43,6 +43,15 @@ public sealed class TimeRecordSearchViewModel
 
     /// <summary>選んでいる条件をすべて満たす記録を取り出します。</summary>
     /// <param name="records">検索の対象となる作業記録の一覧。</param>
-    /// <returns>契約上は、条件を満たす記録を元の順序で並べた一覧。現在は条件を見ず、渡された記録をすべて渡された順のまま返します。</returns>
-    public IReadOnlyList<TimeRecord> Search(IReadOnlyList<TimeRecord> records) => records;
+    /// <returns>契約上は、条件を満たす記録を元の順序で並べた一覧。現在は開始日だけを条件とし、開始日を選んでいれば日本時間のその日の0時以降に開始した記録を、渡された順のまま返します。</returns>
+    public IReadOnlyList<TimeRecord> Search(IReadOnlyList<TimeRecord> records)
+    {
+        if (StartDate is not { } startDate)
+        {
+            return records;
+        }
+
+        var criteria = new TimeRecordSearchCriteria().StartedFrom(new DateTimeOffset(startDate, TimeOnly.MinValue, JapanTime.Offset));
+        return [.. records.Where(criteria.Matches)];
+    }
 }
