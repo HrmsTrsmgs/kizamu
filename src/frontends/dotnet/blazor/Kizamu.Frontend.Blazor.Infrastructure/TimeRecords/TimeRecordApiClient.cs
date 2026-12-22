@@ -77,6 +77,18 @@ public sealed class TimeRecordApiClient(HttpClient client, string token) : ITime
         return TimeRecordResponseMapper.ToDomain(response);
     }
 
+    /// <summary>指定した記録の削除を要求します。</summary>
+    /// <param name="record">削除する作業記録。</param>
+    /// <returns>削除が確定した時点で完了するタスク。</returns>
+    /// <exception cref="NotImplementedException">未実装のため常に送出します。</exception>
+    public Task DeleteTimeRecordAsync(TimeRecord record) => throw new NotImplementedException();
+
+    /// <summary>直近に削除した記録の復元を要求します。</summary>
+    /// <param name="record">元に戻す作業記録。</param>
+    /// <returns>復元が確定した時点で完了するタスク。</returns>
+    /// <exception cref="NotImplementedException">未実装のため常に送出します。</exception>
+    public Task RestoreTimeRecordAsync(TimeRecord record) => throw new NotImplementedException();
+
     /// <summary>指定した記録APIへ現在の利用者の認証付きHTTP要求を指定があれば本文を付けて送り、成功時はJSON応答を指定の型で返します。要求と本文はこの処理で破棄します。</summary>
     /// <typeparam name="T">記録APIの成功応答を読み取る型。</typeparam>
     /// <param name="method">要求に使用するHTTPメソッド。</param>

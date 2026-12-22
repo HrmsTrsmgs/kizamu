@@ -155,6 +155,19 @@ export function postFromSameOrigin(app: FastifyInstance, url: string, user = def
 }
 
 /**
+ * 本人のBearer認証情報と同一オリジンを示すヘッダーで削除を要求します。
+ * @param app テストの HTTP 要求を受ける Fastify インスタンス。
+ * @param url テスト要求を送る API の URL。
+ * @param user 認証ヘッダーと保存先を対応付けるテスト用の利用者識別子。
+ * @returns 削除要求へのHTTP応答の待機処理。
+ */
+export function deleteFromSameOrigin(app: FastifyInstance, url: string, user = defaultUser) {
+  return app.inject({
+    method: 'DELETE', url, headers: { authorization: authorization(user), 'sec-fetch-site': 'same-origin' },
+  })
+}
+
+/**
  * 利用者を認証したまま、Sec-Fetch-Siteの内容または欠落だけを変えて更新を要求します。
  * @param secFetchSite undefined の場合はヘッダー自体を送りません。
  * @param app テストの HTTP 要求を受ける Fastify インスタンス。

@@ -39,6 +39,22 @@ export function createTimeRecordApiClient(token: string): TimeRecordGateway {
       }
       return record
     },
+    /**
+     * 指定した記録の削除を要求します。
+     * @param target 削除する時間記録。
+     * @returns 未実装のため常に拒否される Promise。
+     */
+    async deleteTimeRecord(target) {
+      throw new Error(`記録 ${target.id} の削除は未実装です`)
+    },
+    /**
+     * 直近に削除した記録の復元を要求します。
+     * @param target 元に戻す時間記録。
+     * @returns 未実装のため常に拒否される Promise。
+     */
+    async restoreTimeRecord(target) {
+      throw new Error(`記録 ${target.id} の復元は未実装です`)
+    },
   }
 }
 

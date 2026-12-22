@@ -256,4 +256,57 @@ describe('timeRecordApiClient', () => {
 
     await tested.endTimeRecord(記録中の記録).should.rejects.toThrow()
   })
+
+  // [記録の削除・画面の通信 1] timeRecordApiClientに記録の削除を追加するときに解除します。
+  it.skip('記録の削除では指定した記録IDの記録APIへ認証付きのDELETE要求を送ります', async () => {
+    http.arrangeResponse(null, HttpStatus.HTTP_STATUS_NO_CONTENT)
+
+    await tested.deleteTimeRecord(記録中の記録)
+
+    http.request.should.have.callCount(1)
+    readFetchRequest(http.request.mock.calls[0]).should.include({
+      url: `/api/time-records/${記録ID}`, method: 'DELETE', authorization: 'Bearer id-token',
+    })
+  })
+
+  // [記録の削除・画面の通信 2] timeRecordApiClientに削除した記録の復元を追加するときに解除します。
+  it.skip('削除した記録の復元では指定した記録IDの復元APIへ認証付きのPOST要求を送ります', async () => {
+    http.arrangeResponse(null, HttpStatus.HTTP_STATUS_NO_CONTENT)
+
+    await tested.restoreTimeRecord(記録中の記録)
+
+    http.request.should.have.callCount(1)
+    readFetchRequest(http.request.mock.calls[0]).should.include({
+      url: `/api/time-records/${記録ID}/restore`, method: 'POST', authorization: 'Bearer id-token',
+    })
+  })
+
+  // [記録の削除・画面の通信 3] timeRecordApiClientに記録の削除を追加するときに解除します。
+  it.skip('記録の削除APIの応答がHTTP Not Foundなら再ログイン以外のエラーを返します', async () => {
+    http.arrangeResponse(null, HttpStatus.HTTP_STATUS_NOT_FOUND)
+
+    const 操作 = tested.deleteTimeRecord(記録中の記録)
+
+    await 操作.should.rejects.toThrow()
+    await 操作.should.rejects.not.toThrow(AuthenticationRequiredError)
+    http.request.should.have.callCount(1)
+  })
+
+  // [記録の削除・画面の通信 4] timeRecordApiClientに記録の削除を追加するときに解除します。
+  it.skip('記録の削除APIが認証を拒否すると再ログインが必要なことを呼び出し元へ通知します', async () => {
+    http.arrangeResponse(null, HttpStatus.HTTP_STATUS_UNAUTHORIZED)
+
+    await tested.deleteTimeRecord(記録中の記録).should.rejects.toThrow(AuthenticationRequiredError)
+  })
+
+  // [記録の削除・画面の通信 5] timeRecordApiClientに削除した記録の復元を追加するときに解除します。
+  it.skip('記録の復元APIの応答がHTTP Conflictなら再ログイン以外のエラーを返します', async () => {
+    http.arrangeResponse(null, HttpStatus.HTTP_STATUS_CONFLICT)
+
+    const 操作 = tested.restoreTimeRecord(記録中の記録)
+
+    await 操作.should.rejects.toThrow()
+    await 操作.should.rejects.not.toThrow(AuthenticationRequiredError)
+    http.request.should.have.callCount(1)
+  })
 })

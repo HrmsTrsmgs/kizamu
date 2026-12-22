@@ -119,6 +119,32 @@ export class TimeRecorderViewModel {
   }
 
   /**
+   * 元に戻せる、直近に削除した記録を取得します。次の開始・終了・削除を行うか、元に戻すと null になります。
+   * @returns 直近に削除した記録。元に戻せる記録がなければ null。
+   * @throws {Error} 未実装のため常に送出します。
+   */
+  get restorableRecord(): TimeRecord | null {
+    throw new Error('元に戻す対象の取得は未実装です')
+  }
+
+  /**
+   * 指定した記録を削除し、一覧から取り除いて元に戻す対象にします。
+   * @param record 画面が保持している削除対象の記録。
+   * @returns 削除要求と表示状態の更新が完了する Promise。操作できない状態では要求せずに完了します。未実装のため、現在は常に拒否されます。
+   */
+  async deleteRecord(record: TimeRecord): Promise<void> {
+    throw new Error(`記録 ${record.id} の削除は未実装です`)
+  }
+
+  /**
+   * 直近に削除した記録を一覧の元の位置に戻します。
+   * @returns 復元要求と表示状態の更新が完了する Promise。対象がないか操作できない状態では要求せずに完了します。未実装のため、現在は常に拒否されます。
+   */
+  async restoreDeletedRecord(): Promise<void> {
+    throw new Error('削除した記録の復元は未実装です')
+  }
+
+  /**
    * 指定した所属で作業記録の開始を要求します。元の一覧と表示状態は変更しません。
    * @param records 開始要求の前に確定していた作業記録の一覧。
    * @param selection 新しい記録の所属を指定する引数。所属未指定の場合は引数なし、指定する場合はプロジェクト一件。

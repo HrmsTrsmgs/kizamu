@@ -408,6 +408,66 @@ public sealed class TimeRecordApiClientTests : IDisposable
         await 操作.Should().ThrowAsync<AuthenticationRequiredException>();
     }
 
+    /// <summary>記録の削除では指定した記録IDの記録APIへの認証付きDELETE要求だけを一度送ります。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact(Skip = "[記録の削除・画面の通信 1] TimeRecordApiClientに記録の削除を追加するときに解除します。")]
+    public async Task 作業記録の削除には指定した記録IDの記録APIへDELETE要求を送ります()
+    {
+        Arrange本文のない応答(HttpStatusCode.NoContent);
+
+        await tested.DeleteTimeRecordAsync(終了対象の記録);
+
+        handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Delete, $"/api/time-records/{記録ID}", "Bearer id-token", Times.Once());
+    }
+
+    /// <summary>削除した記録の復元では指定した記録IDの復元APIへの認証付きPOST要求だけを一度送ります。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact(Skip = "[記録の削除・画面の通信 2] TimeRecordApiClientに削除した記録の復元を追加するときに解除します。")]
+    public async Task 削除した作業記録の復元には指定した記録IDの復元APIへPOST要求を送ります()
+    {
+        Arrange本文のない応答(HttpStatusCode.NoContent);
+
+        await tested.RestoreTimeRecordAsync(終了対象の記録);
+
+        handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Post, $"/api/time-records/{記録ID}/restore", "Bearer id-token", Times.Once());
+    }
+
+    /// <summary>削除する記録がサーバーにないと、ステータスコード付きの例外が発生します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact(Skip = "[記録の削除・画面の通信 3] TimeRecordApiClientに記録の削除を追加するときに解除します。")]
+    public async Task 記録の削除APIの応答がHTTPNotFoundならステータスコード付きの例外が発生します()
+    {
+        Arrange本文のない応答(HttpStatusCode.NotFound);
+
+        var 操作 = () => tested.DeleteTimeRecordAsync(終了対象の記録);
+
+        (await 操作.Should().ThrowAsync<HttpRequestException>()).Which.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    /// <summary>記録の削除APIが認証を拒否すると再ログインが必要なことを呼び出し元へ通知します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact(Skip = "[記録の削除・画面の通信 4] TimeRecordApiClientに記録の削除を追加するときに解除します。")]
+    public async Task 記録の削除APIが認証を拒否すると再ログインが必要なことを呼び出し元へ通知します()
+    {
+        Arrange本文のない応答(HttpStatusCode.Unauthorized);
+
+        var 操作 = () => tested.DeleteTimeRecordAsync(終了対象の記録);
+
+        await 操作.Should().ThrowAsync<AuthenticationRequiredException>();
+    }
+
+    /// <summary>復元する記録が別の記録と重なると、ステータスコード付きの例外が発生します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact(Skip = "[記録の削除・画面の通信 5] TimeRecordApiClientに削除した記録の復元を追加するときに解除します。")]
+    public async Task 記録の復元APIの応答がHTTPConflictならステータスコード付きの例外が発生します()
+    {
+        Arrange本文のない応答(HttpStatusCode.Conflict);
+
+        var 操作 = () => tested.RestoreTimeRecordAsync(終了対象の記録);
+
+        (await 操作.Should().ThrowAsync<HttpRequestException>()).Which.StatusCode.Should().Be(HttpStatusCode.Conflict);
+    }
+
     /// <summary>このテストケースが所有するHTTPクライアントを解放します。</summary>
     public void Dispose() => client.Dispose();
 
@@ -420,6 +480,10 @@ public sealed class TimeRecordApiClientTests : IDisposable
     /// <param name="statusCode">通常の終了結果と組み合わせる HTTP ステータス。省略時は正常な応答。</param>
     void Arrange終了応答(HttpStatusCode statusCode = HttpStatusCode.OK) =>
         handler.RespondWithJson(終了した記録, statusCode);
+
+    /// <summary>本文のない応答に指定したHTTP状態を設定します。</summary>
+    /// <param name="statusCode">応答の HTTP ステータス。</param>
+    void Arrange本文のない応答(HttpStatusCode statusCode) => handler.RespondWith(() => new(statusCode));
 
     /// <summary>通常の記録一件を含む一覧応答に指定したHTTP状態を設定します。</summary>
     /// <param name="statusCode">記録一件を含む一覧応答の HTTP ステータス。</param>
