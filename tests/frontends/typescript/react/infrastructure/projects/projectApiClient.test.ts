@@ -178,8 +178,7 @@ describe('projectApiClient', () => {
     http.request.should.toHaveBeenCalled()
   })
 
-  // 06-通信-09 名前変更APIの通常のHTTP応答失敗が未検証です。401以外の失敗ステータスが再認証以外のエラーになることを確認する工程で解除します。
-  it.skip('プロジェクトの名前変更APIの認証切れ以外のHTTPエラーを通常の通信失敗として伝えます', async () => {
+  it('プロジェクトの名前変更APIの認証切れ以外のHTTPエラーを通常の通信失敗として伝えます', async () => {
     http.arrangeJsonResponse({}, HttpStatus.HTTP_STATUS_NOT_FOUND)
 
     /** 通常のエラーで拒否されるかを同じ名前変更要求で照合する Promise。 */
