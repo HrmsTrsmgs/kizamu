@@ -84,7 +84,7 @@ public sealed class ProjectApiClientTests : IDisposable
 
     /// <summary>名前変更APIへのPATCH要求にも、ログイン中の利用者のBearer認証情報を含めることを確かめます。</summary>
     /// <returns>名前変更要求の送信と認証情報の確認が完了するまでのタスク。</returns>
-    [Fact(Skip = "06-通信-03 名前変更APIへの認証情報の送信が未検証です。PATCH要求のBearer認証情報を直接確認する工程で解除します。")]
+    [Fact]
     public async Task プロジェクト名前変更APIへ認証情報を送ります()
     {
         handler.RespondWith(() => new(HttpStatusCode.NoContent));
