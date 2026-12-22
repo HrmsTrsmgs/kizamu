@@ -10,11 +10,11 @@ public sealed class TimeRecordSearchViewModel
     /// <exception cref="NotImplementedException">現在は未実装のため、常に送出します。</exception>
     public bool IsOpen => throw new NotImplementedException();
 
-    /// <summary>検索欄を開きます。選んでいる条件は変えません。</summary>
+    /// <summary>検索欄を開きます。</summary>
     /// <exception cref="NotImplementedException">現在は未実装のため、常に送出します。</exception>
     public void Open() => throw new NotImplementedException();
 
-    /// <summary>検索欄を閉じます。選んでいる期間とプロジェクトは変えません。</summary>
+    /// <summary>検索欄を閉じます。</summary>
     /// <exception cref="NotImplementedException">現在は未実装のため、常に送出します。</exception>
     public void Close() => throw new NotImplementedException();
 
