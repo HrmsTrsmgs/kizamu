@@ -123,7 +123,7 @@ public sealed class ProjectApiClientTests : IDisposable
 
     /// <summary>HTTP 401以外の失敗ステータスの代表として名前変更APIがHTTP 404を返した場合、通常のHTTP要求の失敗として伝えます。</summary>
     /// <returns>名前変更要求と通常のHTTP要求の失敗の確認が完了するまでのタスク。</returns>
-    [Fact(Skip = "06-通信-08 名前変更APIの通常のHTTP応答失敗が未検証です。401以外の失敗ステータスの代表としてHTTP 404がHTTP要求の失敗として伝わることを確認する工程で解除します。")]
+    [Fact]
     public async Task プロジェクト名前変更APIがHTTPNotFoundを返すと通常の通信失敗として伝えます()
     {
         handler.RespondWith(() => new(HttpStatusCode.NotFound));
