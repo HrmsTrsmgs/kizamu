@@ -80,6 +80,30 @@ public sealed class ProjectOperationsTests
         調査の登録結果.Id.Should().NotBeNullOrWhiteSpace().And.NotBe(開発の登録結果.Id);
     }
 
+    /// <summary>保存済みのプロジェクトの名前を変更し、成功と改名後の一覧で同じ識別子と新しい名前を取得できることを確かめます。</summary>
+    [Fact]
+    public void 保存済みのプロジェクトの改名は成功し一覧では識別子を保ったまま新しい名前を返します()
+    {
+        ArrangeFor保存済みのプロジェクトの改名は成功し一覧では識別子を保ったまま新しい名前を返します(new("開発", "development"));
+
+        tested.TryRename("development", "製品開発").Should().BeTrue();
+
+        var 改名後のプロジェクト = tested.GetProjects().Should().ContainSingle().Which;
+        改名後のプロジェクト.Id.Should().Be("development");
+        改名後のプロジェクト.Name.Should().Be("製品開発");
+    }
+
+    /// <summary>指定したプロジェクトが保存済みで、同じ識別子の置き換えを成功させて後の一覧取得に反映する保存先を用意します。</summary>
+    /// <param name="project">保存済みのプロジェクト。</param>
+    void ArrangeFor保存済みのプロジェクトの改名は成功し一覧では識別子を保ったまま新しい名前を返します(Project project)
+    {
+        var 保存済み = project;
+        repository.Setup(it => it.TryReplace(It.Is<Project>(replacement => replacement.Id == project.Id)))
+            .Callback<Project>(replacement => 保存済み = replacement)
+            .Returns(true);
+        repository.SetupGet(it => it.All).Returns(() => new[] { 保存済み });
+    }
+
     /// <summary>保存先で対象が見つからなかった場合は、名前変更の呼び出し元にも失敗を返すことを確かめます。</summary>
     [Fact]
     public void 保存先が置き換えに失敗すると名前変更は失敗を返します()
