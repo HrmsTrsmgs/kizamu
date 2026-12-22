@@ -110,7 +110,7 @@ public sealed class ProjectApiClientTests : IDisposable
 
     /// <summary>名前変更APIがHTTP 401を返した場合、再ログインが必要なことを呼び出し元に通知します。</summary>
     /// <returns>名前変更要求と再認証の例外の確認が完了するまでのタスク。</returns>
-    [Fact(Skip = "06-通信-06 名前変更APIの認証切れに対する通知が未検証です。HTTP 401に対する再認証の公開契約を確認する工程で解除します。")]
+    [Fact]
     public async Task プロジェクト名前変更APIが認証を拒否すると再ログインが必要なことを通知します()
     {
         handler.RespondWith(() => new(HttpStatusCode.Unauthorized));
