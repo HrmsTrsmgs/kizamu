@@ -24,7 +24,7 @@ public sealed class ProjectApiClient(HttpClient client, string token) : IProject
         var response =
             await AuthenticatedJsonApiClient.SendAsync(
                 client, token, request, ApiJsonContext.Default.ImmutableArrayProjectResponse);
-        return [.. response.Select(ToDomain)];
+        return [.. response.Select(ToListedDomain)];
     }
 
     /// <summary>ログインした利用者のプロジェクト一覧を取得します。通信で取得できなければ一覧取得失敗として通知します。</summary>
@@ -59,6 +59,18 @@ public sealed class ProjectApiClient(HttpClient client, string token) : IProject
         var response =
             await AuthenticatedJsonApiClient.SendAsync(
                 client, token, request, ApiJsonContext.Default.ProjectResponse);
+        return ToDomain(response);
+    }
+
+    /// <summary>一覧の応答から識別子を持つプロジェクトを復元します。</summary>
+    /// <param name="response">一覧から受信したプロジェクト情報。</param>
+    /// <returns>応答の名前と識別子を持つプロジェクト。</returns>
+    /// <exception cref="JsonException">プロジェクトまたは識別子がnullの場合。</exception>
+    static Project ToListedDomain(ProjectResponse? response)
+    {
+        if (response?.Id is null)
+            throw new JsonException("一覧のプロジェクトに識別子がありません。");
+
         return ToDomain(response);
     }
 
