@@ -56,7 +56,9 @@ Issueの発生元分類と未分類を含む検索には、共通指示 `2026-12
 
 サブエージェントの原則委任・継続利用は、導入済み共通AGENTSを使う場合も [開発環境とセキュリティ](docs/ai-instructions/common-guidance.md#開発環境とセキュリティ) の該当規則を適用する。
 
-共通AGENTSの対応版は `2026-12-06.2`、出典は `codex-workflows` のコミット `e00ce391bd5f34198f8b41971d037bb7252d10a0`。TDDの対応版は `2026-12-16.3`、出典はコミット `5888d239df2b9ceaf36bd1bc8a2906e116f4baca`。
+共通AGENTSの対応版は `2026-12-06.2`、出典は `codex-workflows` のコミット `e00ce391bd5f34198f8b41971d037bb7252d10a0`。TDDの対応版は `2026-12-22.1`。基準は `codex-workflows` の `5888d239df2b9ceaf36bd1bc8a2906e116f4baca`（`2026-12-16.3`）で、担当構成・継続・確認範囲・待機の改訂を同梱する。
+
+新しいCodexチャットのモデルは、導入済み共通AGENTSを使う場合も[同梱の既定値](docs/ai-instructions/common-guidance.md#開発環境とセキュリティ)に従う。
 
 共通AGENTSのファイル名固定の規則は `2026-12-03.4` の差分を適用する。出典は `codex-workflows` の `ebfa4f1ce4a90e863210f459b7fd599325672eb4`。導入済み共通AGENTSを使う場合も [指示の解釈](docs/ai-instructions/common-guidance.md#指示の解釈) の該当規則を適用する。
 

@@ -8,7 +8,7 @@
 | --- | --- |
 | 新しいCodexチャット | 新しいセッション。デスクトップアプリでは、統括のセッションからセッション開始機能で、作業フォルダー・モデル・effortを指定して起動できる。CLIではユーザーが対象の作業ツリーで `claude` を起動する |
 | 新しいチャットのモデル `gpt-6.1-terra`・推論 `medium` | `claude-sonnet-5-5`・effort `medium`。利用できなければ黙って代替せず報告する。既存セッションのモデルは変更しない |
-| `$start-codex-worktree-chat` | 作業ツリーを `git worktree add` で開発用フォルダーの `_worktrees/<リポジトリ名>/<作業名>/` に作り、そのフォルダーを指定してセッションを開始する。アプリに作業ツリーを作らせず、アプリ既定の場所へ自動作成しない |
+| `$start-codex-worktree-chat` | 既存の作業ツリーを優先する。追加する場合はCodexと同じ作業ツリールートの下に `<作業名>/<リポジトリ名>/` の順で `git worktree add` を使って作り、そのフォルダーを指定してセッションを開始する。 |
 | チャットID | セッションID |
 | サブエージェントのモデル・推論レベルの指定 | [Claude Codeの割り当て](docs/ai-instructions/tdd.md#claude-codeの割り当て) |
 | `wait_agent` による待機 | [Claude Codeでの待機](docs/ai-instructions/tdd.md#claude-codeでの待機) |
