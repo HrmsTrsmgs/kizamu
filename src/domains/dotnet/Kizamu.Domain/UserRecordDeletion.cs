@@ -1,6 +1,6 @@
 namespace Kizamu.Domain;
 
-/// <summary>利用者が本人の作業記録を削除する操作を持つ部分です。</summary>
+// Userの削除操作を定義する部分です。型の説明は User.cs にあります。
 public sealed partial record User
 {
     /// <summary>本人の作業記録を一覧から削除します。</summary>
