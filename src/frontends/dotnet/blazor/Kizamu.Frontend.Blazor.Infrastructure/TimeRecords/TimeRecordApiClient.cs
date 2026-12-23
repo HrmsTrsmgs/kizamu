@@ -81,19 +81,24 @@ public sealed class TimeRecordApiClient(HttpClient client, string token) : ITime
     /// <param name="record">削除する作業記録。</param>
     /// <returns>サーバーから応答を受信した時点で完了するタスク。</returns>
     /// <exception cref="HttpRequestException">通信に失敗した場合。</exception>
-    public async Task DeleteTimeRecordAsync(TimeRecord record)
-    {
-        using var request = new HttpRequestMessage(HttpMethod.Delete, $"api/time-records/{record.Id}");
-        await AuthenticatedJsonApiClient.SendAsync(client, token, request);
-    }
+    public Task DeleteTimeRecordAsync(TimeRecord record) =>
+        SendRequestAsync(HttpMethod.Delete, $"api/time-records/{record.Id}");
 
     /// <summary>直近に削除した記録の復元を要求します。HTTPステータスは判定せず、応答を受信した時点で完了します。</summary>
     /// <param name="record">元に戻す作業記録。</param>
     /// <returns>サーバーから応答を受信した時点で完了するタスク。</returns>
     /// <exception cref="HttpRequestException">通信に失敗した場合。</exception>
-    public async Task RestoreTimeRecordAsync(TimeRecord record)
+    public Task RestoreTimeRecordAsync(TimeRecord record) =>
+        SendRequestAsync(HttpMethod.Post, $"api/time-records/{record.Id}/restore");
+
+    /// <summary>指定した記録APIへ現在の利用者の認証付きHTTP要求を本文なしで送り、応答を解釈せずに破棄します。HTTPステータスは判定しません。要求はこの処理で破棄します。</summary>
+    /// <param name="method">要求に使用するHTTPメソッド。</param>
+    /// <param name="endpoint">記録APIの要求先を示す相対URI。</param>
+    /// <returns>サーバーから応答を受信した時点で完了するタスク。</returns>
+    /// <exception cref="HttpRequestException">通信に失敗した場合。</exception>
+    async Task SendRequestAsync(HttpMethod method, string endpoint)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"api/time-records/{record.Id}/restore");
+        using var request = new HttpRequestMessage(method, endpoint);
         await AuthenticatedJsonApiClient.SendAsync(client, token, request);
     }
 
