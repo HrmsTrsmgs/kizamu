@@ -16,3 +16,4 @@
 
 * セッション開始機能では、統括より上位のモデルや高いeffortを指定できない。必要な設定で起動できない場合は、ユーザーに新しいセッションの作成を依頼する。
 * 個人共通の指示や共通Skillを現在のセッションで使えない場合は、[リポジトリ内の共通指示](docs/ai-instructions/common-guidance.md) と `AGENTS.md` が案内する作業別の参照文書を使う。
+* Codespaceの停止でオフラインになったClaude Codeの会話は、手元のPCで `./scripts/ai/Restore-CodespaceClaude.ps1` を実行してつなぎ直す。ユーザーにCodespace内での操作を頼まない。引数と前提はスクリプトのヘルプに従う。
