@@ -11,6 +11,7 @@ const unauthorizedStatus = 401
  * @returns 成功応答の HTTP 応答。本文は未読のまま返すため、読み取りは呼び出し側が行います。
  * @throws {AuthenticationRequiredError} サーバーが HTTP 401 を返した場合。
  * @throws {Error} サーバーが 401 以外の失敗ステータスを返した場合。
+ * @throws {TypeError} 通信に失敗し、HTTP 応答を受信できない場合。
  */
 export async function requestAuthenticated(path: string, token: string, options: RequestInit = {}): Promise<Response> {
   /** 要求固有のヘッダーをコピーし、このログインのトークンを設定する送信用ヘッダー。 */
