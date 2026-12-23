@@ -8,7 +8,7 @@ import { createTimeRecordApiClient } from '../../../../../../src/frontends/types
 import type { TimeRecordGateway } from '../../../../../../src/frontends/typescript/react/src/presentation/timeRecords/timeRecordGateway'
 import { Temporal } from 'temporal-polyfill'
 
-/** 開始応答と終了要求で同じ記録を指す ID。 */
+/** 要求の対象と応答で同じ記録を指す ID。 */
 const 記録ID = '019cde5b-4c00-7000-8000-000000000001'
 /** 別の記録の終了結果が返る場合を作る比較用 ID。 */
 const 次の記録ID = '019cdeac-b600-7000-8000-000000000002'
@@ -41,7 +41,7 @@ const 終了時刻のない応答 = {
   /** この記録の開始時刻を表す応答項目。 */
   startedAt: 開始時刻
 }
-/** 終了要求の対象に渡し、開始応答の復元結果とも比較する記録。 */
+/** 終了や削除の要求対象に渡し、開始応答の復元結果とも比較する記録。 */
 const 記録中の記録 = TimeRecord.start(記録ID, Temporal.Instant.from(開始時刻))
 /** テスト用トークンで作成した記録 API クライアント。 */
 const tested = createTimeRecordApiClient('id-token')
