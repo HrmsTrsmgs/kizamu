@@ -147,8 +147,7 @@ describe('TimeRecordSearchCriteria', () => {
     tested.belongingTo(null).startedFrom(期間の始まり).matches(arrangeRecord({ project: 開発 })).should.equal(false)
   })
 
-  // 記録検索・TypeScriptのDomain 25: このグループのRGRで、この番号のRedに着手するときに解除する。
-  it.skip('未指定を指定した後に期間の始まりを加えても所属のない記録は検索に一致します', () => {
+  it('未指定を指定した後に期間の始まりを加えても所属のない記録は検索に一致します', () => {
     tested.belongingTo(null).startedFrom(期間の始まり).matches(arrangeRecord()).should.equal(true)
   })
 
