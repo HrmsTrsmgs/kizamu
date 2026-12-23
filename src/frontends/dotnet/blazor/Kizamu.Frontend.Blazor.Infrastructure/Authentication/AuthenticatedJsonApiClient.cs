@@ -10,15 +10,16 @@ namespace Kizamu.Frontend.Blazor.Infrastructure.Authentication;
 /// <summary>ログイン中の利用者のAPI要求にBearer認証を付け、認証切れを画面へ伝えます。</summary>
 static class AuthenticatedJsonApiClient
 {
-    /// <summary>認証付きの要求を送り、応答を本文を読まずに破棄します。HTTPステータスは判定しません。</summary>
+    /// <summary>認証付きの要求を送り、成功応答の本文を読まずに破棄します。401を含む失敗ステータスはステータスコード付きのHttpRequestExceptionで伝えます。</summary>
     /// <param name="client">APIと同じオリジンを基底URIとするHTTPクライアント。</param>
     /// <param name="token">ログインした利用者のAPI認証情報。</param>
     /// <param name="request">認証情報を追加して送信するHTTP要求。要求の破棄は呼び出し側が行います。</param>
-    /// <returns>サーバーから応答を受信し、破棄した時点で完了するタスク。</returns>
-    /// <exception cref="HttpRequestException">通信に失敗した場合。</exception>
+    /// <returns>成功応答を受信し、破棄した時点で完了するタスク。</returns>
+    /// <exception cref="HttpRequestException">通信に失敗した場合、または成功以外のステータスが返った場合。</exception>
     internal static async Task SendAsync(HttpClient client, string token, HttpRequestMessage request)
     {
         using var response = await SendWithTokenAsync(client, token, request);
+        response.EnsureSuccessStatusCode();
     }
 
     /// <summary>認証付きの要求を送り、成功応答を指定の型情報で読み取ります。401は再ログインの要求に変換します。</summary>

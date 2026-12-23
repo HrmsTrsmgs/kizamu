@@ -434,7 +434,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
 
     /// <summary>削除する記録がサーバーにないと、ステータスコード付きの例外が発生します。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
-    [Fact(Skip = "[記録の削除・画面の通信 3] TimeRecordApiClientに記録の削除を追加するときに解除します。")]
+    [Fact]
     public async Task 記録の削除APIの応答がHTTPNotFoundならステータスコード付きの例外が発生します()
     {
         Arrange本文のない応答(HttpStatusCode.NotFound);

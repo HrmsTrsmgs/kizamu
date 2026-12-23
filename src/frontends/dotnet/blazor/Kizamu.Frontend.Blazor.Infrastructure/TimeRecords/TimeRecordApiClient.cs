@@ -77,25 +77,25 @@ public sealed class TimeRecordApiClient(HttpClient client, string token) : ITime
         return TimeRecordResponseMapper.ToDomain(response);
     }
 
-    /// <summary>指定した記録の削除を要求します。HTTPステータスは判定せず、応答を受信した時点で完了します。</summary>
+    /// <summary>指定した記録の削除を要求します。成功応答を受信した時点で完了し、失敗ステータスはステータスコード付きの例外で伝えます。</summary>
     /// <param name="record">削除する作業記録。</param>
-    /// <returns>サーバーから応答を受信した時点で完了するタスク。</returns>
-    /// <exception cref="HttpRequestException">通信に失敗した場合。</exception>
+    /// <returns>サーバーが成功応答を返した時点で完了するタスク。</returns>
+    /// <exception cref="HttpRequestException">通信に失敗した場合、または成功以外のステータスが返った場合。</exception>
     public Task DeleteTimeRecordAsync(TimeRecord record) =>
         SendRequestAsync(HttpMethod.Delete, $"api/time-records/{record.Id}");
 
-    /// <summary>直近に削除した記録の復元を要求します。HTTPステータスは判定せず、応答を受信した時点で完了します。</summary>
+    /// <summary>直近に削除した記録の復元を要求します。成功応答を受信した時点で完了し、失敗ステータスはステータスコード付きの例外で伝えます。</summary>
     /// <param name="record">元に戻す作業記録。</param>
-    /// <returns>サーバーから応答を受信した時点で完了するタスク。</returns>
-    /// <exception cref="HttpRequestException">通信に失敗した場合。</exception>
+    /// <returns>サーバーが成功応答を返した時点で完了するタスク。</returns>
+    /// <exception cref="HttpRequestException">通信に失敗した場合、または成功以外のステータスが返った場合。</exception>
     public Task RestoreTimeRecordAsync(TimeRecord record) =>
         SendRequestAsync(HttpMethod.Post, $"api/time-records/{record.Id}/restore");
 
-    /// <summary>指定した記録APIへ現在の利用者の認証付きHTTP要求を本文なしで送り、応答を解釈せずに破棄します。HTTPステータスは判定しません。要求はこの処理で破棄します。</summary>
+    /// <summary>指定した記録APIへ現在の利用者の認証付きHTTP要求を本文なしで送り、成功応答の本文を破棄します。失敗ステータスはHttpRequestExceptionで伝えます。要求はこの処理で破棄します。</summary>
     /// <param name="method">要求に使用するHTTPメソッド。</param>
     /// <param name="endpoint">記録APIの要求先を示す相対URI。</param>
-    /// <returns>サーバーから応答を受信した時点で完了するタスク。</returns>
-    /// <exception cref="HttpRequestException">通信に失敗した場合。</exception>
+    /// <returns>サーバーが成功応答を返した時点で完了するタスク。</returns>
+    /// <exception cref="HttpRequestException">通信に失敗した場合、または成功以外のステータスが返った場合。</exception>
     async Task SendRequestAsync(HttpMethod method, string endpoint)
     {
         using var request = new HttpRequestMessage(method, endpoint);
