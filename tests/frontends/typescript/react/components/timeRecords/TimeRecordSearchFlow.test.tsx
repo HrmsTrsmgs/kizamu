@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { Project, TimeRecord } from 'kizamu-domain-typescript'
 import { Temporal } from 'temporal-polyfill'
 import { beforeEach, describe, it, vi } from 'vitest'
+import { should } from '../../../../../should.mjs'
 import AuthenticatedTimeRecordsView from '../../../../../../src/frontends/typescript/react/src/components/timeRecords/AuthenticatedTimeRecordsView'
 import { createProjectGatewayStubWith } from '../../test/createProjectGatewayStub'
 import { createTimeRecordGatewayStub } from '../../test/createTimeRecordGatewayStub'
@@ -24,10 +25,9 @@ describe('記録画面からの検索', () => {
     await waitFor(() => screen.getByRole('button', { name: '記録を開始' }).should.toBeEnabled())
   })
 
-  // 記録検索・React画面への接続 1: このグループのRGRで、この番号のRedに着手するときに解除する。
-  it.skip('記録画面を開いた直後は検索欄を表示しません', () => {
+  it('記録画面を開いた直後は記録を検索するボタンを表示し検索欄は表示しません', () => {
     screen.getByRole('button', { name: '記録を検索' }).should.toBeInTheDocument()
-    screen.queryAllByRole('region', { name: '記録の検索' }).should.have.length(0)
+    should.not.exist(screen.queryByRole('region', { name: '記録の検索' }))
   })
 
   // 記録検索・React画面への接続 2: このグループのRGRで、この番号のRedに着手するときに解除する。

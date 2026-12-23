@@ -32,10 +32,10 @@ public sealed class TimeRecordSearchFlowTests : IDisposable
     /// <summary>認証結果を画面に通知するボタンの代役です。</summary>
     readonly GoogleSignInButtonMock google = new();
 
-    /// <summary>記録画面を開いた直後は検索欄を表示しません。</summary>
+    /// <summary>記録画面を開いた直後は記録を検索するボタンを表示し検索欄は表示しません。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
-    [Fact(Skip = "記録検索・Blazor画面への接続 1: このグループのRGRで、この番号のRedに着手するときに解除する")]
-    public async Task 記録画面を開いた直後は検索欄を表示しません()
+    [Fact]
+    public async Task 記録画面を開いた直後は記録を検索するボタンを表示し検索欄は表示しません()
     {
         var tested = await Arrange記録画面();
 

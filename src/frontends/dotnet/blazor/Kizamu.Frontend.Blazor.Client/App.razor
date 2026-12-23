@@ -35,6 +35,8 @@
                               OnLoad="() => Sessions.LoadRecordsAsync(currentSession)"
                               OnToggleRecording="() => Sessions.ToggleRecordingAsync(currentSession)" />
         </div>
+        @* 押下時の検索操作は未実装。 *@
+        <button type="button">記録を検索</button>
         @if (tabs.Registration.IsOpen)
         {
             <ProjectRegistrationDialog @bind-ProjectName="tabs.Registration.ProjectName"

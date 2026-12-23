@@ -26,7 +26,7 @@ type AuthenticatedTimeRecordsViewProps = {
 }
 
 /**
- * ログイン中の利用者に、プロジェクト選択・登録、記録操作欄と一覧を提供します。再認証が必要になると親へ通知します。
+ * ログイン中の利用者に、プロジェクト選択・登録、記録操作欄と一覧、記録を検索するボタンを提供します。検索ボタンは表示のみで、押下時の検索操作は未実装です。再認証が必要になると親へ通知します。
  * @param props ログイン中の各サービスと、ログアウト・再認証を親へ通知する操作。
  * @returns 現在のタブやダイアログの状態に応じた記録画面。再認証が必要なら null。
  */
@@ -74,6 +74,7 @@ export default function AuthenticatedTimeRecordsView({ timeRecords, projectGatew
           </>
           : <TimeRecorderView {...recorder} />}
       </div>
+      <button type="button">記録を検索</button>
       {registration.isOpen && (
         <ProjectRegistrationDialog
           projectName={registration.projectName}
