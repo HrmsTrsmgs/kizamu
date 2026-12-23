@@ -2,13 +2,12 @@ using Kizamu.Domain;
 
 namespace Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 
-/// <summary>記録の検索欄で選んでいる期間とプロジェクトを管理し、条件に合う記録を取り出します。</summary>
-/// <remarks>生成した直後は絞り込みません。現在は開始日だけを絞り込みに反映し、終了日による絞り込みは未実装です。検索欄の開閉、所属の選択操作と選んでいる所属の取得は未実装例外を送出します。</remarks>
+/// <summary>記録の検索欄の開閉と、選んでいる期間とプロジェクトを管理し、条件に合う記録を取り出します。</summary>
+/// <remarks>生成した直後は絞り込まず、検索欄は閉じています。現在は開始日だけを絞り込みに反映し、終了日による絞り込みは未実装です。検索欄を開く操作と閉じる操作、所属の選択操作と選んでいる所属の取得は未実装例外を送出します。</remarks>
 public sealed class TimeRecordSearchViewModel
 {
-    /// <summary>検索欄を開いているかどうかを取得します。生成した直後は閉じています。</summary>
-    /// <exception cref="NotImplementedException">現在は未実装のため、常に送出します。</exception>
-    public bool IsOpen => throw new NotImplementedException();
+    /// <summary>検索欄を開いているかどうかを取得します。生成した直後は閉じており、開く操作が未実装のため現在は常に <see langword="false"/> を返します。</summary>
+    public bool IsOpen => false;
 
     /// <summary>検索欄を開きます。</summary>
     /// <exception cref="NotImplementedException">現在は未実装のため、常に送出します。</exception>

@@ -132,7 +132,7 @@ public sealed class TimeRecordSearchViewModelTests
     }
 
     /// <summary>生成直後は検索欄が閉じています。</summary>
-    [Fact(Skip = "記録検索・Blazorの検索条件 10: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void 生成直後は検索欄が閉じています()
     {
         tested.IsOpen.Should().BeFalse();

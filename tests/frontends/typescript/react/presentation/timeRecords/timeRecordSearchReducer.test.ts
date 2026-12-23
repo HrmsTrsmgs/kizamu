@@ -114,8 +114,7 @@ describe('記録の検索条件', () => {
   })
 
   describe('検索欄の開閉', () => {
-    // 記録検索・Reactの検索条件 10: このグループのRGRで、この番号のRedに着手するときに解除する。
-    it.skip('生成直後は検索欄が閉じています', () => {
+    it('生成直後は検索欄が閉じています', () => {
       initialTimeRecordSearchViewState.should.have.property('isOpen', false)
     })
 
@@ -158,8 +157,8 @@ describe('記録の検索条件', () => {
 
 /**
  * 検索欄を生成した直後から、指定した入力を順に反映します。
- * @param actions 検索条件の入力。先頭から順に反映します。
- * @returns すべての入力を反映した検索条件。
+ * @param actions 検索欄への入力。先頭から順に反映します。
+ * @returns すべての入力を反映した検索欄の状態。
  */
 function arrangeSearchState(...actions: readonly TimeRecordSearchViewAction[]) {
   return actions.reduce(timeRecordSearchReducer, initialTimeRecordSearchViewState)

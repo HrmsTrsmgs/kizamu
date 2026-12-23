@@ -1,8 +1,10 @@
 import { japanTimeZone, TimeRecordSearchCriteria, type Project, type TimeRecord } from 'kizamu-domain-typescript'
 import type { Temporal } from 'temporal-polyfill'
 
-/** 記録の検索欄で選んでいる条件。 */
+/** 記録の検索欄の開閉と、選んでいる条件。 */
 export type TimeRecordSearchViewState = Readonly<{
+  /** 検索欄を開いているかどうか。初期状態は閉じています。 */
+  isOpen: boolean
   /** 検索する期間の最初の日。日本時間の日付として扱います。null は始まりを限定しません。 */
   startDate: Temporal.PlainDate | null
   /** 検索する期間の最後の日。日本時間の日付として扱い、この日を期間に含みます。null は終わりを限定しません。 */
@@ -11,7 +13,7 @@ export type TimeRecordSearchViewState = Readonly<{
   project: Project | null | undefined
 }>
 
-/** 検索条件の入力を表すイベント。 */
+/** 検索欄の開閉と、検索条件の入力を表すイベント。 */
 export type TimeRecordSearchViewAction =
   | {
     /** 検索欄を開く操作の識別子。 */
@@ -40,18 +42,19 @@ export type TimeRecordSearchViewAction =
     project: Project | null | undefined
   }
 
-/** 期間もプロジェクトも絞り込んでいない、検索欄を開いた直後の状態。 */
+/** 検索欄を閉じ、期間もプロジェクトも絞り込んでいない初期状態。 */
 export const initialTimeRecordSearchViewState: TimeRecordSearchViewState = {
+  isOpen: false,
   startDate: null,
   endDate: null,
   project: undefined,
 }
 
 /**
- * 検索条件の入力を検索欄の状態へ反映します。現在は開始日の入力だけを反映し、終了日と所属の入力、検索欄の開閉は未実装エラーを送出します。
- * @param state 入力を反映する前の検索条件。
- * @param action 変更された検索条件を表すイベント。
- * @returns 契約上は、変更された条件だけを置き換えた新しい状態。
+ * 検索欄の開閉と検索条件の入力を、検索欄の状態へ反映します。現在は開始日の入力だけを反映し、終了日と所属の入力、検索欄の開閉は未実装エラーを送出します。
+ * @param state 入力を反映する前の検索欄の状態。
+ * @param action 検索欄の開閉、または検索条件の入力を表すイベント。
+ * @returns 契約上は、入力を反映した新しい状態。検索条件の入力では、変更された条件だけを置き換えます。
  * @throws {Error} 開始日以外の入力は未実装のため、送出します。
  */
 export function timeRecordSearchReducer(state: TimeRecordSearchViewState, action: TimeRecordSearchViewAction): TimeRecordSearchViewState {
