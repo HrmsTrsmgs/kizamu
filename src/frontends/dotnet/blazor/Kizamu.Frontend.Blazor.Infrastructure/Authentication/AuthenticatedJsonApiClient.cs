@@ -20,9 +20,7 @@ static class AuthenticatedJsonApiClient
     internal static async Task SendAsync(HttpClient client, string token, HttpRequestMessage request)
     {
         using var response = await SendWithTokenAsync(client, token, request);
-        if (response.StatusCode == HttpStatusCode.Unauthorized)
-            throw new AuthenticationRequiredException();
-        response.EnsureSuccessStatusCode();
+        EnsureSuccessResponse(response);
     }
 
     /// <summary>認証付きの要求を送り、成功応答を指定の型情報で読み取ります。401は再ログインの要求に変換します。</summary>
@@ -39,11 +37,20 @@ static class AuthenticatedJsonApiClient
         HttpClient client, string token, HttpRequestMessage request, JsonTypeInfo<T> jsonTypeInfo)
     {
         using var response = await SendWithTokenAsync(client, token, request);
+        EnsureSuccessResponse(response);
+        return await response.Content.ReadFromJsonAsync(jsonTypeInfo)
+            ?? throw new JsonException("HTTP応答のJSONがnullです。");
+    }
+
+    /// <summary>応答が成功ステータスであることを確認します。401は再ログインの要求に変換します。</summary>
+    /// <param name="response">判定するHTTP応答。本文は読まず、破棄は呼び出し側が行います。</param>
+    /// <exception cref="AuthenticationRequiredException">利用者の認証情報が受理されず、HTTP 401が返った場合。</exception>
+    /// <exception cref="HttpRequestException">401以外の失敗ステータスが返った場合。</exception>
+    static void EnsureSuccessResponse(HttpResponseMessage response)
+    {
         if (response.StatusCode == HttpStatusCode.Unauthorized)
             throw new AuthenticationRequiredException();
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync(jsonTypeInfo)
-            ?? throw new JsonException("HTTP応答のJSONがnullです。");
     }
 
     /// <summary>要求にログイン中の利用者のBearer認証を設定して送信します。</summary>
