@@ -289,8 +289,7 @@ describe('timeRecordApiClient', () => {
     http.request.should.have.callCount(1)
   })
 
-  // [記録の削除・画面の通信 4] timeRecordApiClientに記録の削除を追加するときに解除します。
-  it.skip('記録の削除APIが認証を拒否すると再ログインが必要なことを呼び出し元へ通知します', async () => {
+  it('記録の削除APIが認証を拒否すると再ログインが必要なことを呼び出し元へ通知します', async () => {
     http.arrangeResponse(null, HttpStatus.HTTP_STATUS_UNAUTHORIZED)
 
     await tested.deleteTimeRecord(記録中の記録).should.rejects.toThrow(AuthenticationRequiredError)
