@@ -24,6 +24,8 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
     State state = State.Busy;
     /// <summary>確定した作業記録を表示順で保持する一覧です。</summary>
     List<TimeRecord> records = [];
+    /// <summary>削除が確定した直近の記録です。元に戻す操作は未実装のため、保持するだけです。</summary>
+    TimeRecord? restorableRecord;
 
     /// <summary>取得した記録と、この画面で新たに開始した記録の一覧を取得します。</summary>
     public IReadOnlyList<TimeRecord> Records => records;
@@ -97,11 +99,10 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
             : RunOperationAsync(() => StartRecordingAsync(() => service.StartTimeRecordAsync(project)));
     }
 
-    /// <summary>元に戻せる、直近に削除した記録を取得します。次の開始・終了・削除を行うか、元に戻すとnullになります。</summary>
-    /// <exception cref="NotImplementedException">未実装のため常に送出します。</exception>
-    public TimeRecord? RestorableRecord => throw new NotImplementedException();
+    /// <summary>元に戻せる、直近に削除した記録を取得します。削除が確定していなければnullです。元に戻す操作と、次の開始・終了による解除は未実装です。</summary>
+    public TimeRecord? RestorableRecord => restorableRecord;
 
-    /// <summary>操作できる状態では指定した記録の削除を要求し、応答を受けた後に一覧から取り除きます。操作できない状態では何もせず完了します。元に戻す対象の設定は未実装です。</summary>
+    /// <summary>操作できる状態では指定した記録の削除を要求し、応答を受けた後に一覧から取り除きます。削除が確定すると、その記録を元に戻す対象として示します。操作できない状態では何もせず完了します。</summary>
     /// <param name="record">一覧で保持している削除対象の作業記録。</param>
     /// <returns>削除が確定して一覧から取り除いた時点、または操作できない状態で何もせず完了した時点で完了するタスク。</returns>
     /// <remarks>削除の失敗は呼び出し元へ伝えます。</remarks>
@@ -115,6 +116,7 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
 
         await service.DeleteTimeRecordAsync(record);
         records.RemoveAll(it => it.Id == record.Id);
+        restorableRecord = record;
     }
 
     /// <summary>直近に削除した記録を一覧の元の位置に戻します。対象がないか操作できない状態では何もせず完了します。</summary>
