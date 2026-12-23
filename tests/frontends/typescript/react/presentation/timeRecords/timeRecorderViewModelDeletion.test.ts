@@ -69,16 +69,6 @@ describe('TimeRecorderViewModelでの記録の削除と復元', () => {
     tested.getSnapshot().records.should.toStrictEqual([対象の記録, 進行中の記録])
   })
 
-  /**
-   * 開始の応答を保留し、任意の時点で確定できるようにします。
-   * @returns 保留した開始の応答を成功または失敗で完了させる操作。
-   */
-  function arrangePendingStart() {
-    const response = Promise.withResolvers<TimeRecord>()
-    service.startTimeRecord.mockReturnValueOnce(response.promise)
-    return response
-  }
-
   // [記録の削除・画面の状態 4] 元に戻す対象の表示を追加するときに解除します。
   it.skip('記録を削除すると元に戻す対象としてその記録を示します', async () => {
     await arrangeLoadedRecords([対象の記録])
@@ -177,6 +167,16 @@ describe('TimeRecorderViewModelでの記録の削除と復元', () => {
   async function arrangeLoadedRecords(records: TimeRecord[]) {
     service.getTimeRecords.mockResolvedValueOnce(records)
     await tested.loadTimeRecords()
+  }
+
+  /**
+   * 開始の応答を保留し、任意の時点で確定できるようにします。
+   * @returns 保留した開始の応答を成功または失敗で完了させる操作。
+   */
+  function arrangePendingStart() {
+    const response = Promise.withResolvers<TimeRecord>()
+    service.startTimeRecord.mockReturnValueOnce(response.promise)
+    return response
   }
 
   /**
