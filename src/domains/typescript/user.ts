@@ -56,6 +56,16 @@ export class User {
   }
 
   /**
+   * 本人の作業記録を一覧から削除します。
+   * 本人の一覧にない記録を指定した場合の扱いは、他人の記録の拒否を扱う後続の変更で定めます。
+   * @param record 削除する本人の作業記録。記録中の記録も指定できます。
+   */
+  deleteRecord(record: TimeRecord): void {
+    const index = this.records.indexOf(record)
+    if (index !== -1) this.records.splice(index, 1)
+  }
+
+  /**
    * 指定された名前のプロジェクトを本人に登録します。
    * @param name 登録するプロジェクトの名前。
    * @returns 識別子を持つ登録済みプロジェクト。

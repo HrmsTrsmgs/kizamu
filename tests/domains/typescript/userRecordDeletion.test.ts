@@ -1,6 +1,6 @@
 import { Temporal } from 'temporal-polyfill'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { Project, TimeRecord, type User } from 'kizamu-domain-typescript'
+import { Project, TimeRecord, User, RecordNotOwnedError } from 'kizamu-domain-typescript'
 
 /** 削除の対象になる記録の開始時刻。 */
 const 開始時刻 = Temporal.Instant.from('2026-08-01T09:00:00Z')
@@ -23,8 +23,7 @@ describe('利用者による記録の削除と復元', () => {
     開発 = tested.registerProject('開発')
   })
 
-  // [記録の削除・利用者 1] Userに本人の記録の削除を追加するときに、仮の入口を本物の操作へ置き換えて解除します。
-  it.skip('本人が記録を削除すると本人の一覧からその記録だけがなくなります', () => {
+  it('本人が記録を削除すると本人の一覧からその記録だけがなくなります', () => {
     const 残す記録 = arrangeEndedRecord()
     const 削除する記録 = arrangeEndedRecord()
 
@@ -160,42 +159,10 @@ describe('利用者による記録の削除と復元', () => {
 })
 
 /**
- * 記録の削除と復元のテストが前提とする、利用者の公開操作の仮の契約です。
- * 登録、開始、終了、一覧の操作は、保存の作業で追加される公開操作と同じ形にしています。
- * 本物の操作とエラーが共有Domainに入ったら、対応する宣言をここから取り除きます。
+ * 記録の削除と復元のテストが前提とする、利用者の未実装の公開操作の仮の契約です。
+ * 本物の操作が共有Domainに入ったら、対応する宣言をここから取り除きます。
  */
 interface UserRecordDeletionProposal extends User {
-  /**
-   * プロジェクトを本人に登録します。
-   * @param name 登録するプロジェクトの名前。
-   * @returns 識別子を持つ登録済みのプロジェクト。
-   */
-  registerProject(name: string): Project
-  /**
-   * 本人の作業記録を取得します。
-   * @returns 本人の作業記録の一覧。
-   */
-  timeRecords(): readonly TimeRecord[]
-  /**
-   * 本人の作業記録を開始します。
-   * @param at 開始時刻。
-   * @param project 記録の所属先。省略時はプロジェクト未指定。
-   * @returns 開始した作業記録。
-   */
-  startRecording(at: Temporal.Instant, project?: Project): TimeRecord
-  /**
-   * 本人の作業記録を終了します。
-   * @param record 終了する本人の記録。
-   * @param at 終了時刻。
-   * @returns 終了した作業記録。
-   */
-  endRecording(record: TimeRecord, at: Temporal.Instant): TimeRecord
-  /**
-   * 本人の作業記録を削除し、直近に削除した一件として復元の対象にします。
-   * @param record 削除する本人の記録。進行中でも指定できます。
-   * @throws {RecordNotOwnedError} 記録が本人に属していない場合。
-   */
-  deleteRecord(record: TimeRecord): void
   /**
    * 直近に削除した本人の記録を、削除前の内容のまま一覧に戻します。
    * @param record 元に戻す記録。
@@ -206,17 +173,16 @@ interface UserRecordDeletionProposal extends User {
 }
 
 /**
- * 解除するときに `new User(id)` へ置き換える、利用者の生成の仮の入口です。
+ * 本物の利用者に未実装の操作の仮の入口を加えます。
+ * 仮の入口は、呼び出した時点で実行時に失敗します。
  * @param id 利用者の識別子。
- * @returns 利用者の公開操作の仮の契約。
- * @throws {Error} 仮の入口のため常に送出します。
+ * @returns 仮の入口を加えた利用者。
  */
 function createUser(id: string): UserRecordDeletionProposal {
-  throw new Error(`利用者 ${id} の記録操作は未実装です`)
+  return Object.assign(new User(id), {
+    restoreRecord(): void { throw new Error('記録の復元は未実装です') },
+  })
 }
-
-/** 利用者が所有しない作業記録を操作の対象に指定したことを示す、仮の失敗型。 */
-class RecordNotOwnedError extends Error {}
 
 /** 利用者が直近に削除した記録ではないため元に戻せないことを示す、仮の失敗型。 */
 class RecordNotRestorableError extends Error {}

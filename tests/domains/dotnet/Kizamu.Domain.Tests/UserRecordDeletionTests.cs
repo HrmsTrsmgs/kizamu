@@ -24,7 +24,7 @@ public sealed class UserRecordDeletionTests
     public UserRecordDeletionTests() => 開発 = tested.RegisterProject("開発");
 
     /// <summary>二件のうち一件を削除すると、もう一件だけが本人の一覧に残ることを確かめます。</summary>
-    [Fact(Skip = "[記録の削除・利用者 1] Userに本人の記録の削除を追加するときに、仮の入口を本物の操作へ置き換えて解除します。")]
+    [Fact]
     public void 本人が記録を削除すると本人の一覧からその記録だけがなくなります()
     {
         var 残す記録 = Arrange終了済みの記録();
@@ -187,47 +187,15 @@ public sealed class UserRecordDeletionTests
 }
 
 /// <summary>
-/// 記録の削除と復元のテストが前提とする、利用者の公開操作の仮の入口です。
-/// 本物の操作と例外がKizamu.Domainに入ったら、対応する宣言をここから取り除きます。
+/// 記録の削除と復元のテストが前提とする、利用者の未実装の公開操作の仮の入口です。
+/// 本物の操作がKizamu.Domainに入ったら、対応する宣言をここから取り除きます。
 /// </summary>
-/// <remarks>登録、開始、終了、一覧の操作と所有者の例外は、保存の作業で追加される公開操作と同じ形にしています。</remarks>
 static class UserRecordDeletionProposals
 {
     /// <summary>本人の記録を操作する仮の入口をまとめます。</summary>
     /// <param name="self">記録を所有する本人。</param>
     extension(User self)
     {
-        /// <summary>プロジェクトを本人に登録します。</summary>
-        /// <param name="name">登録するプロジェクトの名前。</param>
-        /// <returns>識別子を持つ登録済みのプロジェクト。</returns>
-        /// <exception cref="NotImplementedException">仮の入口のため常に送出します。</exception>
-        public Project RegisterProject(string name) => throw new NotImplementedException();
-
-        /// <summary>本人の作業記録を取得します。</summary>
-        /// <returns>本人の作業記録の一覧。</returns>
-        /// <exception cref="NotImplementedException">仮の入口のため常に送出します。</exception>
-        public IReadOnlyList<TimeRecord> TimeRecords() => throw new NotImplementedException();
-
-        /// <summary>本人の作業記録を開始します。</summary>
-        /// <param name="at">開始時刻。</param>
-        /// <param name="project">記録の所属先。省略時はプロジェクト未指定です。</param>
-        /// <returns>開始した作業記録。</returns>
-        /// <exception cref="NotImplementedException">仮の入口のため常に送出します。</exception>
-        public TimeRecord StartRecording(DateTimeOffset at, Project? project = null) => throw new NotImplementedException();
-
-        /// <summary>本人の作業記録を終了します。</summary>
-        /// <param name="record">終了する本人の記録。</param>
-        /// <param name="at">終了時刻。</param>
-        /// <returns>終了した作業記録。</returns>
-        /// <exception cref="NotImplementedException">仮の入口のため常に送出します。</exception>
-        public TimeRecord EndRecording(TimeRecord record, DateTimeOffset at) => throw new NotImplementedException();
-
-        /// <summary>本人の作業記録を削除し、直近に削除した一件として復元の対象にします。</summary>
-        /// <param name="record">削除する本人の記録。進行中でも指定できます。</param>
-        /// <exception cref="RecordNotOwnedException">記録が本人に属していない場合。</exception>
-        /// <exception cref="NotImplementedException">仮の入口のため常に送出します。</exception>
-        public void DeleteRecord(TimeRecord record) => throw new NotImplementedException();
-
         /// <summary>直近に削除した本人の記録を、削除前の内容のまま一覧に戻します。</summary>
         /// <param name="record">元に戻す記録。</param>
         /// <exception cref="RecordNotRestorableException">本人が直近に削除した記録ではない場合。</exception>
@@ -236,9 +204,6 @@ static class UserRecordDeletionProposals
         public void RestoreRecord(TimeRecord record) => throw new NotImplementedException();
     }
 }
-
-/// <summary>利用者が所有しない作業記録を操作の対象に指定したことを示す、仮の失敗型です。</summary>
-sealed class RecordNotOwnedException : Exception;
 
 /// <summary>利用者が直近に削除した記録ではないため元に戻せないことを示す、仮の失敗型です。</summary>
 sealed class RecordNotRestorableException : Exception;
