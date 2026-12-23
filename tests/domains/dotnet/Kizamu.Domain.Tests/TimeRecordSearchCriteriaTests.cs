@@ -182,7 +182,7 @@ public sealed class TimeRecordSearchCriteriaTests
     }
 
     /// <summary>未指定を指定した後に期間の始まりを加えてもプロジェクトに属する記録は検索に一致しません。</summary>
-    [Fact(Skip = "記録検索・C#のDomain 24: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void 未指定を指定した後に期間の始まりを加えてもプロジェクトに属する記録は検索に一致しません()
     {
         tested.BelongingTo(null).StartedFrom(期間の始まり).Matches(Arrange記録(project: 開発)).Should().BeFalse();
