@@ -295,8 +295,7 @@ describe('timeRecordApiClient', () => {
     await tested.deleteTimeRecord(記録中の記録).should.rejects.toThrow(AuthenticationRequiredError)
   })
 
-  // [記録の削除・画面の通信 5] timeRecordApiClientに削除した記録の復元を追加するときに解除します。
-  it.skip('記録の復元APIの応答がHTTP Conflictなら再ログイン以外のエラーを返します', async () => {
+  it('記録の復元APIの応答がHTTP Conflictなら再ログイン以外のエラーを返します', async () => {
     http.arrangeResponse(null, HttpStatus.HTTP_STATUS_CONFLICT)
 
     const 操作 = tested.restoreTimeRecord(記録中の記録)
