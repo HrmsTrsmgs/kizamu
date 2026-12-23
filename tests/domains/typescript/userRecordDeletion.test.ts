@@ -40,11 +40,12 @@ describe('利用者による記録の削除と復元', () => {
     tested.timeRecords().should.toStrictEqual([])
   })
 
-  // [記録の削除・利用者 3] 他人の記録の削除を拒否するときに、仮の入口を本物の操作へ置き換えて解除します。
-  it.skip('別の利用者が記録の削除を要求すると拒否され所有者の一覧に記録が残ります', () => {
+  it('別の利用者が記録の削除を要求すると拒否され所有者の一覧に記録が残ります', () => {
     const 本人の記録 = arrangeEndedRecord()
 
-    expect(() => { 別の利用者.deleteRecord(本人の記録) }).toThrow(RecordNotOwnedError)
+    const 操作 = () => { 別の利用者.deleteRecord(本人の記録) }
+
+    操作.should.throw(RecordNotOwnedError)
 
     tested.timeRecords().should.toStrictEqual([本人の記録])
   })

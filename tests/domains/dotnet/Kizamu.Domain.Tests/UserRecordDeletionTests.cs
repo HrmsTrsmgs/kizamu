@@ -47,7 +47,7 @@ public sealed class UserRecordDeletionTests
     }
 
     /// <summary>他人の記録は削除できず、所有者の一覧が変わらないことを確かめます。</summary>
-    [Fact(Skip = "[記録の削除・利用者 3] 他人の記録の削除を拒否するときに、仮の入口を本物の操作へ置き換えて解除します。")]
+    [Fact]
     public void 別の利用者が記録の削除を要求すると拒否され所有者の一覧に記録が残ります()
     {
         var 本人の記録 = Arrange終了済みの記録();
