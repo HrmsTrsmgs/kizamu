@@ -29,8 +29,7 @@ describe('TimeRecorderViewModelでの記録の削除と復元', () => {
     tested = new TimeRecorderViewModel(service)
   })
 
-  // [記録の削除・画面の状態 1] TimeRecorderViewModelに記録の削除を追加するときに解除します。
-  it.skip('記録を削除するとその記録の削除を要求し一覧からなくなります', async () => {
+  it('記録を削除するとその記録の削除を要求し一覧からなくなります', async () => {
     await arrangeLoadedRecords([前の記録, 対象の記録, 後の記録])
 
     await tested.deleteRecord(対象の記録)

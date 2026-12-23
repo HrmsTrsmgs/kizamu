@@ -128,12 +128,18 @@ export class TimeRecorderViewModel {
   }
 
   /**
-   * 指定した記録を削除し、一覧から取り除いて元に戻す対象にします。
+   * 指定した記録の削除を要求し、応答が確定した後に一覧から取り除きます。元に戻す対象の設定は未実装です。
    * @param record 画面が保持している削除対象の記録。
-   * @returns 削除要求と表示状態の更新が完了する Promise。操作できない状態では要求せずに完了します。未実装のため、現在は常に拒否されます。
+   * @returns 削除要求と表示状態の更新が完了する Promise。要求が失敗した場合は一覧を変えずに状態へ反映します。
    */
-  async deleteRecord(record: TimeRecord): Promise<void> {
-    throw new Error(`記録 ${record.id} の削除は未実装です`)
+  deleteRecord(record: TimeRecord): Promise<void> {
+    const { records } = this.snapshot
+    return this.runOperation(async () => {
+      await this.service.deleteTimeRecord(record)
+      return records.filter(
+        /** @param current 削除対象と識別子が異なり、一覧に残す記録。 */
+        current => current.id !== record.id)
+    })
   }
 
   /**
