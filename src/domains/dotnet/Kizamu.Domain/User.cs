@@ -48,12 +48,23 @@ public sealed partial record User(string Id)
     /// <exception cref="RecordNotOwnedException">記録が本人に属していません。</exception>
     public TimeRecord EndRecording(TimeRecord record, DateTimeOffset at)
     {
-        if (!records.Contains(record))
+        var index = IndexOfOwnRecord(record);
+        var ended = record.End(at);
+        records[index] = ended;
+        return ended;
+    }
+
+    /// <summary>本人の作業記録の一覧内の位置を取得します。</summary>
+    /// <param name="record">位置を調べる作業記録。値が等しい記録を一覧から探します。</param>
+    /// <returns>一致する最初の記録の位置。</returns>
+    /// <exception cref="RecordNotOwnedException">記録が本人の一覧にありません。</exception>
+    int IndexOfOwnRecord(TimeRecord record)
+    {
+        var index = records.IndexOf(record);
+        if (index == -1)
             throw new RecordNotOwnedException();
 
-        var ended = record.End(at);
-        records[records.IndexOf(record)] = ended;
-        return ended;
+        return index;
     }
 
     /// <summary>登録内容にかかわらず識別子で利用者を比較します。</summary>

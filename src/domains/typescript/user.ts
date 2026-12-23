@@ -49,9 +49,9 @@ export class User {
    * @throws RecordNotOwnedError 記録が本人に属していない場合。
    */
   endRecording(record: TimeRecord, at: Temporal.Instant): TimeRecord {
-    if (!this.records.includes(record)) throw new RecordNotOwnedError()
+    const index = this.indexOfOwnRecord(record)
     const ended = record.end(at)
-    this.records[this.records.indexOf(record)] = ended
+    this.records[index] = ended
     return ended
   }
 
@@ -62,9 +62,19 @@ export class User {
    * @throws RecordNotOwnedError 記録が本人の一覧にない場合。
    */
   deleteRecord(record: TimeRecord): void {
+    this.records.splice(this.indexOfOwnRecord(record), 1)
+  }
+
+  /**
+   * 本人の作業記録の一覧内の位置を取得します。
+   * @param record 位置を調べる作業記録。同じインスタンスを一覧から探します。
+   * @returns 一覧内の記録の位置。
+   * @throws RecordNotOwnedError 記録が本人の一覧にない場合。
+   */
+  private indexOfOwnRecord(record: TimeRecord): number {
     const index = this.records.indexOf(record)
     if (index === -1) throw new RecordNotOwnedError()
-    this.records.splice(index, 1)
+    return index
   }
 
   /**

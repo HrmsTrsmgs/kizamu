@@ -9,7 +9,6 @@ public sealed partial record User
     /// <exception cref="RecordNotOwnedException">記録が本人の一覧にありません。</exception>
     public void DeleteRecord(TimeRecord record)
     {
-        if (!records.Remove(record))
-            throw new RecordNotOwnedException();
+        records.RemoveAt(IndexOfOwnRecord(record));
     }
 }
