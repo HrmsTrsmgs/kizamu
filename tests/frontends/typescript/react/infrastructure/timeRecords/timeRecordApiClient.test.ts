@@ -50,17 +50,19 @@ const tested = createTimeRecordApiClient('id-token')
 type TimeRecordRequestCase = {
   /** 失敗した操作を特定するためのケース名。 */
   name: string
-  /** 対象サービスで一覧取得・開始・終了のいずれかを実行します。 */
+  /** 対象サービスで一覧取得・開始・終了・削除・復元のいずれかを実行します。 */
   operation: (/** テストする時間記録 API クライアント。 */ service: TimeRecordGateway) => Promise<unknown>
   /** 操作が要求を送るべき相対 URL。 */
   path: string
   /** この要求に期待する HTTP メソッド。 */
   method: string
-  /** その操作の正常な戻り値を作るために返す JSON。 */
-  response: unknown
+  /** その操作の正常な応答の本文。本文のない操作は null。 */
+  responseBody: string | null
+  /** その操作の正常な応答の HTTP ステータス。 */
+  successStatus: number
 }
 
-/** 三つの公開操作の要求先・メソッド・正常応答を対応づけた表。 */
+/** 公開操作の要求先・メソッド・正常応答を対応づけた表。 */
 const 記録APIの操作: readonly TimeRecordRequestCase[] = [
   {
     name: '記録一覧の取得',
@@ -73,7 +75,8 @@ const 記録APIの操作: readonly TimeRecordRequestCase[] = [
       service => service.getTimeRecords(),
     path: '/api/time-records',
     method: 'GET',
-    response: [記録中の応答],
+    responseBody: JSON.stringify([記録中の応答]),
+    successStatus: HttpStatus.HTTP_STATUS_OK,
   },
   {
     name: '記録の開始',
@@ -86,7 +89,8 @@ const 記録APIの操作: readonly TimeRecordRequestCase[] = [
       service => service.startTimeRecord(),
     path: '/api/time-records/start',
     method: 'POST',
-    response: 記録中の応答,
+    responseBody: JSON.stringify(記録中の応答),
+    successStatus: HttpStatus.HTTP_STATUS_OK,
   },
   {
     name: '記録の終了',
@@ -99,7 +103,36 @@ const 記録APIの操作: readonly TimeRecordRequestCase[] = [
       service => service.endTimeRecord(記録中の記録),
     path: `/api/time-records/${記録ID}/end`,
     method: 'POST',
-    response: 終了済みの応答,
+    responseBody: JSON.stringify(終了済みの応答),
+    successStatus: HttpStatus.HTTP_STATUS_OK,
+  },
+  {
+    name: '記録の削除',
+    /**
+     * 保持している記録を対象に削除を要求します。
+     * @returns 削除の受理で解決するPromise。
+     */
+    operation:
+      /** @param service テストする時間記録 API クライアント。 */
+      service => service.deleteTimeRecord(記録中の記録),
+    path: `/api/time-records/${記録ID}`,
+    method: 'DELETE',
+    responseBody: null,
+    successStatus: HttpStatus.HTTP_STATUS_NO_CONTENT,
+  },
+  {
+    name: '削除した記録の復元',
+    /**
+     * 保持している記録を対象に復元を要求します。
+     * @returns 復元の受理で解決するPromise。
+     */
+    operation:
+      /** @param service テストする時間記録 API クライアント。 */
+      service => service.restoreTimeRecord(記録中の記録),
+    path: `/api/time-records/${記録ID}/restore`,
+    method: 'POST',
+    responseBody: null,
+    successStatus: HttpStatus.HTTP_STATUS_NO_CONTENT,
   },
 ]
 
@@ -107,9 +140,9 @@ describe('timeRecordApiClient', () => {
   /** ネットワークを使わず、要求内容を収集し指定したHTTP応答を返すモック。 */
   const http = setupFetchMock()
 
-  describe.each(記録APIの操作)('$name', ({ operation, path, method, response }) => {
+  describe.each(記録APIの操作)('$name', ({ operation, path, method, responseBody, successStatus }) => {
     it('操作に対応するURLとHTTPメソッドでBearer形式のIDトークンを送ります', async () => {
-      http.arrangeJsonResponse(response)
+      http.arrangeResponse(responseBody, successStatus)
 
       await operation(tested)
 
@@ -125,13 +158,13 @@ describe('timeRecordApiClient', () => {
     })
 
     it('HTTP401の応答なら再ログインが必要なことを呼び出し元へ通知します', async () => {
-      http.arrangeJsonResponse(response, HttpStatus.HTTP_STATUS_UNAUTHORIZED)
+      http.arrangeResponse(responseBody, HttpStatus.HTTP_STATUS_UNAUTHORIZED)
 
       await operation(tested).should.rejects.toThrow(AuthenticationRequiredError)
     })
 
-    it('応答がHTTP Forbiddenなら本文が有効なJSONでも再ログイン以外のエラーを返します', async () => {
-      http.arrangeJsonResponse(response, HttpStatus.HTTP_STATUS_FORBIDDEN)
+    it('応答がHTTP Forbiddenなら本文が操作の成功時と同じでも再ログイン以外のエラーを返します', async () => {
+      http.arrangeResponse(responseBody, HttpStatus.HTTP_STATUS_FORBIDDEN)
 
       /** 同じ拒否理由を通常の失敗と再認証の両面から調べるため保持する Promise。 */
       const 操作 = operation(tested)
@@ -257,28 +290,6 @@ describe('timeRecordApiClient', () => {
     await tested.endTimeRecord(記録中の記録).should.rejects.toThrow()
   })
 
-  it('記録の削除では指定した記録IDの記録APIへ認証付きのDELETE要求を送ります', async () => {
-    http.arrangeResponse(null, HttpStatus.HTTP_STATUS_NO_CONTENT)
-
-    await tested.deleteTimeRecord(記録中の記録)
-
-    http.request.should.have.callCount(1)
-    readFetchRequest(http.request.mock.calls[0]).should.include({
-      url: `/api/time-records/${記録ID}`, method: 'DELETE', authorization: 'Bearer id-token',
-    })
-  })
-
-  it('削除した記録の復元では指定した記録IDの復元APIへ認証付きのPOST要求を送ります', async () => {
-    http.arrangeResponse(null, HttpStatus.HTTP_STATUS_NO_CONTENT)
-
-    await tested.restoreTimeRecord(記録中の記録)
-
-    http.request.should.have.callCount(1)
-    readFetchRequest(http.request.mock.calls[0]).should.include({
-      url: `/api/time-records/${記録ID}/restore`, method: 'POST', authorization: 'Bearer id-token',
-    })
-  })
-
   it('記録の削除APIの応答がHTTP Not Foundなら再ログイン以外のエラーを返します', async () => {
     http.arrangeResponse(null, HttpStatus.HTTP_STATUS_NOT_FOUND)
 
@@ -289,12 +300,6 @@ describe('timeRecordApiClient', () => {
     http.request.should.have.callCount(1)
   })
 
-  it('記録の削除APIが認証を拒否すると再ログインが必要なことを呼び出し元へ通知します', async () => {
-    http.arrangeResponse(null, HttpStatus.HTTP_STATUS_UNAUTHORIZED)
-
-    await tested.deleteTimeRecord(記録中の記録).should.rejects.toThrow(AuthenticationRequiredError)
-  })
-
   it('記録の復元APIの応答がHTTP Conflictなら再ログイン以外のエラーを返します', async () => {
     http.arrangeResponse(null, HttpStatus.HTTP_STATUS_CONFLICT)
 
@@ -303,11 +308,5 @@ describe('timeRecordApiClient', () => {
     await 操作.should.rejects.toThrow()
     await 操作.should.rejects.not.toThrow(AuthenticationRequiredError)
     http.request.should.have.callCount(1)
-  })
-
-  it('記録の復元APIが認証を拒否すると再ログインが必要なことを呼び出し元へ通知します', async () => {
-    http.arrangeResponse(null, HttpStatus.HTTP_STATUS_UNAUTHORIZED)
-
-    await tested.restoreTimeRecord(記録中の記録).should.rejects.toThrow(AuthenticationRequiredError)
   })
 })
