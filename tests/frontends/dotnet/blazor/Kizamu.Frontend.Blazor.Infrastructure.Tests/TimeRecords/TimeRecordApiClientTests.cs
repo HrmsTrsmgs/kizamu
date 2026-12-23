@@ -11,7 +11,7 @@ using Moq;
 
 namespace Kizamu.Frontend.Blazor.Infrastructure.Tests.TimeRecords;
 
-/// <summary>一覧・開始・終了・削除APIの要求、JSON応答の復元と、失敗を呼び出し側へ伝える契約を検証します。</summary>
+/// <summary>一覧・開始・終了・削除・復元APIの要求、JSON応答の復元と、失敗を呼び出し側へ伝える契約を検証します。</summary>
 public sealed class TimeRecordApiClientTests : IDisposable
 {
     /// <summary>要求の対象と応答で同じ作業を指すための固定識別子です。</summary>
@@ -22,7 +22,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     static readonly DateTimeOffset 開始時刻 = DateTimeOffset.Parse("2026-08-01T09:00:00Z");
     /// <summary>記録の終了結果や経過時間の期待値に使う固定の時刻です。</summary>
     static readonly DateTimeOffset 終了時刻 = DateTimeOffset.Parse("2026-08-01T10:30:00Z");
-    /// <summary>終了や削除の要求対象に渡す進行中の作業記録です。</summary>
+    /// <summary>終了・削除・復元の要求対象に渡す進行中の作業記録です。</summary>
     readonly TimeRecord 記録中の記録 = new(記録ID, 開始時刻, null);
     /// <summary>終了時刻が未設定の、開始済みの作業を表す応答データです。</summary>
     readonly TimeRecordJson 開始した記録 = new(記録ID, 開始時刻, null);
@@ -32,7 +32,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     readonly Mock<HttpMessageHandler> handler = HttpMessageHandlerMocks.Create();
     /// <summary>テストケースが所有し、終了時に解放するHTTPクライアントです。</summary>
     readonly HttpClient client;
-    /// <summary>記録の一覧・開始・終了・削除のHTTP契約を検査するクライアントです。</summary>
+    /// <summary>記録の一覧・開始・終了・削除・復元のHTTP契約を検査するクライアントです。</summary>
     readonly TimeRecordApiClient tested;
 
     /// <summary>既定の認証情報付き要求を観測でき、通常は空の一覧を受信する作業記録APIクライアントを用意します。</summary>

@@ -41,7 +41,7 @@ const 終了時刻のない応答 = {
   /** この記録の開始時刻を表す応答項目。 */
   startedAt: 開始時刻
 }
-/** 終了や削除の要求対象に渡し、開始応答の復元結果とも比較する記録。 */
+/** 終了・削除・削除した記録の復元の要求対象に渡し、開始応答の復元結果とも比較する記録。 */
 const 記録中の記録 = TimeRecord.start(記録ID, Temporal.Instant.from(開始時刻))
 /** テスト用トークンで作成した記録 API クライアント。 */
 const tested = createTimeRecordApiClient('id-token')
