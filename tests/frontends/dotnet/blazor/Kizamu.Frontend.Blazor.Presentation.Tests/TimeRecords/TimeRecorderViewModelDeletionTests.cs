@@ -47,7 +47,7 @@ public sealed class TimeRecorderViewModelDeletionTests
 
     /// <summary>進行中の記録を削除すると、進行中の作業がなく、次の操作を受け付ける状態になることを確かめます。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
-    [Fact(Skip = "[記録の削除・画面の状態 2] TimeRecorderViewModelに記録の削除を追加するときに解除します。")]
+    [Fact]
     public async Task 進行中の記録を削除すると待機中になり次の記録を開始できます()
     {
         await Arrange初回一覧([前の記録, 進行中の記録]);

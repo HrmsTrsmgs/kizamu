@@ -38,8 +38,7 @@ describe('TimeRecorderViewModelでの記録の削除と復元', () => {
     tested.getSnapshot().records.should.toStrictEqual([前の記録, 後の記録])
   })
 
-  // [記録の削除・画面の状態 2] TimeRecorderViewModelに記録の削除を追加するときに解除します。
-  it.skip('進行中の記録を削除すると待機中になり次の記録を開始できます', async () => {
+  it('進行中の記録を削除すると待機中になり次の記録を開始できます', async () => {
     await arrangeLoadedRecords([前の記録, 進行中の記録])
 
     await tested.deleteRecord(進行中の記録)
