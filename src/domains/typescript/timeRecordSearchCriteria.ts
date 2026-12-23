@@ -4,7 +4,7 @@ import type { TimeRecord } from './timeRecord.js'
 
 /**
  * 作業記録を期間とプロジェクトで探すための条件です。指定していない項目では絞り込みません。
- * 条件を加える操作は新しい検索条件を返します。非 null のプロジェクトを指定すると識別子が同じ記録だけに一致し、所属のない記録には一致しません。
+ * 条件を加える操作は、指定済みのほかの条件を引き継いだ新しい検索条件を返し、元の検索条件は変えません。非 null のプロジェクトを指定すると識別子が同じ記録だけに一致し、所属のない記録には一致しません。
  * null を指定すると、所属のない記録だけに一致し、プロジェクトに属する記録には一致しません。
  */
 export class TimeRecordSearchCriteria {
@@ -24,10 +24,8 @@ export class TimeRecordSearchCriteria {
    */
   startedFrom(instant: Temporal.Instant): TimeRecordSearchCriteria {
     /** 期間の始まりを加え、期間の終わりと所属の条件を引き継いだ新しい検索条件です。 */
-    const criteria = new TimeRecordSearchCriteria()
+    const criteria = this.copy()
     criteria.periodStart = instant
-    criteria.periodEnd = this.periodEnd
-    criteria.project = this.project
     return criteria
   }
 
@@ -38,10 +36,8 @@ export class TimeRecordSearchCriteria {
    */
   startedBefore(instant: Temporal.Instant): TimeRecordSearchCriteria {
     /** 期間の始まりと所属の条件を引き継ぎ、期間の終わりを加えた新しい検索条件です。 */
-    const criteria = new TimeRecordSearchCriteria()
-    criteria.periodStart = this.periodStart
+    const criteria = this.copy()
     criteria.periodEnd = instant
-    criteria.project = this.project
     return criteria
   }
 
@@ -52,11 +48,17 @@ export class TimeRecordSearchCriteria {
    */
   belongingTo(project: Project | null): TimeRecordSearchCriteria {
     /** 期間の始まりと終わりを引き継ぎ、所属の条件を加えた新しい検索条件です。 */
-    const criteria = new TimeRecordSearchCriteria()
-    criteria.periodStart = this.periodStart
-    criteria.periodEnd = this.periodEnd
+    const criteria = this.copy()
     criteria.project = project
     return criteria
+  }
+
+  /**
+   * 指定済みの条件をすべて写した検索条件を作ります。条件を加える操作は、返された検索条件の変える項目だけを上書きします。
+   * @returns この検索条件と同じ条件を持つ新しい検索条件。
+   */
+  private copy(): TimeRecordSearchCriteria {
+    return Object.assign(new TimeRecordSearchCriteria(), this)
   }
 
   /**
