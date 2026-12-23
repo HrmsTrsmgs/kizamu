@@ -98,7 +98,7 @@ public sealed class UserRecordDeletionTests
     }
 
     /// <summary>元に戻した記録は復元の対象から外れ、一覧に重複しないことを確かめます。</summary>
-    [Fact(Skip = "[記録の削除・利用者 7] 復元した記録を復元の対象から外すときに解除します。")]
+    [Fact]
     public void 一度元に戻した記録をもう一度戻すことはできず一覧の記録は一件のままです()
     {
         var 記録 = Arrange終了済みの記録();

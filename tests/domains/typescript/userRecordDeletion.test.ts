@@ -79,8 +79,7 @@ describe('利用者による記録の削除と復元', () => {
     tested.timeRecords().should.toStrictEqual([])
   })
 
-  // [記録の削除・利用者 7] 復元した記録を復元の対象から外すときに解除します。
-  it.skip('一度元に戻した記録をもう一度戻すことはできず一覧の記録は一件のままです', () => {
+  it('一度元に戻した記録をもう一度戻すことはできず一覧の記録は一件のままです', () => {
     const 記録 = arrangeEndedRecord()
     tested.deleteRecord(記録)
     tested.restoreRecord(記録)

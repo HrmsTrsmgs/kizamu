@@ -3,7 +3,7 @@ namespace Kizamu.Domain;
 // Userの削除と復元の操作を定義する部分です。型の説明は User.cs にあります。
 public sealed partial record User
 {
-    /// <summary>本人が直近に削除した作業記録を保持します。次の削除で置き換えられ、未削除の場合は null です。</summary>
+    /// <summary>本人が直近に削除した作業記録を保持します。次の削除で置き換えられ、元に戻すと null に戻ります。未削除の場合も null です。</summary>
     TimeRecord? lastDeletedRecord;
 
     /// <summary>本人の作業記録を一覧から削除します。</summary>
@@ -18,7 +18,7 @@ public sealed partial record User
 
     /// <summary>直近に削除した本人の作業記録を、削除前の識別子・時刻・所属を保って本人の一覧に戻します。</summary>
     /// <param name="record">元に戻す、直近に削除した本人の作業記録。値をそのまま一覧に加えます。</param>
-    /// <remarks>指定された記録が直近に削除した一件でない場合は <see cref="RecordNotRestorableException"/> を送出し、本人の一覧は変えません。重なりは検査しません。</remarks>
+    /// <remarks>指定された記録が直近に削除した一件でない場合は <see cref="RecordNotRestorableException"/> を送出し、本人の一覧は変えません。重なりは検査しません。元に戻した記録は直近の一件から外れるため、もう一度戻すことはできません。</remarks>
     /// <exception cref="RecordNotRestorableException">記録が直近に削除した一件ではありません。</exception>
     public void RestoreRecord(TimeRecord record)
     {
@@ -26,5 +26,6 @@ public sealed partial record User
             throw new RecordNotRestorableException();
 
         records.Add(record);
+        lastDeletedRecord = null;
     }
 }

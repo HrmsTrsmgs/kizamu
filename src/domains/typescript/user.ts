@@ -10,7 +10,7 @@ export class User {
   /** 本人の作業記録。 */
   private readonly records: TimeRecord[] = []
 
-  /** 本人が直近に削除した作業記録。次の削除で置き換えられ、未削除の場合は null。 */
+  /** 本人が直近に削除した作業記録。次の削除で置き換えられ、元に戻すと null に戻る。未削除の場合も null。 */
   private lastDeletedRecord: TimeRecord | null = null
 
   /**
@@ -73,12 +73,14 @@ export class User {
   /**
    * 直近に削除した本人の作業記録を、削除前の識別子・時刻・所属を保って本人の一覧に戻します。
    * 指定された記録が直近に削除した一件でない場合は RecordNotRestorableError を送出し、本人の一覧は変えません。重なりは検査しません。
+   * 元に戻した記録は直近の一件から外れるため、もう一度戻すことはできません。
    * @param record 元に戻す、直近に削除した本人の作業記録。値をそのまま一覧に加えます。
    * @throws RecordNotRestorableError 記録が直近に削除した一件でない場合。
    */
   restoreRecord(record: TimeRecord): void {
     if (record !== this.lastDeletedRecord) throw new RecordNotRestorableError()
     this.records.push(record)
+    this.lastDeletedRecord = null
   }
 
   /**
