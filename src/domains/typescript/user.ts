@@ -72,7 +72,7 @@ export class User {
 
   /**
    * 直近に削除した本人の作業記録を、削除前の識別子・時刻・所属を保って本人の一覧に戻します。
-   * 指定された記録が直近に削除した一件でない場合は RecordNotRestorableError を送出し、本人の一覧は変えません。所有や重なりは検査しません。
+   * 指定された記録が直近に削除した一件でない場合は RecordNotRestorableError を送出し、本人の一覧は変えません。重なりは検査しません。
    * @param record 元に戻す、直近に削除した本人の作業記録。値をそのまま一覧に加えます。
    * @throws RecordNotRestorableError 記録が直近に削除した一件でない場合。
    */
