@@ -15,6 +15,7 @@ WindowsでDockerを実行するWSLディストリビューション名。
 System.Object
 Docker CLIの標準出力。
 .NOTES
+環境変数KIZAMU_ENVIRONMENT_NOTICEを画面イメージのビルドに渡します。未設定、空文字または空白のみの場合、注記は表示されません。
 この呼び出し専用の認証領域を使用し、成功・失敗のどちらでも処理後に片付けます。
 #>
 param(
@@ -59,11 +60,23 @@ try {
     )
     if ($LASTEXITCODE -ne 0) { throw 'レジストリへのサインインに失敗しました。' }
     $token = $null
+    $environmentNotice = $env:KIZAMU_ENVIRONMENT_NOTICE
     foreach ($image in (Get-AzureImageDefinitions)) {
         $target = "$registry/$($image.Repository):$ImageTag"
         $buildArguments = @('build', '--file', "$dockerRoot/$($image.Dockerfile)", '--tag', $target)
         if ($image.RequiresGoogleClientId) {
             $buildArguments += @('--build-arg', "GOOGLE_CLIENT_ID=$GoogleClientId")
+        }
+        if ($environmentNotice) {
+            switch ($image.Key) {
+                'blazor' {
+                    $environmentNoticeJson = ConvertTo-Json -InputObject $environmentNotice
+                    $buildArguments += @('--build-arg', "ENVIRONMENT_NOTICE_JSON=$environmentNoticeJson")
+                }
+                'react' {
+                    $buildArguments += @('--build-arg', "VITE_ENVIRONMENT_NOTICE=$environmentNotice")
+                }
+            }
         }
         Invoke-PublishDocker @buildArguments $dockerRoot
         Invoke-PublishDocker push $target

@@ -3,6 +3,7 @@ using AwesomeAssertions;
 using Kizamu.Domain;
 using Kizamu.Frontend.Blazor.Presentation.Authentication;
 using Kizamu.Frontend.Blazor.Presentation.Projects;
+using Kizamu.Frontend.Blazor.Presentation.Tests.TimeRecords;
 using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 using Kizamu.Frontend.Blazor.TestSupport;
 using Moq;
@@ -18,6 +19,8 @@ public sealed class RecordingSessionViewModelTests
     const string 次のトークン = "next-token";
     /// <summary>通常の一覧取得で返すプロジェクトです。</summary>
     readonly Project 開発 = new("開発");
+    /// <summary>終了対象として指定する登録済みのプロジェクトです。</summary>
+    readonly Project 調査 = new("調査", "research");
     /// <summary>終了操作を検証する場合に一覧から取得する通常の進行中の記録です。</summary>
     readonly TimeRecord 進行中の記録 = TimeRecord.Start(DateTimeOffset.Parse("2026-08-01T09:00:00Z"));
 
@@ -96,7 +99,7 @@ public sealed class RecordingSessionViewModelTests
     [Fact]
     public async Task 一覧取得中に別の認証通知が届いても最初のセッションを保ちます()
     {
-        var (応答, gateway) = ArrangeFor一覧取得中に別の認証通知が届いても最初のセッションを保ちます();
+        var (応答, gateway) = Arrange一覧応答の保留();
 
         var 最初のログイン = tested.SignInAsync(最初のトークン);
         var 最初のセッション = CurrentSession;
@@ -109,17 +112,6 @@ public sealed class RecordingSessionViewModelTests
         記録のトークン.Should().Equal("first-token");
         プロジェクトのトークン.Should().Equal("first-token");
         gateway.ShouldHaveReceivedListRequest(Times.Once());
-    }
-
-    /// <summary>全ての認証結果に同じプロジェクトサービスを割り当て、一覧応答を保留して要求回数を確認できるようにします。</summary>
-    /// <returns>保留したプロジェクト一覧の応答を完了できる完了源と、一覧要求の回数を検査するためのサービス。</returns>
-    (TaskCompletionSource<ImmutableArray<Project>> Response, IProjectGateway Gateway)
-        ArrangeFor一覧取得中に別の認証通知が届いても最初のセッションを保ちます()
-    {
-        var response = new TaskCompletionSource<ImmutableArray<Project>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var gateway = ProjectGatewayMocks.CreateWithListResponse(response.Task);
-        createProjects = _ => gateway;
-        return (response, gateway);
     }
 
     /// <summary>一覧取得が終わった後に再び認証結果が届いても記録画面を作り直しません。</summary>
@@ -340,6 +332,74 @@ public sealed class RecordingSessionViewModelTests
         tested.IsAuthenticationRequired.Should().BeTrue();
     }
 
+    /// <summary>初回一覧の取得中に登録が成功しても、一覧の認証切れを受けた時点で再ログインが必要になります。</summary>
+    /// <returns>一覧の認証切れ後にセッションと再ログイン案内を確認するまでのタスク。</returns>
+    [Fact]
+    public async Task 登録成功後に一覧の認証が切れるとセッションを閉じ再ログインを案内します()
+    {
+        var (一覧取得, 一覧応答, 登録, 登録応答) = Arrange一覧取得と登録の応答待ち();
+
+        登録応答.SetResult(開発);
+        await 登録;
+        一覧応答.SetException(new AuthenticationRequiredException());
+        await 一覧取得;
+
+        tested.Session.Should().BeNull();
+        tested.IsAuthenticationRequired.Should().BeTrue();
+    }
+
+    /// <summary>初回一覧の認証切れで閉じたセッションは、遅れて登録が成功しても復帰しません。</summary>
+    /// <returns>一覧の認証切れ直後と登録成功後にセッションと再ログイン案内を確認するまでのタスク。</returns>
+    [Fact]
+    public async Task 一覧の認証切れ後に登録が成功してもセッションを閉じたまま再ログインの案内を保ちます()
+    {
+        var (一覧取得, 一覧応答, 登録, 登録応答) = Arrange一覧取得と登録の応答待ち();
+
+        一覧応答.SetException(new AuthenticationRequiredException());
+        await 一覧取得;
+        tested.Session.Should().BeNull();
+        tested.IsAuthenticationRequired.Should().BeTrue();
+
+        登録応答.SetResult(開発);
+        await 登録;
+        tested.Session.Should().BeNull();
+        tested.IsAuthenticationRequired.Should().BeTrue();
+    }
+
+    /// <summary>初回一覧の取得中に登録が通常の失敗で終わっても、一覧の認証切れを受けた時点で再ログインが必要になります。</summary>
+    /// <returns>一覧の認証切れ後にセッションと再ログイン案内を確認するまでのタスク。</returns>
+    [Fact]
+    public async Task 登録の通常失敗後に一覧の認証が切れるとセッションを閉じ再ログインを案内します()
+    {
+        var (一覧取得, 一覧応答, 登録, 登録応答) = Arrange一覧取得と登録の応答待ち();
+
+        登録応答.SetException(new InvalidOperationException());
+        await 登録;
+        一覧応答.SetException(new AuthenticationRequiredException());
+        await 一覧取得;
+
+        tested.Session.Should().BeNull();
+        tested.IsAuthenticationRequired.Should().BeTrue();
+    }
+
+    /// <summary>初回一覧の認証切れで閉じたセッションは、遅れて登録が通常の失敗で終わっても復帰しません。</summary>
+    /// <returns>一覧の認証切れ直後と登録失敗後にセッションと再ログイン案内を確認するまでのタスク。</returns>
+    [Fact]
+    public async Task 一覧の認証切れ後に登録が通常失敗してもセッションを閉じたまま再ログインの案内を保ちます()
+    {
+        var (一覧取得, 一覧応答, 登録, 登録応答) = Arrange一覧取得と登録の応答待ち();
+
+        一覧応答.SetException(new AuthenticationRequiredException());
+        await 一覧取得;
+        tested.Session.Should().BeNull();
+        tested.IsAuthenticationRequired.Should().BeTrue();
+
+        登録応答.SetException(new InvalidOperationException());
+        await 登録;
+        tested.Session.Should().BeNull();
+        tested.IsAuthenticationRequired.Should().BeTrue();
+    }
+
     /// <summary>前の一覧取得が認証切れになっても新しいセッションは閉じません。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
@@ -465,6 +525,81 @@ public sealed class RecordingSessionViewModelTests
         await tested.LoadRecordsAsync(CurrentSession);
     }
 
+    /// <summary>終了対象のプロジェクトに進行中の記録がないとき、開始要求を送らないことを確かめます。</summary>
+    /// <returns>終了操作と開始要求の有無の検証が完了するまでのタスク。</returns>
+    [Fact]
+    public async Task 待機中のプロジェクトを指定して終了しても記録を開始しません()
+    {
+        var 記録サービス = await Arrange調査の記録一覧を取得したセッション(記録中: false);
+
+        await tested.EndRecordingAsync(CurrentSession, 調査);
+
+        記録サービス.StartProjectRequests.Should().BeEmpty();
+    }
+
+    /// <summary>指定したプロジェクトの終了要求で現在の認証が失効したとき、セッションを閉じて再ログインを案内します。</summary>
+    /// <returns>終了要求に対する認証エラーとセッション状態の検証が完了するまでのタスク。</returns>
+    [Fact]
+    public async Task 現在のセッションでプロジェクトを指定して終了するときに認証が切れるとセッションを閉じ再ログインを案内します()
+    {
+        var 記録サービス = await Arrange調査の記録一覧を取得したセッション(記録中: true);
+        記録サービス.EndResponse = Task.FromException<TimeRecord>(new AuthenticationRequiredException());
+
+        await tested.EndRecordingAsync(CurrentSession, 調査);
+
+        tested.Session.Should().BeNull();
+        tested.IsAuthenticationRequired.Should().BeTrue();
+    }
+
+    /// <summary>以前のセッションで要求したプロジェクトの終了が再ログイン後に認証エラーになっても、新しいセッションを保ちます。</summary>
+    /// <returns>以前の終了応答と再ログイン後のセッション状態の検証が完了するまでのタスク。</returns>
+    [Fact]
+    public async Task 以前のセッションでプロジェクトを指定した終了が後から認証エラーになっても新しいセッションを保ちます()
+    {
+        var 記録サービス = await Arrange調査の記録一覧を取得したセッション(記録中: true);
+        var 応答 = 記録サービス.DelayEndResponse();
+
+        var 前の終了 = tested.EndRecordingAsync(CurrentSession, 調査);
+        記録サービス.EndRequests.Should().Equal(記録サービス.StartedRecord);
+        tested.SignOut();
+        await tested.SignInAsync(次のトークン);
+        var 今のセッション = CurrentSession;
+
+        応答.SetException(new AuthenticationRequiredException());
+        await 前の終了;
+
+        CurrentSession.Should().BeSameAs(今のセッション);
+        tested.IsAuthenticationRequired.Should().BeFalse();
+    }
+
+    /// <summary>未指定の記録が先頭にあっても、選択したプロジェクトの記録だけに終了を要求します。</summary>
+    /// <returns>選択中の記録操作と終了要求の検証が完了するまでのタスク。</returns>
+    [Fact]
+    public async Task プロジェクトを選んで記録を操作すると選んだプロジェクトの記録だけに終了を要求します()
+    {
+        var 調査の記録 = TimeRecord.Start(進行中の記録.StartedAt, 調査);
+        var 記録サービス = await Arrange記録一覧を取得したセッション([進行中の記録, 調査の記録], 調査の記録);
+        CurrentSession.ProjectTabs.SelectProject(調査);
+
+        await tested.ToggleSelectedRecordingAsync(CurrentSession);
+
+        記録サービス.EndRequests.Should().Equal(調査の記録);
+        記録サービス.StartProjectRequests.Should().BeEmpty();
+    }
+
+    /// <summary>プロジェクトを選択せず待機中に操作すると、所属を指定せず記録の開始を要求します。</summary>
+    /// <returns>未指定での記録操作と開始要求の検証が完了するまでのタスク。</returns>
+    [Fact]
+    public async Task プロジェクト未指定で待機中に記録を操作すると所属を指定せずに開始を要求します()
+    {
+        var 記録サービス = await Arrange記録一覧を取得したセッション([], 進行中の記録);
+
+        await tested.ToggleSelectedRecordingAsync(CurrentSession);
+
+        記録サービス.StartProjectRequests.Should().ContainSingle().Which.Should().BeNull();
+        記録サービス.EndRequests.Should().BeEmpty();
+    }
+
     /// <summary>プロジェクト登録が認証切れになると現在のセッションを閉じ、再ログインを案内することを確かめます。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact]
@@ -485,7 +620,7 @@ public sealed class RecordingSessionViewModelTests
     {
         await Arrange登録に失敗するセッション(new InvalidOperationException());
 
-        await tested.RegisterProjectAsync(CurrentSession);
+        (await tested.RegisterProjectAsync(CurrentSession)).Should().BeFalse();
 
         CurrentSession.ProjectTabs.Registration.IsRegistrationFailed.Should().BeTrue();
         tested.IsAuthenticationRequired.Should().BeFalse();
@@ -557,6 +692,39 @@ public sealed class RecordingSessionViewModelTests
     void Arrange一覧取得の失敗(Exception error) =>
         createProjects = _ => ProjectGatewayMocks.CreateWithListResponse(Task.FromException<ImmutableArray<Project>>(error));
 
+    /// <summary>全ての認証結果に同じプロジェクトサービスを割り当て、一覧応答を保留して要求回数を確認できるようにします。</summary>
+    /// <returns>保留したプロジェクト一覧の応答を完了できる完了源と、一覧要求の回数を検査するためのサービス。</returns>
+    (TaskCompletionSource<ImmutableArray<Project>> Response, IProjectGateway Gateway)
+        Arrange一覧応答の保留()
+    {
+        var response = new TaskCompletionSource<ImmutableArray<Project>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var gateway = ProjectGatewayMocks.CreateWithListResponse(response.Task);
+        createProjects = _ => gateway;
+        return (response, gateway);
+    }
+
+    /// <summary>同じセッションで初回一覧の取得とプロジェクトの登録を開始し、どちらも応答待ちにします。</summary>
+    /// <returns>一覧取得と登録の各操作の完了を待つタスクと、それぞれの応答を独立して返せる完了源。</returns>
+    (
+        Task 一覧取得,
+        TaskCompletionSource<ImmutableArray<Project>> 一覧応答,
+        Task 登録,
+        TaskCompletionSource<Project> 登録応答)
+        Arrange一覧取得と登録の応答待ち()
+    {
+        var (一覧応答, gateway) = Arrange一覧応答の保留();
+        var 登録応答 = new TaskCompletionSource<Project>(TaskCreationOptions.RunContinuationsAsynchronously);
+        gateway.RespondWithRegistration(登録応答.Task);
+
+        var 一覧取得 = tested.SignInAsync(最初のトークン);
+        var フォーム = CurrentSession.ProjectTabs.Registration;
+        フォーム.Open();
+        フォーム.ProjectName = 開発.Name;
+        var 登録 = tested.RegisterProjectAsync(CurrentSession);
+        gateway.ShouldHaveReceivedRegistrationRequest(開発.Name, Times.Once());
+        return (一覧取得, 一覧応答, 登録, 登録応答);
+    }
+
     /// <summary>前のセッションの一覧応答を保留し、次の一覧は既定の空一覧か指定した一覧にします。</summary>
     /// <param name="nextProjects">再ログイン後の一覧として返すプロジェクト群。指定しない場合は既定の空一覧を返します。</param>
     /// <returns>最初のセッションの一覧応答を後から完了させるための完了源。</returns>
@@ -571,6 +739,30 @@ public sealed class RecordingSessionViewModelTests
                     ? ProjectGatewayMocks.Create()
                 : ProjectGatewayMocks.CreateWithListResponse(Task.FromResult(nextProjects));
         return response;
+    }
+
+    /// <summary>調査プロジェクトを利用できる最初のセッションで記録一覧を読み込みます。</summary>
+    /// <param name="記録中">調査に進行中の記録を一件用意する場合はtrue、待機中にする場合はfalse。</param>
+    /// <returns>一覧取得後に開始要求を確認し、終了応答を設定できる最初のセッションの記録サービス。</returns>
+    Task<StubTimeRecordGateway> Arrange調査の記録一覧を取得したセッション(bool 記録中)
+    {
+        var 記録 = TimeRecord.Start(進行中の記録.StartedAt, 調査);
+        return Arrange記録一覧を取得したセッション(記録中 ? [記録] : [], 記録);
+    }
+
+    /// <summary>調査タブのあるセッションで指定した一覧を読み込み、記録操作の要求を観測できるようにします。</summary>
+    /// <param name="records">最初のセッションで読み込む記録一覧。</param>
+    /// <param name="record">開始時に返す記録。終了時にはこの記録に終了時刻を付けて返します。</param>
+    /// <returns>一覧取得後に開始・終了の要求と応答を扱える最初のセッションの記録サービス。</returns>
+    async Task<StubTimeRecordGateway> Arrange記録一覧を取得したセッション(ImmutableArray<TimeRecord> records, TimeRecord record)
+    {
+        var 記録サービス = new StubTimeRecordGateway(record, record.End(record.StartedAt.AddMinutes(30))) { Records = records };
+
+        createTimeRecords = token => token == 最初のトークン ? 記録サービス : Mock.Of<ITimeRecordGateway>();
+        createProjects = _ => ProjectGatewayMocks.CreateWithListResponse(Task.FromResult<ImmutableArray<Project>>([調査]));
+        await Arrangeログイン済みのセッション();
+        await tested.LoadRecordsAsync(CurrentSession);
+        return 記録サービス;
     }
 
     /// <summary>登録要求に指定された失敗を返すセッションを用意します。</summary>

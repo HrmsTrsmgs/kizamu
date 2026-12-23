@@ -8,9 +8,11 @@ export type ProjectRegistrationState = Readonly<{
   isOpen: boolean
   /** 登録の通常失敗と認証切れを同時には持たないエラー状態。 */
   error: 'none' | 'registrationFailed' | 'authenticationRequired'
+  /** ダイアログを閉じるたびに増える識別子。送信時の値と照合して、閉じる前の登録の成功と通常の失敗を区別する。 */
+  dialogId: number
 }>
 
-/** 登録の成功・通常失敗と、プロジェクト通信に共通する認証切れの通知。 */
+/** 登録の成功・通常失敗・認証切れの通知。 */
 export type ProjectRegistrationResult =
   | {
     /** サーバーで登録が確定したことを示す識別子。 */
@@ -43,20 +45,28 @@ export type ProjectRegistrationViewAction =
     /** 変更後の入力欄に表示する文字列。 */
     name: string
   }
-  | ProjectRegistrationResult
+  // 登録の成功と通常失敗は、送信したダイアログと照合してから反映します。
+  | (Exclude<ProjectRegistrationResult, { type: 'projectAuthenticationRequired' }> & {
+    /** 登録を送信した時点のダイアログの識別子。 */
+    dialogId: number
+  })
+  // 認証切れは、送信したダイアログを閉じた後も反映します。
+  | Extract<ProjectRegistrationResult, { type: 'projectAuthenticationRequired' }>
 
 /** 登録ダイアログを閉じ、下書きとエラーを解除した状態。 */
 export const initialProjectRegistrationState: ProjectRegistrationState = {
   projectName: '',
   isOpen: false,
   error: 'none',
+  dialogId: 1,
 }
 
 /**
  * 操作後のプロジェクト登録ダイアログの状態を返します。
  * @param state 操作を反映する前の画面状態。
  * @param action 画面で起きた操作または通信結果を表すイベント。
- * @returns イベントを適用した登録状態。登録成功や取消では下書きとエラーを解除して閉じます。
+ * @returns イベントを適用した登録状態。現在のダイアログでの登録成功や取消では下書きとエラーを解除して閉じます。
+ * 閉じる前に送った登録の成功と通常の失敗は無視し、認証切れは常に反映します。
  */
 export function projectRegistrationReducer(
   state: ProjectRegistrationState,
@@ -68,13 +78,23 @@ export function projectRegistrationReducer(
     case 'projectNameChanged':
       return { ...state, projectName: action.name }
     case 'projectRegistrationFailed':
-      return { ...state, error: 'registrationFailed' }
+      return action.dialogId === state.dialogId ? { ...state, error: 'registrationFailed' } : state
     case 'projectAuthenticationRequired':
       return { ...state, error: 'authenticationRequired' }
     case 'dialogCancelled':
+      return closeRegistration(state)
     case 'projectRegistered':
-      return initialProjectRegistrationState
+      return action.dialogId === state.dialogId ? closeRegistration(state) : state
   }
+}
+
+/**
+ * 登録ダイアログを閉じ、下書きとエラーを解除して次のダイアログの識別子を割り当てます。
+ * @param state 閉じる前の登録ダイアログの状態。
+ * @returns 次の識別子を持つ、閉じた登録ダイアログの状態。
+ */
+function closeRegistration(state: ProjectRegistrationState): ProjectRegistrationState {
+  return { ...initialProjectRegistrationState, dialogId: state.dialogId + 1 }
 }
 
 /**

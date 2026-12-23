@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { Project, TimeRecord } from 'kizamu-domain-typescript'
 import { Temporal } from 'temporal-polyfill'
 import { afterEach, beforeEach, describe, it, vi, type Mock } from 'vitest'
@@ -19,13 +19,51 @@ describe('プロジェクトごとの記録画面', () => {
   /**
    * 進行中の記録を持つプロジェクトと、まだ記録していないプロジェクトの二つのタブを描画します。
    * @param projectNames 記録中と待機中のタブに表示する各プロジェクト名。
+   * @param overrides 記録サービスの既定動作から差し替える操作。
+   * @returns 待機中のプロジェクト。
    */
-  function arrangeRecordingAndWaitingProjects(projectNames: { 記録中: string; 待機中: string }) {
+  function arrangeRecordingAndWaitingProjects(
+    projectNames: { 記録中: string; 待機中: string },
+    overrides: Parameters<typeof createTimeRecordGatewayStub>[0] = {},
+  ) {
     const 記録中のプロジェクト = new Project(projectNames.記録中, 'recording')
     const 待機中のプロジェクト = new Project(projectNames.待機中, 'waiting')
     const 記録 = new TimeRecord('record', Temporal.Instant.from('2026-08-01T09:00:00Z'), null, 記録中のプロジェクト)
-    arrangeRecordingScreen([記録中のプロジェクト, 待機中のプロジェクト], [記録])
+    arrangeRecordingScreen([記録中のプロジェクト, 待機中のプロジェクト], [記録], overrides)
+    return 待機中のプロジェクト
   }
+
+  describe('開発が記録中で調査が待機中のとき', () => {
+    /** 開始するプロジェクトとして選ぶ調査。 */
+    let 調査: Project
+    /** 開始を要求されたプロジェクトを観測し、調査の進行中の記録を返す代役。 */
+    let 開始要求: Mock<ReturnType<typeof createTimeRecordGatewayStub>['startTimeRecord']>
+
+    beforeEach(async () => {
+      開始要求 = vi.fn(async () =>
+        new TimeRecord('start-record', Temporal.Instant.from('2026-08-01T10:30:00Z'), null, 調査))
+      調査 = arrangeRecordingAndWaitingProjects({ 記録中: '開発', 待機中: '調査' }, { startTimeRecord: 開始要求 })
+      await screen.findByRole('tab', { name: /開発.*記録中/ })
+    })
+
+    it('別のプロジェクトが記録中に待機中のタブで開始すると選んだプロジェクトへ開始を要求します', async () => {
+      fireEvent.click(screen.getByRole('tab', { name: /調査/ }))
+      開始要求.should.have.callCount(0)
+
+      fireEvent.click(screen.getByRole('button', { name: '記録を開始' }))
+
+      await waitFor(() => 開始要求.should.have.been.calledOnceWith(調査))
+    })
+
+    it('別のプロジェクトが記録中に待機中のタブで開始に成功すると選んだタブに記録中と表示されます', async () => {
+      fireEvent.click(screen.getByRole('tab', { name: /調査/ }))
+      screen.getByRole('tab', { name: /調査/ }).should.not.toHaveTextContent('記録中')
+
+      fireEvent.click(screen.getByRole('button', { name: '記録を開始' }))
+
+      ;(await screen.findByRole('tab', { name: /調査.*記録中/ })).should.toHaveTextContent('記録中')
+    })
+  })
 
   describe('開発と調査の両方に進行中の記録があるとき', () => {
     /** 進行中の二件の記録の開始時刻を、開発と調査のプロジェクト別にISO形式の文字列で指定する組。 */
@@ -94,6 +132,23 @@ describe('プロジェクトごとの記録画面', () => {
 
         終了要求.should.have.callCount(0)
       })
+
+      it('選んだタブの記録だけを終了しても別のタブの記録は引き続き終了できます', async () => {
+        arrangeEndResponse()
+        fireEvent.click(await screen.findByRole('tab', { name: /調査.*記録中/ }))
+
+        fireEvent.click(screen.getByRole('button', { name: '記録を終了' }))
+
+        ;(await screen.findByRole('button', { name: '記録を開始' })).should.toBeInTheDocument()
+        終了要求.mock.calls.map(([record]) => record.id).should.deep.equal(['record-調査'])
+        fireEvent.click(screen.getByRole('tab', { name: /開発/ }))
+        screen.getByRole('button', { name: '記録を終了' }).should.toBeEnabled()
+      })
+
+      /** どちらの記録を指定しても、その記録を終了した応答が返るようにします。 */
+      function arrangeEndResponse() {
+        終了要求.mockImplementation(async record => record.end(Temporal.Instant.from('2026-08-01T11:00:00Z')))
+      }
 
       it('選んだプロジェクト名が記録操作欄の見出しに表示されます', async () => {
         fireEvent.click(await screen.findByRole('tab', { name: /調査/ }))

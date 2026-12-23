@@ -1,3 +1,4 @@
+using Kizamu.Domain;
 using Kizamu.Frontend.Blazor.Presentation.Projects;
 using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 
@@ -44,12 +45,38 @@ public sealed class RecordingSessionViewModel(
         RequireAuthenticationIfNeeded(currentSession);
     }
 
+    /// <summary>選択中のプロジェクト、または未指定の記録を開始または終了し、必要なら再認証を求めます。</summary>
+    /// <param name="currentSession">タブの選択と記録操作を扱うセッション。</param>
+    /// <returns>記録操作とセッション状態の更新の完了。</returns>
+    public async Task ToggleSelectedRecordingAsync(RecordingViewSession currentSession)
+    {
+        if (currentSession.ProjectTabs.SelectedProject is { } project)
+        {
+            await currentSession.Recorder.ToggleRecordingAsync(project);
+            RequireAuthenticationIfNeeded(currentSession);
+        }
+        else
+        {
+            await ToggleRecordingAsync(currentSession);
+        }
+    }
+
     /// <summary>指定したセッションで記録を開始または終了し、それが現在のセッションで認証切れの場合は再ログインを求めます。</summary>
     /// <param name="currentSession">記録を操作するセッション。</param>
     /// <returns>記録操作とセッション状態の更新の完了。</returns>
     public async Task ToggleRecordingAsync(RecordingViewSession currentSession)
     {
         await currentSession.Recorder.ToggleRecordingAsync();
+        RequireAuthenticationIfNeeded(currentSession);
+    }
+
+    /// <summary>指定プロジェクトの進行中の記録を終了し、現在のセッションで認証切れの場合は再ログインを求めます。</summary>
+    /// <param name="currentSession">記録を操作するセッション。</param>
+    /// <param name="project">終了する記録が所属するプロジェクト。</param>
+    /// <returns>記録操作とセッション状態の更新の完了。</returns>
+    public async Task EndRecordingAsync(RecordingViewSession currentSession, Project project)
+    {
+        await currentSession.Recorder.EndProjectRecordingAsync(project);
         RequireAuthenticationIfNeeded(currentSession);
     }
 
@@ -66,12 +93,13 @@ public sealed class RecordingSessionViewModel(
 
     /// <summary>指定したセッションでプロジェクトを登録し、それが現在のセッションで認証切れの場合は再ログインを求めます。</summary>
     /// <param name="currentSession">登録要求を開始するセッション。</param>
-    /// <returns>登録とセッション状態の更新の完了。</returns>
-    public async Task RegisterProjectAsync(RecordingViewSession currentSession)
+    /// <returns>登録を開始したダイアログを閉じた場合はtrue。それ以外はfalse。</returns>
+    public async Task<bool> RegisterProjectAsync(RecordingViewSession currentSession)
     {
-        await currentSession.ProjectTabs.Registration.RegisterAsync();
+        var closed = await currentSession.ProjectTabs.Registration.RegisterAsync();
         if (currentSession.ProjectTabs.Registration.IsAuthenticationRequired)
             RequireAuthentication(currentSession);
+        return closed;
     }
 
     /// <summary>通知元が現在のセッションの場合にだけセッションを閉じ、再ログインを案内します。</summary>

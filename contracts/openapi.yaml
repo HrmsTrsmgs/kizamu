@@ -65,7 +65,7 @@ paths:
       summary: 利用者の時間記録を一覧する
       responses:
         '200':
-          description: 記録中のものも含む利用者の時間記録です。
+          description: 記録中のものも含む利用者の時間記録です。一覧の順序は未定義です。
           content:
             application/json:
               schema:
@@ -174,12 +174,11 @@ components:
       type: object
       description: プロジェクトの登録結果または一覧の要素です。
       additionalProperties: false
-      required: [name]
+      required: [id, name]
       properties:
         id:
           type: string
-          nullable: true
-          description: 保存先で割り当てた識別子。識別子がない場合はnullまたは省略です。
+          description: 保存先で割り当てた識別子。
         name:
           type: string
           description: 登録済みのプロジェクト名。

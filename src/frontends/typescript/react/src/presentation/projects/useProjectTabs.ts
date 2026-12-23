@@ -1,10 +1,9 @@
-import { useEffect, useEffectEvent, useReducer, useState } from 'react'
+import { useEffect, useEffectEvent, useReducer, useRef, useState } from 'react'
 import type { Project } from 'kizamu-domain-typescript'
 import { AuthenticationRequiredError } from '../authentication/authenticationRequiredError'
 import type { ProjectGateway } from './projectGateway'
-import { createProjectRegistrationOperation } from './projectRegistrationOperation'
-import { getProjectRegistrationView } from './projectRegistrationReducer'
-import { getAdjacentProjectTabIndex, initialProjectTabsViewState, projectTabsReducer, type ProjectTabDirection } from './projectTabsReducer'
+import { createProjectRegistrationOperation, registerProjectFromDialog } from './projectRegistrationOperation'
+import { getAdjacentProjectTabIndex, getProjectTabsView, initialProjectTabsViewState, projectTabsReducer, type ProjectTabDirection } from './projectTabsReducer'
 
 /**
  * 初回の一覧取得、タブの選択、ダイアログでの入力・登録・キャンセルを画面に提供します。
@@ -17,30 +16,36 @@ export function useProjectTabs(gateway: ProjectGateway) {
   /** 再描画しても同じ登録要求の進行状態を保持する、このマウントの登録操作。 */
   const [registerProject] = useState(() => createProjectRegistrationOperation())
 
+  /** このマウントで初回一覧の取得を開始したかどうか。 */
+  const hasRequestedProjects = useRef(false)
+
   /** プロジェクト一覧の取得結果を画面状態に反映します。通常の失敗と再認証を区別し、取得完了を待たずに呼び出し元へ戻ります。 */
   const loadProjects = useEffectEvent(() => {
     void gateway.getProjects().then(
       /** @param projects 対象の利用者に属するプロジェクトの一覧。 */
       projects => dispatch({ type: 'projectsLoaded', projects }),
       /** @param error プロジェクト操作が失敗したときに受け取る例外。 */
-      error => dispatch({
-        /** プロジェクト画面で起きた操作や通信結果を区別する種類。 */
-        type: error instanceof AuthenticationRequiredError ? 'projectAuthenticationRequired' : 'projectsLoadFailed',
-      }),
+      error => {
+        if (error instanceof AuthenticationRequiredError) {
+          dispatch({ type: 'projectListAuthenticationRequired' })
+          return
+        }
+        dispatch({ type: 'projectsLoadFailed' })
+      },
     )
   })
 
   useEffect(() => {
+    if (hasRequestedProjects.current) return
+    hasRequestedProjects.current = true
     loadProjects()
   }, [])
 
+  /** タブと登録ダイアログの表示状態。 */
+  const view = getProjectTabsView(state)
+
   return {
-    /** 認証中の利用者のプロジェクト一覧。 */
-    tabs: state.tabs,
-    /** 一覧の取得に失敗し、表示内容を確定できないときに真。 */
-    isListUnconfirmed: state.isListUnconfirmed,
-    /** 選択中のプロジェクト。「未指定」のタブでは null。 */
-    selectedProject: state.selectedProject,
+    ...view,
     /**
      * タブの選択時に呼び、対応するプロジェクトまたは null を選択状態にします。
      * @param project 選択するプロジェクト。未指定タブの場合は null。
@@ -56,7 +61,7 @@ export function useProjectTabs(gateway: ProjectGateway) {
     getAdjacentTabIndex: (index: number, direction: ProjectTabDirection) => getAdjacentProjectTabIndex(state.tabs, index, direction),
     /** プロジェクト追加ダイアログの状態と操作。 */
     registration: {
-      ...getProjectRegistrationView(state.registration),
+      ...view.registration,
       /** 追加ダイアログを開く。 */
       open: () => dispatch({ type: 'dialogOpened' }),
       /**
@@ -65,13 +70,13 @@ export function useProjectTabs(gateway: ProjectGateway) {
        */
       changeName:
         (name: string) => dispatch({ type: 'projectNameChanged', name }),
-      /** ダイアログを閉じ、名前の下書きとエラーを解除します。開始済みの登録通信は中断しません。 */
+      /** ダイアログを閉じ、名前の下書きと登録のエラーを解除します。開始済みの登録通信は中断しません。 */
       cancel: () => dispatch({ type: 'dialogCancelled' }),
       /**
        * 入力した名前で登録を要求し、その結果を画面に反映します。
        * @returns 登録と結果の通知が完了する Promise。登録要求中の場合は新しい要求を送らずに完了します。
        */
-      register: () => registerProject(state.registration.projectName, gateway, dispatch),
+      register: () => registerProjectFromDialog(state.registration, gateway, registerProject, dispatch),
     },
   }
 }

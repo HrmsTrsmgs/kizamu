@@ -4,6 +4,7 @@ import { beforeEach, describe, it, vi } from 'vitest'
 import AuthenticatedTimeRecordsView from '../../../../../../src/frontends/typescript/react/src/components/timeRecords/AuthenticatedTimeRecordsView'
 import { createProjectGatewayStub, createProjectGatewayStubWith } from '../../test/createProjectGatewayStub'
 import { createTimeRecordGatewayStub } from '../../test/createTimeRecordGatewayStub'
+import { observeDialogClose } from '../../test/observeDialogClose'
 
 describe('登録済みプロジェクトがない初期画面', () => {
   beforeEach(async () => {
@@ -17,6 +18,20 @@ describe('登録済みプロジェクトがない初期画面', () => {
     panel.id.should.not.equal('')
     tab.should.toHaveAttribute('aria-controls', panel.id)
     within(panel).getByRole('list', { name: '作業記録一覧' }).should.toBeInTheDocument()
+  })
+
+  it('プロジェクトの登録に成功するとダイアログはDOMに接続された状態で閉じます', async () => {
+    const { 閉じたときの接続状態, restore } = observeDialogClose()
+
+    try {
+      fireEvent.click(screen.getByRole('button', { name: '追加' }))
+      fireEvent.change(screen.getByRole('textbox', { name: 'プロジェクト名' }), { target: { value: 'プロジェクトA' } })
+      fireEvent.click(screen.getByRole('button', { name: '登録' }))
+
+      await waitFor(() => 閉じたときの接続状態.should.deep.equal([true]))
+    } finally {
+      restore()
+    }
   })
 
   it('画面で登録したプロジェクトのタブを選ぶとそのタブはプロジェクトの案内を含む表示領域を参照します', async () => {

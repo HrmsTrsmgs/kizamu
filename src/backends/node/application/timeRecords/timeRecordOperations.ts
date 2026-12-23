@@ -14,6 +14,9 @@ export type TimeRecordIdProvider = () => string
  */
 export type TimeProvider = () => Temporal.Instant
 
+/** 保存先とプロジェクトごとに、進行中の開始処理を保持します。 */
+const pendingStarts = new WeakMap<TimeRecordRepository, Map<string, Promise<void>>>()
+
 /** 指定した利用者本人の作業記録を操作します。 */
 export class TimeRecordOperations {
   /**
@@ -37,17 +40,40 @@ export class TimeRecordOperations {
    * @returns 発行した識別子と開始時刻を持つ、保存済みの進行中の記録。
    * @throws {TimeRecordAlreadyRecordingError} 指定したプロジェクトに識別子があり、同じ所属識別子を持つ進行中の記録がある場合。
    */
-  start(project?: Project): TimeRecord {
-    /** 開始結果として返す、同じ ID と開始時刻を持つ保存対象。 */
+  async start(project?: Project): Promise<TimeRecord> {
     const record = new TimeRecord(this.idProvider(), this.timeProvider(), null, project)
-    if (project?.id !== undefined && this.repository.all().some((savedRecord) =>
+    if (project?.id === undefined) return this.addRecord(record)
+    const projectId = project.id
+
+    let pending = pendingStarts.get(this.repository)
+    if (pending === undefined) {
+      pending = new Map<string, Promise<void>>()
+      pendingStarts.set(this.repository, pending)
+    }
+    const previous = pending.get(projectId)
+    let release = () => {}
+    const current = new Promise<void>(resolve => { release = resolve })
+    pending.set(projectId, current)
+    try {
+      await previous
+      return await this.addRecord(record)
+    } finally {
+      release()
+      if (pending.get(projectId) === current) pending.delete(projectId)
+    }
+  }
+
+  private async addRecord(record: TimeRecord): Promise<TimeRecord> {
+    const project = record.project
+    if (project?.id !== undefined && (await this.repository.all()).some((savedRecord) =>
       savedRecord.isRecording && savedRecord.project?.id === project.id)) {
       throw new TimeRecordAlreadyRecordingError()
     }
 
-    this.repository.add(record)
+    await this.repository.add(record)
     return record
   }
+
 
   /**
    * この利用者の記録を、終了要求時点の時刻で終了します。
@@ -56,17 +82,17 @@ export class TimeRecordOperations {
    * @throws {TimeRecordNotFoundError} この利用者の保存先に指定した記録がない場合。
    * @throws {TimeRecordAlreadyEndedError} 指定した記録が終了済みの場合。
    */
-  end(id: string): TimeRecord {
+  async end(id: string): Promise<TimeRecord> {
     return this.repository.update(id,
       /** @param record 処理の対象となる一件の時間記録。 */
       (record) => record.end(this.timeProvider()))
   }
 
   /**
-   * 保存されている作業記録を保存順に取得します。
+   * 保存されている作業記録を取得します。一覧の順序は未定義です。
    * @returns 本人の保存先から取得した現在の作業記録一覧。
    */
-  getRecords(): readonly TimeRecord[] {
+  async getRecords(): Promise<readonly TimeRecord[]> {
     return this.repository.all()
   }
 }

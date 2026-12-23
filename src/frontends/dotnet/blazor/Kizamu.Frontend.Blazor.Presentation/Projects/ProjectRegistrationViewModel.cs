@@ -21,6 +21,8 @@ public sealed class ProjectRegistrationViewModel
     RegistrationResult result;
     /// <summary>登録要求への応答を待っているかどうかを表します。</summary>
     bool isRegistering;
+    /// <summary>ダイアログを閉じた後に完了した登録が新しい表示を閉じないよう識別します。</summary>
+    Guid dialogId = Guid.NewGuid();
     /// <summary>このログインに対応するプロジェクトサービスです。</summary>
     readonly IProjectGateway gateway;
     /// <summary>サーバーで登録が確定したプロジェクトを一覧に追加する通知先です。</summary>
@@ -53,12 +55,13 @@ public sealed class ProjectRegistrationViewModel
     /// <summary>追加ダイアログを閉じ、下書きを空にして登録失敗と再認証の通知を解除します。</summary>
     public void Cancel() => Close();
 
-    /// <summary>入力した名前でプロジェクトを登録します。登録中の重複操作は無視し、成功時は結果を一覧へ通知して入力を消し、ダイアログを閉じます。失敗時は入力を保持します。</summary>
-    /// <returns>登録結果がダイアログや一覧の状態に反映された時点で完了するタスク。</returns>
-    public async Task RegisterAsync()
+    /// <summary>入力した名前でプロジェクトを登録します。登録中の重複操作は無視し、成功時は結果を一覧へ通知します。登録を始めたダイアログが有効な場合は、成功時に入力を消して閉じ、失敗時は入力を保持します。</summary>
+    /// <returns>登録を開始したダイアログを閉じた場合はtrue。それ以外はfalse。</returns>
+    public async Task<bool> RegisterAsync()
     {
-        if (isRegistering) return;
+        if (isRegistering) return false;
         isRegistering = true;
+        var requestedDialogId = dialogId;
         Project project;
         try
         {
@@ -67,24 +70,27 @@ public sealed class ProjectRegistrationViewModel
         catch (AuthenticationRequiredException)
         {
             result = RegistrationResult.AuthenticationRequired;
-            return;
+            return false;
         }
         catch
         {
-            result = RegistrationResult.Failed;
-            return;
+            if (dialogId == requestedDialogId) result = RegistrationResult.Failed;
+            return false;
         }
         finally
         {
             isRegistering = false;
         }
         addProject(project);
+        if (dialogId != requestedDialogId) return false;
         Close();
+        return true;
     }
 
     /// <summary>ダイアログを閉じ、下書きを空にして登録失敗と再認証の通知を解除します。</summary>
     void Close()
     {
+        dialogId = Guid.NewGuid();
         ProjectName = "";
         result = RegistrationResult.None;
         IsOpen = false;

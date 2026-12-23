@@ -8,8 +8,13 @@ namespace Kizamu.Frontend.Blazor.Client.Tests.Projects;
 /// <summary>登録フォームの入力・ボタン操作の通知、失敗表示、複数表示時のアクセシブルな関連付けを検証します。</summary>
 public sealed class ProjectRegistrationDialogTests : IDisposable
 {
+    /// <summary>描画済みの要素をモーダルとして開くJavaScript関数の呼び出し名です。</summary>
+    const string モーダルを開くJS関数 = "showModal";
+
     /// <summary>ケースごとにコンポーネントと依存サービスを分離する描画環境です。</summary>
     readonly BunitContext context = new();
+    /// <summary>ダイアログを開くJavaScriptモジュールの呼び出しを記録します。</summary>
+    readonly BunitJSModuleInterop module;
     /// <summary>ダイアログから親へ通知された変更後の名前です。</summary>
     readonly List<string> 名前の通知 = [];
     /// <summary>ダイアログから親へ通知されたボタン操作です。</summary>
@@ -25,12 +30,34 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
                 {
                     builder.OpenComponent<ProjectRegistrationDialog>(0);
                     builder.AddComponentParameter(1, nameof(ProjectRegistrationDialog.ProjectName), "");
+                    builder.AddComponentParameter(2, nameof(ProjectRegistrationDialog.IsRegistrationOpen), (Func<bool>)(() => true));
+                    builder.AddComponentParameter(3, nameof(ProjectRegistrationDialog.OnRegistrationCompleted), EventCallback.Factory.Create(this, () => { }));
                     builder.CloseComponent();
 
-                    builder.OpenComponent<ProjectRegistrationDialog>(2);
-                    builder.AddComponentParameter(3, nameof(ProjectRegistrationDialog.ProjectName), "");
+                    builder.OpenComponent<ProjectRegistrationDialog>(4);
+                    builder.AddComponentParameter(5, nameof(ProjectRegistrationDialog.ProjectName), "");
+                    builder.AddComponentParameter(6, nameof(ProjectRegistrationDialog.IsRegistrationOpen), (Func<bool>)(() => true));
+                    builder.AddComponentParameter(7, nameof(ProjectRegistrationDialog.OnRegistrationCompleted), EventCallback.Factory.Create(this, () => { }));
                     builder.CloseComponent();
                 });
+
+    /// <summary>ダイアログの表示を担当するJavaScriptモジュールをテスト用に設定します。</summary>
+    public ProjectRegistrationDialogTests()
+    {
+        module = context.JSInterop.SetupModule("./project-registration-dialog.js");
+        module.SetupVoid(モーダルを開くJS関数, _ => true).SetVoidResult();
+        module.SetupVoid("closeModal", _ => true).SetVoidResult();
+    }
+
+    /// <summary>初回描画時に、描画されたdialog要素をモーダルとして開くようJavaScriptに依頼することを確かめます。</summary>
+    [Fact]
+    public void 登録ダイアログの初回描画でモーダル表示をブラウザーに依頼します()
+    {
+        var tested = Arrangeダイアログ();
+
+        var 呼び出し = module.VerifyInvoke(モーダルを開くJS関数);
+        呼び出し.Arguments.Should().ContainSingle().Which.ShouldBeElementReferenceTo(tested.Find("dialog"));
+    }
 
     /// <summary>ダイアログを二つ表示したとき、見出しの ID が重ならず、各 aria-labelledby が自分の見出しを指すことを確かめます。</summary>
     [Fact]
@@ -104,8 +131,105 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
         操作の通知.Should().Equal(ボタン名);
     }
 
+    /// <summary>キャンセル時は描画したダイアログを閉じてから親へ一度通知することを確かめます。</summary>
+    [Fact]
+    public async Task キャンセル時はダイアログを閉じてから親へ一度通知します()
+    {
+        var (tested, 閉じる処理) = Arrange終了待ちのダイアログ();
+        var 開いたダイアログ = module.VerifyInvoke(モーダルを開くJS関数)
+            .Arguments.Should().ContainSingle().Which;
+        開いたダイアログ.ShouldBeElementReferenceTo(tested.Find("dialog"));
+
+        var クリック = tested.FindAll("button").Single(it => it.TextContent == "キャンセル").ClickAsync(new());
+
+        var 呼び出し = module.VerifyInvoke("closeModal");
+        呼び出し.Arguments.Should().ContainSingle().Which.Should().Be(開いたダイアログ);
+        操作の通知.Should().BeEmpty();
+        閉じる処理.SetVoidResult();
+        await クリック;
+        操作の通知.Should().Equal("キャンセル");
+    }
+
+    /// <summary>モーダル表示の完了前にキャンセルした場合、表示後に閉じて親へ一度通知することを確かめます。</summary>
+    [Fact]
+    public async Task モーダル表示の完了前にキャンセルすると表示後に閉じて親へ一度通知します()
+    {
+        var (tested, 表示処理, 閉じる処理, 閉じる呼び出し) =
+            ArrangeForモーダル表示の完了前にキャンセルすると表示後に閉じて親へ一度通知します();
+        Task? キャンセル = null;
+        var 表示完了 = false;
+        var 終了完了 = false;
+
+        try
+        {
+            module.VerifyInvoke(モーダルを開くJS関数);
+            キャンセル = tested.FindAll("button").Single(it => it.TextContent == "キャンセル").ClickAsync(new());
+
+            キャンセル.IsCompleted.Should().BeFalse();
+            module.VerifyNotInvoke("closeModal");
+            操作の通知.Should().BeEmpty();
+            表示処理.SetVoidResult();
+            表示完了 = true;
+            await 閉じる呼び出し.WaitAsync(TimeSpan.FromSeconds(1), Xunit.TestContext.Current.CancellationToken);
+            await tested.InvokeAsync(() => { module.VerifyInvoke("closeModal"); });
+            キャンセル.IsCompleted.Should().BeFalse();
+            操作の通知.Should().BeEmpty();
+            閉じる処理.SetVoidResult();
+            終了完了 = true;
+            await キャンセル.WaitAsync(TimeSpan.FromSeconds(1), Xunit.TestContext.Current.CancellationToken);
+
+            操作の通知.Should().Equal("キャンセル");
+        }
+        finally
+        {
+            if (!表示完了) 表示処理.SetVoidResult();
+            if (!終了完了) 閉じる処理.SetVoidResult();
+            if (キャンセル is not null)
+            {
+#pragma warning disable xUnit1051 // テストが取り消されても、解放後の処理を待ちます。
+                await Task.WhenAny(キャンセル, Task.Delay(TimeSpan.FromSeconds(1), CancellationToken.None));
+#pragma warning restore xUnit1051
+                if (キャンセル.IsFaulted) _ = キャンセル.Exception;
+            }
+        }
+    }
+
+    /// <summary>表示と終了を保留し、終了のJavaScript呼び出しを待てるダイアログを描画します。</summary>
+    (IRenderedComponent<ProjectRegistrationDialog> Dialog, JSRuntimeInvocationHandler Show,
+        JSRuntimeInvocationHandler Close, Task CloseCalled)
+        ArrangeForモーダル表示の完了前にキャンセルすると表示後に閉じて親へ一度通知します()
+    {
+        var show = module.SetupVoid(モーダルを開くJS関数, _ => true);
+        var closeCalled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var close = module.SetupVoid("closeModal", _ =>
+        {
+            closeCalled.TrySetResult();
+            return true;
+        });
+        return (Arrangeダイアログ(), show, close, closeCalled.Task);
+    }
+
+    /// <summary>登録ダイアログの cancel イベントを親に一度通知することを確かめます。</summary>
+    [Fact]
+    public void 登録ダイアログがcancelイベントを受けるとキャンセルを親へ一度通知します()
+    {
+        var tested = Arrangeダイアログ();
+
+        tested.Find("dialog").TriggerEvent("oncancel", EventArgs.Empty);
+
+        操作の通知.Should().Equal("キャンセル");
+    }
+
     /// <summary>ケース内で描画したコンポーネントとその描画環境を解放します。</summary>
     public void Dispose() => context.Dispose();
+
+    /// <summary>モーダルを閉じる処理を後から完了できるようにして描画します。</summary>
+    (IRenderedComponent<ProjectRegistrationDialog> Dialog, JSRuntimeInvocationHandler Close)
+        Arrange終了待ちのダイアログ()
+    {
+        var close = module.SetupVoid("closeModal", _ => true);
+        return (Arrangeダイアログ(), close);
+    }
 
     /// <summary>下書きと失敗状態を指定し、親への入力・ボタン操作通知を記録するフォームを描画します。</summary>
     /// <param name="projectName">名前入力欄に表示する登録フォームの下書き。</param>
@@ -120,5 +244,7 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
                 .Add(it => it.IsRegistrationFailed, isRegistrationFailed)
                 .Add(it => it.ProjectNameChanged, 名前の通知.Add)
                 .Add(it => it.OnRegister, () => 操作の通知.Add("登録"))
+                .Add(it => it.IsRegistrationOpen, () => true)
+                .Add(it => it.OnRegistrationCompleted, () => { })
                 .Add(it => it.OnCancel, () => 操作の通知.Add("キャンセル")));
 }
