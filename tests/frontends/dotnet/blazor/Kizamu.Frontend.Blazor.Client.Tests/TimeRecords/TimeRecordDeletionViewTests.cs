@@ -23,13 +23,15 @@ public sealed class TimeRecordDeletionViewTests : IDisposable
         new(Guid.NewGuid(), DateTimeOffset.Parse("2026-08-01T09:00:00Z"), DateTimeOffset.Parse("2026-08-01T10:30:00Z"));
     /// <summary>ケースごとにコンポーネントと依存サービスを分離する描画環境です。</summary>
     readonly BunitContext context = new();
+    /// <summary>確認ダイアログを開くJavaScriptモジュールの呼び出しを記録します。</summary>
+    readonly BunitJSModuleInterop module;
     /// <summary>二件の終了済みの記録を返し、削除と復元の要求を観測する記録サービスです。</summary>
     readonly Mock<ITimeRecordGateway> service;
 
     /// <summary>ケース中の操作と検証に使い回す、二件の記録を表示した記録画面です。</summary>
     IRenderedComponent<TimeRecorderView> Tested => field ??= Arrange記録画面の描画();
 
-    /// <summary>削除と復元が成功する記録サービスと、確認ダイアログを開ける描画環境を用意します。</summary>
+    /// <summary>削除と復元が成功する記録サービスと、確認ダイアログを開く呼び出しを観測できる描画環境を用意します。</summary>
     public TimeRecordDeletionViewTests()
     {
         service = 一覧を返す記録サービスを用意する([前の記録, 対象の記録]);
@@ -37,17 +39,20 @@ public sealed class TimeRecordDeletionViewTests : IDisposable
         service.Setup(it => it.RestoreTimeRecordAsync(It.IsAny<TimeRecord>())).Returns(Task.CompletedTask);
         context.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(DateTimeOffset.Parse("2026-08-01T11:00:00Z")));
         context.JSInterop.Mode = JSRuntimeMode.Loose;
+        module = context.JSInterop.SetupModule();
     }
 
-    /// <summary>二行目の削除ボタンを押すと、その行の開始・終了時刻を示す確認が開くことを確かめます。</summary>
+    /// <summary>二行目の削除ボタンを押すと、その行の開始・終了時刻を示す確認をモーダルとして開くようJavaScriptに一度依頼することを確かめます。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
-    [Fact(Skip = "[記録の削除・表示 1] 一覧の行に削除ボタンと確認ダイアログを追加するときに解除します。")]
+    [Fact]
     public async Task 記録の行の削除ボタンを押すとその記録の時刻を示す確認が開きます()
     {
         await 対象の行の削除ボタンを押す();
 
         Tested.FindAll("[role=dialog] time").Select(it => DateTimeOffset.Parse(it.GetAttribute("datetime") ?? ""))
             .Should().Equal(対象の記録.StartedAt, 対象の記録.EndedAt!.Value);
+        module.VerifyInvoke("showModal").Arguments.Should().ContainSingle()
+            .Which.ShouldBeElementReferenceTo(Tested.Find("[role=dialog]"));
         service.ShouldHaveReceivedAnyDeleteRequest(Times.Never());
     }
 

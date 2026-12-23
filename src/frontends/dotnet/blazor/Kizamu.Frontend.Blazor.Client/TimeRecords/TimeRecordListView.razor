@@ -9,14 +9,22 @@
             <li @key="record.Id">
                 <span class="record-status @(record.IsRecording ? "is-active" : "")" aria-hidden="true"></span>
                 <TimeRecordTimesView Record="record" />
+                <button class="record-delete-button" type="button" @onclick="() => deletingRecord = record">削除</button>
             </li>
         }
     </ul>
+    @if (deletingRecord is { } deleting)
+    {
+        <TimeRecordDeletionDialog Record="deleting" />
+    }
 </section>
 
 @code {
     /// <summary>このコンポーネントの領域とその見出しを結び付ける固有のIDです。</summary>
     readonly string titleId = $"records-title-{Guid.NewGuid():N}";
+
+    /// <summary>削除の確認を開いている記録です。確認を開いていなければ <see langword="null"/> です。</summary>
+    TimeRecord? deletingRecord;
 
     /// <summary>一覧に表示する記録を取得または設定します。渡された順序で表示します。</summary>
     [Parameter, EditorRequired]

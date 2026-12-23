@@ -1,0 +1,32 @@
+@using Microsoft.JSInterop
+@inject IJSRuntime JS
+
+<dialog @ref="dialog" class="project-dialog" role="dialog" aria-labelledby="@titleId">
+    <h2 id="@titleId">記録を削除</h2>
+    <TimeRecordTimesView Record="Record" />
+</dialog>
+
+@code {
+    /// <summary>ブラウザーの標準モーダルとして開く要素です。</summary>
+    ElementReference dialog;
+
+    /// <summary>この確認ダイアログの見出しを指すIDです。描画ごとに一意にし、同時に表示する要素との参照の取り違えを防ぎます。</summary>
+    readonly string titleId = $"time-record-deletion-{Guid.NewGuid():N}-title";
+
+    /// <summary>削除の対象として開始・終了時刻を示す作業記録を取得または設定します。</summary>
+    [Parameter, EditorRequired]
+    public TimeRecord Record { get; set; } = default!;
+
+    /// <summary>初回描画後に、ブラウザーの標準モーダルとして確認ダイアログを開きます。</summary>
+    /// <param name="firstRender">コンポーネントの初回描画かを示します。</param>
+    /// <returns>モーダル表示の依頼が完了した時点で完了するタスク。</returns>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "BL0016",
+        Justification = "DOMに描画された標準ダイアログを開くために必要なJavaScript interopです。")]
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./project-registration-dialog.js");
+        await module.InvokeVoidAsync("showModal", dialog);
+    }
+}
