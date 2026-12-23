@@ -82,3 +82,6 @@ public sealed class ProjectNotOwnedException : Exception;
 
 /// <summary>利用者が所有しない作業記録を操作の対象に指定したことを示します。</summary>
 public sealed class RecordNotOwnedException : Exception;
+
+/// <summary>利用者が直近に削除した記録ではないため元に戻せないことを示します。</summary>
+public sealed class RecordNotRestorableException : Exception;

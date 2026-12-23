@@ -10,6 +10,9 @@ export class User {
   /** 本人の作業記録。 */
   private readonly records: TimeRecord[] = []
 
+  /** 本人が直近に削除した作業記録。次の削除で置き換えられ、未削除の場合は null。 */
+  private lastDeletedRecord: TimeRecord | null = null
+
   /**
    * 利用者別のプロジェクトと記録を照合するための利用者を作成します。
    * @param id 同じ利用者を複数の操作にまたがって識別する値。
@@ -58,19 +61,23 @@ export class User {
   /**
    * 本人の作業記録を一覧から削除します。
    * 本人の一覧にない記録を指定すると RecordNotOwnedError を送出し、本人の一覧は変えません。
+   * 削除した記録は直近の一件として保持し、以前の一件は置き換えます。
    * @param record 削除する本人の作業記録。記録中の記録も指定できます。
    * @throws RecordNotOwnedError 記録が本人の一覧にない場合。
    */
   deleteRecord(record: TimeRecord): void {
     this.records.splice(this.indexOfOwnRecord(record), 1)
+    this.lastDeletedRecord = record
   }
 
   /**
-   * 削除した本人の作業記録を、削除前の識別子・時刻・所属を保って本人の一覧に戻します。
-   * 現時点では所有や重なりを検査せず、指定された記録を一覧に加えます。
-   * @param record 元に戻す、削除した本人の作業記録。値をそのまま一覧に加えます。
+   * 直近に削除した本人の作業記録を、削除前の識別子・時刻・所属を保って本人の一覧に戻します。
+   * 指定された記録が直近に削除した一件でない場合は RecordNotRestorableError を送出し、本人の一覧は変えません。所有や重なりは検査しません。
+   * @param record 元に戻す、直近に削除した本人の作業記録。値をそのまま一覧に加えます。
+   * @throws RecordNotRestorableError 記録が直近に削除した一件でない場合。
    */
   restoreRecord(record: TimeRecord): void {
+    if (record !== this.lastDeletedRecord) throw new RecordNotRestorableError()
     this.records.push(record)
   }
 
@@ -103,3 +110,6 @@ export class ProjectNotOwnedError extends Error {}
 
 /** 利用者が所有しない作業記録を操作の対象に指定したことを示します。 */
 export class RecordNotOwnedError extends Error {}
+
+/** 利用者が直近に削除した記録ではないため元に戻せないことを示します。 */
+export class RecordNotRestorableError extends Error {}

@@ -1,6 +1,6 @@
 import { Temporal } from 'temporal-polyfill'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { Project, TimeRecord, User, RecordNotOwnedError } from 'kizamu-domain-typescript'
+import { Project, TimeRecord, User, RecordNotOwnedError, RecordNotRestorableError } from 'kizamu-domain-typescript'
 
 /** 削除の対象になる記録の開始時刻。 */
 const 開始時刻 = Temporal.Instant.from('2026-08-01T09:00:00Z')
@@ -68,8 +68,7 @@ describe('利用者による記録の削除と復元', () => {
     tested.timeRecords().map(record => record.isRecording).should.deep.equal([true])
   })
 
-  // [記録の削除・利用者 6] 復元の対象を直近の削除一件に限るときに、仮の失敗型を本物の型へ置き換えて解除します。
-  it.skip('別の記録を削除した後は前に削除した記録を元に戻せません', () => {
+  it('別の記録を削除した後は前に削除した記録を元に戻せません', () => {
     const 先に削除した記録 = arrangeEndedRecord()
     const 直近に削除した記録 = arrangeEndedRecord()
     tested.deleteRecord(先に削除した記録)
@@ -80,7 +79,7 @@ describe('利用者による記録の削除と復元', () => {
     tested.timeRecords().should.toStrictEqual([])
   })
 
-  // [記録の削除・利用者 7] 復元した記録を復元の対象から外すときに、仮の失敗型を本物の型へ置き換えて解除します。
+  // [記録の削除・利用者 7] 復元した記録を復元の対象から外すときに解除します。
   it.skip('一度元に戻した記録をもう一度戻すことはできず一覧の記録は一件のままです', () => {
     const 記録 = arrangeEndedRecord()
     tested.deleteRecord(記録)
@@ -91,7 +90,7 @@ describe('利用者による記録の削除と復元', () => {
     tested.timeRecords().should.toStrictEqual([記録])
   })
 
-  // [記録の削除・利用者 8] 他人が削除した記録の復元を拒否するときに、仮の失敗型を本物の型へ置き換えて解除します。
+  // [記録の削除・利用者 8] 他人が削除した記録の復元を拒否するときに解除します。
   it.skip('別の利用者は本人が削除した記録を元に戻せません', () => {
     const 記録 = arrangeEndedRecord()
     tested.deleteRecord(記録)
@@ -155,9 +154,6 @@ describe('利用者による記録の削除と復元', () => {
     return tested.endRecording(tested.startRecording(開始時刻, project), 終了時刻)
   }
 })
-
-/** 利用者が直近に削除した記録ではないため元に戻せないことを示す、仮の失敗型。 */
-class RecordNotRestorableError extends Error {}
 
 /** 同じ所属の別の記録と時間が重なることを示す、仮の失敗型。 */
 class RecordOverlapError extends Error {}

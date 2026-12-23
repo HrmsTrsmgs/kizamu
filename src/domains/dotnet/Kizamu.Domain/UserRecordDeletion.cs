@@ -3,20 +3,28 @@ namespace Kizamu.Domain;
 // Userの削除と復元の操作を定義する部分です。型の説明は User.cs にあります。
 public sealed partial record User
 {
+    /// <summary>本人が直近に削除した作業記録を保持します。次の削除で置き換えられ、未削除の場合は null です。</summary>
+    TimeRecord? lastDeletedRecord;
+
     /// <summary>本人の作業記録を一覧から削除します。</summary>
     /// <param name="record">削除する本人の作業記録。記録中の記録も指定できます。</param>
-    /// <remarks>本人の一覧にない記録を指定すると <see cref="RecordNotOwnedException"/> を送出し、本人の一覧は変えません。</remarks>
+    /// <remarks>本人の一覧にない記録を指定すると <see cref="RecordNotOwnedException"/> を送出し、本人の一覧は変えません。削除した記録は直近の一件として保持し、以前の一件は置き換えます。</remarks>
     /// <exception cref="RecordNotOwnedException">記録が本人の一覧にありません。</exception>
     public void DeleteRecord(TimeRecord record)
     {
         records.RemoveAt(IndexOfOwnRecord(record));
+        lastDeletedRecord = record;
     }
 
-    /// <summary>削除した本人の作業記録を、削除前の識別子・時刻・所属を保って本人の一覧に戻します。</summary>
-    /// <param name="record">元に戻す、削除した本人の作業記録。値をそのまま一覧に加えます。</param>
-    /// <remarks>現時点では所有や重なりを検査せず、指定された記録を一覧に加えます。</remarks>
+    /// <summary>直近に削除した本人の作業記録を、削除前の識別子・時刻・所属を保って本人の一覧に戻します。</summary>
+    /// <param name="record">元に戻す、直近に削除した本人の作業記録。値をそのまま一覧に加えます。</param>
+    /// <remarks>指定された記録が直近に削除した一件でない場合は <see cref="RecordNotRestorableException"/> を送出し、本人の一覧は変えません。所有や重なりは検査しません。</remarks>
+    /// <exception cref="RecordNotRestorableException">記録が直近に削除した一件ではありません。</exception>
     public void RestoreRecord(TimeRecord record)
     {
+        if (record != lastDeletedRecord)
+            throw new RecordNotRestorableException();
+
         records.Add(record);
     }
 }

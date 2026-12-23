@@ -83,7 +83,7 @@ public sealed class UserRecordDeletionTests
     }
 
     /// <summary>復元できるのは直近に削除した一件だけで、その前に削除した記録は戻らないことを確かめます。</summary>
-    [Fact(Skip = "[記録の削除・利用者 6] 復元の対象を直近の削除一件に限るときに、仮の失敗型を本物の型へ置き換えて解除します。")]
+    [Fact]
     public void 別の記録を削除した後は前に削除した記録を元に戻せません()
     {
         var 先に削除した記録 = Arrange終了済みの記録();
@@ -98,7 +98,7 @@ public sealed class UserRecordDeletionTests
     }
 
     /// <summary>元に戻した記録は復元の対象から外れ、一覧に重複しないことを確かめます。</summary>
-    [Fact(Skip = "[記録の削除・利用者 7] 復元した記録を復元の対象から外すときに、仮の失敗型を本物の型へ置き換えて解除します。")]
+    [Fact(Skip = "[記録の削除・利用者 7] 復元した記録を復元の対象から外すときに解除します。")]
     public void 一度元に戻した記録をもう一度戻すことはできず一覧の記録は一件のままです()
     {
         var 記録 = Arrange終了済みの記録();
@@ -112,7 +112,7 @@ public sealed class UserRecordDeletionTests
     }
 
     /// <summary>本人が削除した記録を他人は戻せず、どちらの一覧にも現れないことを確かめます。</summary>
-    [Fact(Skip = "[記録の削除・利用者 8] 他人が削除した記録の復元を拒否するときに、仮の失敗型を本物の型へ置き換えて解除します。")]
+    [Fact(Skip = "[記録の削除・利用者 8] 他人が削除した記録の復元を拒否するときに解除します。")]
     public void 別の利用者は本人が削除した記録を元に戻せません()
     {
         var 記録 = Arrange終了済みの記録();
@@ -185,9 +185,6 @@ public sealed class UserRecordDeletionTests
     TimeRecord Arrange終了済みの記録(Project? project = null) =>
         tested.EndRecording(tested.StartRecording(開始時刻, project), 終了時刻);
 }
-
-/// <summary>利用者が直近に削除した記録ではないため元に戻せないことを示す、仮の失敗型です。</summary>
-sealed class RecordNotRestorableException : Exception;
 
 /// <summary>同じ所属の別の記録と時間が重なることを示す、仮の失敗型です。</summary>
 sealed class RecordOverlapException : Exception;
