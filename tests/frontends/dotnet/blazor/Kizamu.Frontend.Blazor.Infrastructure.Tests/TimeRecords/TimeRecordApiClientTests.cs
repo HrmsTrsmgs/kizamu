@@ -468,6 +468,18 @@ public sealed class TimeRecordApiClientTests : IDisposable
         (await 操作.Should().ThrowAsync<HttpRequestException>()).Which.StatusCode.Should().Be(HttpStatusCode.Conflict);
     }
 
+    /// <summary>記録の復元APIが認証を拒否すると再ログインが必要なことを呼び出し元へ通知します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact]
+    public async Task 記録の復元APIが認証を拒否すると再ログインが必要なことを呼び出し元へ通知します()
+    {
+        Arrange本文のない応答(HttpStatusCode.Unauthorized);
+
+        var 操作 = () => tested.RestoreTimeRecordAsync(記録中の記録);
+
+        await 操作.Should().ThrowAsync<AuthenticationRequiredException>();
+    }
+
     /// <summary>このテストケースが所有するHTTPクライアントを解放します。</summary>
     public void Dispose() => client.Dispose();
 
