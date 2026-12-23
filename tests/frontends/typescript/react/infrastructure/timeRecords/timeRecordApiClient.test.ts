@@ -304,4 +304,10 @@ describe('timeRecordApiClient', () => {
     await 操作.should.rejects.not.toThrow(AuthenticationRequiredError)
     http.request.should.have.callCount(1)
   })
+
+  it('記録の復元APIが認証を拒否すると再ログインが必要なことを呼び出し元へ通知します', async () => {
+    http.arrangeResponse(null, HttpStatus.HTTP_STATUS_UNAUTHORIZED)
+
+    await tested.restoreTimeRecord(記録中の記録).should.rejects.toThrow(AuthenticationRequiredError)
+  })
 })
