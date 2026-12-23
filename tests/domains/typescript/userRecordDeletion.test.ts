@@ -32,8 +32,7 @@ describe('利用者による記録の削除と復元', () => {
     tested.timeRecords().should.toStrictEqual([残す記録])
   })
 
-  // [記録の削除・利用者 2] Userに本人の記録の削除を追加するときに、仮の入口を本物の操作へ置き換えて解除します。
-  it.skip('進行中の記録を削除すると本人の一覧からなくなります', () => {
+  it('進行中の記録を削除すると本人の一覧からなくなります', () => {
     const 進行中の記録 = tested.startRecording(開始時刻, 開発)
 
     tested.deleteRecord(進行中の記録)

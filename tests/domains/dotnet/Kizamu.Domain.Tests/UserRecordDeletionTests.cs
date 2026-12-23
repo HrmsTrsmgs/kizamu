@@ -36,7 +36,7 @@ public sealed class UserRecordDeletionTests
     }
 
     /// <summary>終了していない記録も、終了させずに削除できることを確かめます。</summary>
-    [Fact(Skip = "[記録の削除・利用者 2] Userに本人の記録の削除を追加するときに、仮の入口を本物の操作へ置き換えて解除します。")]
+    [Fact]
     public void 進行中の記録を削除すると本人の一覧からなくなります()
     {
         var 進行中の記録 = tested.StartRecording(開始時刻, 開発);
