@@ -87,11 +87,15 @@ public sealed class TimeRecordApiClient(HttpClient client, string token) : ITime
         await AuthenticatedJsonApiClient.SendAsync(client, token, request);
     }
 
-    /// <summary>直近に削除した記録の復元を要求します。</summary>
+    /// <summary>直近に削除した記録の復元を要求します。HTTPステータスは判定せず、応答を受信した時点で完了します。</summary>
     /// <param name="record">元に戻す作業記録。</param>
-    /// <returns>復元が確定した時点で完了するタスク。</returns>
-    /// <exception cref="NotImplementedException">未実装のため常に送出します。</exception>
-    public Task RestoreTimeRecordAsync(TimeRecord record) => throw new NotImplementedException();
+    /// <returns>サーバーから応答を受信した時点で完了するタスク。</returns>
+    /// <exception cref="HttpRequestException">通信に失敗した場合。</exception>
+    public async Task RestoreTimeRecordAsync(TimeRecord record)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"api/time-records/{record.Id}/restore");
+        await AuthenticatedJsonApiClient.SendAsync(client, token, request);
+    }
 
     /// <summary>指定した記録APIへ現在の利用者の認証付きHTTP要求を指定があれば本文を付けて送り、成功時はJSON応答を指定の型で返します。要求と本文はこの処理で破棄します。</summary>
     /// <typeparam name="T">記録APIの成功応答を読み取る型。</typeparam>

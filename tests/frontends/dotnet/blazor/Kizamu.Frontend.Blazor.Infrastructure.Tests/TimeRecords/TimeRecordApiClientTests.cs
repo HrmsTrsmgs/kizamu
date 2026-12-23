@@ -422,7 +422,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
 
     /// <summary>削除した記録の復元では指定した記録IDの復元APIへの認証付きPOST要求だけを一度送ります。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
-    [Fact(Skip = "[記録の削除・画面の通信 2] TimeRecordApiClientに削除した記録の復元を追加するときに解除します。")]
+    [Fact]
     public async Task 削除した作業記録の復元には指定した記録IDの復元APIへPOST要求を送ります()
     {
         Arrange本文のない応答(HttpStatusCode.NoContent);

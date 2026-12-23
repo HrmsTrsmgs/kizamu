@@ -268,8 +268,7 @@ describe('timeRecordApiClient', () => {
     })
   })
 
-  // [記録の削除・画面の通信 2] timeRecordApiClientに削除した記録の復元を追加するときに解除します。
-  it.skip('削除した記録の復元では指定した記録IDの復元APIへ認証付きのPOST要求を送ります', async () => {
+  it('削除した記録の復元では指定した記録IDの復元APIへ認証付きのPOST要求を送ります', async () => {
     http.arrangeResponse(null, HttpStatus.HTTP_STATUS_NO_CONTENT)
 
     await tested.restoreTimeRecord(記録中の記録)
