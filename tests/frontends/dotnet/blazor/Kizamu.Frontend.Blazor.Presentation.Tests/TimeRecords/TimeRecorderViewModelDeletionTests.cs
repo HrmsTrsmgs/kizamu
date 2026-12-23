@@ -58,6 +58,20 @@ public sealed class TimeRecorderViewModelDeletionTests
         tested.CanOperate.Should().BeTrue();
     }
 
+    /// <summary>進行中の記録の削除では、終了を要求せずに削除を一度要求し、対象が一覧からなくなることを確かめます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact]
+    public async Task 進行中の記録を削除すると終了を要求せずに削除を要求し一覧からなくなります()
+    {
+        await Arrange初回一覧([前の記録, 進行中の記録]);
+
+        await tested.DeleteRecordAsync(進行中の記録);
+
+        service.DeleteRequests.Should().Equal(進行中の記録);
+        service.EndRequests.Should().BeEmpty();
+        tested.Records.Should().Equal(前の記録);
+    }
+
     /// <summary>別の操作の応答を待つ間は、削除の要求を送らないことを確かめます。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact(Skip = "[記録の削除・画面の状態 3] 操作できない間の削除を抑止するときに解除します。")]

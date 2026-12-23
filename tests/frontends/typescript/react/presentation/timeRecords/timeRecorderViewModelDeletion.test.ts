@@ -46,6 +46,16 @@ describe('TimeRecorderViewModelでの記録の削除と復元', () => {
     tested.getSnapshot().should.include({ activeRecord: null, canOperate: true })
   })
 
+  it('進行中の記録を削除すると終了を要求せずに削除を要求し一覧からなくなります', async () => {
+    await arrangeLoadedRecords([前の記録, 進行中の記録])
+
+    await tested.deleteRecord(進行中の記録)
+
+    service.deleteTimeRecord.should.have.been.calledOnceWith(進行中の記録)
+    service.endTimeRecord.should.have.callCount(0)
+    tested.getSnapshot().records.should.toStrictEqual([前の記録])
+  })
+
   // [記録の削除・画面の状態 3] 操作できない間の削除を抑止するときに解除します。
   it.skip('記録開始の応答を待つ間は記録の削除を要求しません', async () => {
     await arrangeLoadedRecords([対象の記録])
