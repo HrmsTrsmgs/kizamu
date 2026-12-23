@@ -203,7 +203,7 @@ public sealed class TimeRecordSearchCriteriaTests
     }
 
     /// <summary>未指定を指定した後に期間の終わりを加えても所属のない記録は検索に一致します。</summary>
-    [Fact(Skip = "記録検索・C#のDomain 27: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void 未指定を指定した後に期間の終わりを加えても所属のない記録は検索に一致します()
     {
         tested.BelongingTo(null).StartedBefore(期間の終わり).Matches(Arrange記録()).Should().BeTrue();
