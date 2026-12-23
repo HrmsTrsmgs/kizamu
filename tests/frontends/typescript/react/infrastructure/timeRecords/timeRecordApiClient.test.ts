@@ -279,8 +279,7 @@ describe('timeRecordApiClient', () => {
     })
   })
 
-  // [記録の削除・画面の通信 3] timeRecordApiClientに記録の削除を追加するときに解除します。
-  it.skip('記録の削除APIの応答がHTTP Not Foundなら再ログイン以外のエラーを返します', async () => {
+  it('記録の削除APIの応答がHTTP Not Foundなら再ログイン以外のエラーを返します', async () => {
     http.arrangeResponse(null, HttpStatus.HTTP_STATUS_NOT_FOUND)
 
     const 操作 = tested.deleteTimeRecord(記録中の記録)
