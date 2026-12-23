@@ -257,8 +257,7 @@ describe('timeRecordApiClient', () => {
     await tested.endTimeRecord(記録中の記録).should.rejects.toThrow()
   })
 
-  // [記録の削除・画面の通信 1] timeRecordApiClientに記録の削除を追加するときに解除します。
-  it.skip('記録の削除では指定した記録IDの記録APIへ認証付きのDELETE要求を送ります', async () => {
+  it('記録の削除では指定した記録IDの記録APIへ認証付きのDELETE要求を送ります', async () => {
     http.arrangeResponse(null, HttpStatus.HTTP_STATUS_NO_CONTENT)
 
     await tested.deleteTimeRecord(記録中の記録)

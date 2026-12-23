@@ -410,7 +410,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
 
     /// <summary>記録の削除では指定した記録IDの記録APIへの認証付きDELETE要求だけを一度送ります。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
-    [Fact(Skip = "[記録の削除・画面の通信 1] TimeRecordApiClientに記録の削除を追加するときに解除します。")]
+    [Fact]
     public async Task 作業記録の削除には指定した記録IDの記録APIへDELETE要求を送ります()
     {
         Arrange本文のない応答(HttpStatusCode.NoContent);

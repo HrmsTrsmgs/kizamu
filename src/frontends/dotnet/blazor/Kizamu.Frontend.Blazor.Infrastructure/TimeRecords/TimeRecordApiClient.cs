@@ -77,11 +77,15 @@ public sealed class TimeRecordApiClient(HttpClient client, string token) : ITime
         return TimeRecordResponseMapper.ToDomain(response);
     }
 
-    /// <summary>指定した記録の削除を要求します。</summary>
+    /// <summary>指定した記録の削除を要求します。HTTPステータスは判定せず、応答を受信した時点で完了します。</summary>
     /// <param name="record">削除する作業記録。</param>
-    /// <returns>削除が確定した時点で完了するタスク。</returns>
-    /// <exception cref="NotImplementedException">未実装のため常に送出します。</exception>
-    public Task DeleteTimeRecordAsync(TimeRecord record) => throw new NotImplementedException();
+    /// <returns>サーバーから応答を受信した時点で完了するタスク。</returns>
+    /// <exception cref="HttpRequestException">通信に失敗した場合。</exception>
+    public async Task DeleteTimeRecordAsync(TimeRecord record)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Delete, $"api/time-records/{record.Id}");
+        await AuthenticatedJsonApiClient.SendAsync(client, token, request);
+    }
 
     /// <summary>直近に削除した記録の復元を要求します。</summary>
     /// <param name="record">元に戻す作業記録。</param>

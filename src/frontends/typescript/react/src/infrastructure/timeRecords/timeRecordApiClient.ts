@@ -1,4 +1,4 @@
-import { requestAuthenticatedJson } from '../authentication/authenticatedJsonApiClient'
+import { requestAuthenticated, requestAuthenticatedJson } from '../authentication/authenticatedJsonApiClient'
 import type { TimeRecordGateway } from '../../presentation/timeRecords/timeRecordGateway'
 import { readTimeRecordListResponse, readTimeRecordResponse } from './timeRecordResponse'
 
@@ -40,12 +40,12 @@ export function createTimeRecordApiClient(token: string): TimeRecordGateway {
       return record
     },
     /**
-     * 指定した記録の削除を要求します。
+     * 指定した記録の削除を要求します。成功応答は本文を読まずに完了として扱います。
      * @param target 削除する時間記録。
-     * @returns 未実装のため常に拒否される Promise。
+     * @returns サーバーが削除を受理した時点で解決する Promise。再認証や失敗は拒否で伝えます。
      */
     async deleteTimeRecord(target) {
-      throw new Error(`記録 ${target.id} の削除は未実装です`)
+      await requestAuthenticated(`/api/time-records/${target.id}`, token, { method: 'DELETE' })
     },
     /**
      * 直近に削除した記録の復元を要求します。
