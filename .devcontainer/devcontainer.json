@@ -9,7 +9,14 @@
       "version": "24.18.0"
     },
     "ghcr.io/devcontainers/features/github-cli:1": {},
+    "ghcr.io/devcontainers/features/sshd:1": {},
     "ghcr.io/anthropics/devcontainer-features/claude-code:1.0": {}
+  },
+  "mounts": [
+    "source=claude-code-config-${devcontainerId},target=/home/vscode/.claude,type=volume"
+  ],
+  "containerEnv": {
+    "CLAUDE_CONFIG_DIR": "/home/vscode/.claude"
   },
   "forwardPorts": [5173, 5213, 5214],
   "portsAttributes": {
@@ -17,6 +24,7 @@
     "5213": { "label": "API" },
     "5214": { "label": "Blazor" }
   },
+  "onCreateCommand": "sudo chown vscode:vscode /home/vscode/.claude && sudo apt-get update && sudo apt-get install -y --no-install-recommends tmux",
   "postCreateCommand": "npm ci && dotnet tool restore && dotnet restore Kizamu.Blazor.slnx",
   "customizations": {
     "vscode": {
