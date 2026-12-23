@@ -11,15 +11,15 @@ const 記録の途中の時刻 = Temporal.Instant.from('2026-08-01T09:30:00Z')
 
 describe('利用者による記録の削除と復元', () => {
   /** 記録を所有し、削除と復元を行う本人。 */
-  let tested: UserRecordDeletionProposal
+  let tested: User
   /** 本人とは別の利用者。 */
-  let 別の利用者: UserRecordDeletionProposal
+  let 別の利用者: User
   /** 本人が登録した通常のプロジェクト。 */
   let 開発: Project
 
   beforeEach(() => {
-    tested = createUser('user-a')
-    別の利用者 = createUser('user-b')
+    tested = new User('user-a')
+    別の利用者 = new User('user-b')
     開発 = tested.registerProject('開発')
   })
 
@@ -50,8 +50,7 @@ describe('利用者による記録の削除と復元', () => {
     tested.timeRecords().should.toStrictEqual([本人の記録])
   })
 
-  // [記録の削除・利用者 4] Userに削除した記録の復元を追加するときに、仮の入口を本物の操作へ置き換えて解除します。
-  it.skip('削除した記録を元に戻すと識別子と時刻と所属を保って本人の一覧に戻ります', () => {
+  it('削除した記録を元に戻すと識別子と時刻と所属を保って本人の一覧に戻ります', () => {
     const 記録 = arrangeEndedRecord(開発)
     tested.deleteRecord(記録)
 
@@ -60,7 +59,7 @@ describe('利用者による記録の削除と復元', () => {
     tested.timeRecords().should.toStrictEqual([new TimeRecord(記録.id, 開始時刻, 終了時刻, 開発)])
   })
 
-  // [記録の削除・利用者 5] Userに削除した記録の復元を追加するときに、仮の入口を本物の操作へ置き換えて解除します。
+  // [記録の削除・利用者 5] 進行中に削除した記録の復元を確かめるときに解除します。
   it.skip('進行中に削除した記録を元に戻すと進行中のまま一覧に戻ります', () => {
     const 進行中の記録 = tested.startRecording(開始時刻, 開発)
     tested.deleteRecord(進行中の記録)
@@ -70,7 +69,7 @@ describe('利用者による記録の削除と復元', () => {
     tested.timeRecords().map(record => record.isRecording).should.deep.equal([true])
   })
 
-  // [記録の削除・利用者 6] 復元の対象を直近の削除一件に限るときに、仮の入口を本物の操作へ置き換えて解除します。
+  // [記録の削除・利用者 6] 復元の対象を直近の削除一件に限るときに、仮の失敗型を本物の型へ置き換えて解除します。
   it.skip('別の記録を削除した後は前に削除した記録を元に戻せません', () => {
     const 先に削除した記録 = arrangeEndedRecord()
     const 直近に削除した記録 = arrangeEndedRecord()
@@ -82,7 +81,7 @@ describe('利用者による記録の削除と復元', () => {
     tested.timeRecords().should.toStrictEqual([])
   })
 
-  // [記録の削除・利用者 7] 復元した記録を復元の対象から外すときに、仮の入口を本物の操作へ置き換えて解除します。
+  // [記録の削除・利用者 7] 復元した記録を復元の対象から外すときに、仮の失敗型を本物の型へ置き換えて解除します。
   it.skip('一度元に戻した記録をもう一度戻すことはできず一覧の記録は一件のままです', () => {
     const 記録 = arrangeEndedRecord()
     tested.deleteRecord(記録)
@@ -93,7 +92,7 @@ describe('利用者による記録の削除と復元', () => {
     tested.timeRecords().should.toStrictEqual([記録])
   })
 
-  // [記録の削除・利用者 8] 他人が削除した記録の復元を拒否するときに、仮の入口を本物の操作へ置き換えて解除します。
+  // [記録の削除・利用者 8] 他人が削除した記録の復元を拒否するときに、仮の失敗型を本物の型へ置き換えて解除します。
   it.skip('別の利用者は本人が削除した記録を元に戻せません', () => {
     const 記録 = arrangeEndedRecord()
     tested.deleteRecord(記録)
@@ -157,32 +156,6 @@ describe('利用者による記録の削除と復元', () => {
     return tested.endRecording(tested.startRecording(開始時刻, project), 終了時刻)
   }
 })
-
-/**
- * 記録の削除と復元のテストが前提とする、利用者の未実装の公開操作の仮の契約です。
- * 本物の操作が共有Domainに入ったら、対応する宣言をここから取り除きます。
- */
-interface UserRecordDeletionProposal extends User {
-  /**
-   * 直近に削除した本人の記録を、削除前の内容のまま一覧に戻します。
-   * @param record 元に戻す記録。
-   * @throws {RecordNotRestorableError} 本人が直近に削除した記録ではない場合。
-   * @throws {RecordOverlapError} 同じ所属の別の記録と時間が重なる場合。
-   */
-  restoreRecord(record: TimeRecord): void
-}
-
-/**
- * 本物の利用者に未実装の操作の仮の入口を加えます。
- * 仮の入口は、呼び出した時点で実行時に失敗します。
- * @param id 利用者の識別子。
- * @returns 仮の入口を加えた利用者。
- */
-function createUser(id: string): UserRecordDeletionProposal {
-  return Object.assign(new User(id), {
-    restoreRecord(): void { throw new Error('記録の復元は未実装です') },
-  })
-}
 
 /** 利用者が直近に削除した記録ではないため元に戻せないことを示す、仮の失敗型。 */
 class RecordNotRestorableError extends Error {}

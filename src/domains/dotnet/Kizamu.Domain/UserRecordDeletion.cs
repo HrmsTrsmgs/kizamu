@@ -1,6 +1,6 @@
 namespace Kizamu.Domain;
 
-// Userの削除操作を定義する部分です。型の説明は User.cs にあります。
+// Userの削除と復元の操作を定義する部分です。型の説明は User.cs にあります。
 public sealed partial record User
 {
     /// <summary>本人の作業記録を一覧から削除します。</summary>
@@ -10,5 +10,13 @@ public sealed partial record User
     public void DeleteRecord(TimeRecord record)
     {
         records.RemoveAt(IndexOfOwnRecord(record));
+    }
+
+    /// <summary>削除した本人の作業記録を、削除前の識別子・時刻・所属を保って本人の一覧に戻します。</summary>
+    /// <param name="record">元に戻す、削除した本人の作業記録。値をそのまま一覧に加えます。</param>
+    /// <remarks>現時点では所有や重なりを検査せず、指定された記録を一覧に加えます。</remarks>
+    public void RestoreRecord(TimeRecord record)
+    {
+        records.Add(record);
     }
 }

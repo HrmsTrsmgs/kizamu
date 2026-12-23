@@ -59,7 +59,7 @@ public sealed class UserRecordDeletionTests
     }
 
     /// <summary>終了済みの記録を元に戻すと、削除前と同じ識別子、時刻、所属を持つことを確かめます。</summary>
-    [Fact(Skip = "[記録の削除・利用者 4] Userに削除した記録の復元を追加するときに、仮の入口を本物の操作へ置き換えて解除します。")]
+    [Fact]
     public void 削除した記録を元に戻すと識別子と時刻と所属を保って本人の一覧に戻ります()
     {
         var 記録 = Arrange終了済みの記録(開発);
@@ -71,7 +71,7 @@ public sealed class UserRecordDeletionTests
     }
 
     /// <summary>進行中に削除した記録は、終了時刻が付かずに戻ることを確かめます。</summary>
-    [Fact(Skip = "[記録の削除・利用者 5] Userに削除した記録の復元を追加するときに、仮の入口を本物の操作へ置き換えて解除します。")]
+    [Fact(Skip = "[記録の削除・利用者 5] 進行中に削除した記録の復元を確かめるときに解除します。")]
     public void 進行中に削除した記録を元に戻すと進行中のまま一覧に戻ります()
     {
         var 進行中の記録 = tested.StartRecording(開始時刻, 開発);
@@ -83,7 +83,7 @@ public sealed class UserRecordDeletionTests
     }
 
     /// <summary>復元できるのは直近に削除した一件だけで、その前に削除した記録は戻らないことを確かめます。</summary>
-    [Fact(Skip = "[記録の削除・利用者 6] 復元の対象を直近の削除一件に限るときに、仮の入口を本物の操作へ置き換えて解除します。")]
+    [Fact(Skip = "[記録の削除・利用者 6] 復元の対象を直近の削除一件に限るときに、仮の失敗型を本物の型へ置き換えて解除します。")]
     public void 別の記録を削除した後は前に削除した記録を元に戻せません()
     {
         var 先に削除した記録 = Arrange終了済みの記録();
@@ -98,7 +98,7 @@ public sealed class UserRecordDeletionTests
     }
 
     /// <summary>元に戻した記録は復元の対象から外れ、一覧に重複しないことを確かめます。</summary>
-    [Fact(Skip = "[記録の削除・利用者 7] 復元した記録を復元の対象から外すときに、仮の入口を本物の操作へ置き換えて解除します。")]
+    [Fact(Skip = "[記録の削除・利用者 7] 復元した記録を復元の対象から外すときに、仮の失敗型を本物の型へ置き換えて解除します。")]
     public void 一度元に戻した記録をもう一度戻すことはできず一覧の記録は一件のままです()
     {
         var 記録 = Arrange終了済みの記録();
@@ -112,7 +112,7 @@ public sealed class UserRecordDeletionTests
     }
 
     /// <summary>本人が削除した記録を他人は戻せず、どちらの一覧にも現れないことを確かめます。</summary>
-    [Fact(Skip = "[記録の削除・利用者 8] 他人が削除した記録の復元を拒否するときに、仮の入口を本物の操作へ置き換えて解除します。")]
+    [Fact(Skip = "[記録の削除・利用者 8] 他人が削除した記録の復元を拒否するときに、仮の失敗型を本物の型へ置き換えて解除します。")]
     public void 別の利用者は本人が削除した記録を元に戻せません()
     {
         var 記録 = Arrange終了済みの記録();
@@ -184,25 +184,6 @@ public sealed class UserRecordDeletionTests
     /// <returns>本人の一覧にある終了済みの記録。</returns>
     TimeRecord Arrange終了済みの記録(Project? project = null) =>
         tested.EndRecording(tested.StartRecording(開始時刻, project), 終了時刻);
-}
-
-/// <summary>
-/// 記録の削除と復元のテストが前提とする、利用者の未実装の公開操作の仮の入口です。
-/// 本物の操作がKizamu.Domainに入ったら、対応する宣言をここから取り除きます。
-/// </summary>
-static class UserRecordDeletionProposals
-{
-    /// <summary>本人の記録を操作する仮の入口をまとめます。</summary>
-    /// <param name="self">記録を所有する本人。</param>
-    extension(User self)
-    {
-        /// <summary>直近に削除した本人の記録を、削除前の内容のまま一覧に戻します。</summary>
-        /// <param name="record">元に戻す記録。</param>
-        /// <exception cref="RecordNotRestorableException">本人が直近に削除した記録ではない場合。</exception>
-        /// <exception cref="RecordOverlapException">同じ所属の別の記録と時間が重なる場合。</exception>
-        /// <exception cref="NotImplementedException">仮の入口のため常に送出します。</exception>
-        public void RestoreRecord(TimeRecord record) => throw new NotImplementedException();
-    }
 }
 
 /// <summary>利用者が直近に削除した記録ではないため元に戻せないことを示す、仮の失敗型です。</summary>

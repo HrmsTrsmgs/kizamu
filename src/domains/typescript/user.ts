@@ -66,6 +66,15 @@ export class User {
   }
 
   /**
+   * 削除した本人の作業記録を、削除前の識別子・時刻・所属を保って本人の一覧に戻します。
+   * 現時点では所有や重なりを検査せず、指定された記録を一覧に加えます。
+   * @param record 元に戻す、削除した本人の作業記録。値をそのまま一覧に加えます。
+   */
+  restoreRecord(record: TimeRecord): void {
+    this.records.push(record)
+  }
+
+  /**
    * 本人の作業記録の一覧内の位置を取得します。
    * @param record 位置を調べる作業記録。同じインスタンスを一覧から探します。
    * @returns 一覧内の記録の位置。
