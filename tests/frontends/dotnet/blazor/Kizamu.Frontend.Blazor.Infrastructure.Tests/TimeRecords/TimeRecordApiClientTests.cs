@@ -446,7 +446,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
 
     /// <summary>記録の削除APIが認証を拒否すると再ログインが必要なことを呼び出し元へ通知します。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
-    [Fact(Skip = "[記録の削除・画面の通信 4] TimeRecordApiClientに記録の削除を追加するときに解除します。")]
+    [Fact]
     public async Task 記録の削除APIが認証を拒否すると再ログインが必要なことを呼び出し元へ通知します()
     {
         Arrange本文のない応答(HttpStatusCode.Unauthorized);
