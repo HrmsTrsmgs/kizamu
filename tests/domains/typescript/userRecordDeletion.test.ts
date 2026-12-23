@@ -59,8 +59,7 @@ describe('利用者による記録の削除と復元', () => {
     tested.timeRecords().should.toStrictEqual([new TimeRecord(記録.id, 開始時刻, 終了時刻, 開発)])
   })
 
-  // [記録の削除・利用者 5] 進行中に削除した記録の復元を確かめるときに解除します。
-  it.skip('進行中に削除した記録を元に戻すと進行中のまま一覧に戻ります', () => {
+  it('進行中に削除した記録を元に戻すと進行中のまま一覧に戻ります', () => {
     const 進行中の記録 = tested.startRecording(開始時刻, 開発)
     tested.deleteRecord(進行中の記録)
 

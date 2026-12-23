@@ -71,7 +71,7 @@ public sealed class UserRecordDeletionTests
     }
 
     /// <summary>進行中に削除した記録は、終了時刻が付かずに戻ることを確かめます。</summary>
-    [Fact(Skip = "[記録の削除・利用者 5] 進行中に削除した記録の復元を確かめるときに解除します。")]
+    [Fact]
     public void 進行中に削除した記録を元に戻すと進行中のまま一覧に戻ります()
     {
         var 進行中の記録 = tested.StartRecording(開始時刻, 開発);
