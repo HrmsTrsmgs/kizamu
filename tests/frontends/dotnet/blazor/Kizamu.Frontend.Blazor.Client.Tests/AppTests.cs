@@ -618,7 +618,7 @@ public sealed class AppTests : IDisposable
     {
         var dialogFactory = context.ComponentFactories.Single(it => it.CanCreate(typeof(ProjectRegistrationDialog)));
         context.ComponentFactories.Remove(dialogFactory);
-        return context.JSInterop.SetupModule("./project-registration-dialog.js");
+        return context.JSInterop.SetupModule("./modal-dialog.js");
     }
 
     /// <summary>認証結果ごとにどの記録サービスを使うかをテスト側で指定します。</summary>

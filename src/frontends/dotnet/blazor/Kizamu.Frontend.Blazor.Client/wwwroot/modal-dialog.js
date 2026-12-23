@@ -1,4 +1,4 @@
-/** ブラウザーの標準モーダルとして登録ダイアログを開きます。 */
+/** ブラウザーの標準モーダルとしてダイアログを開きます。 */
 export function showModal(dialog) {
   if (!dialog?.isConnected) return
 
@@ -6,7 +6,7 @@ export function showModal(dialog) {
   dialog.showModal()
 }
 
-/** ブラウザーの標準モーダルとして開いた登録ダイアログを閉じます。 */
+/** ブラウザーの標準モーダルとして開いたダイアログを閉じます。 */
 export function closeModal(dialog) {
   if (!dialog?.isConnected) return
 

@@ -10,7 +10,7 @@
     /// <summary>ブラウザーの標準モーダルとして開く要素です。</summary>
     ElementReference dialog;
 
-    /// <summary>この確認ダイアログの見出しを指すIDです。描画ごとに一意にし、同時に表示する要素との参照の取り違えを防ぎます。</summary>
+    /// <summary>この確認ダイアログの見出しを指すIDです。インスタンスごとに一意にし、同時に表示する要素との参照の取り違えを防ぎます。</summary>
     readonly string titleId = $"time-record-deletion-{Guid.NewGuid():N}-title";
 
     /// <summary>削除の対象として開始・終了時刻を示す作業記録を取得または設定します。</summary>
@@ -26,7 +26,7 @@
     {
         if (!firstRender) return;
 
-        await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./project-registration-dialog.js");
+        await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./modal-dialog.js");
         await module.InvokeVoidAsync("showModal", dialog);
     }
 }

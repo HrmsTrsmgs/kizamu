@@ -44,7 +44,7 @@ public sealed class ProjectRegistrationDialogTests : IDisposable
     /// <summary>ダイアログの表示を担当するJavaScriptモジュールをテスト用に設定します。</summary>
     public ProjectRegistrationDialogTests()
     {
-        module = context.JSInterop.SetupModule("./project-registration-dialog.js");
+        module = context.JSInterop.SetupModule("./modal-dialog.js");
         module.SetupVoid(モーダルを開くJS関数, _ => true).SetVoidResult();
         module.SetupVoid("closeModal", _ => true).SetVoidResult();
     }

@@ -74,7 +74,7 @@
     {
         if (!firstRender) return;
 
-        await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./project-registration-dialog.js");
+        await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./modal-dialog.js");
         if (disposed) return;
 
         modalOpening = module.InvokeVoidAsync("showModal", dialog).AsTask();
@@ -92,7 +92,7 @@
         Justification = "ブラウザーで標準モーダルを閉じるためのJavaScript interopです。")]
     async Task CloseAsync()
     {
-        await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./project-registration-dialog.js");
+        await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./modal-dialog.js");
         await module.InvokeVoidAsync("closeModal", dialog);
     }
 
