@@ -128,11 +128,13 @@ export class TimeRecorderViewModel {
   }
 
   /**
-   * 指定した記録の削除を要求し、応答が確定した後に一覧から取り除きます。元に戻す対象の設定は未実装です。
+   * 操作できる状態では指定した記録の削除を要求し、応答が確定した後に一覧から取り除きます。操作できない状態では要求せずに完了します。元に戻す対象の設定は未実装です。
    * @param record 画面が保持している削除対象の記録。
-   * @returns 削除要求と表示状態の更新が完了する Promise。要求が失敗した場合は一覧を変えずに状態へ反映します。
+   * @returns 削除要求と表示状態の更新が完了する Promise。要求が失敗した場合は一覧を変えずに状態へ反映します。操作できない状態では要求せずに完了します。
    */
   deleteRecord(record: TimeRecord): Promise<void> {
+    if (!this.snapshot.canOperate) return Promise.resolve()
+
     const { records } = this.snapshot
     return this.runOperation(async () => {
       await this.service.deleteTimeRecord(record)

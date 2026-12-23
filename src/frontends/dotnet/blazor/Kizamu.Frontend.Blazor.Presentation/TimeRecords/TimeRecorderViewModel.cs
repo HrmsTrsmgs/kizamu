@@ -101,13 +101,18 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
     /// <exception cref="NotImplementedException">未実装のため常に送出します。</exception>
     public TimeRecord? RestorableRecord => throw new NotImplementedException();
 
-    /// <summary>指定した記録の削除を要求し、応答を受けた後に一覧から取り除きます。元に戻す対象の設定は未実装です。</summary>
+    /// <summary>操作できる状態では指定した記録の削除を要求し、応答を受けた後に一覧から取り除きます。操作できない状態では何もせず完了します。元に戻す対象の設定は未実装です。</summary>
     /// <param name="record">一覧で保持している削除対象の作業記録。</param>
-    /// <returns>削除が確定し、一覧から取り除いた時点で完了するタスク。</returns>
+    /// <returns>削除が確定して一覧から取り除いた時点、または操作できない状態で何もせず完了した時点で完了するタスク。</returns>
     /// <remarks>削除の失敗は呼び出し元へ伝えます。</remarks>
     /// <exception cref="AuthenticationRequiredException">現在の認証情報が受理されず、再ログインが必要な場合。</exception>
     public async Task DeleteRecordAsync(TimeRecord record)
     {
+        if (!CanOperate)
+        {
+            return;
+        }
+
         await service.DeleteTimeRecordAsync(record);
         records.RemoveAll(it => it.Id == record.Id);
     }

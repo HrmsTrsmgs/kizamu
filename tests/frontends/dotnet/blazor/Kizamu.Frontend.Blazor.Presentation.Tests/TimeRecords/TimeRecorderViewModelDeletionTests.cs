@@ -74,7 +74,7 @@ public sealed class TimeRecorderViewModelDeletionTests
 
     /// <summary>別の操作の応答を待つ間は、削除の要求を送らないことを確かめます。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
-    [Fact(Skip = "[記録の削除・画面の状態 3] 操作できない間の削除を抑止するときに解除します。")]
+    [Fact]
     public async Task 記録開始の応答を待つ間は記録の削除を要求しません()
     {
         await Arrange初回一覧([対象の記録]);
