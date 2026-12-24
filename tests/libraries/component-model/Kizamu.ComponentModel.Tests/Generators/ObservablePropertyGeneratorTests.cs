@@ -5,7 +5,7 @@ using AwesomeAssertions.Common;
 
 namespace Kizamu.ComponentModel.Tests.Generators;
 
-/// <summary>属性を付けた宣言の違いに応じて、生成した型の実装と、プロパティの型・null許容性・アクセス範囲が保たれることを検証します。</summary>
+/// <summary>属性を付けた宣言の違いに応じて、生成した型の実装と、プロパティの型・null許容性・アクセス範囲が保たれることを検証します。生成するソース全体の体裁も一つの例で検証します。</summary>
 public sealed class ObservablePropertyGeneratorTests
 {
     /// <summary>基底クラスもインターフェースも書いていない型を、変更を通知する型として購読できることを確かめます。</summary>
@@ -148,5 +148,37 @@ public sealed class ObservablePropertyGeneratorTests
 
         assembly.GeneratedType("Contacts.Person").Should().Implement<INotifyPropertyChanged>();
         assembly.GeneratedType("Employees.Person").Should().Implement<INotifyPropertyChanged>();
+    }
+
+    /// <summary>生成するソースが、字下げ・空行・改行まで含めて読める形で出力されることを確かめます。</summary>
+    [Fact(Skip = "変更通知・プロパティの生成 21: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    public void 属性を付けたプロパティから字下げと空行を整えたCSharpソースを生成します()
+    {
+        GeneratedCodeInspection.GenerateSource("""
+            public sealed partial class Person
+            {
+                [ObservableProperty]
+                [NotifyPropertyChangedFor(nameof(FullName))]
+                public partial string FirstName { get; set; }
+
+                public string FullName => $"山田 {FirstName}";
+            }
+            """)
+            .Should().Be("""
+                #nullable enable
+                using Kizamu.ComponentModel;
+
+                partial class Person : global::System.ComponentModel.INotifyPropertyChanged
+                {
+                    public event global::System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+
+                    public partial string FirstName
+                    {
+                        get => field;
+                        set => this.SetProperty(ref field, value, PropertyChanged, ["FullName"]);
+                    }
+                }
+
+                """);
     }
 }

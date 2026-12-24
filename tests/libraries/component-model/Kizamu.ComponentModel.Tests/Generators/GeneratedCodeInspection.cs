@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis.CSharp;
 
 namespace Kizamu.ComponentModel.Tests.Generators;
 
-/// <summary>テストに書いた宣言を生成器に通し、生成後の型と通知を観測するための入口を提供します。</summary>
+/// <summary>テストに書いた宣言を生成器に通し、生成したソース、生成後の型と通知を観測するための入口を提供します。</summary>
 static class GeneratedCodeInspection
 {
     /// <summary>生成元の宣言に毎回必要なusingです。生成されたコードには適用されません。</summary>
@@ -62,11 +62,7 @@ static class GeneratedCodeInspection
         CSharpGeneratorDriver
             .Create(new ObservablePropertyGenerator())
             .RunGeneratorsAndUpdateCompilation(
-                CSharpCompilation.Create(
-                    $"Kizamu.ComponentModel.Generated.{Guid.NewGuid():N}",
-                    [CSharpSyntaxTree.ParseText($"{Usings}\n{declaration}")],
-                    references,
-                    options),
+                CreateCompilation(declaration),
                 out var compilation,
                 out var generationDiagnostics);
 
@@ -79,6 +75,29 @@ static class GeneratedCodeInspection
             ? throw new InvalidOperationException(string.Join(Environment.NewLine, messages))
             : Assembly.Load(stream.ToArray());
     }
+
+    /// <summary>宣言を生成器に通し、生成されたソースの全文を取得します。生成されたコードはコンパイルしません。</summary>
+    /// <param name="declaration">usingを除いた生成元の宣言。生成されるソースが一つになるものを指定します。</param>
+    /// <returns>改行と字下げを含む、生成されたソースの全文。</returns>
+    /// <exception cref="InvalidOperationException">生成されたソースが一つではない場合。</exception>
+    internal static string GenerateSource(string declaration) =>
+        CSharpGeneratorDriver
+            .Create(new ObservablePropertyGenerator())
+            .RunGenerators(CreateCompilation(declaration))
+            .GetRunResult()
+            .GeneratedTrees
+            .Single()
+            .ToString();
+
+    /// <summary>テストに書いた宣言にusingを加えて、生成器に通す前のコンパイルを作ります。</summary>
+    /// <param name="declaration">usingを除いた生成元の宣言。</param>
+    /// <returns>呼び出しごとに異なる名前を持つコンパイル。</returns>
+    static CSharpCompilation CreateCompilation(string declaration) =>
+        CSharpCompilation.Create(
+            $"Kizamu.ComponentModel.Generated.{Guid.NewGuid():N}",
+            [CSharpSyntaxTree.ParseText($"{Usings}\n{declaration}")],
+            references,
+            options);
 
     /// <summary>コンパイルした結果から、テストに書いた型を名前で取り出すための拡張です。</summary>
     /// <param name="self">宣言と生成されたコードをコンパイルしたアセンブリ。</param>
