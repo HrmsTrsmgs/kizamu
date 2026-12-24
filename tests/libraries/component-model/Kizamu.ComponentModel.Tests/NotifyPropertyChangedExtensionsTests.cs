@@ -61,7 +61,7 @@ public sealed class NotifyPropertyChangedExtensionsTests
     }
 
     /// <summary>まだ値のないフィールドでも、現在の値との比較で例外にならずに値が入ることを確かめます。</summary>
-    [Fact(Skip = "変更通知・値の設定 5: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void 現在の値がnullでもnullでない値を設定すると値を更新します()
     {
         string? name = null;
