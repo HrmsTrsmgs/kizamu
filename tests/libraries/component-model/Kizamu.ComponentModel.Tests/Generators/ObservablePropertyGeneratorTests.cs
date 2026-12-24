@@ -59,7 +59,7 @@ public sealed class ObservablePropertyGeneratorTests
     /// <param name="expected">生成後のプロパティに期待するnull許容性。</param>
     [Theory]
     [InlineData("string?", NullabilityState.Nullable)]
-    [InlineData("string", NullabilityState.NotNull, Skip = "変更通知・プロパティの生成 16: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [InlineData("string", NullabilityState.NotNull)]
     public void 宣言したnull許容性のプロパティを生成します(string declaredType, NullabilityState expected)
     {
         var property = ArrangeValueProperty(declaredType);
