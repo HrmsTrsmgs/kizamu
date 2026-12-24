@@ -109,6 +109,87 @@ public sealed class TimeRecordPersistenceTests(
         return (recordId, projectId, endedRecord.EndedAt.Value);
     }
 
+    /// <summary>最初のホストで削除した記録が、新しいホストの一覧に現れず、残した記録だけを取得できることを確かめます。</summary>
+    /// <returns>開始と終了と削除、ホストの作り直し、一覧の照合を終えると完了します。</returns>
+    [Trait("Category", "Integration")]
+    [Fact(Skip = "[記録の削除・再起動 1] 記録の削除をSQLiteへ保存するときに解除します。")]
+    public async Task 削除した記録はアプリを作り直しても一覧に現れません()
+    {
+        var 残した記録 = await ArrangeFor削除した記録はアプリを作り直しても一覧に現れません();
+
+        using var restartedHost = CreateHost();
+        using var listResponse = await restartedHost.GetRecordsAsync();
+
+        listResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await listResponse.Content.ReadFromJsonAsync<TimeRecordResponse[]>(CancellationToken))
+            .Should().Equal(残した記録);
+    }
+
+    /// <summary>専用のホストで本人の終了済みの記録を二件用意して一件だけを削除し、そのホストを破棄しておきます。</summary>
+    /// <returns>削除の成功を確認し、使ったホストを破棄し終えると、削除せずに残した記録を返して完了します。</returns>
+    async Task<TimeRecordResponse> ArrangeFor削除した記録はアプリを作り直しても一覧に現れません()
+    {
+        using var host = CreateHost();
+        var deleted = await Arrange終了済みの記録(host);
+        var remaining = await Arrange終了済みの記録(host);
+        await Arrange記録の削除(host, deleted.Id);
+        return remaining;
+    }
+
+    /// <summary>最初のホストで直近に削除した記録を、新しいホストで元に戻し、削除前の内容で取得できることを確かめます。</summary>
+    /// <returns>開始と終了と削除、ホストの作り直し、復元と一覧の照合を終えると完了します。</returns>
+    [Trait("Category", "Integration")]
+    [Fact(Skip = "[記録の削除・再起動 2] 直近に削除した一件をSQLiteへ保存するときに解除します。")]
+    public async Task 直近に削除した記録はアプリを作り直しても元に戻せます()
+    {
+        var 削除した記録 = await ArrangeFor直近に削除した記録はアプリを作り直しても元に戻せます();
+
+        using var restartedHost = CreateHost();
+        using var restoreResponse = await restartedHost.RestoreAsync(削除した記録.Id);
+        using var listResponse = await restartedHost.GetRecordsAsync();
+
+        restoreResponse.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        listResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await listResponse.Content.ReadFromJsonAsync<TimeRecordResponse[]>(CancellationToken))
+            .Should().Equal(削除した記録);
+    }
+
+    /// <summary>専用のホストで本人の終了済みの記録を一件用意して削除し、そのホストを破棄しておきます。</summary>
+    /// <returns>削除の成功を確認し、使ったホストを破棄し終えると、削除前の内容の記録を返して完了します。</returns>
+    async Task<TimeRecordResponse> ArrangeFor直近に削除した記録はアプリを作り直しても元に戻せます()
+    {
+        using var host = CreateHost();
+        var deleted = await Arrange終了済みの記録(host);
+        await Arrange記録の削除(host, deleted.Id);
+        return deleted;
+    }
+
+    /// <summary>プロジェクト未指定の本人の記録を開始し、終了しておきます。</summary>
+    /// <param name="host">開始と終了に使うホストです。呼び出し側が破棄します。</param>
+    /// <returns>開始と終了の成功を確認し終えると、終了の応答の記録を返して完了します。</returns>
+    static async Task<TimeRecordResponse> Arrange終了済みの記録(RecordApiHost host)
+    {
+        using var startResponse = await host.StartAsync();
+        startResponse.StatusCode.Should().Be(HttpStatusCode.Created);
+        var startedRecord = await startResponse.Content.ReadFromJsonAsync<TimeRecordResponse>(CancellationToken);
+        startedRecord.Should().NotBeNull();
+        using var endResponse = await host.EndAsync(startedRecord.Id);
+        endResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        var endedRecord = await endResponse.Content.ReadFromJsonAsync<TimeRecordResponse>(CancellationToken);
+        endedRecord.Should().NotBeNull();
+        return endedRecord;
+    }
+
+    /// <summary>本人の記録を削除しておきます。</summary>
+    /// <param name="host">削除に使うホストです。呼び出し側が破棄します。</param>
+    /// <param name="recordId">削除する記録の識別子です。</param>
+    /// <returns>削除の成功を確認し終えると完了します。</returns>
+    static async Task Arrange記録の削除(RecordApiHost host, Guid recordId)
+    {
+        using var response = await host.DeleteAsync(recordId);
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+    }
+
     /// <summary>このケースの保存先を使うAPIホストを新しく起動します。</summary>
     /// <returns>呼び出すたびに別のホストを返します。返したホストは呼び出し側が破棄します。</returns>
     RecordApiHost CreateHost() => new(HostConfiguration, SigningKey);
@@ -147,6 +228,18 @@ public sealed class TimeRecordPersistenceTests(
         /// <returns>終了の応答を受け取ると完了します。応答は呼び出し側が破棄します。</returns>
         public Task<HttpResponseMessage> EndAsync(Guid recordId) =>
             同一オリジンの認証済みPOST要求を送る($"/api/time-records/{recordId}/end");
+
+        /// <summary>同一オリジンから、指定した本人の作業記録を削除します。</summary>
+        /// <param name="recordId">削除する記録の識別子です。</param>
+        /// <returns>削除の応答を受け取ると完了します。応答は呼び出し側が破棄します。</returns>
+        public Task<HttpResponseMessage> DeleteAsync(Guid recordId) =>
+            HTTP要求を送る(HttpMethod.Delete, $"/api/time-records/{recordId}", 認証情報を用意する(), 同一オリジン);
+
+        /// <summary>同一オリジンから、直近に削除した本人の作業記録を元に戻します。</summary>
+        /// <param name="recordId">元に戻す記録の識別子です。</param>
+        /// <returns>復元の応答を受け取ると完了します。応答は呼び出し側が破棄します。</returns>
+        public Task<HttpResponseMessage> RestoreAsync(Guid recordId) =>
+            同一オリジンの認証済みPOST要求を送る($"/api/time-records/{recordId}/restore");
 
         /// <summary>このホストの保存先に、本人のプロジェクトを登録します。</summary>
         /// <param name="name">登録するプロジェクトの名前です。</param>

@@ -8,7 +8,7 @@ const 記録 = TimeRecord.start('record', Temporal.Instant.from('2026-08-01T09:0
 const 終了時刻 = Temporal.Instant.from('2026-08-01T10:30:00Z')
 
 /**
- * 空の一覧と固定の開始・終了応答を返す代役を作ります。
+ * 空の一覧と固定の開始・終了応答を返し、削除・復元に成功する代役を作ります。
  * @param overrides テストの前提に合わせて個別に置き換える操作。
  * @returns 正常な一覧、開始、終了の既定応答を持ち、指定された操作を優先する記録通信。
  */
@@ -31,6 +31,16 @@ export function createTimeRecordGatewayStub(
      * @returns 既定の終了結果で完了するPromise。
      */
     endTimeRecord: async () => 記録.end(終了時刻),
+    /**
+     * 削除要求が成功した応答を返します。
+     * @returns 値を持たずに完了するPromise。
+     */
+    deleteTimeRecord: async () => {},
+    /**
+     * 復元要求が成功した応答を返します。
+     * @returns 値を持たずに完了するPromise。
+     */
+    restoreTimeRecord: async () => {},
     ...overrides,
   }
 }
