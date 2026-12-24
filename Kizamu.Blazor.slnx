@@ -32,4 +32,9 @@
     <Folder Name="/TestSupport/">
         <Project Path="tests/TestSupport/Kizamu.TestSupport.csproj" />
     </Folder>
+    <Folder Name="/Libraries/Component Model/">
+        <Project Path="src/libraries/component-model/Kizamu.ComponentModel/Kizamu.ComponentModel.csproj" />
+        <Project Path="src/libraries/component-model/Kizamu.ComponentModel.Generators/Kizamu.ComponentModel.Generators.csproj" />
+        <Project Path="tests/libraries/component-model/Kizamu.ComponentModel.Tests/Kizamu.ComponentModel.Tests.csproj" />
+    </Folder>
 </Solution>
