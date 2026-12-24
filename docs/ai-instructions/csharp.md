@@ -131,3 +131,7 @@ Kizamuで明文化した選択を、個人の既定方針として引き継ぐ�
 中間値へ英語名を付けただけでは、特に日本語の仕様を読むテストで情報が増えるとは限らない。概念・評価回数・共有・デバッグの境界が生まれるなら変数を作り、それ以外は式を直接読む方を選ぶ。インライン化そのものを目的化しない。
 
 抽象化も同じで、現在の責務と変更理由を局所化することに価値がある。将来機能を予測して空の仕組みを増やすことと、現在の設計を整理することを区別する。
+
+## 公開ライブラリAPIの設計
+
+プロジェクトと共通規約で未規定の .NET 公開ライブラリAPIの設計判断には、[『Framework Design Guidelines』第3版（2020年）](https://www.informit.com/store/framework-design-guidelines-conventions-idioms-and-9780135896464) の該当箇所を既定の指針として使う。第3版の本文を確認できない場合は、[Microsoft Learnの公開抜粋](https://learn.microsoft.com/dotnet/standard/design-guidelines/) を第2版の資料として参照できる。既存の公開契約をこの指針だけを理由に変更しない。
