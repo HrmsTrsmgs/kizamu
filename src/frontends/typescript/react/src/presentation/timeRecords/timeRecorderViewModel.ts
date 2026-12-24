@@ -126,7 +126,7 @@ export class TimeRecorderViewModel {
   }
 
   /**
-   * 元に戻せる、直近に削除した記録を取得します。削除が確定していなければ、また元に戻した後は null です。次の開始・終了による解除は未実装です。
+   * 元に戻せる、直近に削除した記録を取得します。削除が確定していなければ、また元に戻した後や記録を開始した後は null です。記録の終了による解除は未実装です。
    * @returns 元に戻せる記録。なければ null。
    */
   get restorableRecord(): TimeRecord | null {
@@ -171,7 +171,7 @@ export class TimeRecorderViewModel {
   }
 
   /**
-   * 指定した所属で作業記録の開始を要求します。元の一覧と表示状態は変更しません。
+   * 指定した所属で作業記録の開始を要求します。開始が確定すると、元に戻す対象をなくします。元の一覧と表示状態は変更しません。
    * @param records 開始要求の前に確定していた作業記録の一覧。
    * @param selection 新しい記録の所属を指定する引数。所属未指定の場合は引数なし、指定する場合はプロジェクト一件。
    * @returns 操作前の一覧順を保ち、末尾に開始した記録を含む新しい一覧を返す Promise。開始要求が失敗した場合はその例外で拒否されます。
@@ -180,7 +180,9 @@ export class TimeRecorderViewModel {
     records: readonly TimeRecord[],
     ...selection: [] | [Project]
   ) {
-    return [...records, await this.service.startTimeRecord(...selection)]
+    const started = await this.service.startTimeRecord(...selection)
+    this.restorable = null
+    return [...records, started]
   }
 
   /**

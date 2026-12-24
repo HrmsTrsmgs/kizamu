@@ -99,7 +99,7 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
             : RunOperationAsync(() => StartRecordingAsync(() => service.StartTimeRecordAsync(project)));
     }
 
-    /// <summary>元に戻せる、直近に削除した記録を取得します。削除が確定していなければ、また元に戻した後はnullです。次の開始・終了による解除は未実装です。</summary>
+    /// <summary>元に戻せる、直近に削除した記録を取得します。削除が確定していなければ、また元に戻した後や記録を開始した後はnullです。記録の終了による解除は未実装です。</summary>
     public TimeRecord? RestorableRecord => restorable?.Record;
 
     /// <summary>操作できる状態では指定した記録の削除を要求し、応答を受けた後に一覧から取り除きます。削除が確定すると、その記録を元に戻す対象として示します。操作できない状態では何もせず完了します。</summary>
@@ -165,7 +165,7 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
         records[records.FindIndex(it => it.Id == ended.Id)] = ended;
     }
 
-    /// <summary>開始応答を受け取り、確定した記録を一覧の末尾へ加えます。</summary>
+    /// <summary>開始応答を受け取り、確定した記録を一覧の末尾へ加えて、元に戻す対象をなくします。</summary>
     /// <param name="startRecordingAsync">記録先（未指定を含む）で開始を要求し、確定した作業記録を取得する処理。</param>
     /// <returns>開始結果が一覧に追加された時点で完了するタスク。</returns>
     /// <remarks>開始要求の失敗はそのまま呼び出し元へ伝えます。</remarks>
@@ -173,6 +173,7 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
     async Task StartRecordingAsync(Func<Task<TimeRecord>> startRecordingAsync)
     {
         records.Add(await startRecordingAsync());
+        restorable = null;
     }
 
     /// <summary>操作中は次の要求を止め、結果に応じて操作可能、再認証、未確認の各状態に移ります。</summary>
