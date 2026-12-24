@@ -118,7 +118,7 @@ public sealed class TimeRecorderViewModelDeletionTests
 
     /// <summary>削除で認証切れが判明すると、最新状態の未確認ではなく再ログインが必要な状態になることを確かめます。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
-    [Fact(Skip = "[記録の削除・画面の状態 6] 記録の削除の認証切れを画面に反映するときに解除します。")]
+    [Fact]
     public async Task 記録の削除で認証エラーになると一覧を残して再ログインが必要になります()
     {
         await Arrange初回一覧([対象の記録]);

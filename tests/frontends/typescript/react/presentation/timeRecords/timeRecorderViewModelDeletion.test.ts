@@ -88,8 +88,7 @@ describe('TimeRecorderViewModelでの記録の削除と復元', () => {
     should.equal(tested.restorableRecord, null)
   })
 
-  // [記録の削除・画面の状態 6] 記録の削除の認証切れを画面に反映するときに解除します。
-  it.skip('記録の削除で認証エラーになると一覧を残して再ログインが必要になります', async () => {
+  it('記録の削除で認証エラーになると一覧を残して再ログインが必要になります', async () => {
     await arrangeLoadedRecords([対象の記録])
     service.deleteTimeRecord.mockRejectedValueOnce(new AuthenticationRequiredError())
 
