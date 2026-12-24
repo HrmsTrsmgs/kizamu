@@ -6,6 +6,9 @@ namespace Kizamu.ComponentModel.Tests;
 /// <summary>プロパティへの値の設定が、値の更新・戻り値・購読者への通知にどう反映されるかを検証します。</summary>
 public sealed class NotifyPropertyChangedExtensionsTests
 {
+    /// <summary>受け取った通知を使わない購読者です。通知を確かめないテストで渡します。</summary>
+    static readonly PropertyChangedEventHandler 通知を使わない購読者 = (_, _) => { };
+
     /// <summary>20歳の山田太郎です。変更の通知は <see cref="notified"/> に記録されます。</summary>
     readonly Person tested = new();
 
@@ -33,7 +36,7 @@ public sealed class NotifyPropertyChangedExtensionsTests
     {
         var age = 20;
 
-        tested.SetProperty(ref age, 21, delegate { }).Should().BeTrue();
+        tested.SetProperty(ref age, 21, 通知を使わない購読者).Should().BeTrue();
     }
 
     /// <summary>値を更新しなかったことを、呼び出し側が戻り値で判断できることを確かめます。</summary>
@@ -42,7 +45,7 @@ public sealed class NotifyPropertyChangedExtensionsTests
     {
         var age = 20;
 
-        tested.SetProperty(ref age, 20, delegate { }).Should().BeFalse();
+        tested.SetProperty(ref age, 20, 通知を使わない購読者).Should().BeFalse();
     }
 
     /// <summary>等しいかどうかを参照ではなく値で比べ、等しければフィールドを書き換えないことを確かめます。</summary>
@@ -52,7 +55,7 @@ public sealed class NotifyPropertyChangedExtensionsTests
         var 元の名前 = "太郎";
         var name = 元の名前;
 
-        tested.SetProperty(ref name, new string(元の名前), delegate { });
+        tested.SetProperty(ref name, new string(元の名前), 通知を使わない購読者);
 
         name.Should().BeSameAs(元の名前);
     }
@@ -63,7 +66,7 @@ public sealed class NotifyPropertyChangedExtensionsTests
     {
         string? name = null;
 
-        tested.SetProperty(ref name, "花子", delegate { });
+        tested.SetProperty(ref name, "花子", 通知を使わない購読者);
 
         name.Should().Be("花子");
     }
