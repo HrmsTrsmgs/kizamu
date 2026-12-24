@@ -163,7 +163,7 @@ public sealed class TimeRecorderViewModelDeletionTests
 
     /// <summary>元に戻した後は、元に戻す対象が残らないことを確かめます。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
-    [Fact(Skip = "[記録の削除・画面の状態 8] TimeRecorderViewModelに削除した記録の復元を追加するときに解除します。")]
+    [Fact]
     public async Task 削除した記録を元に戻した後は元に戻す対象がなくなります()
     {
         await Arrange対象の記録を削除した一覧([対象の記録]);

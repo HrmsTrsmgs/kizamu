@@ -126,7 +126,7 @@ export class TimeRecorderViewModel {
   }
 
   /**
-   * 元に戻せる、直近に削除した記録を取得します。削除が確定していなければ null です。元に戻した後の解除と、次の開始・終了による解除は未実装です。
+   * 元に戻せる、直近に削除した記録を取得します。削除が確定していなければ、また元に戻した後は null です。次の開始・終了による解除は未実装です。
    * @returns 直近に削除が確定した記録。未確定なら null。
    */
   get restorableRecord(): TimeRecord | null {
@@ -165,6 +165,7 @@ export class TimeRecorderViewModel {
       /** 元に戻す記録と、戻し先の一覧内の位置。 */
       const { record, index } = restorable
       await this.service.restoreTimeRecord(record)
+      this.restorable = null
       return [...records.slice(0, index), record, ...records.slice(index)]
     })
   }
