@@ -28,33 +28,33 @@
 
 ### Claude Codeの割り当て
 
-Claude Codeで委任するときは、共通版のClaude Codeのモデル方針ではなく、次の表を使う。以下のモデル対応は参考とし、Claude Codeの割り当ては担当表で決める。
+Claude Codeで委任するときは、共通版のClaude Codeのモデル方針ではなく、次の表を使う。以下のモデル対応は参考とし、Claude Codeの割り当ては担当表で決める。モデルは系列名（`sonnet`・`haiku` など、Claude Codeの別名）で指定し、起動時点の最新版を使う。バージョン番号は書かない。
 
 | Codexのモデル | 対応させるClaudeのモデル |
 | --- | --- |
-| `gpt-6.2-astra` | `claude-fable-5-2` |
-| `gpt-6.2-sol` | `claude-opus-5-5` |
-| `gpt-6.1-terra` | `claude-sonnet-5-5` |
-| `gpt-6-luna` | `claude-haiku-5-5` |
+| `gpt-6.2-astra` | `fable` |
+| `gpt-6.2-sol` | `opus` |
+| `gpt-6.1-terra` | `sonnet` |
+| `gpt-6-luna` | `haiku` |
 
 | 担当 | モデル | effort |
 | --- | --- | --- |
-| TDD進行役の既定値（新しいセッション） | `claude-sonnet-5-5` | `medium` |
+| TDD進行役の既定値（新しいセッション） | `sonnet` | `medium` |
 | テスト記述・Skip解除・Skip登録 | TDD進行役と同じ | TDD進行役が `medium` 以下なら `high`、`high` 以上ならTDD進行役と同じ |
 | テストのリファクタリングの実施 | TDD進行役と同じ | TDD進行役と同じ |
-| Red | `claude-haiku-5-5`。起動できなければTDD進行役と同じ | `medium`。TDD進行役と同じモデルにした場合はTDD進行役と同じ |
-| Green | `claude-haiku-5-5` | `medium` |
+| Red | `haiku`。起動できなければTDD進行役と同じ | `medium`。TDD進行役と同じモデルにした場合はTDD進行役と同じ |
+| Green | `haiku` | `medium` |
 | Greenチェック | TDD進行役と同じ | `medium` |
 | Refactorの実施（Green後・単独） | TDD進行役と同じ | TDD進行役と同じ |
-| テスト・Green後・単独Refactorの判定と再判定 | 最低 `claude-sonnet-5-5`。TDD進行役の設定がそれより高ければTDD進行役と同じ | 最低 `high`。TDD進行役の設定がそれより高ければ引き継ぐ |
+| テスト・Green後・単独Refactorの判定と再判定 | 最低 `sonnet`。TDD進行役の設定がそれより高ければTDD進行役と同じ | 最低 `high`。TDD進行役の設定がそれより高ければ引き継ぐ |
 
-すでに動いているTDD進行役では、現在の有効な設定を基準にする。判定担当をTDD進行役と同じモデルで起動できなければ理由を報告し、`claude-sonnet-5-5` で `high` を使えるか確認する。判定の下限を満たす担当がいなければ、判定は未実施と報告し、その判定を必要とする次の工程は保留する。それ以外の組み合わせで起動できない場合は、該当工程と理由を報告し、[共通の代行手順](tdd-workflow/models.md)に従う。
+すでに動いているTDD進行役では、現在の有効な設定を基準にする。判定担当をTDD進行役と同じモデルで起動できなければ理由を報告し、`sonnet` で `high` を使えるか確認する。判定の下限を満たす担当がいなければ、判定は未実施と報告し、その判定を必要とする次の工程は保留する。それ以外の組み合わせで起動できない場合は、該当工程と理由を報告し、[共通の代行手順](tdd-workflow/models.md)に従う。
 
 起動では次の点を守る。
 
 * 履歴を分離するため、会話全体を引き継ぐ `fork` ではなく、通常のサブエージェントとして起動する。
 * Agentツールの `model`（`haiku`・`sonnet`・`opus`・`fable` の別名）と `effort` で表の値を指定する。TDD進行役と同じ値の項目は省略して継承する。繰り返し使う担当は、`.claude/agents/` の定義の `model`・`effort` で固定してもよい。
-* 別名で起動した場合は、担当の報告や使用量の記録で実際のモデルIDを確認し、表と異なれば報告する。
+* 担当の報告や使用量の記録で実際のモデルを確認し、表と系列が異なれば報告する。同じ系列での版の違いは報告しなくてよい。
 * 進行手順の継続条件を満たす再判定・追加依頼は、SendMessageで同じ担当（エージェントIDまたは名前）に送る。
 
 ### 担当への引き継ぎ
