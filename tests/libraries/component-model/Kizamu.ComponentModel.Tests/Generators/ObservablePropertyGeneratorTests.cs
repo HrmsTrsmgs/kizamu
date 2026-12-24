@@ -127,7 +127,7 @@ public sealed class ObservablePropertyGeneratorTests
     }
 
     /// <summary>名前空間だけが異なる二つの型を同時に使っても、互いの生成を妨げないことを確かめます。</summary>
-    [Fact(Skip = "変更通知・プロパティの生成 20: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void 別々の名前空間にある同名の型のどちらにもINotifyPropertyChangedを実装します()
     {
         var assembly =
