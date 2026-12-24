@@ -130,7 +130,7 @@ public sealed class NotifyPropertyChangedExtensionsTests
     }
 
     /// <summary>連動の通知の中で氏名を読む購読者が、変更後の名前を含む氏名を受け取ることを確かめます。</summary>
-    [Fact(Skip = "変更通知・値の設定 12: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void 連動するプロパティの通知を受けた時点で更新後の値を取得できます()
     {
         var 通知時の氏名 = new List<string>();
