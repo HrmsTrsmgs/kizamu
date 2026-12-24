@@ -9,7 +9,7 @@ namespace Kizamu.ComponentModel.Tests.Generators;
 public sealed class ObservablePropertyGeneratorTests
 {
     /// <summary>基底クラスもインターフェースも書いていない型を、変更を通知する型として購読できることを確かめます。</summary>
-    [Fact(Skip = "変更通知・プロパティの生成 1: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void 属性を付けたプロパティを持つ型にINotifyPropertyChangedを実装します()
     {
         GeneratedCodeInspection.Compile("""
