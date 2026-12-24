@@ -35,7 +35,7 @@ public sealed class GeneratedDependentPropertyNotificationTests
     }
 
     /// <summary>一つのプロパティに重ねて付けた属性のすべてが、付けた順で通知に反映されることを確かめます。</summary>
-    [Fact(Skip = "変更通知・プロパティの生成 7: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void 値を変えると複数の連動するプロパティの変更も属性を付けた順に通知します()
     {
         var (tested, notified) = GeneratedCodeInspection.Observe("""
