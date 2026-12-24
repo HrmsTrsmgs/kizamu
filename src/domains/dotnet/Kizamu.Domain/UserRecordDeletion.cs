@@ -25,7 +25,7 @@ public sealed partial record User
     {
         if (record != lastDeletedRecord)
             throw new RecordNotRestorableException();
-        if (records.Count > 0)
+        if (records.Any())
             throw new RecordOverlapException();
 
         records.Add(record);
