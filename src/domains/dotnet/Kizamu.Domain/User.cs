@@ -86,5 +86,5 @@ public sealed class RecordNotOwnedException : Exception;
 /// <summary>利用者が直近に削除した記録ではないため元に戻せないことを示します。</summary>
 public sealed class RecordNotRestorableException : Exception;
 
-/// <summary>本人の一覧に、削除した記録と時間が重なる同じプロジェクトの記録が残っているため、削除した記録を元に戻せないことを示します。</summary>
+/// <summary>同じプロジェクトの記録と時間が重なるため、削除した記録を元に戻せないことを示します。</summary>
 public sealed class RecordOverlapException : Exception;
