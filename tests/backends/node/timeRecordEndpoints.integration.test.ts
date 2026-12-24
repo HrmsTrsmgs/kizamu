@@ -7,7 +7,7 @@ import { afterEach, beforeEach, test, vi } from 'vitest'
 import { createApp } from '../../../src/backends/node/app.js'
 import { authorization, createTokenVerifierMock } from './api/authentication/endpointAuthenticationTestSupport.js'
 import {
-  getTimeRecordsResponse, postFromSameOrigin, 開始時刻, 開始時刻のJSON, 終了時刻, 終了時刻のJSON, type TimeRecordResponse,
+  deleteFromSameOrigin, getTimeRecordsResponse, postFromSameOrigin, 開始時刻, 開始時刻のJSON, 終了時刻, 終了時刻のJSON, type TimeRecordResponse,
 } from './api/timeRecords/timeRecordEndpointTestSupport.js'
 
 /** 現在のテスト対象のアプリ。`restartApp` で差し替え、テストの後に閉じます。 */
@@ -142,6 +142,41 @@ test('KIZAMU_DATABASE_PATHを設定すると、アプリを作り直しても本
   ])
 })
 
+/** 作り直す前に削除した記録が一覧に現れず、残した記録だけを取得できることを確かめます。 */
+// [記録の削除・再起動 1] 記録の削除をSQLiteへ保存するときに解除します。
+test.skip('削除した記録は、アプリを作り直しても一覧に現れません', async () => {
+  const 削除する記録ID = await arrangeStartedRecord()
+  await arrangeEndedRecord(削除する記録ID, 終了時刻)
+  const 残す記録ID = await arrangeStartedRecord()
+  await arrangeDeletedRecord(削除する記録ID)
+
+  await restartApp()
+
+  const response = await getTimeRecordsResponse(tested)
+  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
+  response.json<TimeRecordResponse[]>().should.deep.equal([
+    { id: 残す記録ID, startedAt: 終了時刻のJSON, endedAt: null },
+  ])
+})
+
+/** 作り直す前に直近に削除した記録を、作り直した後に元に戻し、削除前の内容で取得できることを確かめます。 */
+// [記録の削除・再起動 2] 直近に削除した一件をSQLiteへ保存するときに解除します。
+test.skip('直近に削除した記録は、アプリを作り直しても元に戻せます', async () => {
+  const 記録ID = await arrangeStartedRecord()
+  await arrangeEndedRecord(記録ID, 終了時刻)
+  await arrangeDeletedRecord(記録ID)
+  await restartApp()
+
+  const restoreResponse = await postFromSameOrigin(tested, '/api/time-records/' + 記録ID + '/restore')
+
+  restoreResponse.statusCode.should.equal(HttpStatus.HTTP_STATUS_NO_CONTENT)
+  const response = await getTimeRecordsResponse(tested)
+  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
+  response.json<TimeRecordResponse[]>().should.deep.equal([
+    { id: 記録ID, startedAt: 開始時刻のJSON, endedAt: 終了時刻のJSON },
+  ])
+})
+
 /**
  * 開始APIで利用者の未終了記録を作り、発行されたIDを返します。開始できなければテストを失敗させます。
  * @param options 開始の指定。省略すると、既定の利用者がプロジェクトを指定せずに開始します。
@@ -164,6 +199,15 @@ async function arrangeEndedRecord(id: string, endedAt: Temporal.Instant) {
   vi.setSystemTime(endedAt.epochMilliseconds)
   const response = await postFromSameOrigin(tested, '/api/time-records/' + id + '/end')
   response.statusCode.should.equal(HttpStatus.HTTP_STATUS_OK)
+}
+
+/**
+ * 既定の利用者の記録を、削除APIで削除しておきます。削除できなければテストを失敗させます。
+ * @param id 削除する記録の識別子。
+ */
+async function arrangeDeletedRecord(id: string) {
+  const response = await deleteFromSameOrigin(tested, '/api/time-records/' + id)
+  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_NO_CONTENT)
 }
 
 /**

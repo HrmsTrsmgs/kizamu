@@ -46,6 +46,13 @@ public abstract class TimeRecordEndpointTestBase : AuthenticatedEndpointTestBase
     protected Task<HttpResponseMessage> 認証済みの一覧要求を送る(string user = 既定の利用者) =>
         HTTP要求を送る(HttpMethod.Get, "/api/time-records", 認証情報を用意する(user));
 
+    /// <summary>同一オリジンから、指定した利用者として記録の削除を要求します。</summary>
+    /// <param name="recordId">削除を要求する記録の識別子。</param>
+    /// <param name="user">削除する本人として認証する利用者識別子。省略時は既定の利用者。</param>
+    /// <returns>HTTP 応答を返すタスク。応答の破棄は呼び出し側が行います。</returns>
+    protected Task<HttpResponseMessage> 同一オリジンから記録の削除を要求する(Guid recordId, string user = 既定の利用者) =>
+        HTTP要求を送る(HttpMethod.Delete, $"/api/time-records/{recordId}", 認証情報を用意する(user), 同一オリジン);
+
     /// <summary>識別子と開始・終了時刻のすべてが JSON に含まれることを検査する応答型です。</summary>
     /// <param name="Id">作業記録の識別子。</param>
     /// <param name="StartedAt">記録の開始時刻。</param>
