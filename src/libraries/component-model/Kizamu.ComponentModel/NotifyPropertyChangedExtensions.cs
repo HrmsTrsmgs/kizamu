@@ -17,8 +17,8 @@ public static class NotifyPropertyChangedExtensions
         /// <param name="handler">通知を受け取る購読者。<see langword="null"/> の場合は通知せずに値を更新します。</param>
         /// <param name="linkedProperties">連動して変更を通知するプロパティの名前。変更したプロパティの後に、指定した順で通知します。</param>
         /// <param name="propertyName">変更したプロパティの名前。省略すると、呼び出し元のプロパティの名前を使います。</param>
-        /// <returns>契約上は、値を更新した場合は <see langword="true"/>、現在の値と等しい場合は <see langword="false"/>。現在は仮実装のため、常に <see langword="false"/> を返します。</returns>
-        /// <remarks>契約上は、値を更新してから通知するため、購読者は更新後の値を取得できます。現在は仮実装のため、値は設定しますが、等しさの判定・通知・戻り値は行いません。</remarks>
+        /// <returns>契約上は、値を更新した場合は <see langword="true"/>、現在の値と等しい場合は <see langword="false"/>。現在は仮実装のため、常に <see langword="true"/> を返します。</returns>
+        /// <remarks>契約上は、値を更新してから通知するため、購読者は更新後の値を取得できます。現在は仮実装のため、値は設定しますが、等しさの判定と通知は行いません。</remarks>
         public bool SetProperty<T>(
             ref T field,
             T value,
@@ -27,7 +27,7 @@ public static class NotifyPropertyChangedExtensions
             [CallerMemberName] string propertyName = "")
         {
             field = value;
-            return false;
+            return true;
         }
     }
 }
