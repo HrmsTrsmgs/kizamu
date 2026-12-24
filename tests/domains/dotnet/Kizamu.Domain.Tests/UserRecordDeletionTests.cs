@@ -112,7 +112,7 @@ public sealed class UserRecordDeletionTests
     }
 
     /// <summary>本人が削除した記録を他人は戻せず、どちらの一覧にも現れないことを確かめます。</summary>
-    [Fact(Skip = "[記録の削除・利用者 8] 他人が削除した記録の復元を拒否するときに解除します。")]
+    [Fact]
     public void 別の利用者は本人が削除した記録を元に戻せません()
     {
         var 記録 = Arrange終了済みの記録();

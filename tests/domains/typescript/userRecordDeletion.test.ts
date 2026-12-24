@@ -89,8 +89,7 @@ describe('利用者による記録の削除と復元', () => {
     tested.timeRecords().should.toStrictEqual([記録])
   })
 
-  // [記録の削除・利用者 8] 他人が削除した記録の復元を拒否するときに解除します。
-  it.skip('別の利用者は本人が削除した記録を元に戻せません', () => {
+  it('別の利用者は本人が削除した記録を元に戻せません', () => {
     const 記録 = arrangeEndedRecord()
     tested.deleteRecord(記録)
 
