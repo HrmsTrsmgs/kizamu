@@ -83,14 +83,20 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
     /// <summary>一つのプロパティについて、宣言する型の partial な宣言の中に置く本体のソースを組み立てます。型の宣言と変更通知の実装は含みません。</summary>
     /// <param name="property"><c>ObservableProperty</c> 属性の付いたプロパティ。</param>
     /// <returns>型の宣言の中に置く深さに字下げした、プロパティの本体のソース。末尾に改行はありません。プロパティには宣言したアクセス修飾子を付け、設定アクセサーがプロパティより狭い範囲に宣言されていれば、その修飾子も付けます。</returns>
-    static string BuildPropertySource(IPropertySymbol property) =>
-        $$"""
-            {{SyntaxFacts.GetText(property.DeclaredAccessibility)}} partial {{property.Type.ToDisplayString()}} {{property.Name}}
-            {
-                get => field;
-                {{SetterAccessibilityKeyword(property)}}set => this.SetProperty(ref field, value, PropertyChanged, [{{LinkedPropertyNameLiterals(property)}}]);
-            }
-        """;
+    static string BuildPropertySource(IPropertySymbol property)
+    {
+        var accessibility = SyntaxFacts.GetText(property.DeclaredAccessibility);
+        var typeText = property.Type.ToDisplayString();
+        var setterModifier = SetterAccessibilityKeyword(property);
+        var linkedNames = LinkedPropertyNameLiterals(property);
+        return $$"""
+                {{accessibility}} partial {{typeText}} {{property.Name}}
+                {
+                    get => field;
+                    {{setterModifier}}set => this.SetProperty(ref field, value, PropertyChanged, [{{linkedNames}}]);
+                }
+            """;
+    }
 
     /// <summary>設定アクセサーがプロパティと異なるアクセス修飾子を宣言していれば、その修飾子と空白を返します。</summary>
     /// <param name="property"><c>ObservableProperty</c> 属性の付いたプロパティ。</param>
