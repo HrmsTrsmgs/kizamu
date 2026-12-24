@@ -37,7 +37,7 @@ public sealed class NotifyPropertyChangedExtensionsTests
     }
 
     /// <summary>値を更新しなかったことを、呼び出し側が戻り値で判断できることを確かめます。</summary>
-    [Fact(Skip = "変更通知・値の設定 3: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void 現在と等しい値を設定するとfalseを返します()
     {
         var age = 20;
