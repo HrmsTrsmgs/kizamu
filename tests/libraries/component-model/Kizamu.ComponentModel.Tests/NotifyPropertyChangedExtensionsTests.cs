@@ -81,7 +81,7 @@ public sealed class NotifyPropertyChangedExtensionsTests
     }
 
     /// <summary>購読者が、受け取った送信元から値の変わったオブジェクトを特定できることを確かめます。</summary>
-    [Fact(Skip = "変更通知・値の設定 7: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void 値を変えたオブジェクトを通知の送信元にします()
     {
         var senders = new List<object?>();
