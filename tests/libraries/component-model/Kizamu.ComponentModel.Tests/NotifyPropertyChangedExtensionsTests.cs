@@ -49,7 +49,7 @@ public sealed class NotifyPropertyChangedExtensionsTests
     }
 
     /// <summary>等しいかどうかを参照ではなく値で比べ、等しければフィールドを書き換えないことを確かめます。</summary>
-    [Fact(Skip = "変更通知・値の設定 4: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void 現在と等しい別のインスタンスを設定しても元のインスタンスを保ちます()
     {
         var 元の名前 = "太郎";
