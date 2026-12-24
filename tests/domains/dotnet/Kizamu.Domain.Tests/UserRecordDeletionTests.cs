@@ -180,7 +180,7 @@ public sealed class UserRecordDeletionTests
     }
 
     /// <summary>前の記録の終了と次の記録の開始が同じ時刻なら、重なりとみなさないことを確かめます。</summary>
-    [Fact(Skip = "[記録の削除・利用者 12] 同じプロジェクトの記録と重なる復元を拒否するときに、仮の入口を本物の操作へ置き換えて解除します。")]
+    [Fact]
     public void 終了時刻と同じ時刻に始まる同じプロジェクトの記録があっても元に戻せます()
     {
         var 削除した記録 = Arrange終了済みの記録(開発);
