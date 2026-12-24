@@ -82,15 +82,23 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
 
     /// <summary>一つのプロパティについて、宣言する型の partial な宣言の中に置く本体のソースを組み立てます。型の宣言と変更通知の実装は含みません。</summary>
     /// <param name="property"><c>ObservableProperty</c> 属性の付いたプロパティ。</param>
-    /// <returns>型の宣言の中に置く深さに字下げした、プロパティの本体のソース。末尾に改行はありません。</returns>
+    /// <returns>型の宣言の中に置く深さに字下げした、プロパティの本体のソース。末尾に改行はありません。プロパティには宣言したアクセス修飾子を付け、設定アクセサーがプロパティより狭い範囲に宣言されていれば、その修飾子も付けます。</returns>
     static string BuildPropertySource(IPropertySymbol property) =>
         $$"""
             {{SyntaxFacts.GetText(property.DeclaredAccessibility)}} partial {{property.Type.ToDisplayString()}} {{property.Name}}
             {
                 get => field;
-                set => this.SetProperty(ref field, value, PropertyChanged, [{{LinkedPropertyNameLiterals(property)}}]);
+                {{SetterAccessibilityKeyword(property)}}set => this.SetProperty(ref field, value, PropertyChanged, [{{LinkedPropertyNameLiterals(property)}}]);
             }
         """;
+
+    /// <summary>設定アクセサーがプロパティと異なるアクセス修飾子を宣言していれば、その修飾子と空白を返します。</summary>
+    /// <param name="property"><c>ObservableProperty</c> 属性の付いたプロパティ。</param>
+    /// <returns>設定アクセサーに書かれたアクセス修飾子と空白。プロパティと同じ修飾子の場合や、修飾子を書いていない場合は空文字列。</returns>
+    static string SetterAccessibilityKeyword(IPropertySymbol property) =>
+        property.SetMethod?.DeclaredAccessibility is { } accessibility && accessibility != property.DeclaredAccessibility
+            ? $"{SyntaxFacts.GetText(accessibility)} "
+            : "";
 
     /// <summary>宣言する型の名前空間を、生成するソースで同じ名前空間に置くための宣言を組み立てます。</summary>
     /// <param name="typeNamespace">宣言する型の名前空間。グローバル名前空間の型では <see langword="null"/>。</param>

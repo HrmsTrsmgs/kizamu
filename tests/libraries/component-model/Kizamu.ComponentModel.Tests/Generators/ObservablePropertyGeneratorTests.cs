@@ -71,7 +71,7 @@ public sealed class ObservablePropertyGeneratorTests
     }
 
     /// <summary>setだけをprivateにした宣言が、生成後も外から読めて、外からは設定できないことを確かめます。</summary>
-    [Fact(Skip = "変更通知・プロパティの生成 17: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void 型の中だけで設定できるプロパティを外から設定できないまま生成します()
     {
         var property =
