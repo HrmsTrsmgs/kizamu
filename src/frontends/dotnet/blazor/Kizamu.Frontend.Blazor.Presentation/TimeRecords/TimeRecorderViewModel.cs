@@ -102,16 +102,17 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
 
     /// <summary>操作できる状態では指定した記録の削除を要求し、応答を受けた後に一覧から取り除きます。削除が確定すると、その記録を元に戻す対象として示します。操作できない状態では何もせず完了します。</summary>
     /// <param name="record">一覧で保持している削除対象の作業記録。</param>
-    /// <returns>削除が確定して一覧から取り除いた時点、または操作できない状態で何もせず完了した時点で完了するタスク。</returns>
-    /// <remarks>削除の失敗は呼び出し元へ伝えます。</remarks>
-    /// <exception cref="AuthenticationRequiredException">現在の認証情報が受理されず、再ログインが必要な場合。</exception>
-    public async Task DeleteRecordAsync(TimeRecord record)
-    {
-        if (!CanOperate)
-        {
-            return;
-        }
+    /// <returns>削除の結果を一覧と画面状態に反映した時点、または操作できない状態で何もせず完了した時点で完了するタスク。</returns>
+    /// <remarks>削除の失敗は例外として伝えず、一覧を残して最新状態を未確認にします。認証切れは再ログインが必要な状態にします。</remarks>
+    public Task DeleteRecordAsync(TimeRecord record) =>
+        CanOperate ? RunOperationAsync(() => DeleteAsync(record)) : Task.CompletedTask;
 
+    /// <summary>削除の応答を受けてから一覧から取り除き、その記録を元に戻す対象として示します。</summary>
+    /// <param name="record">一覧で保持している削除対象の作業記録。</param>
+    /// <returns>削除が確定して一覧と元に戻す対象を更新した時点で完了するタスク。</returns>
+    /// <remarks>削除の失敗は呼び出し元へ伝えます。一覧と元に戻す対象は変えません。</remarks>
+    async Task DeleteAsync(TimeRecord record)
+    {
         await service.DeleteTimeRecordAsync(record);
         records.RemoveAll(it => it.Id == record.Id);
         RestorableRecord = record;
