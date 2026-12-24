@@ -121,7 +121,7 @@ public sealed class NotifyPropertyChangedExtensionsTests
     }
 
     /// <summary>名前に連動する挨拶と氏名の変更が、名前自身の後に、名前のプロパティで指定した順で届くことを確かめます。</summary>
-    [Fact(Skip = "変更通知・値の設定 11: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void 値を変えると自身に続けて連動するプロパティの変更を指定した順に通知します()
     {
         tested.FirstName = "花子";
