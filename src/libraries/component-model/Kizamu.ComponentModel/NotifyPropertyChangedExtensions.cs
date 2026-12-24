@@ -18,7 +18,7 @@ public static class NotifyPropertyChangedExtensions
         /// <param name="linkedProperties">連動して変更を通知するプロパティの名前。変更したプロパティの後に、指定した順で通知します。</param>
         /// <param name="propertyName">変更したプロパティの名前。省略すると、呼び出し元のプロパティの名前を使います。</param>
         /// <returns>値を更新した場合は <see langword="true"/>、現在の値と等しい場合は <see langword="false"/>。</returns>
-        /// <remarks>契約上は、値を更新してから通知するため、購読者は更新後の値を取得できます。連動するプロパティの変更の通知は未実装です。</remarks>
+        /// <remarks>値を更新してから通知するため、購読者は更新後の値を取得できます。連動するプロパティの変更の通知は未実装です。</remarks>
         public bool SetProperty<T>(
             ref T field,
             T value,
@@ -29,7 +29,7 @@ public static class NotifyPropertyChangedExtensions
             if (Equals(field, value)) return false;
 
             field = value;
-            handler?.Invoke(self, new PropertyChangedEventArgs(propertyName));
+            handler?.Invoke(self, new(propertyName));
             return true;
         }
     }
