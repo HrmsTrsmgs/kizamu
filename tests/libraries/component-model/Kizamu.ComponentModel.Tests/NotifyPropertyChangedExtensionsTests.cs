@@ -93,7 +93,7 @@ public sealed class NotifyPropertyChangedExtensionsTests
     }
 
     /// <summary>通知を受け取る相手がいないオブジェクトでも、例外を出さずに値が変わることを確かめます。</summary>
-    [Fact(Skip = "変更通知・値の設定 8: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void 購読者がいなくても値を更新します()
     {
         new Person { Age = 21 }.Age.Should().Be(21);
