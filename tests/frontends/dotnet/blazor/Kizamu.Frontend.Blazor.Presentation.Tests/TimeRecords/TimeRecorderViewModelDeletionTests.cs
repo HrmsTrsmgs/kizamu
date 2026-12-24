@@ -228,7 +228,7 @@ public sealed class TimeRecorderViewModelDeletionTests
 
     /// <summary>復元に失敗すると、記録を一覧に戻さずに最新状態を未確認とすることを確かめます。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
-    [Fact(Skip = "[記録の削除・画面の状態 12] 削除した記録の復元の失敗を画面に反映するときに解除します。")]
+    [Fact]
     public async Task 削除した記録を元に戻せないと一覧を変えずに最新状態を未確認にします()
     {
         await Arrange対象の記録を削除した一覧([前の記録, 対象の記録]);

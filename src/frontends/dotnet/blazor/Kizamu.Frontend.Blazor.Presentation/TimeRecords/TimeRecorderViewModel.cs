@@ -123,16 +123,20 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
     }
 
     /// <summary>操作できる状態で元に戻す対象があれば、復元を要求し、応答後に削除前の位置へ戻して元に戻す対象をなくします。操作できない状態や対象がなければ何もせず完了します。</summary>
-    /// <returns>復元が確定して一覧に戻し、元に戻す対象をなくした時点、または要求せず何もせず完了した時点で完了するタスク。</returns>
-    /// <remarks>復元の失敗は例外として呼び出し元へ伝え、一覧と元に戻す対象は変えません。</remarks>
-    /// <exception cref="AuthenticationRequiredException">現在の認証情報が受理されず、再ログインが必要な場合。</exception>
-    public async Task RestoreDeletedRecordAsync()
-    {
-        if (!CanOperate || restorable is not { } target)
-        {
-            return;
-        }
+    /// <returns>復元の結果を一覧と画面状態に反映した時点、または要求せず何もせず完了した時点で完了するタスク。</returns>
+    /// <remarks>復元の失敗は呼び出し元へ伝えず、一覧と元に戻す対象を残して最新状態を未確認にします。認証切れは再ログインが必要な状態にします。</remarks>
+    public Task RestoreDeletedRecordAsync() =>
+        CanOperate && restorable is { } target
+            ? RunOperationAsync(() => RestoreAsync(target))
+            : Task.CompletedTask;
 
+    /// <summary>復元の応答を受けてから、削除前の位置へ記録を戻し、元に戻す対象をなくします。</summary>
+    /// <param name="target">元に戻す対象の記録と、削除時の一覧内の位置。</param>
+    /// <returns>復元が確定して一覧に戻し、元に戻す対象をなくした時点で完了するタスク。</returns>
+    /// <remarks>復元の失敗は呼び出し元へ伝えます。一覧と元に戻す対象は変えません。</remarks>
+    /// <exception cref="AuthenticationRequiredException">現在の認証情報が受理されず、再ログインが必要な場合。</exception>
+    async Task RestoreAsync((TimeRecord Record, int Index) target)
+    {
         await service.RestoreTimeRecordAsync(target.Record);
         records.Insert(target.Index, target.Record);
         restorable = null;

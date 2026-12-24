@@ -164,8 +164,7 @@ describe('TimeRecorderViewModelでの記録の削除と復元', () => {
     tested.should.have.property('restorableRecord', 後の記録)
   })
 
-  // [記録の削除・画面の状態 12] 削除した記録の復元の失敗を画面に反映するときに解除します。
-  it.skip('削除した記録を元に戻せないと一覧を変えずに最新状態を未確認にします', async () => {
+  it('削除した記録を元に戻せないと一覧を変えずに最新状態を未確認にします', async () => {
     await arrangeDeletedTargetFrom([前の記録, 対象の記録])
     service.restoreTimeRecord.mockRejectedValueOnce(new Error('復元失敗'))
 
