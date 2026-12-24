@@ -58,7 +58,7 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
         return (active, CanOperate);
     }
 
-    /// <summary>操作時点のパネルの状態を確認し、選択したプロジェクトの記録を終了します。</summary>
+    /// <summary>操作時点のパネルの状態を確認し、選択したプロジェクトの記録を終了します。終了が確定すると元に戻す対象をなくします。</summary>
     /// <param name="project">終了対象のプロジェクト。</param>
     /// <returns>記録の終了と状態更新の完了。操作できない場合は何もせず完了します。</returns>
     internal Task EndProjectRecordingAsync(Project project) =>
@@ -79,12 +79,12 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
     /// <returns>読み込みと画面状態の更新の完了。</returns>
     public Task LoadAsync() => RunOperationAsync(async () => records = [.. await service.GetTimeRecordsAsync()]);
 
-    /// <summary>記録中なら終了し、待機中なら開始します。操作できない状態では何もせず完了します。</summary>
+    /// <summary>記録中なら終了し、待機中なら開始します。開始または終了が確定すると元に戻す対象をなくします。操作できない状態では何もせず完了します。</summary>
     /// <returns>記録操作と画面状態の更新の完了。</returns>
     public Task ToggleRecordingAsync() =>
         CanOperate ? RunOperationAsync(ChangeRecordingAsync) : Task.CompletedTask;
 
-    /// <summary>対象プロジェクトの記録中の作業を終了するか、なければそのプロジェクトで開始します。操作できない状態では何もせず完了します。</summary>
+    /// <summary>対象プロジェクトの記録中の作業を終了するか、なければそのプロジェクトで開始します。開始または終了が確定すると元に戻す対象をなくします。操作できない状態では何もせず完了します。</summary>
     /// <param name="project">記録操作の対象となるプロジェクト。</param>
     /// <returns>記録操作と画面状態の更新の完了。</returns>
     public Task ToggleRecordingAsync(Project project)
@@ -138,7 +138,7 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
         restorable = null;
     }
 
-    /// <summary>進行中なら終了結果を一覧の元の位置に反映し、待機中なら新たな開始結果を末尾に加えます。</summary>
+    /// <summary>進行中なら終了結果を一覧の元の位置に反映し、待機中なら新たな開始結果を末尾に加えます。開始または終了が確定すると元に戻す対象をなくします。</summary>
     /// <returns>開始または終了の応答が一覧に反映された時点で完了するタスク。</returns>
     /// <remarks>開始・終了の失敗はここでは状態へ変換せず、呼び出し元へ伝えます。</remarks>
     /// <exception cref="AuthenticationRequiredException">現在の認証情報が受理されず、再ログインが必要な場合。</exception>

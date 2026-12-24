@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { beforeEach, describe, it } from 'vitest'
-import { should } from '../../../../../should.mjs'
 import { createTimeRecordGatewayMock } from '../../test/createTimeRecordGatewayMock'
 import { AuthenticationRequiredError } from '../../../../../../src/frontends/typescript/react/src/presentation/authentication/authenticationRequiredError'
 import { TimeRecorderViewModel } from '../../../../../../src/frontends/typescript/react/src/presentation/timeRecords/timeRecorderViewModel'
@@ -74,7 +73,7 @@ describe('TimeRecorderViewModelでの記録の削除と復元', () => {
 
     await tested.deleteRecord(対象の記録)
 
-    should.equal(tested.restorableRecord, 対象の記録)
+    tested.should.have.property('restorableRecord', 対象の記録)
   })
 
   it('記録の削除に失敗すると一覧を残して最新状態を未確認にします', async () => {
@@ -85,7 +84,7 @@ describe('TimeRecorderViewModelでの記録の削除と復元', () => {
 
     tested.getSnapshot().records.should.toStrictEqual([前の記録, 対象の記録])
     tested.getSnapshot().isStateUnconfirmed.should.equal(true)
-    should.equal(tested.restorableRecord, null)
+    tested.should.have.property('restorableRecord', null)
   })
 
   it('記録の削除で認証エラーになると一覧を残して再ログインが必要になります', async () => {
@@ -125,7 +124,7 @@ describe('TimeRecorderViewModelでの記録の削除と復元', () => {
 
     await tested.restoreDeletedRecord()
 
-    should.equal(tested.restorableRecord, null)
+    tested.should.have.property('restorableRecord', null)
   })
 
   it('記録を削除した後に次の記録を開始すると元に戻す対象がなくなります', async () => {
@@ -134,7 +133,7 @@ describe('TimeRecorderViewModelでの記録の削除と復元', () => {
     await tested.toggleRecording()
 
     tested.getSnapshot().should.have.property('activeRecord', 進行中の記録)
-    should.equal(tested.restorableRecord, null)
+    tested.should.have.property('restorableRecord', null)
   })
 
   it('記録開始の応答を待つ間は元に戻す対象が残ります', async () => {
@@ -143,7 +142,7 @@ describe('TimeRecorderViewModelでの記録の削除と復元', () => {
 
     const 開始 = tested.toggleRecording()
 
-    should.equal(tested.restorableRecord, 対象の記録)
+    tested.should.have.property('restorableRecord', 対象の記録)
     応答.resolve(進行中の記録)
     await 開始
   })
@@ -154,7 +153,7 @@ describe('TimeRecorderViewModelでの記録の削除と復元', () => {
     await tested.toggleRecording()
 
     tested.getSnapshot().should.have.property('activeRecord', null)
-    should.equal(tested.restorableRecord, null)
+    tested.should.have.property('restorableRecord', null)
   })
 
   // [記録の削除・画面の状態 11] 元に戻す対象を直近の削除一件に限るときに解除します。
@@ -163,7 +162,7 @@ describe('TimeRecorderViewModelでの記録の削除と復元', () => {
 
     await tested.deleteRecord(後の記録)
 
-    should.equal(tested.restorableRecord, 後の記録)
+    tested.should.have.property('restorableRecord', 後の記録)
   })
 
   // [記録の削除・画面の状態 12] 削除した記録の復元の失敗を画面に反映するときに解除します。
@@ -203,6 +202,6 @@ describe('TimeRecorderViewModelでの記録の削除と復元', () => {
   async function arrangeDeletedTargetFrom(records: TimeRecord[]) {
     await arrangeLoadedRecords(records)
     await tested.deleteRecord(対象の記録)
-    should.equal(tested.restorableRecord, 対象の記録)
+    tested.should.have.property('restorableRecord', 対象の記録)
   }
 })
