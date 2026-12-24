@@ -111,6 +111,7 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
     /// <param name="record">一覧で保持している削除対象の作業記録。</param>
     /// <returns>削除が確定して一覧と元に戻す対象を更新した時点で完了するタスク。</returns>
     /// <remarks>削除の失敗は呼び出し元へ伝えます。一覧と元に戻す対象は変えません。</remarks>
+    /// <exception cref="AuthenticationRequiredException">現在の認証情報が受理されず、再ログインが必要な場合。</exception>
     async Task DeleteAsync(TimeRecord record)
     {
         await service.DeleteTimeRecordAsync(record);
