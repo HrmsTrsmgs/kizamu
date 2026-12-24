@@ -43,7 +43,7 @@ public sealed class GeneratedPropertyValueAndNotificationTests
     }
 
     /// <summary>一度変えた値と等しい値を続けて設定しても、最初の変更だけが購読者へ届くことを確かめます。</summary>
-    [Fact(Skip = "変更通知・プロパティの生成 4: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void 現在と等しい値を設定しても変更を通知しません()
     {
         tested.FirstName = "花子";
