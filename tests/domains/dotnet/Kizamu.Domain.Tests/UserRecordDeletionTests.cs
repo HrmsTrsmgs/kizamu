@@ -14,6 +14,10 @@ public sealed class UserRecordDeletionTests
     static readonly DateTimeOffset 記録の途中の時刻 = new(2026, 8, 1, 9, 30, 0, TimeSpan.Zero);
     /// <summary>削除の対象になる記録より前に始まる記録の開始時刻です。</summary>
     static readonly DateTimeOffset 直前の記録の開始時刻 = new(2026, 8, 1, 8, 0, 0, TimeSpan.Zero);
+    /// <summary>削除の対象になる記録の時間内に収まる記録の開始時刻です。</summary>
+    static readonly DateTimeOffset 時間内の記録の開始時刻 = new(2026, 8, 1, 9, 15, 0, TimeSpan.Zero);
+    /// <summary>削除の対象になる記録の時間内に収まる記録の終了時刻です。</summary>
+    static readonly DateTimeOffset 時間内の記録の終了時刻 = new(2026, 8, 1, 9, 45, 0, TimeSpan.Zero);
 
     /// <summary>記録を所有し、削除と復元を行う本人です。</summary>
     readonly User tested = new("user-a");
@@ -205,6 +209,20 @@ public sealed class UserRecordDeletionTests
         tested.RestoreRecord(削除した記録);
 
         tested.TimeRecords().Should().BeEquivalentTo([削除した記録, 直前の記録]);
+    }
+
+    /// <summary>削除した記録の時間内に始まって終わった記録も、同じプロジェクトなら重なりとして復元を拒否することを確かめます。</summary>
+    [Fact(Skip = "[記録の削除・利用者 追加] 終了済みの記録との重なりを守るテストとして解除します。")]
+    public void 削除した記録の時間内に終わった同じプロジェクトの記録がある場合は元に戻せません()
+    {
+        var 削除した記録 = Arrange終了済みの記録(開発);
+        tested.DeleteRecord(削除した記録);
+        var 重なる記録 = tested.EndRecording(tested.StartRecording(時間内の記録の開始時刻, 開発), 時間内の記録の終了時刻);
+
+        var 操作 = () => tested.RestoreRecord(削除した記録);
+
+        操作.Should().ThrowExactly<RecordOverlapException>();
+        tested.TimeRecords().Should().Equal(重なる記録);
     }
 
     /// <summary>開始時刻から終了時刻までの、本人の終了済みの記録を用意します。</summary>
