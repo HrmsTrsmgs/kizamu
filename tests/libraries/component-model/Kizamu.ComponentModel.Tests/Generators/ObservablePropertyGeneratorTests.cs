@@ -5,7 +5,7 @@ using AwesomeAssertions.Common;
 
 namespace Kizamu.ComponentModel.Tests.Generators;
 
-/// <summary>属性を付けた宣言の違いに応じて、生成した型の実装と、プロパティの型・null許容性・アクセス範囲が保たれることを検証します。生成するソース全体の体裁も一つの例で検証します。</summary>
+/// <summary>属性を付けた宣言の違いに応じて、生成した型の実装と、プロパティの型・null許容性・アクセス範囲が保たれることと、recordの宣言を受け付けないことを検証します。生成するソース全体の体裁も一つの例で検証します。</summary>
 public sealed class ObservablePropertyGeneratorTests
 {
     /// <summary>基底クラスもインターフェースも書いていない型を、変更を通知する型として購読できることを確かめます。</summary>
@@ -22,6 +22,24 @@ public sealed class ObservablePropertyGeneratorTests
             """)
             .GeneratedType("Person")
             .Should().Implement<INotifyPropertyChanged>();
+    }
+
+    /// <summary>不変に扱うrecordへ誤って属性を付けた場合に、コンパイルの時点で気付けることを確かめます。</summary>
+    [Fact]
+    public void recordのプロパティに属性を付けるとコンパイルエラーになります()
+    {
+        var コンパイルする =
+            () =>
+                GeneratedCodeInspection.Compile(
+                    """
+                    public sealed partial record Person
+                    {
+                        [ObservableProperty]
+                        public partial string FirstName { get; set; }
+                    }
+                    """);
+
+        コンパイルする.Should().Throw<InvalidOperationException>().WithMessage("*CS0261*");
     }
 
     /// <summary>値型・参照型・ジェネリック型のどの宣言でも、プロパティの型が変わらないことを確かめます。</summary>

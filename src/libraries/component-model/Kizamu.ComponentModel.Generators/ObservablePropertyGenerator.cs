@@ -10,6 +10,7 @@ namespace Kizamu.ComponentModel.Generators;
 /// 宣言する型ごとに一つのソースを出力します。ソースには <c>System.ComponentModel.INotifyPropertyChanged</c> の実装、<c>PropertyChanged</c> イベント、
 /// 属性の付いたすべてのプロパティの本体を含みます。プロパティの本体は、<c>field</c> キーワードで示す自動のバッキングフィールドに値を保持し、設定時は <c>NotifyPropertyChangedExtensions.SetProperty</c> で値を更新して変更を通知します。
 /// <c>NotifyPropertyChangedFor</c> 属性で指定した連動するプロパティは、付けた順に、プロパティ自身の変更に続けて通知します。
+/// recordには対応せず、属性を付けるとコンパイルエラーになります。
 /// 現在は、名前空間の中の型・class以外の型には対応していません。
 /// </remarks>
 [Generator]

@@ -89,25 +89,6 @@ public sealed class GeneratedPropertyValueAndNotificationTests
         notified.Should().Equal("Age", "FirstName");
     }
 
-    /// <summary>classと同じ属性の付け方で、recordのプロパティの変更も購読者へ届くことを確かめます。</summary>
-    [Fact(Skip = "変更通知・プロパティの生成 10: このグループのRGRで、この番号のRedに着手するときに解除する")]
-    public void 属性を付けたプロパティの変更をrecordでも通知します()
-    {
-        var (tested, notified) =
-            GeneratedCodeInspection.Observe(
-                """
-                public sealed partial record Person
-                {
-                    [ObservableProperty]
-                    public partial string FirstName { get; set; }
-                }
-                """);
-
-        tested.FirstName = "花子";
-
-        notified.Should().Equal("FirstName");
-    }
-
     /// <summary>名前空間に属する型の宣言に対しても、同じ型の続きとして本体が生成されることを確かめます。</summary>
     [Fact(Skip = "変更通知・プロパティの生成 11: このグループのRGRで、この番号のRedに着手するときに解除する")]
     public void 名前空間の中の型でも値を変えるとプロパティの変更を通知します()

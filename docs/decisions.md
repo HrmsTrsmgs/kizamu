@@ -285,3 +285,11 @@
 * ファイル処理：Kizamu.DataExchange.Templates のビルド時にDocumentAsData 0.5.0とSpreadsheetAsData 0.5.2で、ひな型から型付きコードを生成する。生成設定を専用プロジェクトに集約し、BlazorのInfrastructureは生成済みの型をプロジェクト参照から使う。固定したセルや段落で記録1件を往復させる試作（2390d23、eb2d173）は、提出用の標準ひな型と項目を検証する今回の方式へ置き換えた。
 * 2026-12-08のMVP範囲の変更：Excel入出力をBlazorとASP.NET Coreの構成でMVPに含める。Word入出力はMVP後に扱い、共通の入出力仕様を適用する。
 * 根拠：[Issue #39](https://github.com/HrmsTrsmgs/kizamu/issues/39) と [Issue #40](https://github.com/HrmsTrsmgs/kizamu/issues/40)。
+
+## D025：変更通知のプロパティ生成はrecordに対応しない
+
+* 確認日・状態：2026-12-24、開発者が確定した。
+* 決定：`ObservableProperty` はclassだけに対応し、recordに付けるとコンパイルエラーになる。
+* 理由：recordは基本的に不変で、変更通知を必要としない。通知のイベントを持たせると、`with` の複製が元の購読者を引き継ぎ、値の比較にも購読者が影響する。コンパイルエラーになれば、可変なrecordを誤って作ることも防げる。
+* 採用しなかった案：C#の標準の動きのままrecordに対応する案と、購読者を複製と比較の対象から外すコードを生成する案。
+* 根拠：[テスト](../tests/libraries/component-model/Kizamu.ComponentModel.Tests/Generators/ObservablePropertyGeneratorTests.cs)の「recordのプロパティに属性を付けるとコンパイルエラーになります」。
