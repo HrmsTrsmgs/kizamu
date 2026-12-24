@@ -47,7 +47,7 @@ public sealed class ObservablePropertyGeneratorTests
     /// <param name="expected">生成後のプロパティに期待する型。</param>
     [Theory]
     [InlineData("int", typeof(int))]
-    [InlineData("Uri", typeof(Uri), Skip = "変更通知・プロパティの生成 13: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [InlineData("Uri", typeof(Uri))]
     [InlineData("IReadOnlyList<string>", typeof(IReadOnlyList<string>), Skip = "変更通知・プロパティの生成 14: このグループのRGRで、この番号のRedに着手するときに解除する")]
     public void 宣言した型のプロパティを生成します(string declaredType, Type expected)
     {
