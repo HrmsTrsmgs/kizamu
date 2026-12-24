@@ -20,9 +20,7 @@ describe('記録の復元API', () => {
   test.skip('削除した記録を元に戻すと HTTP No Content が返り所有者の記録に戻ります', async () => {
     await arrangeDeletedRecord(記録)
 
-    const response = await postFromSameOrigin(api.app, 復元API)
-
-    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_NO_CONTENT)
+    ;(await postFromSameOrigin(api.app, 復元API)).statusCode.should.equal(HttpStatus.HTTP_STATUS_NO_CONTENT)
     ;(await api.repository().all()).should.toStrictEqual([記録])
   })
 
@@ -31,9 +29,7 @@ describe('記録の復元API', () => {
     await arrangeDeletedRecord(記録)
     await arrangeDeletedRecord(別の記録)
 
-    const response = await postFromSameOrigin(api.app, 復元API)
-
-    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_NOT_FOUND)
+    ;(await postFromSameOrigin(api.app, 復元API)).statusCode.should.equal(HttpStatus.HTTP_STATUS_NOT_FOUND)
     ;(await api.repository().all()).should.toStrictEqual([])
   })
 
@@ -41,9 +37,7 @@ describe('記録の復元API', () => {
   test.skip('別の利用者が削除した記録の復元を要求すると HTTP Not Found が返り記録は戻りません', async () => {
     await arrangeDeletedRecord(記録, 'first-user')
 
-    const response = await postFromSameOrigin(api.app, 復元API, 'second-user')
-
-    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_NOT_FOUND)
+    ;(await postFromSameOrigin(api.app, 復元API, 'second-user')).statusCode.should.equal(HttpStatus.HTTP_STATUS_NOT_FOUND)
     ;(await api.repository('first-user').all()).should.toStrictEqual([])
     ;(await api.repository('second-user').all()).should.toStrictEqual([])
   })
@@ -55,9 +49,7 @@ describe('記録の復元API', () => {
     await arrangeDeletedRecord(記録.assignProject(開発))
     await api.arrangeSavedRecords(重なる記録)
 
-    const response = await postFromSameOrigin(api.app, 復元API)
-
-    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_CONFLICT)
+    ;(await postFromSameOrigin(api.app, 復元API)).statusCode.should.equal(HttpStatus.HTTP_STATUS_CONFLICT)
     ;(await api.repository().all()).should.toStrictEqual([重なる記録])
   })
 
@@ -65,9 +57,7 @@ describe('記録の復元API', () => {
   test.skip('認証情報なしで記録の復元を要求すると HTTP Unauthorized が返り記録は戻りません', async () => {
     await arrangeDeletedRecord(記録)
 
-    const response = await postWithoutAuthorization(api.app, 復元API)
-
-    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
+    ;(await postWithoutAuthorization(api.app, 復元API)).statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
     ;(await api.repository().all()).should.toStrictEqual([])
   })
 
@@ -75,9 +65,7 @@ describe('記録の復元API', () => {
   test.skip('復元APIは同一オリジンでない要求に HTTP Forbidden を返し保存状態を変えません', async () => {
     await arrangeDeletedRecord(記録)
 
-    const response = await postWithFetchSite(api.app, 復元API, 'cross-site')
-
-    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_FORBIDDEN)
+    ;(await postWithFetchSite(api.app, 復元API, 'cross-site')).statusCode.should.equal(HttpStatus.HTTP_STATUS_FORBIDDEN)
     ;(await api.repository().all()).should.toStrictEqual([])
   })
 
@@ -88,7 +76,6 @@ describe('記録の復元API', () => {
    */
   async function arrangeDeletedRecord(record: TimeRecord, user?: string) {
     await (user === undefined ? api.arrangeSavedRecords(record) : api.arrangeSavedRecordsFor(user, record))
-    const response = await deleteFromSameOrigin(api.app, `/api/time-records/${record.id}`, user)
-    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_NO_CONTENT)
+    ;(await deleteFromSameOrigin(api.app, `/api/time-records/${record.id}`, user)).statusCode.should.equal(HttpStatus.HTTP_STATUS_NO_CONTENT)
   }
 })
