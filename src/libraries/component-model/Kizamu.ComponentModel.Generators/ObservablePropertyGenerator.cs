@@ -1,4 +1,3 @@
-using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -36,7 +35,13 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
             });
 
         context.RegisterSourceOutput(properties, static (productionContext, property) =>
-            productionContext.AddSource($"{property.TypeName}.{property.PropertyName}.ObservableProperty.g.cs", BuildSource(property.TypeName, property.PropertyName, property.Accessibility, property.TypeText)));
+            productionContext.AddSource(
+                $"{property.TypeName}.{property.PropertyName}.ObservableProperty.g.cs",
+                BuildSource(
+                    property.TypeName,
+                    property.PropertyName,
+                    property.Accessibility,
+                    property.TypeText)));
     }
 
     /// <summary>一つのプロパティについて、宣言する型の partial な宣言と、プロパティの本体のソースを組み立てます。</summary>
@@ -45,20 +50,18 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
     /// <param name="accessibility">プロパティのアクセス範囲を表すキーワード。</param>
     /// <param name="typeText">プロパティの型の表示。</param>
     /// <returns>生成するC#ソースの本文。</returns>
-    static string BuildSource(string typeName, string propertyName, string accessibility, string typeText)
-    {
-        var source = new StringBuilder();
-        source.AppendLine("#nullable enable");
-        source.AppendLine($"partial class {typeName} : global::System.ComponentModel.INotifyPropertyChanged");
-        source.AppendLine("{");
-        source.AppendLine("    public event global::System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;");
-        source.AppendLine();
-        source.AppendLine($"    {accessibility} partial {typeText} {propertyName}");
-        source.AppendLine("    {");
-        source.AppendLine("        get => throw new global::System.NotImplementedException();");
-        source.AppendLine("        set => throw new global::System.NotImplementedException();");
-        source.AppendLine("    }");
-        source.AppendLine("}");
-        return source.ToString();
-    }
+    static string BuildSource(string typeName, string propertyName, string accessibility, string typeText) =>
+        $$"""
+        #nullable enable
+        partial class {{typeName}} : global::System.ComponentModel.INotifyPropertyChanged
+        {
+            public event global::System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+
+            {{accessibility}} partial {{typeText}} {{propertyName}}
+            {
+                get => throw new global::System.NotImplementedException();
+                set => throw new global::System.NotImplementedException();
+            }
+        }
+        """;
 }
