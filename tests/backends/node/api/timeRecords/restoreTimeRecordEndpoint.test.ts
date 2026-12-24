@@ -1,5 +1,5 @@
 import { constants as HttpStatus } from 'node:http2'
-import { TimeRecord } from 'kizamu-domain-typescript'
+import { Project, TimeRecord } from 'kizamu-domain-typescript'
 import { describe, test } from 'vitest'
 import {
   deleteFromSameOrigin, postFromSameOrigin, postWithFetchSite, postWithoutAuthorization, setupTimeRecordEndpointTests,
@@ -48,10 +48,11 @@ describe('記録の復元API', () => {
     ;(await api.repository('second-user').all()).should.toStrictEqual([])
   })
 
-  // [記録の削除・HTTP 10] 記録の復元APIで時間の重なりを拒否するときに解除します。
-  test.skip('別の記録と時間が重なる記録の復元を要求すると HTTP Conflict が返り既存の記録は変わりません', async () => {
-    const 重なる記録 = TimeRecord.start(別の記録ID, 開始時刻.add({ minutes: 30 }))
-    await arrangeDeletedRecord(記録)
+  // [記録の削除・HTTP 10] 記録の復元APIで同じプロジェクトの記録との重なりを拒否するときに解除します。
+  test.skip('同じプロジェクトの別の記録と時間が重なる記録の復元を要求すると HTTP Conflict が返り既存の記録は変わりません', async () => {
+    const 開発 = new Project('開発', 'development')
+    const 重なる記録 = new TimeRecord(別の記録ID, 開始時刻.add({ minutes: 30 }), null, 開発)
+    await arrangeDeletedRecord(記録.assignProject(開発))
     await api.arrangeSavedRecords(重なる記録)
 
     const response = await postFromSameOrigin(api.app, 復元API)
