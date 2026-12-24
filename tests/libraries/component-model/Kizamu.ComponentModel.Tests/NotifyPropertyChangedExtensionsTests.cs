@@ -109,7 +109,7 @@ public sealed class NotifyPropertyChangedExtensionsTests
     }
 
     /// <summary>通知の中でプロパティを読む購読者が、変更前の値を受け取らないことを確かめます。</summary>
-    [Fact(Skip = "変更通知・値の設定 10: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void 変更の通知を受けた時点で更新後の値を取得できます()
     {
         var 通知時の年齢 = new List<int>();
