@@ -14,7 +14,8 @@ public sealed class GeneratedDependentPropertyNotificationTests
     /// <summary>テストごとに既定の対象を作り直し、通知の観測を始めます。</summary>
     public GeneratedDependentPropertyNotificationTests() =>
         (tested, notified) =
-            GeneratedCodeInspection.Observe("""
+            GeneratedCodeInspection.Observe(
+                """
                 public sealed partial class Person
                 {
                     [ObservableProperty]
@@ -38,19 +39,21 @@ public sealed class GeneratedDependentPropertyNotificationTests
     [Fact]
     public void 値を変えると複数の連動するプロパティの変更も属性を付けた順に通知します()
     {
-        var (tested, notified) = GeneratedCodeInspection.Observe("""
-            public sealed partial class Person
-            {
-                [ObservableProperty]
-                [NotifyPropertyChangedFor(nameof(Greeting))]
-                [NotifyPropertyChangedFor(nameof(FullName))]
-                public partial string FirstName { get; set; }
+        var (tested, notified) =
+            GeneratedCodeInspection.Observe(
+                """
+                public sealed partial class Person
+                {
+                    [ObservableProperty]
+                    [NotifyPropertyChangedFor(nameof(Greeting))]
+                    [NotifyPropertyChangedFor(nameof(FullName))]
+                    public partial string FirstName { get; set; }
 
-                public string FullName => $"山田 {FirstName}";
+                    public string FullName => $"山田 {FirstName}";
 
-                public string Greeting => $"こんにちは、{FirstName}さん";
-            }
-            """);
+                    public string Greeting => $"こんにちは、{FirstName}さん";
+                }
+                """);
 
         tested.FirstName = "花子";
 

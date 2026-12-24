@@ -15,7 +15,8 @@ public sealed class GeneratedPropertyValueAndNotificationTests
     /// <summary>テストごとに既定の対象を作り直し、通知の観測を始めます。</summary>
     public GeneratedPropertyValueAndNotificationTests() =>
         (tested, notified) =
-            GeneratedCodeInspection.Observe("""
+            GeneratedCodeInspection.Observe(
+                """
                 public sealed partial class Person
                 {
                     [ObservableProperty]
@@ -69,16 +70,18 @@ public sealed class GeneratedPropertyValueAndNotificationTests
     [Fact]
     public void 複数のプロパティを持つ型では値を変えたプロパティの変更だけを通知します()
     {
-        var (tested, notified) = GeneratedCodeInspection.Observe("""
-            public sealed partial class Person
-            {
-                [ObservableProperty]
-                public partial string FirstName { get; set; }
+        var (tested, notified) =
+            GeneratedCodeInspection.Observe(
+                """
+                public sealed partial class Person
+                {
+                    [ObservableProperty]
+                    public partial string FirstName { get; set; }
 
-                [ObservableProperty]
-                public partial int Age { get; set; }
-            }
-            """);
+                    [ObservableProperty]
+                    public partial int Age { get; set; }
+                }
+                """);
 
         tested.Age = 21;
         tested.FirstName = "花子";
@@ -90,13 +93,15 @@ public sealed class GeneratedPropertyValueAndNotificationTests
     [Fact(Skip = "変更通知・プロパティの生成 10: このグループのRGRで、この番号のRedに着手するときに解除する")]
     public void 属性を付けたプロパティの変更をrecordでも通知します()
     {
-        var (tested, notified) = GeneratedCodeInspection.Observe("""
-            public sealed partial record Person
-            {
-                [ObservableProperty]
-                public partial string FirstName { get; set; }
-            }
-            """);
+        var (tested, notified) =
+            GeneratedCodeInspection.Observe(
+                """
+                public sealed partial record Person
+                {
+                    [ObservableProperty]
+                    public partial string FirstName { get; set; }
+                }
+                """);
 
         tested.FirstName = "花子";
 
@@ -107,15 +112,17 @@ public sealed class GeneratedPropertyValueAndNotificationTests
     [Fact(Skip = "変更通知・プロパティの生成 11: このグループのRGRで、この番号のRedに着手するときに解除する")]
     public void 名前空間の中の型でも値を変えるとプロパティの変更を通知します()
     {
-        var (tested, notified) = GeneratedCodeInspection.Observe("""
-            namespace Contacts;
+        var (tested, notified) =
+            GeneratedCodeInspection.Observe(
+                """
+                namespace Contacts;
 
-            public sealed partial class Person
-            {
-                [ObservableProperty]
-                public partial string FirstName { get; set; }
-            }
-            """);
+                public sealed partial class Person
+                {
+                    [ObservableProperty]
+                    public partial string FirstName { get; set; }
+                }
+                """);
 
         tested.FirstName = "花子";
 

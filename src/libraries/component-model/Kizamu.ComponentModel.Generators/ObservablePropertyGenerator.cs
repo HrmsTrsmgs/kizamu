@@ -22,7 +22,8 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
     const string NotifyPropertyChangedForAttributeName = "Kizamu.ComponentModel.NotifyPropertyChangedForAttribute";
 
     /// <summary>同じ型のプロパティの本体の間に置く区切りで、空行一つを挟みます。</summary>
-    const string PropertySeparator = """
+    const string PropertySeparator =
+        """
 
 
 
@@ -33,24 +34,29 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
     /// <remarks>属性の付いたプロパティごとに本体のソースを組み立て、宣言する型の名前でまとめて、型ごとに一つのソースを出力します。連動するプロパティは <c>NotifyPropertyChangedFor</c> 属性の付いた順に集めます。</remarks>
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        var properties = context.SyntaxProvider.ForAttributeWithMetadataName(
-            ObservablePropertyAttributeName,
-            predicate: static (node, _) => node is PropertyDeclarationSyntax,
-            transform: static (target, _) =>
-            {
-                var property = (IPropertySymbol)target.TargetSymbol;
-                return (TypeName: property.ContainingType.Name, PropertySource: BuildPropertySource(property));
-            });
+        var properties =
+            context.SyntaxProvider.ForAttributeWithMetadataName(
+                ObservablePropertyAttributeName,
+                predicate: static (node, _) => node is PropertyDeclarationSyntax,
+                transform: static (target, _) =>
+                {
+                    var property = (IPropertySymbol)target.TargetSymbol;
+                    return (TypeName: property.ContainingType.Name, PropertySource: BuildPropertySource(property));
+                });
 
-        var types = properties.Collect().SelectMany(static (collected, _) =>
-            from property in collected
-            group property.PropertySource by property.TypeName into sources
-            select (TypeName: sources.Key, PropertySources: string.Join(PropertySeparator, sources)));
+        var types =
+            properties.Collect().SelectMany(
+                static (collected, _) =>
+                    from property in collected
+                    group property.PropertySource by property.TypeName into sources
+                    select (TypeName: sources.Key, PropertySources: string.Join(PropertySeparator, sources)));
 
-        context.RegisterSourceOutput(types, static (productionContext, type) =>
-            productionContext.AddSource(
-                $"{type.TypeName}.ObservableProperty.g.cs",
-                BuildTypeSource(type.TypeName, type.PropertySources)));
+        context.RegisterSourceOutput(
+            types,
+            static (productionContext, type) =>
+                productionContext.AddSource(
+                    $"{type.TypeName}.ObservableProperty.g.cs",
+                    BuildTypeSource(type.TypeName, type.PropertySources)));
     }
 
     /// <summary>プロパティと連動するプロパティの名前を、生成するソースに書く文字列リテラルの並びにします。</summary>

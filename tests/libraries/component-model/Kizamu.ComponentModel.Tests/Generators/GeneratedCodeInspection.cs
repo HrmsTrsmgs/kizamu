@@ -10,7 +10,8 @@ namespace Kizamu.ComponentModel.Tests.Generators;
 static class GeneratedCodeInspection
 {
     /// <summary>生成元の宣言に毎回必要なusingです。生成されたコードには適用されません。</summary>
-    const string Usings = """
+    const string Usings =
+        """
         using System;
         using System.Collections.Generic;
         using Kizamu.ComponentModel;
@@ -26,19 +27,19 @@ static class GeneratedCodeInspection
             OutputKind.DynamicallyLinkedLibrary,
             generalDiagnosticOption: ReportDiagnostic.Error,
             specificDiagnosticOptions:
-            [
-                new("CS8618", ReportDiagnostic.Suppress),
-                new("CS9264", ReportDiagnostic.Suppress)
-            ],
+                [
+                    new("CS8618", ReportDiagnostic.Suppress),
+                    new("CS9264", ReportDiagnostic.Suppress)
+                ],
             nullableContextOptions: NullableContextOptions.Enable);
 
     /// <summary>テストの実行環境が参照できる、標準ライブラリと属性を含むアセンブリです。</summary>
     static readonly IReadOnlyList<MetadataReference> references =
-    [
-        ..
-        from path in ((string?)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") ?? "").Split(Path.PathSeparator)
-        select MetadataReference.CreateFromFile(path)
-    ];
+        [
+            ..
+                from path in ((string?)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") ?? "").Split(Path.PathSeparator)
+                select MetadataReference.CreateFromFile(path)
+        ];
 
     /// <summary>宣言した唯一の公開型を生成器に通して作り、通知の観測を始めます。</summary>
     /// <param name="declaration">引数なしで作れる公開型を一つだけ含む、生成元の宣言。</param>

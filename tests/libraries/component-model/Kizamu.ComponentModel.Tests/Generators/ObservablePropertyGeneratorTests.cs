@@ -12,7 +12,8 @@ public sealed class ObservablePropertyGeneratorTests
     [Fact]
     public void 属性を付けたプロパティを持つ型にINotifyPropertyChangedを実装します()
     {
-        GeneratedCodeInspection.Compile("""
+        GeneratedCodeInspection.Compile(
+            """
             public sealed partial class Person
             {
                 [ObservableProperty]
@@ -32,7 +33,8 @@ public sealed class ObservablePropertyGeneratorTests
     [InlineData("IReadOnlyList<string>", typeof(IReadOnlyList<string>), Skip = "変更通知・プロパティの生成 14: このグループのRGRで、この番号のRedに着手するときに解除する")]
     public void 宣言した型のプロパティを生成します(string declaredType, Type expected)
     {
-        GeneratedCodeInspection.Compile($$"""
+        GeneratedCodeInspection.Compile(
+            $$"""
             public sealed partial class Sample
             {
                 [ObservableProperty]
@@ -53,7 +55,8 @@ public sealed class ObservablePropertyGeneratorTests
     public void 宣言したnull許容性のプロパティを生成します(string declaredType, NullabilityState expected)
     {
         var property =
-            GeneratedCodeInspection.Compile($$"""
+            GeneratedCodeInspection.Compile(
+                $$"""
                 public sealed partial class Sample
                 {
                     [ObservableProperty]
@@ -74,7 +77,8 @@ public sealed class ObservablePropertyGeneratorTests
     public void 型の中だけで設定できるプロパティを外から設定できないまま生成します()
     {
         var property =
-            GeneratedCodeInspection.Compile("""
+            GeneratedCodeInspection.Compile(
+                """
                 public sealed partial class Person
                 {
                     [ObservableProperty]
@@ -93,7 +97,8 @@ public sealed class ObservablePropertyGeneratorTests
     public void 同じアセンブリだけに見せるプロパティのアクセス範囲を保って生成します()
     {
         var property =
-            GeneratedCodeInspection.Compile("""
+            GeneratedCodeInspection.Compile(
+                """
                 public sealed partial class Person
                 {
                     [ObservableProperty]
@@ -111,7 +116,8 @@ public sealed class ObservablePropertyGeneratorTests
     [Fact(Skip = "変更通知・プロパティの生成 19: このグループのRGRで、この番号のRedに着手するときに解除する")]
     public void 同じアセンブリだけに見せる型にもINotifyPropertyChangedを実装します()
     {
-        GeneratedCodeInspection.Compile("""
+        GeneratedCodeInspection.Compile(
+            """
             internal sealed partial class Person
             {
                 [ObservableProperty]
@@ -126,25 +132,27 @@ public sealed class ObservablePropertyGeneratorTests
     [Fact(Skip = "変更通知・プロパティの生成 20: このグループのRGRで、この番号のRedに着手するときに解除する")]
     public void 別々の名前空間にある同名の型のどちらにもINotifyPropertyChangedを実装します()
     {
-        var assembly = GeneratedCodeInspection.Compile("""
-            namespace Contacts
-            {
-                public sealed partial class Person
+        var assembly =
+            GeneratedCodeInspection.Compile(
+                """
+                namespace Contacts
                 {
-                    [ObservableProperty]
-                    public partial string FirstName { get; set; }
+                    public sealed partial class Person
+                    {
+                        [ObservableProperty]
+                        public partial string FirstName { get; set; }
+                    }
                 }
-            }
 
-            namespace Employees
-            {
-                public sealed partial class Person
+                namespace Employees
                 {
-                    [ObservableProperty]
-                    public partial string FirstName { get; set; }
+                    public sealed partial class Person
+                    {
+                        [ObservableProperty]
+                        public partial string FirstName { get; set; }
+                    }
                 }
-            }
-            """);
+                """);
 
         assembly.GeneratedType("Contacts.Person").Should().Implement<INotifyPropertyChanged>();
         assembly.GeneratedType("Employees.Person").Should().Implement<INotifyPropertyChanged>();
@@ -154,7 +162,8 @@ public sealed class ObservablePropertyGeneratorTests
     [Fact(Skip = "変更通知・プロパティの生成 21: このグループのRGRで、この番号のRedに着手するときに解除する")]
     public void 属性を付けたプロパティから字下げと空行を整えたCSharpソースを生成します()
     {
-        GeneratedCodeInspection.GenerateSource("""
+        GeneratedCodeInspection.GenerateSource(
+            """
             public sealed partial class Person
             {
                 [ObservableProperty]
@@ -164,7 +173,8 @@ public sealed class ObservablePropertyGeneratorTests
                 public string FullName => $"山田 {FirstName}";
             }
             """)
-            .Should().Be("""
+            .Should().Be(
+                """
                 #nullable enable
                 using Kizamu.ComponentModel;
 
