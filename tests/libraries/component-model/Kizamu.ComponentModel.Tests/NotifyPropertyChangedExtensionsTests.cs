@@ -72,7 +72,7 @@ public sealed class NotifyPropertyChangedExtensionsTests
     }
 
     /// <summary>プロパティ名を渡さない呼び出しでも、値を変えたプロパティの名前が購読者に届くことを確かめます。</summary>
-    [Fact(Skip = "変更通知・値の設定 6: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void プロパティ名を省略して値を変えると呼び出し元のプロパティの変更を通知します()
     {
         tested.Age = 21;
