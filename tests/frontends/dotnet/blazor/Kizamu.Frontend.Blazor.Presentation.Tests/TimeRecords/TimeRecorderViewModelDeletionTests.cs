@@ -186,6 +186,21 @@ public sealed class TimeRecorderViewModelDeletionTests
         tested.RestorableRecord.Should().BeNull();
     }
 
+    /// <summary>次の記録開始の応答を待つ間は、元に戻す対象が削除した記録のままであることを確かめます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact]
+    public async Task 記録開始の応答を待つ間は元に戻す対象が残ります()
+    {
+        await Arrange対象の記録を削除した一覧([対象の記録]);
+        var 応答 = service.DelayStartResponse();
+
+        var 開始 = tested.ToggleRecordingAsync();
+
+        tested.RestorableRecord.Should().BeSameAs(対象の記録);
+        応答.SetResult(進行中の記録);
+        await 開始;
+    }
+
     /// <summary>削除の後に進行中の記録を終了すると、元に戻す対象がなくなることを確かめます。</summary>
     /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
     [Fact(Skip = "[記録の削除・画面の状態 10] 次の記録操作で元に戻す対象を消すときに解除します。")]

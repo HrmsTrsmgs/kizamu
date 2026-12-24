@@ -137,6 +137,17 @@ describe('TimeRecorderViewModelでの記録の削除と復元', () => {
     should.equal(tested.restorableRecord, null)
   })
 
+  it('記録開始の応答を待つ間は元に戻す対象が残ります', async () => {
+    await arrangeDeletedTargetFrom([対象の記録])
+    const 応答 = arrangePendingStart()
+
+    const 開始 = tested.toggleRecording()
+
+    should.equal(tested.restorableRecord, 対象の記録)
+    応答.resolve(進行中の記録)
+    await 開始
+  })
+
   // [記録の削除・画面の状態 10] 次の記録操作で元に戻す対象を消すときに解除します。
   it.skip('記録を削除した後に進行中の記録を終了すると元に戻す対象がなくなります', async () => {
     await arrangeDeletedTargetFrom([対象の記録, 進行中の記録])
