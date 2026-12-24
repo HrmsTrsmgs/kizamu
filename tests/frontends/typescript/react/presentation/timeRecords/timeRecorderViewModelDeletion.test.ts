@@ -156,8 +156,7 @@ describe('TimeRecorderViewModelでの記録の削除と復元', () => {
     tested.should.have.property('restorableRecord', null)
   })
 
-  // [記録の削除・画面の状態 11] 元に戻す対象を直近の削除一件に限るときに解除します。
-  it.skip('別の記録を続けて削除すると元に戻す対象が後から削除した記録に替わります', async () => {
+  it('別の記録を続けて削除すると元に戻す対象が後から削除した記録に替わります', async () => {
     await arrangeDeletedTargetFrom([対象の記録, 後の記録])
 
     await tested.deleteRecord(後の記録)
