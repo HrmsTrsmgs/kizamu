@@ -153,7 +153,7 @@ public sealed class UserRecordDeletionTests
     }
 
     /// <summary>所属が異なる記録とは時間が重なっても復元できることを確かめます。</summary>
-    [Fact(Skip = "[記録の削除・利用者 11] 同じプロジェクトの記録と重なる復元を拒否するときに、仮の入口を本物の操作へ置き換えて解除します。")]
+    [Fact]
     public void 異なるプロジェクトの記録と時間が重なっても元に戻せます()
     {
         var 削除した記録 = Arrange終了済みの記録(開発);

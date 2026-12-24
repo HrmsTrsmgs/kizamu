@@ -119,8 +119,7 @@ describe('利用者による記録の削除と復元', () => {
     tested.timeRecords().should.have.deep.members([削除した記録, 重なる記録])
   })
 
-  // [記録の削除・利用者 11] 同じプロジェクトの記録と重なる復元を拒否するときに、仮の入口を本物の操作へ置き換えて解除します。
-  it.skip('異なるプロジェクトの記録と時間が重なっても元に戻せます', () => {
+  it('異なるプロジェクトの記録と時間が重なっても元に戻せます', () => {
     const 削除した記録 = arrangeEndedRecord(開発)
     tested.deleteRecord(削除した記録)
     const 調査の記録 = tested.startRecording(記録の途中の時刻, tested.registerProject('調査'))

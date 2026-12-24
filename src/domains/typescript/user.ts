@@ -73,17 +73,17 @@ export class User {
   /**
    * 直近に削除した本人の作業記録を、削除前の識別子・時刻・所属を保って本人の一覧に戻します。
    * 指定された記録が直近に削除した一件でない場合は RecordNotRestorableError を送出します。
-   * 削除した記録がプロジェクトに属し、本人の一覧に記録が一件でもある場合は RecordOverlapError を送出します。
+   * 削除した記録がプロジェクトに属し、本人の一覧に同じプロジェクトの記録が一件でもある場合は RecordOverlapError を送出します。
    * いずれの場合も本人の一覧と直近の削除記録は変えません。
    * 元に戻した記録は直近の一件から外れるため、もう一度戻すことはできません。
    * プロジェクト未指定の記録は、一覧にある記録によらず復元を拒否しません。
    * @param record 元に戻す、直近に削除した本人の作業記録。値をそのまま一覧に加えます。
    * @throws RecordNotRestorableError 記録が直近に削除した一件でない場合。
-   * @throws RecordOverlapError 削除した記録がプロジェクトに属し、本人の一覧に記録が一件でもある場合。
+   * @throws RecordOverlapError 削除した記録がプロジェクトに属し、本人の一覧に同じプロジェクトの記録が一件でもある場合。
    */
   restoreRecord(record: TimeRecord): void {
     if (record !== this.lastDeletedRecord) throw new RecordNotRestorableError()
-    if (record.project !== undefined && this.records.length > 0) throw new RecordOverlapError()
+    if (record.project !== undefined && this.records.some(other => other.project === record.project)) throw new RecordOverlapError()
     this.records.push(record)
     this.lastDeletedRecord = null
   }
@@ -121,5 +121,5 @@ export class RecordNotOwnedError extends Error {}
 /** 利用者が直近に削除した記録ではないため元に戻せないことを示します。 */
 export class RecordNotRestorableError extends Error {}
 
-/** 本人の一覧に記録が残っているため、削除した記録を元に戻せないことを示します。 */
+/** 本人の一覧に削除した記録と同じプロジェクトの記録が残っているため、削除した記録を元に戻せないことを示します。 */
 export class RecordOverlapError extends Error {}
