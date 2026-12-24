@@ -51,17 +51,7 @@ public sealed class ObservablePropertyGeneratorTests
     [InlineData("IReadOnlyList<string>", typeof(IReadOnlyList<string>), Skip = "変更通知・プロパティの生成 14: このグループのRGRで、この番号のRedに着手するときに解除する")]
     public void 宣言した型のプロパティを生成します(string declaredType, Type expected)
     {
-        GeneratedCodeInspection.Compile(
-            $$"""
-            public sealed partial class Sample
-            {
-                [ObservableProperty]
-                public partial {{declaredType}} Value { get; set; }
-            }
-            """)
-            .GeneratedType("Sample")
-            .GetProperty("Value")
-            .Should().Return(expected);
+        ArrangeValueProperty(declaredType).Should().Return(expected);
     }
 
     /// <summary>nullを許す宣言と許さない宣言の違いが、生成後のプロパティの読み書きの両方に残ることを確かめます。</summary>
@@ -72,17 +62,7 @@ public sealed class ObservablePropertyGeneratorTests
     [InlineData("string", NullabilityState.NotNull, Skip = "変更通知・プロパティの生成 16: このグループのRGRで、この番号のRedに着手するときに解除する")]
     public void 宣言したnull許容性のプロパティを生成します(string declaredType, NullabilityState expected)
     {
-        var property =
-            GeneratedCodeInspection.Compile(
-                $$"""
-                public sealed partial class Sample
-                {
-                    [ObservableProperty]
-                    public partial {{declaredType}} Value { get; set; }
-                }
-                """)
-                .GeneratedType("Sample")
-                .GetProperty("Value");
+        var property = ArrangeValueProperty(declaredType);
 
         property.Should().NotBeNull();
         var nullability = new NullabilityInfoContext().Create(property);
@@ -209,4 +189,20 @@ public sealed class ObservablePropertyGeneratorTests
 
                 """);
     }
+
+    /// <summary>指定した型の <c>Value</c> プロパティに属性を付けた <c>Sample</c> を生成し、そのプロパティを用意します。</summary>
+    /// <param name="declaredType">生成元のプロパティに書く型。</param>
+    /// <returns>生成後の型の <c>Value</c> プロパティ。公開プロパティがなければ <see langword="null"/>。</returns>
+    /// <exception cref="InvalidOperationException">生成またはコンパイルに失敗した場合。</exception>
+    static PropertyInfo? ArrangeValueProperty(string declaredType) =>
+        GeneratedCodeInspection.Compile(
+            $$"""
+            public sealed partial class Sample
+            {
+                [ObservableProperty]
+                public partial {{declaredType}} Value { get; set; }
+            }
+            """)
+            .GeneratedType("Sample")
+            .GetProperty("Value");
 }

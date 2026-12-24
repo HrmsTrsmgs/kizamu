@@ -20,7 +20,7 @@ static class GeneratedCodeInspection
     /// <summary>警告もエラーとして扱うコンパイルの条件です。</summary>
     /// <remarks>
     /// null許容性などの食い違いは警告で報告されるため、警告もエラーにします。次のものは生成結果の誤りを表さないため除きます。
-    /// CS8618とCS9264は、生成元の宣言が非nullのプロパティに初期値を与えていないことへの警告です。
+    /// CS9264は、生成元の宣言が非nullのプロパティに初期値を与えていないことへの警告です。
     /// </remarks>
     static readonly CSharpCompilationOptions options =
         new(
@@ -28,7 +28,6 @@ static class GeneratedCodeInspection
             generalDiagnosticOption: ReportDiagnostic.Error,
             specificDiagnosticOptions:
                 [
-                    new("CS8618", ReportDiagnostic.Suppress),
                     new("CS9264", ReportDiagnostic.Suppress)
                 ],
             nullableContextOptions: NullableContextOptions.Enable);

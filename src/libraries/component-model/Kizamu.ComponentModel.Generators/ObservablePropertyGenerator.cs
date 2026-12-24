@@ -22,14 +22,6 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
     /// <summary>連動して変更を通知するプロパティを指定する属性の完全修飾名です。</summary>
     const string NotifyPropertyChangedForAttributeName = "Kizamu.ComponentModel.NotifyPropertyChangedForAttribute";
 
-    /// <summary>同じ型のプロパティの本体の間に置く区切りで、空行一つを挟みます。</summary>
-    const string PropertySeparator =
-        """
-
-
-
-        """;
-
     /// <summary>コンパイル対象の宣言から変更通知の実装を生成する処理を登録します。</summary>
     /// <param name="context">生成処理の登録先。</param>
     /// <remarks>属性の付いたプロパティごとに本体のソースを組み立て、宣言する型の名前でまとめて、型ごとに一つのソースを出力します。連動するプロパティは <c>NotifyPropertyChangedFor</c> 属性の付いた順に集めます。</remarks>
@@ -50,7 +42,7 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
                 static (collected, _) =>
                     from property in collected
                     group property.PropertySource by property.TypeName into sources
-                    select (TypeName: sources.Key, PropertySources: string.Join(PropertySeparator, sources)));
+                    select (TypeName: sources.Key, PropertySources: sources.Aggregate(JoinWithBlankLine)));
 
         context.RegisterSourceOutput(
             types,
@@ -59,6 +51,17 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
                     $"{type.TypeName}.ObservableProperty.g.cs",
                     BuildTypeSource(type.TypeName, type.PropertySources)));
     }
+
+    /// <summary>二つのプロパティの本体のソースを、空行一つを挟んでつなぎます。</summary>
+    /// <param name="first">前に置くソース。</param>
+    /// <param name="next">後に置くソース。</param>
+    /// <returns><paramref name="first"/>、空行、<paramref name="next"/> の順に並べたソース。</returns>
+    static string JoinWithBlankLine(string first, string next) =>
+        $$"""
+        {{first}}
+
+        {{next}}
+        """;
 
     /// <summary>プロパティと連動するプロパティの名前を、生成するソースに書く文字列リテラルの並びにします。</summary>
     /// <param name="property"><c>ObservableProperty</c> 属性の付いたプロパティ。</param>
