@@ -24,7 +24,7 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
     State state = State.Busy;
     /// <summary>確定した作業記録を表示順で保持する一覧です。</summary>
     List<TimeRecord> records = [];
-    /// <summary>元に戻す対象の記録と、削除されたときの一覧内の位置です。削除が確定していなければnullです。</summary>
+    /// <summary>元に戻す対象の記録と、削除されたときの一覧内の位置です。元に戻す対象がなければnullです。</summary>
     (TimeRecord Record, int Index)? restorable;
 
     /// <summary>取得した記録と、この画面で新たに開始した記録の一覧を取得します。</summary>

@@ -17,7 +17,7 @@ export class TimeRecorderViewModel {
   private readonly listeners = new Set<() => void>()
   /** 記録一覧と操作可否を含む現在の表示状態。 */
   private snapshot = this.view([])
-  /** 元に戻す対象。削除が確定していなければ null です。 */
+  /** 元に戻す対象。元に戻す対象がなければ null です。 */
   private restorable: {
     /** 削除が確定した直近の記録。 */
     record: TimeRecord
@@ -127,7 +127,7 @@ export class TimeRecorderViewModel {
 
   /**
    * 元に戻せる、直近に削除した記録を取得します。削除が確定していなければ、また元に戻した後は null です。次の開始・終了による解除は未実装です。
-   * @returns 直近に削除が確定した記録。未確定なら null。
+   * @returns 元に戻せる記録。なければ null。
    */
   get restorableRecord(): TimeRecord | null {
     return this.restorable?.record ?? null
@@ -152,7 +152,7 @@ export class TimeRecorderViewModel {
   }
 
   /**
-   * 操作できる状態で直近に削除した記録があれば、削除前の一覧の位置に戻します。操作できない状態や対象がなければ要求せずに完了します。
+   * 操作できる状態で直近に削除した記録があれば、削除前の一覧の位置に戻します。復元に成功すると元に戻す対象をなくします。操作できない状態や対象がなければ要求せずに完了します。
    * @returns 復元要求と表示状態の更新が完了する Promise。要求が失敗した場合は一覧を変えずに状態へ反映します。要求しなかった場合は完了します。
    */
   restoreDeletedRecord(): Promise<void> {
