@@ -102,6 +102,7 @@ export class TimeRecorderViewModel {
     return this.runOperation(async () => {
       /** 終了が確定した記録。 */
       const ended = await this.service.endTimeRecord(record)
+      this.restorable = null
       return records.map(
         /** @param current 一覧内で終了結果と置き換える記録。 */
         current => current.id === ended.id ? ended : current)
@@ -126,7 +127,7 @@ export class TimeRecorderViewModel {
   }
 
   /**
-   * 元に戻せる、直近に削除した記録を取得します。削除が確定していなければ、また元に戻した後や記録を開始した後は null です。記録の終了による解除は未実装です。
+   * 元に戻せる、直近に削除した記録を取得します。削除が確定していなければ、また元に戻した後や記録を開始・終了した後は null です。
    * @returns 元に戻せる記録。なければ null。
    */
   get restorableRecord(): TimeRecord | null {

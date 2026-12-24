@@ -99,7 +99,7 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
             : RunOperationAsync(() => StartRecordingAsync(() => service.StartTimeRecordAsync(project)));
     }
 
-    /// <summary>元に戻せる、直近に削除した記録を取得します。削除が確定していなければ、また元に戻した後や記録を開始した後はnullです。記録の終了による解除は未実装です。</summary>
+    /// <summary>元に戻せる、直近に削除した記録を取得します。削除が確定していなければ、また元に戻した後や記録を開始・終了した後はnullです。</summary>
     public TimeRecord? RestorableRecord => restorable?.Record;
 
     /// <summary>操作できる状態では指定した記録の削除を要求し、応答を受けた後に一覧から取り除きます。削除が確定すると、その記録を元に戻す対象として示します。操作できない状態では何もせず完了します。</summary>
@@ -154,15 +154,16 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
         }
     }
 
-    /// <summary>指定した記録を終了し、応答を一覧の元の位置へ反映します。</summary>
+    /// <summary>指定した記録を終了し、応答を一覧の元の位置へ反映して、元に戻す対象をなくします。</summary>
     /// <param name="active">一覧で保持している終了対象の作業記録。</param>
-    /// <returns>確定した終了結果が一覧に反映された時点で完了するタスク。</returns>
-    /// <remarks>終了応答と同じ識別子を持つ記録が一覧に存在する必要があります。操作の失敗は呼び出し元へ伝えます。</remarks>
+    /// <returns>確定した終了結果が一覧に反映され、元に戻す対象をなくした時点で完了するタスク。</returns>
+    /// <remarks>終了応答と同じ識別子を持つ記録が一覧に存在する必要があります。操作の失敗は呼び出し元へ伝え、元に戻す対象は残します。</remarks>
     /// <exception cref="AuthenticationRequiredException">現在の認証情報が受理されず、再ログインが必要な場合。</exception>
     async Task EndRecordingAsync(TimeRecord active)
     {
         var ended = await service.EndTimeRecordAsync(active);
         records[records.FindIndex(it => it.Id == ended.Id)] = ended;
+        restorable = null;
     }
 
     /// <summary>開始応答を受け取り、確定した記録を一覧の末尾へ加えて、元に戻す対象をなくします。</summary>
