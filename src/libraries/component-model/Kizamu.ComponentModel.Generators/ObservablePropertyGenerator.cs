@@ -11,7 +11,7 @@ namespace Kizamu.ComponentModel.Generators;
 /// 属性の付いたすべてのプロパティの本体を含みます。プロパティの本体は、<c>field</c> キーワードで示す自動のバッキングフィールドに値を保持し、設定時は <c>NotifyPropertyChangedExtensions.SetProperty</c> で値を更新して変更を通知します。
 /// <c>NotifyPropertyChangedFor</c> 属性で指定した連動するプロパティは、付けた順に、プロパティ自身の変更に続けて通知します。
 /// recordには対応せず、属性を付けるとコンパイルエラーになります。
-/// 現在は、名前空間の中の型・class以外の型には対応していません。
+/// 現在は、class以外の型には対応していません。
 /// </remarks>
 [Generator]
 public sealed class ObservablePropertyGenerator : IIncrementalGenerator
@@ -24,7 +24,7 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
 
     /// <summary>コンパイル対象の宣言から変更通知の実装を生成する処理を登録します。</summary>
     /// <param name="context">生成処理の登録先。</param>
-    /// <remarks>属性の付いたプロパティごとに本体のソースを組み立て、宣言する型の名前でまとめて、型ごとに一つのソースを出力します。連動するプロパティは <c>NotifyPropertyChangedFor</c> 属性の付いた順に集めます。</remarks>
+    /// <remarks>属性の付いたプロパティごとに本体のソースを組み立て、宣言する型の名前空間と名前でまとめて、型ごとに一つのソースを出力します。連動するプロパティは <c>NotifyPropertyChangedFor</c> 属性の付いた順に集めます。</remarks>
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var properties =
@@ -34,22 +34,26 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
                 transform: static (target, _) =>
                 {
                     var property = (IPropertySymbol)target.TargetSymbol;
-                    return (TypeName: property.ContainingType.Name, PropertySource: BuildPropertySource(property));
+                    var containingNamespace = property.ContainingType.ContainingNamespace;
+                    return (
+                        TypeNamespace: containingNamespace.IsGlobalNamespace ? null : containingNamespace.ToDisplayString(),
+                        TypeName: property.ContainingType.Name,
+                        PropertySource: BuildPropertySource(property));
                 });
 
         var types =
             properties.Collect().SelectMany(
                 static (collected, _) =>
                     from property in collected
-                    group property.PropertySource by property.TypeName into sources
-                    select (TypeName: sources.Key, PropertySources: sources.Aggregate(JoinWithBlankLine)));
+                    group property.PropertySource by (property.TypeNamespace, property.TypeName) into sources
+                    select (sources.Key.TypeNamespace, sources.Key.TypeName, PropertySources: sources.Aggregate(JoinWithBlankLine)));
 
         context.RegisterSourceOutput(
             types,
             static (productionContext, type) =>
                 productionContext.AddSource(
                     $"{type.TypeName}.ObservableProperty.g.cs",
-                    BuildTypeSource(type.TypeName, type.PropertySources)));
+                    BuildTypeSource(type.TypeNamespace, type.TypeName, type.PropertySources)));
     }
 
     /// <summary>二つのプロパティの本体のソースを、空行一つを挟んでつなぎます。</summary>
@@ -85,15 +89,22 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
             }
         """;
 
+    /// <summary>宣言する型の名前空間を、生成するソースで同じ名前空間に置くための宣言を組み立てます。</summary>
+    /// <param name="typeNamespace">宣言する型の名前空間。グローバル名前空間の型では <see langword="null"/>。</param>
+    /// <returns>名前空間があれば、ファイルスコープの <c>namespace</c> 宣言と改行。なければ空文字列。</returns>
+    static string NamespaceDeclaration(string? typeNamespace) =>
+        typeNamespace is null ? "" : $"namespace {typeNamespace};\n";
+
     /// <summary>宣言する型について、<c>INotifyPropertyChanged</c> の実装、<c>PropertyChanged</c> イベント、プロパティの本体を含む partial な宣言のソースを組み立てます。</summary>
+    /// <param name="typeNamespace">宣言する型の名前空間。グローバル名前空間の型では <see langword="null"/>。</param>
     /// <param name="typeName">変更通知を実装する型の名前。</param>
     /// <param name="propertySources">この型のプロパティの本体のソースを、空行で区切って並べたもの。</param>
     /// <returns>生成するC#ソースの本文。</returns>
-    static string BuildTypeSource(string typeName, string propertySources) =>
+    static string BuildTypeSource(string? typeNamespace, string typeName, string propertySources) =>
         $$"""
         #nullable enable
         using Kizamu.ComponentModel;
-        partial class {{typeName}} : global::System.ComponentModel.INotifyPropertyChanged
+        {{NamespaceDeclaration(typeNamespace)}}partial class {{typeName}} : global::System.ComponentModel.INotifyPropertyChanged
         {
             public event global::System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
 

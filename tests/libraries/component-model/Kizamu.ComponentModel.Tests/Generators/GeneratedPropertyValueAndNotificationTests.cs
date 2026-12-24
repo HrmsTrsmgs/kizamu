@@ -90,7 +90,7 @@ public sealed class GeneratedPropertyValueAndNotificationTests
     }
 
     /// <summary>名前空間に属する型の宣言に対しても、同じ型の続きとして本体が生成されることを確かめます。</summary>
-    [Fact(Skip = "変更通知・プロパティの生成 11: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void 名前空間の中の型でも値を変えるとプロパティの変更を通知します()
     {
         var (tested, notified) =
