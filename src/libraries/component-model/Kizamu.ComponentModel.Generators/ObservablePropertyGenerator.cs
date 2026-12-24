@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -38,10 +37,7 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
                     PropertyName: property.Name,
                     Accessibility: SyntaxFacts.GetText(property.DeclaredAccessibility),
                     TypeText: property.Type.ToDisplayString(),
-                    LinkedPropertyNames: property.GetAttributes()
-                        .Where(static attribute => attribute.AttributeClass?.ToDisplayString() == NotifyPropertyChangedForAttributeName)
-                        .Select(static attribute => (string)attribute.ConstructorArguments[0].Value!)
-                        .ToImmutableArray());
+                    LinkedPropertyNameLiterals: LinkedPropertyNameLiterals(property));
             });
 
         context.RegisterSourceOutput(properties, static (productionContext, property) =>
@@ -52,22 +48,32 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
                     property.PropertyName,
                     property.Accessibility,
                     property.TypeText,
-                    property.LinkedPropertyNames)));
+                    property.LinkedPropertyNameLiterals)));
     }
+
+    /// <summary>プロパティと連動するプロパティの名前を、生成するソースに書く文字列リテラルの並びにします。</summary>
+    /// <param name="property"><c>ObservableProperty</c> 属性の付いたプロパティ。</param>
+    /// <returns><c>NotifyPropertyChangedFor</c> 属性で指定した名前の文字列リテラルを、付けた順にコンマで区切った文字列。指定がなければ空文字列。</returns>
+    static string LinkedPropertyNameLiterals(IPropertySymbol property) =>
+        string.Join(
+            ", ",
+            from attribute in property.GetAttributes()
+            where attribute.AttributeClass?.ToDisplayString() == NotifyPropertyChangedForAttributeName
+            select SyntaxFactory.Literal((string)attribute.ConstructorArguments.Single().Value!).ToFullString());
 
     /// <summary>一つのプロパティについて、宣言する型の partial な宣言と、プロパティの本体のソースを組み立てます。</summary>
     /// <param name="typeName">プロパティを宣言する型の名前。</param>
     /// <param name="propertyName">プロパティの名前。</param>
     /// <param name="accessibility">プロパティのアクセス範囲を表すキーワード。</param>
     /// <param name="typeText">プロパティの型の表示。</param>
-    /// <param name="linkedPropertyNames">値の変更に続けて通知する連動するプロパティの名前。付けた順に並べ、<c>SetProperty</c> の連動する名前の配列として渡します。連動するプロパティがなければ空の配列を渡します。</param>
+    /// <param name="linkedPropertyNameLiterals">値の変更に続けて通知する連動するプロパティの名前の、文字列リテラルの並び。<c>SetProperty</c> の連動する名前の配列の要素になります。連動するプロパティがなければ空文字列です。</param>
     /// <returns>生成するC#ソースの本文。</returns>
     static string BuildSource(
         string typeName,
         string propertyName,
         string accessibility,
         string typeText,
-        ImmutableArray<string> linkedPropertyNames) =>
+        string linkedPropertyNameLiterals) =>
         $$"""
         #nullable enable
         using Kizamu.ComponentModel;
@@ -78,7 +84,7 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
             {{accessibility}} partial {{typeText}} {{propertyName}}
             {
                 get => field;
-                set => this.SetProperty(ref field, value, PropertyChanged, [{{string.Join(", ", linkedPropertyNames.Select(static name => SyntaxFactory.Literal(name).ToFullString()))}}]);
+                set => this.SetProperty(ref field, value, PropertyChanged, [{{linkedPropertyNameLiterals}}]);
             }
         }
         """;
