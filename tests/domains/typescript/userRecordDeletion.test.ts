@@ -109,18 +109,18 @@ describe('利用者による記録の削除と復元', () => {
     tested.timeRecords().should.toStrictEqual([重なる記録])
   })
 
-  // [記録の削除・利用者 10] プロジェクト未指定同士で重なる復元を拒否するときに、仮の入口を本物の操作へ置き換えて解除します。
-  it.skip('プロジェクト未指定の記録同士で時間が重なる場合は元に戻せません', () => {
+  // [記録の削除・利用者 10] 同じプロジェクトの記録と重なる復元を拒否するときに、仮の入口を本物の操作へ置き換えて解除します。
+  it.skip('プロジェクト未指定の記録同士は時間が重なっても元に戻せます', () => {
     const 削除した記録 = arrangeEndedRecord()
     tested.deleteRecord(削除した記録)
     const 重なる記録 = tested.startRecording(記録の途中の時刻)
 
-    expect(() => { tested.restoreRecord(削除した記録) }).toThrow(RecordOverlapError)
+    tested.restoreRecord(削除した記録)
 
-    tested.timeRecords().should.toStrictEqual([重なる記録])
+    tested.timeRecords().should.have.deep.members([削除した記録, 重なる記録])
   })
 
-  // [記録の削除・利用者 11] 同じ所属の記録と重なる復元を拒否するときに、仮の入口を本物の操作へ置き換えて解除します。
+  // [記録の削除・利用者 11] 同じプロジェクトの記録と重なる復元を拒否するときに、仮の入口を本物の操作へ置き換えて解除します。
   it.skip('異なるプロジェクトの記録と時間が重なっても元に戻せます', () => {
     const 削除した記録 = arrangeEndedRecord(開発)
     tested.deleteRecord(削除した記録)
@@ -131,7 +131,7 @@ describe('利用者による記録の削除と復元', () => {
     tested.timeRecords().should.have.deep.members([削除した記録, 調査の記録])
   })
 
-  // [記録の削除・利用者 12] 同じ所属の記録と重なる復元を拒否するときに、仮の入口を本物の操作へ置き換えて解除します。
+  // [記録の削除・利用者 12] 同じプロジェクトの記録と重なる復元を拒否するときに、仮の入口を本物の操作へ置き換えて解除します。
   it.skip('終了時刻と同じ時刻に始まる同じプロジェクトの記録があっても元に戻せます', () => {
     const 削除した記録 = arrangeEndedRecord(開発)
     tested.deleteRecord(削除した記録)

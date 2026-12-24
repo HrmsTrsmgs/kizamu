@@ -139,22 +139,21 @@ public sealed class UserRecordDeletionTests
         tested.TimeRecords().Should().Equal(重なる記録);
     }
 
-    /// <summary>プロジェクト未指定も一つの所属として扱い、未指定同士の重なりを拒否することを確かめます。</summary>
-    [Fact(Skip = "[記録の削除・利用者 10] プロジェクト未指定同士で重なる復元を拒否するときに、仮の入口を本物の操作へ置き換えて解除します。")]
-    public void プロジェクト未指定の記録同士で時間が重なる場合は元に戻せません()
+    /// <summary>プロジェクト未指定の記録は同時に複数を記録できるため、未指定同士で時間が重なっても復元できることを確かめます。</summary>
+    [Fact(Skip = "[記録の削除・利用者 10] 同じプロジェクトの記録と重なる復元を拒否するときに、仮の入口を本物の操作へ置き換えて解除します。")]
+    public void プロジェクト未指定の記録同士は時間が重なっても元に戻せます()
     {
         var 削除した記録 = Arrange終了済みの記録();
         tested.DeleteRecord(削除した記録);
         var 重なる記録 = tested.StartRecording(記録の途中の時刻);
 
-        var 操作 = () => tested.RestoreRecord(削除した記録);
+        tested.RestoreRecord(削除した記録);
 
-        操作.Should().ThrowExactly<RecordOverlapException>();
-        tested.TimeRecords().Should().Equal(重なる記録);
+        tested.TimeRecords().Should().BeEquivalentTo([削除した記録, 重なる記録]);
     }
 
     /// <summary>所属が異なる記録とは時間が重なっても復元できることを確かめます。</summary>
-    [Fact(Skip = "[記録の削除・利用者 11] 同じ所属の記録と重なる復元を拒否するときに、仮の入口を本物の操作へ置き換えて解除します。")]
+    [Fact(Skip = "[記録の削除・利用者 11] 同じプロジェクトの記録と重なる復元を拒否するときに、仮の入口を本物の操作へ置き換えて解除します。")]
     public void 異なるプロジェクトの記録と時間が重なっても元に戻せます()
     {
         var 削除した記録 = Arrange終了済みの記録(開発);
@@ -167,7 +166,7 @@ public sealed class UserRecordDeletionTests
     }
 
     /// <summary>前の記録の終了と次の記録の開始が同じ時刻なら、重なりとみなさないことを確かめます。</summary>
-    [Fact(Skip = "[記録の削除・利用者 12] 同じ所属の記録と重なる復元を拒否するときに、仮の入口を本物の操作へ置き換えて解除します。")]
+    [Fact(Skip = "[記録の削除・利用者 12] 同じプロジェクトの記録と重なる復元を拒否するときに、仮の入口を本物の操作へ置き換えて解除します。")]
     public void 終了時刻と同じ時刻に始まる同じプロジェクトの記録があっても元に戻せます()
     {
         var 削除した記録 = Arrange終了済みの記録(開発);
