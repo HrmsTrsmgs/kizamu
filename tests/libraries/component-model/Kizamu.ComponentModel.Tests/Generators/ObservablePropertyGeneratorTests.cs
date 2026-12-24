@@ -24,7 +24,7 @@ public sealed class ObservablePropertyGeneratorTests
     }
 
     /// <summary>本体を書いていないプロパティが、設定した値を保持することを確かめます。</summary>
-    [Fact(Skip = "変更通知・プロパティの生成 2: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void プロパティに設定した値を取得できます()
     {
         var (tested, _) = GeneratedCodeInspection.Observe("""

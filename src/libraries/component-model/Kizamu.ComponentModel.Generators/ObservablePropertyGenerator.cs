@@ -7,7 +7,7 @@ namespace Kizamu.ComponentModel.Generators;
 /// <summary>ObservableProperty属性の付いたpartialプロパティの本体と、それを宣言する型の変更通知の実装を生成します。</summary>
 /// <remarks>
 /// 属性の付いたプロパティごとに、宣言する型の partial な宣言を出力します。宣言には <c>System.ComponentModel.INotifyPropertyChanged</c> の実装と、
-/// <c>PropertyChanged</c> イベントを含みます。プロパティの本体は、まだ動作しない仮の本体として <c>NotImplementedException</c> を送出します。
+/// <c>PropertyChanged</c> イベントを含みます。プロパティの本体は、<c>field</c> キーワードで示す自動のバッキングフィールドに値を保持します。変更は通知しません。
 /// 現在は、名前空間の中の型・class以外の型・同じ型の複数のプロパティには対応していません。
 /// </remarks>
 [Generator]
@@ -59,8 +59,8 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
 
             {{accessibility}} partial {{typeText}} {{propertyName}}
             {
-                get => throw new global::System.NotImplementedException();
-                set => throw new global::System.NotImplementedException();
+                get => field;
+                set => field = value;
             }
         }
         """;
