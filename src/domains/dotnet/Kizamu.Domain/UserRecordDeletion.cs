@@ -18,12 +18,15 @@ public sealed partial record User
 
     /// <summary>直近に削除した本人の作業記録を、削除前の識別子・時刻・所属を保って本人の一覧に戻します。</summary>
     /// <param name="record">元に戻す、直近に削除した本人の作業記録。値をそのまま一覧に加えます。</param>
-    /// <remarks>指定された記録が直近に削除した一件でない場合は <see cref="RecordNotRestorableException"/> を送出し、本人の一覧は変えません。重なりは検査しません。元に戻した記録は直近の一件から外れるため、もう一度戻すことはできません。</remarks>
+    /// <remarks>指定された記録が直近に削除した一件でない場合は <see cref="RecordNotRestorableException"/> を送出します。本人の一覧に記録が一件でもある場合は <see cref="RecordOverlapException"/> を送出します。いずれの場合も本人の一覧と直近の削除記録は変えません。元に戻した記録は直近の一件から外れるため、もう一度戻すことはできません。</remarks>
     /// <exception cref="RecordNotRestorableException">記録が直近に削除した一件ではありません。</exception>
+    /// <exception cref="RecordOverlapException">本人の一覧に記録が残っています。</exception>
     public void RestoreRecord(TimeRecord record)
     {
         if (record != lastDeletedRecord)
             throw new RecordNotRestorableException();
+        if (records.Count > 0)
+            throw new RecordOverlapException();
 
         records.Add(record);
         lastDeletedRecord = null;

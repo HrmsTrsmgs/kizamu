@@ -126,7 +126,7 @@ public sealed class UserRecordDeletionTests
     }
 
     /// <summary>削除後に同じプロジェクトで始めた記録と時間が重なる場合、元の記録を戻せないことを確かめます。</summary>
-    [Fact(Skip = "[記録の削除・利用者 9] 同じ所属の記録と重なる復元を拒否するときに、仮の入口を本物の操作へ置き換えて解除します。")]
+    [Fact]
     public void 同じプロジェクトの別の記録と時間が重なる場合は元に戻せません()
     {
         var 削除した記録 = Arrange終了済みの記録(開発);
@@ -185,6 +185,3 @@ public sealed class UserRecordDeletionTests
     TimeRecord Arrange終了済みの記録(Project? project = null) =>
         tested.EndRecording(tested.StartRecording(開始時刻, project), 終了時刻);
 }
-
-/// <summary>同じ所属の別の記録と時間が重なることを示す、仮の失敗型です。</summary>
-sealed class RecordOverlapException : Exception;

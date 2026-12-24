@@ -1,6 +1,6 @@
 import { Temporal } from 'temporal-polyfill'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { Project, TimeRecord, User, RecordNotOwnedError, RecordNotRestorableError } from 'kizamu-domain-typescript'
+import { Project, TimeRecord, User, RecordNotOwnedError, RecordNotRestorableError, RecordOverlapError } from 'kizamu-domain-typescript'
 
 /** 削除の対象になる記録の開始時刻。 */
 const 開始時刻 = Temporal.Instant.from('2026-08-01T09:00:00Z')
@@ -99,8 +99,7 @@ describe('利用者による記録の削除と復元', () => {
     別の利用者.timeRecords().should.toStrictEqual([])
   })
 
-  // [記録の削除・利用者 9] 同じ所属の記録と重なる復元を拒否するときに、仮の入口を本物の操作へ置き換えて解除します。
-  it.skip('同じプロジェクトの別の記録と時間が重なる場合は元に戻せません', () => {
+  it('同じプロジェクトの別の記録と時間が重なる場合は元に戻せません', () => {
     const 削除した記録 = arrangeEndedRecord(開発)
     tested.deleteRecord(削除した記録)
     const 重なる記録 = tested.startRecording(記録の途中の時刻, 開発)
@@ -152,6 +151,3 @@ describe('利用者による記録の削除と復元', () => {
     return tested.endRecording(tested.startRecording(開始時刻, project), 終了時刻)
   }
 })
-
-/** 同じ所属の別の記録と時間が重なることを示す、仮の失敗型。 */
-class RecordOverlapError extends Error {}
