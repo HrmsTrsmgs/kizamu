@@ -26,7 +26,7 @@ public sealed class GeneratedDependentPropertyNotificationTests
                 """);
 
     /// <summary>属性で示した氏名の変更が、名前自身の変更に続けて購読者へ届くことを確かめます。</summary>
-    [Fact(Skip = "変更通知・プロパティの生成 6: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void 値を変えると連動するプロパティの変更も通知します()
     {
         tested.FirstName = "花子";
