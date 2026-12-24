@@ -109,8 +109,7 @@ describe('利用者による記録の削除と復元', () => {
     tested.timeRecords().should.toStrictEqual([重なる記録])
   })
 
-  // [記録の削除・利用者 10] 同じプロジェクトの記録と重なる復元を拒否するときに、仮の入口を本物の操作へ置き換えて解除します。
-  it.skip('プロジェクト未指定の記録同士は時間が重なっても元に戻せます', () => {
+  it('プロジェクト未指定の記録同士は時間が重なっても元に戻せます', () => {
     const 削除した記録 = arrangeEndedRecord()
     tested.deleteRecord(削除した記録)
     const 重なる記録 = tested.startRecording(記録の途中の時刻)
