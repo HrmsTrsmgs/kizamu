@@ -46,7 +46,10 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
                 static (collected, _) =>
                     from property in collected
                     group property.PropertySource by (property.TypeNamespace, property.TypeName) into sources
-                    select (sources.Key.TypeNamespace, sources.Key.TypeName, PropertySources: sources.Aggregate(JoinWithBlankLine)));
+                    select (
+                        sources.Key.TypeNamespace,
+                        sources.Key.TypeName,
+                        PropertySources: sources.Aggregate(JoinWithBlankLine)));
 
         context.RegisterSourceOutput(
             types,
@@ -93,7 +96,12 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
     /// <param name="typeNamespace">宣言する型の名前空間。グローバル名前空間の型では <see langword="null"/>。</param>
     /// <returns>名前空間があれば、ファイルスコープの <c>namespace</c> 宣言と改行。なければ空文字列。</returns>
     static string NamespaceDeclaration(string? typeNamespace) =>
-        typeNamespace is null ? "" : $"namespace {typeNamespace};\n";
+        typeNamespace is null
+            ? ""
+            : $$"""
+              namespace {{typeNamespace}};
+
+              """;
 
     /// <summary>宣言する型について、<c>INotifyPropertyChanged</c> の実装、<c>PropertyChanged</c> イベント、プロパティの本体を含む partial な宣言のソースを組み立てます。</summary>
     /// <param name="typeNamespace">宣言する型の名前空間。グローバル名前空間の型では <see langword="null"/>。</param>
