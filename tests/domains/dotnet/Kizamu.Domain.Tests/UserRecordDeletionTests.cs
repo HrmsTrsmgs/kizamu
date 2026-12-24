@@ -12,6 +12,8 @@ public sealed class UserRecordDeletionTests
     static readonly DateTimeOffset 終了時刻 = new(2026, 8, 1, 10, 0, 0, TimeSpan.Zero);
     /// <summary>削除の対象になる記録の開始と終了の間にある時刻です。</summary>
     static readonly DateTimeOffset 記録の途中の時刻 = new(2026, 8, 1, 9, 30, 0, TimeSpan.Zero);
+    /// <summary>削除の対象になる記録より前に始まる記録の開始時刻です。</summary>
+    static readonly DateTimeOffset 直前の記録の開始時刻 = new(2026, 8, 1, 8, 0, 0, TimeSpan.Zero);
 
     /// <summary>記録を所有し、削除と復元を行う本人です。</summary>
     readonly User tested = new("user-a");
@@ -190,6 +192,19 @@ public sealed class UserRecordDeletionTests
         tested.RestoreRecord(削除した記録);
 
         tested.TimeRecords().Should().BeEquivalentTo([削除した記録, 直後の記録]);
+    }
+
+    /// <summary>前の記録の終了が削除した記録の開始と同じ時刻なら、重なりとみなさないことを確かめます。</summary>
+    [Fact]
+    public void 削除した記録の開始時刻に終わった同じプロジェクトの記録があっても元に戻せます()
+    {
+        var 削除した記録 = Arrange終了済みの記録(開発);
+        tested.DeleteRecord(削除した記録);
+        var 直前の記録 = tested.EndRecording(tested.StartRecording(直前の記録の開始時刻, 開発), 開始時刻);
+
+        tested.RestoreRecord(削除した記録);
+
+        tested.TimeRecords().Should().BeEquivalentTo([削除した記録, 直前の記録]);
     }
 
     /// <summary>開始時刻から終了時刻までの、本人の終了済みの記録を用意します。</summary>

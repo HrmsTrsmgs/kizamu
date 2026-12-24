@@ -8,6 +8,8 @@ const 開始時刻 = Temporal.Instant.from('2026-08-01T09:00:00Z')
 const 終了時刻 = Temporal.Instant.from('2026-08-01T10:00:00Z')
 /** 削除の対象になる記録の開始と終了の間にある時刻。 */
 const 記録の途中の時刻 = Temporal.Instant.from('2026-08-01T09:30:00Z')
+/** 削除の対象になる記録より前に始まる記録の開始時刻。 */
+const 直前の記録の開始時刻 = Temporal.Instant.from('2026-08-01T08:00:00Z')
 
 describe('利用者による記録の削除と復元', () => {
   /** 記録を所有し、削除と復元を行う本人。 */
@@ -147,6 +149,16 @@ describe('利用者による記録の削除と復元', () => {
     tested.restoreRecord(削除した記録)
 
     tested.timeRecords().should.have.deep.members([削除した記録, 直後の記録])
+  })
+
+  it('削除した記録の開始時刻に終わった同じプロジェクトの記録があっても元に戻せます', () => {
+    const 削除した記録 = arrangeEndedRecord(開発)
+    tested.deleteRecord(削除した記録)
+    const 直前の記録 = tested.endRecording(tested.startRecording(直前の記録の開始時刻, 開発), 開始時刻)
+
+    tested.restoreRecord(削除した記録)
+
+    tested.timeRecords().should.have.deep.members([削除した記録, 直前の記録])
   })
 
   /**

@@ -73,17 +73,17 @@ export class User {
   /**
    * 直近に削除した本人の作業記録を、削除前の識別子・時刻・所属を保って本人の一覧に戻します。
    * 指定された記録が直近に削除した一件でない場合は RecordNotRestorableError を送出します。
-   * 削除した記録がプロジェクトに属し、本人の一覧に同じプロジェクトで削除した記録の終了時刻より前に開始した記録が一件でもある場合は RecordOverlapError を送出します。削除した記録が記録中の場合は、同じプロジェクトの記録が一件でもあれば重なるとみなします。終了時刻と同時刻に開始した記録は重なりとみなしません。
+   * 削除した記録がプロジェクトに属し、本人の一覧に同じプロジェクトの記録で削除した記録と時間が重なるものが一件でもある場合は RecordOverlapError を送出します。記録は、削除した記録の終了時刻より前に開始し、削除した記録の開始時刻より後に終了する（または終了していない）場合に重なるとみなします。削除した記録が記録中の場合は終了していないものとして扱います。削除した記録の終了時刻に開始する記録と、削除した記録の開始時刻に終了する記録は重なりとみなしません。
    * いずれの場合も本人の一覧と直近の削除記録は変えません。
    * 元に戻した記録は直近の一件から外れるため、もう一度戻すことはできません。
    * プロジェクト未指定の記録は、一覧にある記録によらず復元を拒否しません。
    * @param record 元に戻す、直近に削除した本人の作業記録。値をそのまま一覧に加えます。
    * @throws RecordNotRestorableError 記録が直近に削除した一件でない場合。
-   * @throws RecordOverlapError 削除した記録がプロジェクトに属し、本人の一覧に同じプロジェクトの記録が一件でもあり、削除した記録が記録中の場合、または削除した記録の終了時刻より前に開始した同じプロジェクトの記録が一件でもある場合。
+   * @throws RecordOverlapError 削除した記録がプロジェクトに属し、本人の一覧に削除した記録と時間が重なる同じプロジェクトの記録が一件でもある場合。
    */
   restoreRecord(record: TimeRecord): void {
     if (record !== this.lastDeletedRecord) throw new RecordNotRestorableError()
-    if (record.project !== undefined && this.records.some(other => other.project === record.project && (record.endedAt === null || Temporal.Instant.compare(other.startedAt, record.endedAt) < 0))) throw new RecordOverlapError()
+    if (record.project !== undefined && this.records.some(other => other.project === record.project && (record.endedAt === null || Temporal.Instant.compare(other.startedAt, record.endedAt) < 0) && (other.endedAt === null || Temporal.Instant.compare(other.endedAt, record.startedAt) > 0))) throw new RecordOverlapError()
     this.records.push(record)
     this.lastDeletedRecord = null
   }
