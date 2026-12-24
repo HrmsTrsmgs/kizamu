@@ -29,11 +29,9 @@ public static class NotifyPropertyChangedExtensions
             if (Equals(field, value)) return false;
 
             field = value;
-            handler?.Invoke(self, new(propertyName));
-            foreach (var linkedProperty in linkedProperties)
-            {
-                handler?.Invoke(self, new(linkedProperty));
-            }
+            ReadOnlySpan<string> changedProperties = [propertyName, .. linkedProperties];
+            foreach (var changedProperty in changedProperties)
+                handler?.Invoke(self, new(changedProperty));
             return true;
         }
     }
