@@ -111,7 +111,7 @@ public sealed class ObservablePropertyGeneratorTests
     }
 
     /// <summary>同じアセンブリだけに見せる型の宣言にも、変更を通知する型としての実装が加わることを確かめます。</summary>
-    [Fact(Skip = "変更通知・プロパティの生成 19: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void 同じアセンブリだけに見せる型にもINotifyPropertyChangedを実装します()
     {
         GeneratedCodeInspection.Compile(
