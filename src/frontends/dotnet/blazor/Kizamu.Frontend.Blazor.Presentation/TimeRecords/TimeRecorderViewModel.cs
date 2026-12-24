@@ -97,8 +97,11 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
             : RunOperationAsync(() => StartRecordingAsync(() => service.StartTimeRecordAsync(project)));
     }
 
-    /// <summary>元に戻せる、直近に削除した記録を取得します。削除が確定していなければnullです。元に戻す操作と、次の開始・終了による解除は未実装です。</summary>
+    /// <summary>元に戻せる、直近に削除した記録を取得します。削除が確定していなければnullです。元に戻した後の解除と、次の開始・終了による解除は未実装です。</summary>
     public TimeRecord? RestorableRecord { get; private set; }
+
+    /// <summary>元に戻す対象が削除されたときの一覧内の位置です。復元時にこの位置へ戻します。</summary>
+    int restorableIndex;
 
     /// <summary>操作できる状態では指定した記録の削除を要求し、応答を受けた後に一覧から取り除きます。削除が確定すると、その記録を元に戻す対象として示します。操作できない状態では何もせず完了します。</summary>
     /// <param name="record">一覧で保持している削除対象の作業記録。</param>
@@ -115,14 +118,24 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
     async Task DeleteAsync(TimeRecord record)
     {
         await service.DeleteTimeRecordAsync(record);
+        restorableIndex = records.FindIndex(it => it.Id == record.Id);
         records.RemoveAll(it => it.Id == record.Id);
         RestorableRecord = record;
     }
 
-    /// <summary>直近に削除した記録を一覧の元の位置に戻します。対象がないか操作できない状態では何もせず完了します。</summary>
-    /// <returns>復元と画面状態の更新の完了。</returns>
-    /// <exception cref="NotImplementedException">未実装のため常に送出します。</exception>
-    public Task RestoreDeletedRecordAsync() => throw new NotImplementedException();
+    /// <summary>元に戻す対象があれば、復元を要求し、応答後に削除前の位置へ戻します。対象がなければ何もせず完了します。</summary>
+    /// <returns>復元が確定して一覧に戻した時点、または対象がなく何もせず完了した時点で完了するタスク。</returns>
+    /// <remarks>復元の失敗は例外として呼び出し元へ伝え、一覧と元に戻す対象は変えません。位置は削除時に保存した一覧内の添字です。</remarks>
+    public async Task RestoreDeletedRecordAsync()
+    {
+        if (RestorableRecord is not { } restorable)
+        {
+            return;
+        }
+
+        await service.RestoreTimeRecordAsync(restorable);
+        records.Insert(restorableIndex, restorable);
+    }
 
     /// <summary>進行中なら終了結果を一覧の元の位置に反映し、待機中なら新たな開始結果を末尾に加えます。</summary>
     /// <returns>開始または終了の応答が一覧に反映された時点で完了するタスク。</returns>

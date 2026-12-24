@@ -98,8 +98,7 @@ describe('TimeRecorderViewModelでの記録の削除と復元', () => {
     tested.getSnapshot().should.include({ isAuthenticationRequired: true, isStateUnconfirmed: false })
   })
 
-  // [記録の削除・画面の状態 7] TimeRecorderViewModelに削除した記録の復元を追加するときに解除します。
-  it.skip('削除した記録を元に戻すと復元を要求し一覧の元の位置に戻ります', async () => {
+  it('削除した記録を元に戻すと復元を要求し一覧の元の位置に戻ります', async () => {
     await arrangeDeletedTargetFrom([前の記録, 対象の記録, 後の記録])
 
     await tested.restoreDeletedRecord()

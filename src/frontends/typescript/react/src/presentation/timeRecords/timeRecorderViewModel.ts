@@ -17,8 +17,10 @@ export class TimeRecorderViewModel {
   private readonly listeners = new Set<() => void>()
   /** 記録一覧と操作可否を含む現在の表示状態。 */
   private snapshot = this.view([])
-  /** 削除が確定した直近の記録。元に戻す操作は未実装のため、保持するだけです。 */
+  /** 削除が確定した直近の記録。元に戻す対象として保持します。 */
   private restorable: TimeRecord | null = null
+  /** 元に戻す対象が削除されたときの一覧内の位置。復元時にこの位置へ戻す。 */
+  private restorableIndex = 0
 
   /**
    * 初回の一覧取得が完了するまで記録操作を保留した状態で開始します。
@@ -121,7 +123,7 @@ export class TimeRecorderViewModel {
   }
 
   /**
-   * 元に戻せる、直近に削除した記録を取得します。削除が確定していなければ null です。元に戻す操作と、次の開始・終了による解除は未実装です。
+   * 元に戻せる、直近に削除した記録を取得します。削除が確定していなければ null です。元に戻した後の解除と、次の開始・終了による解除は未実装です。
    * @returns 直近に削除が確定した記録。未確定なら null。
    */
   get restorableRecord(): TimeRecord | null {
@@ -139,6 +141,7 @@ export class TimeRecorderViewModel {
     const { records } = this.snapshot
     return this.runOperation(async () => {
       await this.service.deleteTimeRecord(record)
+      this.restorableIndex = records.findIndex(current => current.id === record.id)
       this.restorable = record
       return records.filter(
         /** @param current 削除対象と識別子が異なり、一覧に残す記録。 */
@@ -147,11 +150,19 @@ export class TimeRecorderViewModel {
   }
 
   /**
-   * 直近に削除した記録を一覧の元の位置に戻します。
-   * @returns 復元要求と表示状態の更新が完了する Promise。対象がないか操作できない状態では要求せずに完了します。未実装のため、現在は常に拒否されます。
+   * 直近に削除した記録を、削除前の一覧の位置に戻します。元に戻す対象がなければ要求せずに完了します。
+   * @returns 復元要求と表示状態の更新が完了する Promise。要求が失敗した場合は一覧を変えずに状態へ反映します。
    */
-  async restoreDeletedRecord(): Promise<void> {
-    throw new Error('削除した記録の復元は未実装です')
+  restoreDeletedRecord(): Promise<void> {
+    const restorable = this.restorable
+    if (!restorable) return Promise.resolve()
+
+    const { records } = this.snapshot
+    return this.runOperation(async () => {
+      await this.service.restoreTimeRecord(restorable)
+      const index = this.restorableIndex
+      return [...records.slice(0, index), restorable, ...records.slice(index)]
+    })
   }
 
   /**
