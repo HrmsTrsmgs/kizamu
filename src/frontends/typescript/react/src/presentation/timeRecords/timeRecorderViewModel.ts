@@ -27,7 +27,7 @@ export class TimeRecorderViewModel {
 
   /**
    * 初回の一覧取得が完了するまで記録操作を保留した状態で開始します。
-   * @param service このセッションの記録を取得・開始・終了する通信先。
+   * @param service このセッションの記録を取得・開始・終了・削除・復元する通信先。
    */
   constructor(private readonly service: TimeRecordGateway) {}
 
@@ -147,7 +147,7 @@ export class TimeRecorderViewModel {
       await this.service.deleteTimeRecord(record)
       this.restorable = { record, index: records.findIndex(current => current.id === record.id) }
       return records.filter(
-        /** @param current 削除対象と識別子が異なり、一覧に残す記録。 */
+        /** @param current 削除対象と照合する一覧内の記録。 */
         current => current.id !== record.id)
     })
   }
@@ -228,7 +228,7 @@ export class TimeRecorderViewModel {
       records,
       /** 現在記録中の一件。記録中の項目がなければ null。 */
       activeRecord,
-      /** 記録の開始または終了を受け付けられるときに真。 */
+      /** 記録の開始、終了、削除、復元を受け付けられるときに真。 */
       canOperate: this.status === 'ready',
       /** 記録の状態をサーバーに確認できなかったときに真。 */
       isStateUnconfirmed: this.status === 'stateUnconfirmed',

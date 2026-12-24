@@ -4,7 +4,7 @@ using Kizamu.Frontend.Blazor.Presentation.Authentication;
 namespace Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 
 /// <summary>記録画面の一覧、操作対象、通信状況を管理します。HTMLやHTTPには依存しません。</summary>
-/// <param name="service">利用者の記録の取得、開始、終了を行う操作境界。</param>
+/// <param name="service">利用者の記録の取得、開始、終了、削除、復元を行う操作境界。</param>
 public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
 {
     /// <summary>記録操作を受け付けるかと、通信失敗後の案内を決める画面状態です。</summary>
@@ -12,7 +12,7 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
     {
         /// <summary>初回の読み込み前または操作中のため、新しい記録操作を受け付けません。</summary>
         Busy,
-        /// <summary>確定した一覧を表示し、記録の開始または終了を受け付けます。</summary>
+        /// <summary>確定した一覧を表示し、記録の開始、終了、削除、復元を受け付けます。</summary>
         Ready,
         /// <summary>通信結果を確認できず、直前の一覧を保って操作を停止します。</summary>
         Unconfirmed,
