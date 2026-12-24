@@ -91,7 +91,7 @@ public sealed class ObservablePropertyGeneratorTests
     }
 
     /// <summary>同じアセンブリだけに見せる宣言が、生成後も読み書きの両方でpublicにならないことを確かめます。</summary>
-    [Fact(Skip = "変更通知・プロパティの生成 18: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void 同じアセンブリだけに見せるプロパティのアクセス範囲を保って生成します()
     {
         var property =
