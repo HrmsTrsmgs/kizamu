@@ -123,12 +123,12 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
         RestorableRecord = record;
     }
 
-    /// <summary>元に戻す対象があれば、復元を要求し、応答後に削除前の位置へ戻します。対象がなければ何もせず完了します。</summary>
-    /// <returns>復元が確定して一覧に戻した時点、または対象がなく何もせず完了した時点で完了するタスク。</returns>
+    /// <summary>操作できる状態で元に戻す対象があれば、復元を要求し、応答後に削除前の位置へ戻します。操作できない状態や対象がなければ何もせず完了します。</summary>
+    /// <returns>復元が確定して一覧に戻した時点、または要求せず何もせず完了した時点で完了するタスク。</returns>
     /// <remarks>復元の失敗は例外として呼び出し元へ伝え、一覧と元に戻す対象は変えません。位置は削除時に保存した一覧内の添字です。</remarks>
     public async Task RestoreDeletedRecordAsync()
     {
-        if (RestorableRecord is not { } restorable)
+        if (!CanOperate || RestorableRecord is not { } restorable)
         {
             return;
         }

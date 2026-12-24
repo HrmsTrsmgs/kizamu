@@ -150,12 +150,12 @@ export class TimeRecorderViewModel {
   }
 
   /**
-   * 直近に削除した記録を、削除前の一覧の位置に戻します。元に戻す対象がなければ要求せずに完了します。
-   * @returns 復元要求と表示状態の更新が完了する Promise。要求が失敗した場合は一覧を変えずに状態へ反映します。
+   * 操作できる状態で直近に削除した記録があれば、削除前の一覧の位置に戻します。操作できない状態や対象がなければ要求せずに完了します。
+   * @returns 復元要求と表示状態の更新が完了する Promise。要求が失敗した場合は一覧を変えずに状態へ反映します。要求しなかった場合は完了します。
    */
   restoreDeletedRecord(): Promise<void> {
     const restorable = this.restorable
-    if (!restorable) return Promise.resolve()
+    if (!this.snapshot.canOperate || !restorable) return Promise.resolve()
 
     const { records } = this.snapshot
     return this.runOperation(async () => {
