@@ -66,7 +66,7 @@ public sealed class GeneratedPropertyValueAndNotificationTests
     }
 
     /// <summary>同じ型に生成した二つのプロパティが、それぞれ自身の名前だけを通知することを確かめます。</summary>
-    [Fact(Skip = "変更通知・プロパティの生成 9: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void 複数のプロパティを持つ型では値を変えたプロパティの変更だけを通知します()
     {
         var (tested, notified) = GeneratedCodeInspection.Observe("""
