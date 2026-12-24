@@ -19,7 +19,7 @@ public sealed class NotifyPropertyChangedExtensionsTests
     }
 
     /// <summary>初期値の20から21へ変えた年齢を、プロパティから読み取れることを確かめます。</summary>
-    [Fact(Skip = "変更通知・値の設定 1: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void 現在と異なる値を設定すると値を更新します()
     {
         tested.Age = 21;
