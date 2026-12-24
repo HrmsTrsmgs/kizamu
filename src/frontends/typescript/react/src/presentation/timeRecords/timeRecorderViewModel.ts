@@ -17,10 +17,13 @@ export class TimeRecorderViewModel {
   private readonly listeners = new Set<() => void>()
   /** 記録一覧と操作可否を含む現在の表示状態。 */
   private snapshot = this.view([])
-  /** 削除が確定した直近の記録。元に戻す対象として保持します。 */
-  private restorable: TimeRecord | null = null
-  /** 元に戻す対象が削除されたときの一覧内の位置。復元時にこの位置へ戻す。 */
-  private restorableIndex = 0
+  /** 元に戻す対象。削除が確定していなければ null です。 */
+  private restorable: {
+    /** 削除が確定した直近の記録。 */
+    record: TimeRecord
+    /** 記録が削除されたときの一覧内の位置。復元時にこの位置へ戻します。 */
+    index: number
+  } | null = null
 
   /**
    * 初回の一覧取得が完了するまで記録操作を保留した状態で開始します。
@@ -127,7 +130,7 @@ export class TimeRecorderViewModel {
    * @returns 直近に削除が確定した記録。未確定なら null。
    */
   get restorableRecord(): TimeRecord | null {
-    return this.restorable
+    return this.restorable?.record ?? null
   }
 
   /**
@@ -141,8 +144,7 @@ export class TimeRecorderViewModel {
     const { records } = this.snapshot
     return this.runOperation(async () => {
       await this.service.deleteTimeRecord(record)
-      this.restorableIndex = records.findIndex(current => current.id === record.id)
-      this.restorable = record
+      this.restorable = { record, index: records.findIndex(current => current.id === record.id) }
       return records.filter(
         /** @param current 削除対象と識別子が異なり、一覧に残す記録。 */
         current => current.id !== record.id)
@@ -154,14 +156,16 @@ export class TimeRecorderViewModel {
    * @returns 復元要求と表示状態の更新が完了する Promise。要求が失敗した場合は一覧を変えずに状態へ反映します。要求しなかった場合は完了します。
    */
   restoreDeletedRecord(): Promise<void> {
+    /** この操作の開始時点で元に戻す対象。 */
     const restorable = this.restorable
     if (!this.snapshot.canOperate || !restorable) return Promise.resolve()
 
     const { records } = this.snapshot
     return this.runOperation(async () => {
-      await this.service.restoreTimeRecord(restorable)
-      const index = this.restorableIndex
-      return [...records.slice(0, index), restorable, ...records.slice(index)]
+      /** 元に戻す記録と、戻し先の一覧内の位置。 */
+      const { record, index } = restorable
+      await this.service.restoreTimeRecord(record)
+      return [...records.slice(0, index), record, ...records.slice(index)]
     })
   }
 

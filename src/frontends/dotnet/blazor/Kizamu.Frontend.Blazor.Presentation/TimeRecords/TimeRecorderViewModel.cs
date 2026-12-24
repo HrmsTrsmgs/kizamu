@@ -24,6 +24,8 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
     State state = State.Busy;
     /// <summary>確定した作業記録を表示順で保持する一覧です。</summary>
     List<TimeRecord> records = [];
+    /// <summary>元に戻す対象の記録と、削除されたときの一覧内の位置です。削除が確定していなければnullです。</summary>
+    (TimeRecord Record, int Index)? restorable;
 
     /// <summary>取得した記録と、この画面で新たに開始した記録の一覧を取得します。</summary>
     public IReadOnlyList<TimeRecord> Records => records;
@@ -98,10 +100,7 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
     }
 
     /// <summary>元に戻せる、直近に削除した記録を取得します。削除が確定していなければnullです。元に戻した後の解除と、次の開始・終了による解除は未実装です。</summary>
-    public TimeRecord? RestorableRecord { get; private set; }
-
-    /// <summary>元に戻す対象が削除されたときの一覧内の位置です。復元時にこの位置へ戻します。</summary>
-    int restorableIndex;
+    public TimeRecord? RestorableRecord => restorable?.Record;
 
     /// <summary>操作できる状態では指定した記録の削除を要求し、応答を受けた後に一覧から取り除きます。削除が確定すると、その記録を元に戻す対象として示します。操作できない状態では何もせず完了します。</summary>
     /// <param name="record">一覧で保持している削除対象の作業記録。</param>
@@ -118,23 +117,24 @@ public sealed class TimeRecorderViewModel(ITimeRecordGateway service)
     async Task DeleteAsync(TimeRecord record)
     {
         await service.DeleteTimeRecordAsync(record);
-        restorableIndex = records.FindIndex(it => it.Id == record.Id);
+        var index = records.FindIndex(it => it.Id == record.Id);
         records.RemoveAll(it => it.Id == record.Id);
-        RestorableRecord = record;
+        restorable = (record, index);
     }
 
     /// <summary>操作できる状態で元に戻す対象があれば、復元を要求し、応答後に削除前の位置へ戻します。操作できない状態や対象がなければ何もせず完了します。</summary>
     /// <returns>復元が確定して一覧に戻した時点、または要求せず何もせず完了した時点で完了するタスク。</returns>
-    /// <remarks>復元の失敗は例外として呼び出し元へ伝え、一覧と元に戻す対象は変えません。位置は削除時に保存した一覧内の添字です。</remarks>
+    /// <remarks>復元の失敗は例外として呼び出し元へ伝え、一覧と元に戻す対象は変えません。</remarks>
+    /// <exception cref="AuthenticationRequiredException">現在の認証情報が受理されず、再ログインが必要な場合。</exception>
     public async Task RestoreDeletedRecordAsync()
     {
-        if (!CanOperate || RestorableRecord is not { } restorable)
+        if (!CanOperate || restorable is not { } target)
         {
             return;
         }
 
-        await service.RestoreTimeRecordAsync(restorable);
-        records.Insert(restorableIndex, restorable);
+        await service.RestoreTimeRecordAsync(target.Record);
+        records.Insert(target.Index, target.Record);
     }
 
     /// <summary>進行中なら終了結果を一覧の元の位置に反映し、待機中なら新たな開始結果を末尾に加えます。</summary>
