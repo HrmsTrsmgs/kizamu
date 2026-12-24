@@ -5,7 +5,7 @@ using AwesomeAssertions.Common;
 
 namespace Kizamu.ComponentModel.Tests.Generators;
 
-/// <summary>属性を付けた宣言の違いに応じて、生成した型の実装と、プロパティの型・null許容性・アクセス範囲が保たれることと、recordの宣言を受け付けないことを検証します。生成するソース全体の体裁も一つの例で検証します。</summary>
+/// <summary>属性を付けた宣言の違いに応じて、生成した型の実装と、プロパティの型・null許容性・アクセス範囲が保たれることと、recordの宣言を受け付けないことを検証します。生成するソース全体の体裁とファイル名も、それぞれ一つの例で検証します。</summary>
 public sealed class ObservablePropertyGeneratorTests
 {
     /// <summary>基底クラスもインターフェースも書いていない型を、変更を通知する型として購読できることを確かめます。</summary>
@@ -188,6 +188,21 @@ public sealed class ObservablePropertyGeneratorTests
                 }
 
                 """);
+    }
+
+    /// <summary>名前空間のない型に対する生成ファイル名が、区切りのドットではなく型名から始まることを確かめます。</summary>
+    [Fact(Skip = "変更通知・プロパティの生成 22: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    public void 名前空間のない型の生成ファイル名は型名で始まります()
+    {
+        GeneratedCodeInspection.GenerateHintName(
+            """
+            public sealed partial class Person
+            {
+                [ObservableProperty]
+                public partial string FirstName { get; set; }
+            }
+            """)
+            .Should().Be("Person.ObservableProperty.g.cs");
     }
 
     /// <summary>指定した型の <c>Value</c> プロパティに属性を付けた <c>Sample</c> を生成し、そのプロパティを用意します。</summary>

@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis.CSharp;
 
 namespace Kizamu.ComponentModel.Tests.Generators;
 
-/// <summary>テストに書いた宣言を生成器に通し、生成したソース、生成後の型と通知を観測するための入口を提供します。</summary>
+/// <summary>テストに書いた宣言を生成器に通し、生成したソースとそのファイル名、生成後の型と通知を観測するための入口を提供します。</summary>
 static class GeneratedCodeInspection
 {
     /// <summary>生成元の宣言に毎回必要なusingです。生成されたコードには適用されません。</summary>
@@ -81,13 +81,28 @@ static class GeneratedCodeInspection
     /// <returns>改行と字下げを含む、生成されたソースの全文。</returns>
     /// <exception cref="InvalidOperationException">生成されたソースが一つではない場合。</exception>
     internal static string GenerateSource(string declaration) =>
+        GenerateSingleSourceResult(declaration).SourceText.ToString();
+
+    /// <summary>宣言を生成器に通し、生成されたソースのファイル名を取得します。生成されたコードはコンパイルしません。</summary>
+    /// <param name="declaration">usingを除いた生成元の宣言。生成されるソースが一つになるものを指定します。</param>
+    /// <returns>生成器がソースを追加するときに指定したhintName。</returns>
+    /// <exception cref="InvalidOperationException">生成されたソースが一つではない場合。</exception>
+    internal static string GenerateHintName(string declaration) =>
+        GenerateSingleSourceResult(declaration).HintName;
+
+    /// <summary>宣言を生成器に通し、生成された唯一のソースを取り出します。</summary>
+    /// <param name="declaration">usingを除いた生成元の宣言。</param>
+    /// <returns>生成されたソースの本文とファイル名を持つ結果。</returns>
+    /// <exception cref="InvalidOperationException">生成されたソースが一つではない場合。</exception>
+    static GeneratedSourceResult GenerateSingleSourceResult(string declaration) =>
         CSharpGeneratorDriver
             .Create(new ObservablePropertyGenerator())
             .RunGenerators(CreateCompilation(declaration))
             .GetRunResult()
-            .GeneratedTrees
+            .Results
             .Single()
-            .ToString();
+            .GeneratedSources
+            .Single();
 
     /// <summary>テストに書いた宣言にusingを加えて、生成器に通す前のコンパイルを作ります。</summary>
     /// <param name="declaration">usingを除いた生成元の宣言。</param>
