@@ -34,7 +34,7 @@ public sealed class GeneratedPropertyValueAndNotificationTests
     }
 
     /// <summary>生成したプロパティの名前が、値の変更とともに購読者へ届くことを確かめます。</summary>
-    [Fact(Skip = "変更通知・プロパティの生成 3: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void 値を変えるとプロパティの変更を通知します()
     {
         tested.FirstName = "花子";

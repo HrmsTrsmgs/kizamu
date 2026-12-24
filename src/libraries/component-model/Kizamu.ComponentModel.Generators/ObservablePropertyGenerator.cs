@@ -7,7 +7,7 @@ namespace Kizamu.ComponentModel.Generators;
 /// <summary>ObservableProperty属性の付いたpartialプロパティの本体と、それを宣言する型の変更通知の実装を生成します。</summary>
 /// <remarks>
 /// 属性の付いたプロパティごとに、宣言する型の partial な宣言を出力します。宣言には <c>System.ComponentModel.INotifyPropertyChanged</c> の実装と、
-/// <c>PropertyChanged</c> イベントを含みます。プロパティの本体は、<c>field</c> キーワードで示す自動のバッキングフィールドに値を保持します。変更は通知しません。
+/// <c>PropertyChanged</c> イベントを含みます。プロパティの本体は、<c>field</c> キーワードで示す自動のバッキングフィールドに値を保持し、設定時は <c>NotifyPropertyChangedExtensions.SetProperty</c> で値を更新して変更を通知します。
 /// 現在は、名前空間の中の型・class以外の型・同じ型の複数のプロパティには対応していません。
 /// </remarks>
 [Generator]
@@ -53,6 +53,7 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
     static string BuildSource(string typeName, string propertyName, string accessibility, string typeText) =>
         $$"""
         #nullable enable
+        using Kizamu.ComponentModel;
         partial class {{typeName}} : global::System.ComponentModel.INotifyPropertyChanged
         {
             public event global::System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
@@ -60,7 +61,7 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
             {{accessibility}} partial {{typeText}} {{propertyName}}
             {
                 get => field;
-                set => field = value;
+                set => this.SetProperty(ref field, value, PropertyChanged);
             }
         }
         """;
