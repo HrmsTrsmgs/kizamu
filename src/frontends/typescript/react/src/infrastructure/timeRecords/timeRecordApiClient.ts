@@ -1,12 +1,12 @@
-import { requestAuthenticatedJson } from '../authentication/authenticatedJsonApiClient'
+import { requestAuthenticated, requestAuthenticatedJson } from '../authentication/authenticatedJsonApiClient'
 import type { TimeRecordGateway } from '../../presentation/timeRecords/timeRecordGateway'
 import { readTimeRecordListResponse, readTimeRecordResponse } from './timeRecordResponse'
 
 /**
- * 指定したトークンの利用者に対する一覧取得・開始・終了の接続先を作ります。
+ * 指定したトークンの利用者に対する一覧取得・開始・終了・削除・復元の接続先を作ります。
  * 各操作は、HTTP 401 で再認証が必要な場合は AuthenticationRequiredError で、それ以外の通信・応答形式の失敗は通常の例外で Promise が拒否されます。
  * @param token 認証結果として Google から受け取る ID トークン。
- * @returns このトークンで作業記録の取得、開始、終了を要求する接続先。
+ * @returns このトークンで作業記録の取得、開始、終了、削除、復元を要求する接続先。
  */
 export function createTimeRecordApiClient(token: string): TimeRecordGateway {
   return {
@@ -40,20 +40,20 @@ export function createTimeRecordApiClient(token: string): TimeRecordGateway {
       return record
     },
     /**
-     * 指定した記録の削除を要求します。
+     * 指定した記録の削除を要求します。成功応答は本文を読まずに完了として扱います。
      * @param target 削除する時間記録。
-     * @returns 未実装のため常に拒否される Promise。
+     * @returns サーバーが削除を受理した時点で解決する Promise。再認証や失敗は拒否で伝えます。
      */
     async deleteTimeRecord(target) {
-      throw new Error(`記録 ${target.id} の削除は未実装です`)
+      await requestAuthenticated(`/api/time-records/${target.id}`, token, { method: 'DELETE' })
     },
     /**
-     * 直近に削除した記録の復元を要求します。
+     * 直近に削除した記録の復元を要求します。成功応答は本文を読まずに完了として扱います。
      * @param target 元に戻す時間記録。
-     * @returns 未実装のため常に拒否される Promise。
+     * @returns サーバーが復元を受理した時点で解決する Promise。再認証や失敗は拒否で伝えます。
      */
     async restoreTimeRecord(target) {
-      throw new Error(`記録 ${target.id} の復元は未実装です`)
+      await requestAuthenticated(`/api/time-records/${target.id}/restore`, token, { method: 'POST' })
     },
   }
 }
