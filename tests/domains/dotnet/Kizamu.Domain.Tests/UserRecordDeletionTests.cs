@@ -139,6 +139,20 @@ public sealed class UserRecordDeletionTests
         tested.TimeRecords().Should().Equal(重なる記録);
     }
 
+    /// <summary>記録中に削除した記録も、削除後に同じプロジェクトで始めた記録と時間が重なる場合は戻せないことを確かめます。</summary>
+    [Fact]
+    public void 記録中に削除した記録は同じプロジェクトで後から始めた記録があると元に戻せません()
+    {
+        var 削除した記録 = tested.StartRecording(開始時刻, 開発);
+        tested.DeleteRecord(削除した記録);
+        var 重なる記録 = tested.StartRecording(記録の途中の時刻, 開発);
+
+        var 操作 = () => tested.RestoreRecord(削除した記録);
+
+        操作.Should().ThrowExactly<RecordOverlapException>();
+        tested.TimeRecords().Should().Equal(重なる記録);
+    }
+
     /// <summary>プロジェクト未指定の記録は同時に複数を記録できるため、未指定同士で時間が重なっても復元できることを確かめます。</summary>
     [Fact]
     public void プロジェクト未指定の記録同士は時間が重なっても元に戻せます()

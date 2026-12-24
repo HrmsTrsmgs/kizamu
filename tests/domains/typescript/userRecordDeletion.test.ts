@@ -109,6 +109,16 @@ describe('利用者による記録の削除と復元', () => {
     tested.timeRecords().should.toStrictEqual([重なる記録])
   })
 
+  it('記録中に削除した記録は同じプロジェクトで後から始めた記録があると元に戻せません', () => {
+    const 削除した記録 = tested.startRecording(開始時刻, 開発)
+    tested.deleteRecord(削除した記録)
+    const 重なる記録 = tested.startRecording(記録の途中の時刻, 開発)
+
+    expect(() => { tested.restoreRecord(削除した記録) }).toThrow(RecordOverlapError)
+
+    tested.timeRecords().should.toStrictEqual([重なる記録])
+  })
+
   it('プロジェクト未指定の記録同士は時間が重なっても元に戻せます', () => {
     const 削除した記録 = arrangeEndedRecord()
     tested.deleteRecord(削除した記録)
