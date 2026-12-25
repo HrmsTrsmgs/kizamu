@@ -14,6 +14,8 @@ const 直前の記録の開始時刻 = Temporal.Instant.from('2026-08-01T08:00:0
 const 時間内の記録の開始時刻 = Temporal.Instant.from('2026-08-01T09:15:00Z')
 /** 削除の対象になる記録の時間内に収まる記録の終了時刻。 */
 const 時間内の記録の終了時刻 = Temporal.Instant.from('2026-08-01T09:45:00Z')
+/** 削除の対象になる記録より後に終わる記録の終了時刻。 */
+const 後の記録の終了時刻 = Temporal.Instant.from('2026-08-01T11:00:00Z')
 
 describe('利用者による記録の削除と復元', () => {
   /** 記録を所有し、削除と復元を行う本人。 */
@@ -173,6 +175,176 @@ describe('利用者による記録の削除と復元', () => {
     expect(() => { tested.restoreRecord(削除した記録) }).toThrow(RecordOverlapError)
 
     tested.timeRecords().should.toStrictEqual([重なる記録])
+  })
+
+  it('別の利用者の記録の削除を拒否された後も直近に削除した記録を元に戻せます', () => {
+    const 削除した記録 = arrangeEndedRecord()
+    tested.deleteRecord(削除した記録)
+    const 別の利用者の記録 = 別の利用者.startRecording(開始時刻)
+    expect(() => { tested.deleteRecord(別の利用者の記録) }).toThrow(RecordNotOwnedError)
+
+    tested.restoreRecord(削除した記録)
+
+    tested.timeRecords().should.toStrictEqual([削除した記録])
+  })
+
+  it('直近でない記録の復元を拒否された後も直近に削除した記録を元に戻せます', () => {
+    const 先に削除した記録 = arrangeEndedRecord()
+    const 直近に削除した記録 = arrangeEndedRecord()
+    tested.deleteRecord(先に削除した記録)
+    tested.deleteRecord(直近に削除した記録)
+    expect(() => { tested.restoreRecord(先に削除した記録) }).toThrow(RecordNotRestorableError)
+
+    tested.restoreRecord(直近に削除した記録)
+
+    tested.timeRecords().should.toStrictEqual([直近に削除した記録])
+  })
+
+  it('直近に削除した記録を元に戻した後も前に削除した記録は元に戻せません', () => {
+    const 先に削除した記録 = arrangeEndedRecord()
+    const 直近に削除した記録 = arrangeEndedRecord()
+    tested.deleteRecord(先に削除した記録)
+    tested.deleteRecord(直近に削除した記録)
+    tested.restoreRecord(直近に削除した記録)
+
+    expect(() => { tested.restoreRecord(先に削除した記録) }).toThrow(RecordNotRestorableError)
+
+    tested.timeRecords().should.toStrictEqual([直近に削除した記録])
+  })
+
+  it('元に戻した記録をもう一度削除すると再び元に戻せます', () => {
+    const 記録 = arrangeEndedRecord()
+    tested.deleteRecord(記録)
+    tested.restoreRecord(記録)
+    tested.deleteRecord(記録)
+
+    tested.restoreRecord(記録)
+
+    tested.timeRecords().should.toStrictEqual([記録])
+  })
+
+  it('元に戻したプロジェクトの記録をもう一度戻そうとすると重なりではなく対象外として拒否されます', () => {
+    const 記録 = arrangeEndedRecord(開発)
+    tested.deleteRecord(記録)
+    tested.restoreRecord(記録)
+
+    expect(() => { tested.restoreRecord(記録) }).toThrow(RecordNotRestorableError)
+
+    tested.timeRecords().should.toStrictEqual([記録])
+  })
+
+  it('削除する前から同じプロジェクトの記録と重なっていた記録は元に戻せません', () => {
+    const 削除する記録 = arrangeEndedRecord(開発)
+    const 重なる記録 = tested.startRecording(記録の途中の時刻, 開発)
+    tested.deleteRecord(削除する記録)
+
+    expect(() => { tested.restoreRecord(削除する記録) }).toThrow(RecordOverlapError)
+
+    tested.timeRecords().should.toStrictEqual([重なる記録])
+  })
+
+  it('削除した記録の開始をまたぐ同じプロジェクトの終了済みの記録がある場合は元に戻せません', () => {
+    const 削除した記録 = arrangeEndedRecord(開発)
+    tested.deleteRecord(削除した記録)
+    const 重なる記録 = tested.endRecording(tested.startRecording(直前の記録の開始時刻, 開発), 記録の途中の時刻)
+
+    expect(() => { tested.restoreRecord(削除した記録) }).toThrow(RecordOverlapError)
+
+    tested.timeRecords().should.toStrictEqual([重なる記録])
+  })
+
+  it('削除した記録の終了をまたぐ同じプロジェクトの終了済みの記録がある場合は元に戻せません', () => {
+    const 削除した記録 = arrangeEndedRecord(開発)
+    tested.deleteRecord(削除した記録)
+    const 重なる記録 = tested.endRecording(tested.startRecording(記録の途中の時刻, 開発), 後の記録の終了時刻)
+
+    expect(() => { tested.restoreRecord(削除した記録) }).toThrow(RecordOverlapError)
+
+    tested.timeRecords().should.toStrictEqual([重なる記録])
+  })
+
+  it('削除した記録の時間全体を含む同じプロジェクトの終了済みの記録がある場合は元に戻せません', () => {
+    const 削除した記録 = arrangeEndedRecord(開発)
+    tested.deleteRecord(削除した記録)
+    const 重なる記録 = tested.endRecording(tested.startRecording(直前の記録の開始時刻, 開発), 後の記録の終了時刻)
+
+    expect(() => { tested.restoreRecord(削除した記録) }).toThrow(RecordOverlapError)
+
+    tested.timeRecords().should.toStrictEqual([重なる記録])
+  })
+
+  it('削除した記録より前に始まった同じプロジェクトの記録中の記録がある場合は元に戻せません', () => {
+    const 削除した記録 = arrangeEndedRecord(開発)
+    tested.deleteRecord(削除した記録)
+    const 重なる記録 = tested.startRecording(直前の記録の開始時刻, 開発)
+
+    expect(() => { tested.restoreRecord(削除した記録) }).toThrow(RecordOverlapError)
+
+    tested.timeRecords().should.toStrictEqual([重なる記録])
+  })
+
+  it('同じプロジェクトに重ならない記録があっても重なる記録が一件あれば元に戻せません', () => {
+    const 削除した記録 = arrangeEndedRecord(開発)
+    tested.deleteRecord(削除した記録)
+    const 直前の記録 = tested.endRecording(tested.startRecording(直前の記録の開始時刻, 開発), 開始時刻)
+    const 重なる記録 = tested.endRecording(tested.startRecording(時間内の記録の開始時刻, 開発), 時間内の記録の終了時刻)
+    const 直後の記録 = tested.startRecording(終了時刻, 開発)
+
+    expect(() => { tested.restoreRecord(削除した記録) }).toThrow(RecordOverlapError)
+
+    tested.timeRecords().should.have.deep.members([直前の記録, 重なる記録, 直後の記録])
+  })
+
+  it('重なりで復元を拒否された記録は重なる記録を削除した記録の開始時刻で終了すると元に戻せます', () => {
+    const 削除した記録 = arrangeEndedRecord(開発)
+    tested.deleteRecord(削除した記録)
+    const 重なる記録 = tested.startRecording(直前の記録の開始時刻, 開発)
+    expect(() => { tested.restoreRecord(削除した記録) }).toThrow(RecordOverlapError)
+    const 終了した記録 = tested.endRecording(重なる記録, 開始時刻)
+
+    tested.restoreRecord(削除した記録)
+
+    tested.timeRecords().should.have.deep.members([削除した記録, 終了した記録])
+  })
+
+  it('記録中に削除した記録は開始より後に終わった同じプロジェクトの記録があると元に戻せません', () => {
+    const 削除した記録 = tested.startRecording(開始時刻, 開発)
+    tested.deleteRecord(削除した記録)
+    const 重なる記録 = tested.endRecording(tested.startRecording(時間内の記録の開始時刻, 開発), 時間内の記録の終了時刻)
+
+    expect(() => { tested.restoreRecord(削除した記録) }).toThrow(RecordOverlapError)
+
+    tested.timeRecords().should.toStrictEqual([重なる記録])
+  })
+
+  it('記録中に削除した記録は開始時刻に終わった同じプロジェクトの記録があっても元に戻せます', () => {
+    const 削除した記録 = tested.startRecording(開始時刻, 開発)
+    tested.deleteRecord(削除した記録)
+    const 直前の記録 = tested.endRecording(tested.startRecording(直前の記録の開始時刻, 開発), 開始時刻)
+
+    tested.restoreRecord(削除した記録)
+
+    tested.timeRecords().should.have.deep.members([削除した記録, 直前の記録])
+  })
+
+  it('プロジェクトの記録はプロジェクト未指定の記録と時間が重なっても元に戻せます', () => {
+    const 削除した記録 = arrangeEndedRecord(開発)
+    tested.deleteRecord(削除した記録)
+    const 未指定の記録 = tested.startRecording(記録の途中の時刻)
+
+    tested.restoreRecord(削除した記録)
+
+    tested.timeRecords().should.have.deep.members([削除した記録, 未指定の記録])
+  })
+
+  it('プロジェクト未指定の記録はプロジェクトの記録と時間が重なっても元に戻せます', () => {
+    const 削除した記録 = arrangeEndedRecord()
+    tested.deleteRecord(削除した記録)
+    const 開発の記録 = tested.startRecording(記録の途中の時刻, 開発)
+
+    tested.restoreRecord(削除した記録)
+
+    tested.timeRecords().should.have.deep.members([削除した記録, 開発の記録])
   })
 
   /**
