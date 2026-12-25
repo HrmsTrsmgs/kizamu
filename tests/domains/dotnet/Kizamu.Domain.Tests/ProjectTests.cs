@@ -72,7 +72,7 @@ public sealed class ProjectTests
     }
 
     /// <summary>名前が異なっていても、識別子が一致すれば等値演算子が真を返すことを確かめます。</summary>
-    [Fact(Skip = "[プロジェクトの同一性 3] 名前の違いを同一性の判断に含めないことを守るテストとして解除します。")]
+    [Fact]
     public void 同じ識別子のプロジェクトは名前が違っても同じプロジェクトとして扱われます()
     {
         (new Project("開発", "development") == new Project("新しい開発", "development")).Should().BeTrue();

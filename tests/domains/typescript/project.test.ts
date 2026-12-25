@@ -34,7 +34,6 @@ test('識別子のないプロジェクトも同じインスタンスなら同�
   tested.isSameAs(tested).should.equal(true)
 })
 
-// [プロジェクトの同一性 3] 名前の違いを同一性の判断に含めないことを守るテストとして解除します。
-test.skip('同じ識別子のプロジェクトは名前が違っても同じプロジェクトとして扱われます', () => {
+test('同じ識別子のプロジェクトは名前が違っても同じプロジェクトとして扱われます', () => {
   new Project('開発', 'development').isSameAs(new Project('新しい開発', 'development')).should.equal(true)
 })
