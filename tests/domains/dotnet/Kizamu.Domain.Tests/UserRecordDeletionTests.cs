@@ -1,0 +1,233 @@
+using AwesomeAssertions;
+using Kizamu.Domain;
+
+namespace Kizamu.Domain.Tests;
+
+/// <summary>利用者が本人の作業記録を削除し、直近に削除した一件を元に戻す操作を検証します。</summary>
+public sealed class UserRecordDeletionTests
+{
+    /// <summary>削除の対象になる記録の開始時刻です。</summary>
+    static readonly DateTimeOffset 開始時刻 = new(2026, 8, 1, 9, 0, 0, TimeSpan.Zero);
+    /// <summary>削除の対象になる記録の終了時刻です。</summary>
+    static readonly DateTimeOffset 終了時刻 = new(2026, 8, 1, 10, 0, 0, TimeSpan.Zero);
+    /// <summary>削除の対象になる記録の開始と終了の間にある時刻です。</summary>
+    static readonly DateTimeOffset 記録の途中の時刻 = new(2026, 8, 1, 9, 30, 0, TimeSpan.Zero);
+    /// <summary>削除の対象になる記録より前に始まる記録の開始時刻です。</summary>
+    static readonly DateTimeOffset 直前の記録の開始時刻 = new(2026, 8, 1, 8, 0, 0, TimeSpan.Zero);
+    /// <summary>削除の対象になる記録の時間内に収まる記録の開始時刻です。</summary>
+    static readonly DateTimeOffset 時間内の記録の開始時刻 = new(2026, 8, 1, 9, 15, 0, TimeSpan.Zero);
+    /// <summary>削除の対象になる記録の時間内に収まる記録の終了時刻です。</summary>
+    static readonly DateTimeOffset 時間内の記録の終了時刻 = new(2026, 8, 1, 9, 45, 0, TimeSpan.Zero);
+
+    /// <summary>記録を所有し、削除と復元を行う本人です。</summary>
+    readonly User tested = new("user-a");
+    /// <summary>本人とは別の利用者です。</summary>
+    readonly User 別の利用者 = new("user-b");
+    /// <summary>本人が登録した通常のプロジェクトです。</summary>
+    readonly Project 開発;
+
+    /// <summary>通常のプロジェクトを一件登録した本人を用意します。</summary>
+    public UserRecordDeletionTests() => 開発 = tested.RegisterProject("開発");
+
+    /// <summary>二件のうち一件を削除すると、もう一件だけが本人の一覧に残ることを確かめます。</summary>
+    [Fact]
+    public void 本人が記録を削除すると本人の一覧からその記録だけがなくなります()
+    {
+        var 残す記録 = Arrange終了済みの記録();
+        var 削除する記録 = Arrange終了済みの記録();
+
+        tested.DeleteRecord(削除する記録);
+
+        tested.TimeRecords().Should().Equal(残す記録);
+    }
+
+    /// <summary>終了していない記録も、終了させずに削除できることを確かめます。</summary>
+    [Fact]
+    public void 進行中の記録を削除すると本人の一覧からなくなります()
+    {
+        var 進行中の記録 = tested.StartRecording(開始時刻, 開発);
+
+        tested.DeleteRecord(進行中の記録);
+
+        tested.TimeRecords().Should().BeEmpty();
+    }
+
+    /// <summary>他人の記録は削除できず、所有者の一覧が変わらないことを確かめます。</summary>
+    [Fact]
+    public void 別の利用者が記録の削除を要求すると拒否され所有者の一覧に記録が残ります()
+    {
+        var 本人の記録 = Arrange終了済みの記録();
+
+        var 操作 = () => 別の利用者.DeleteRecord(本人の記録);
+
+        操作.Should().ThrowExactly<RecordNotOwnedException>();
+        tested.TimeRecords().Should().Equal(本人の記録);
+    }
+
+    /// <summary>終了済みの記録を元に戻すと、削除前と同じ識別子、時刻、所属を持つことを確かめます。</summary>
+    [Fact]
+    public void 削除した記録を元に戻すと識別子と時刻と所属を保って本人の一覧に戻ります()
+    {
+        var 記録 = Arrange終了済みの記録(開発);
+        tested.DeleteRecord(記録);
+
+        tested.RestoreRecord(記録);
+
+        tested.TimeRecords().Should().Equal(new TimeRecord(記録.Id, 開始時刻, 終了時刻, 開発));
+    }
+
+    /// <summary>進行中に削除した記録は、終了時刻が付かずに戻ることを確かめます。</summary>
+    [Fact]
+    public void 進行中に削除した記録を元に戻すと進行中のまま一覧に戻ります()
+    {
+        var 進行中の記録 = tested.StartRecording(開始時刻, 開発);
+        tested.DeleteRecord(進行中の記録);
+
+        tested.RestoreRecord(進行中の記録);
+
+        tested.TimeRecords().Should().ContainSingle().Which.IsRecording.Should().BeTrue();
+    }
+
+    /// <summary>復元できるのは直近に削除した一件だけで、その前に削除した記録は戻らないことを確かめます。</summary>
+    [Fact]
+    public void 別の記録を削除した後は前に削除した記録を元に戻せません()
+    {
+        var 先に削除した記録 = Arrange終了済みの記録();
+        var 直近に削除した記録 = Arrange終了済みの記録();
+        tested.DeleteRecord(先に削除した記録);
+        tested.DeleteRecord(直近に削除した記録);
+
+        var 操作 = () => tested.RestoreRecord(先に削除した記録);
+
+        操作.Should().ThrowExactly<RecordNotRestorableException>();
+        tested.TimeRecords().Should().BeEmpty();
+    }
+
+    /// <summary>元に戻した記録は復元の対象から外れ、一覧に重複しないことを確かめます。</summary>
+    [Fact]
+    public void 一度元に戻した記録をもう一度戻すことはできず一覧の記録は一件のままです()
+    {
+        var 記録 = Arrange終了済みの記録();
+        tested.DeleteRecord(記録);
+        tested.RestoreRecord(記録);
+
+        var 操作 = () => tested.RestoreRecord(記録);
+
+        操作.Should().ThrowExactly<RecordNotRestorableException>();
+        tested.TimeRecords().Should().Equal(記録);
+    }
+
+    /// <summary>本人が削除した記録を他人は戻せず、どちらの一覧にも現れないことを確かめます。</summary>
+    [Fact]
+    public void 別の利用者は本人が削除した記録を元に戻せません()
+    {
+        var 記録 = Arrange終了済みの記録();
+        tested.DeleteRecord(記録);
+
+        var 操作 = () => 別の利用者.RestoreRecord(記録);
+
+        操作.Should().ThrowExactly<RecordNotRestorableException>();
+        tested.TimeRecords().Should().BeEmpty();
+        別の利用者.TimeRecords().Should().BeEmpty();
+    }
+
+    /// <summary>削除後に同じプロジェクトで始めた記録と時間が重なる場合、元の記録を戻せないことを確かめます。</summary>
+    [Fact]
+    public void 同じプロジェクトの別の記録と時間が重なる場合は元に戻せません()
+    {
+        var 削除した記録 = Arrange終了済みの記録(開発);
+        tested.DeleteRecord(削除した記録);
+        var 重なる記録 = tested.StartRecording(記録の途中の時刻, 開発);
+
+        var 操作 = () => tested.RestoreRecord(削除した記録);
+
+        操作.Should().ThrowExactly<RecordOverlapException>();
+        tested.TimeRecords().Should().Equal(重なる記録);
+    }
+
+    /// <summary>記録中に削除した記録も、削除後に同じプロジェクトで始めた記録と時間が重なる場合は戻せないことを確かめます。</summary>
+    [Fact]
+    public void 記録中に削除した記録は同じプロジェクトで後から始めた記録があると元に戻せません()
+    {
+        var 削除した記録 = tested.StartRecording(開始時刻, 開発);
+        tested.DeleteRecord(削除した記録);
+        var 重なる記録 = tested.StartRecording(記録の途中の時刻, 開発);
+
+        var 操作 = () => tested.RestoreRecord(削除した記録);
+
+        操作.Should().ThrowExactly<RecordOverlapException>();
+        tested.TimeRecords().Should().Equal(重なる記録);
+    }
+
+    /// <summary>プロジェクト未指定の記録は同時に複数を記録できるため、未指定同士で時間が重なっても復元できることを確かめます。</summary>
+    [Fact]
+    public void プロジェクト未指定の記録同士は時間が重なっても元に戻せます()
+    {
+        var 削除した記録 = Arrange終了済みの記録();
+        tested.DeleteRecord(削除した記録);
+        var 重なる記録 = tested.StartRecording(記録の途中の時刻);
+
+        tested.RestoreRecord(削除した記録);
+
+        tested.TimeRecords().Should().BeEquivalentTo([削除した記録, 重なる記録]);
+    }
+
+    /// <summary>所属が異なる記録とは時間が重なっても復元できることを確かめます。</summary>
+    [Fact]
+    public void 異なるプロジェクトの記録と時間が重なっても元に戻せます()
+    {
+        var 削除した記録 = Arrange終了済みの記録(開発);
+        tested.DeleteRecord(削除した記録);
+        var 調査の記録 = tested.StartRecording(記録の途中の時刻, tested.RegisterProject("調査"));
+
+        tested.RestoreRecord(削除した記録);
+
+        tested.TimeRecords().Should().BeEquivalentTo([削除した記録, 調査の記録]);
+    }
+
+    /// <summary>前の記録の終了と次の記録の開始が同じ時刻なら、重なりとみなさないことを確かめます。</summary>
+    [Fact]
+    public void 終了時刻と同じ時刻に始まる同じプロジェクトの記録があっても元に戻せます()
+    {
+        var 削除した記録 = Arrange終了済みの記録(開発);
+        tested.DeleteRecord(削除した記録);
+        var 直後の記録 = tested.StartRecording(終了時刻, 開発);
+
+        tested.RestoreRecord(削除した記録);
+
+        tested.TimeRecords().Should().BeEquivalentTo([削除した記録, 直後の記録]);
+    }
+
+    /// <summary>前の記録の終了が削除した記録の開始と同じ時刻なら、重なりとみなさないことを確かめます。</summary>
+    [Fact]
+    public void 削除した記録の開始時刻に終わった同じプロジェクトの記録があっても元に戻せます()
+    {
+        var 削除した記録 = Arrange終了済みの記録(開発);
+        tested.DeleteRecord(削除した記録);
+        var 直前の記録 = tested.EndRecording(tested.StartRecording(直前の記録の開始時刻, 開発), 開始時刻);
+
+        tested.RestoreRecord(削除した記録);
+
+        tested.TimeRecords().Should().BeEquivalentTo([削除した記録, 直前の記録]);
+    }
+
+    /// <summary>削除した記録の時間内に始まって終わった記録も、同じプロジェクトなら重なりとして復元を拒否することを確かめます。</summary>
+    [Fact]
+    public void 削除した記録の時間内に終わった同じプロジェクトの記録がある場合は元に戻せません()
+    {
+        var 削除した記録 = Arrange終了済みの記録(開発);
+        tested.DeleteRecord(削除した記録);
+        var 重なる記録 = tested.EndRecording(tested.StartRecording(時間内の記録の開始時刻, 開発), 時間内の記録の終了時刻);
+
+        var 操作 = () => tested.RestoreRecord(削除した記録);
+
+        操作.Should().ThrowExactly<RecordOverlapException>();
+        tested.TimeRecords().Should().Equal(重なる記録);
+    }
+
+    /// <summary>開始時刻から終了時刻までの、本人の終了済みの記録を用意します。</summary>
+    /// <param name="project">記録の所属先。省略時はプロジェクト未指定です。</param>
+    /// <returns>本人の一覧にある終了済みの記録。</returns>
+    TimeRecord Arrange終了済みの記録(Project? project = null) =>
+        tested.EndRecording(tested.StartRecording(開始時刻, project), 終了時刻);
+}

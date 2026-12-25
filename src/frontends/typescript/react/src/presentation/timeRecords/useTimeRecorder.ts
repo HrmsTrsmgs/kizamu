@@ -4,7 +4,7 @@ import { TimeRecorderViewModel } from './timeRecorderViewModel'
 
 /**
  * 画面に最新の記録一覧・進行状態・操作可否と、記録の開始・終了を切り替える操作を提供します。
- * @param timeRecords この画面の存続中に使用する、記録の一覧取得・開始・終了のゲートウェイ。
+ * @param timeRecords この画面の存続中に使用する、記録操作のゲートウェイ。
  * @returns 現在の表示状態、所属ごとの記録取得と記録開始・終了の切り替え操作。
  */
 export function useTimeRecorder(timeRecords: TimeRecordGateway) {

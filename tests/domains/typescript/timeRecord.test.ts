@@ -140,4 +140,36 @@ describe('TimeRecord', () => {
       tested.should.have.property('endedAt').that.deep.equal(終了時刻)
     })
   })
+
+  describe('時間の重なり', () => {
+    it('時間の一部が同じ記録同士は、どちらから調べても重なると判定します', () => {
+      /** 時間帯の後半が、もう一方の記録と同じになる記録。 */
+      const 前の記録 = new TimeRecord(記録ID, 開始時刻, 終了時刻)
+      /** もう一方の記録が終了する前に始まる記録。 */
+      const 後の記録 = new TimeRecord(記録ID, 開始時刻.add({ hours: 1 }), 次の終了時刻)
+
+      前の記録.overlapsInTime(後の記録).should.equal(true)
+      後の記録.overlapsInTime(前の記録).should.equal(true)
+    })
+
+    it('一方の終了と他方の開始が同じ時刻の記録同士は、どちらから調べても重ならないと判定します', () => {
+      /** もう一方の記録の開始時刻に終了する記録。 */
+      const 前の記録 = new TimeRecord(記録ID, 開始時刻, 終了時刻)
+      /** もう一方の記録の終了時刻に開始する記録。 */
+      const 後の記録 = new TimeRecord(記録ID, 終了時刻, 次の終了時刻)
+
+      前の記録.overlapsInTime(後の記録).should.equal(false)
+      後の記録.overlapsInTime(前の記録).should.equal(false)
+    })
+
+    it('終了していない記録と後から始まる記録は、どちらから調べても重なると判定します', () => {
+      /** 終了時刻がなく、以後も続く記録。 */
+      const 記録中の記録 = new TimeRecord(記録ID, 開始時刻, null)
+      /** 記録中の記録より後に始まって終わる記録。 */
+      const 後の記録 = new TimeRecord(記録ID, 終了時刻, 次の終了時刻)
+
+      記録中の記録.overlapsInTime(後の記録).should.equal(true)
+      後の記録.overlapsInTime(記録中の記録).should.equal(true)
+    })
+  })
 })

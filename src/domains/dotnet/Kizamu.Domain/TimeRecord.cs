@@ -77,6 +77,13 @@ public sealed record TimeRecord
     /// <returns>作業記録の経過時間。</returns>
     public TimeSpan DurationAt(DateTimeOffset asOf) => (EndedAt ?? asOf) - StartedAt;
 
+    /// <summary>この記録と指定した記録の時間が重なるかを判定します。</summary>
+    /// <remarks>終了していない記録は以後も続くものとして扱います。一方の終了と他方の開始が同じ時刻の場合は重なりではありません。</remarks>
+    /// <param name="other">比較する作業記録。</param>
+    /// <returns>時間が重なる場合は <see langword="true"/>。</returns>
+    internal bool OverlapsInTime(TimeRecord other) =>
+        (EndedAt is null || other.StartedAt < EndedAt) && (other.EndedAt is null || other.EndedAt > StartedAt);
+
     /// <summary>
     /// 元の作業記録を保持し、指定した時刻で終了した記録を生成します。
     /// </summary>

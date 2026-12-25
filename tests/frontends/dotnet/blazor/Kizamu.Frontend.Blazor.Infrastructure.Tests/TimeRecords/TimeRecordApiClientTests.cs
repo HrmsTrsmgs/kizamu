@@ -11,10 +11,10 @@ using Moq;
 
 namespace Kizamu.Frontend.Blazor.Infrastructure.Tests.TimeRecords;
 
-/// <summary>一覧・開始・終了APIの要求、JSON応答の復元と、失敗を呼び出し側へ伝える契約を検証します。</summary>
+/// <summary>一覧・開始・終了・削除・復元APIの要求、JSON応答の復元と、失敗を呼び出し側へ伝える契約を検証します。</summary>
 public sealed class TimeRecordApiClientTests : IDisposable
 {
-    /// <summary>開始時と終了時の応答が同じ作業を指すか比較するための固定識別子です。</summary>
+    /// <summary>要求の対象と応答で同じ作業を指すための固定識別子です。</summary>
     static readonly Guid 記録ID = Guid.Parse("019cde5b-4c00-7000-8000-000000000001");
     /// <summary>指定と異なる作業の終了応答を検出するために使用する識別子です。</summary>
     static readonly Guid 別の記録ID = Guid.Parse("019cdeac-b600-7000-8000-000000000002");
@@ -22,8 +22,8 @@ public sealed class TimeRecordApiClientTests : IDisposable
     static readonly DateTimeOffset 開始時刻 = DateTimeOffset.Parse("2026-08-01T09:00:00Z");
     /// <summary>記録の終了結果や経過時間の期待値に使う固定の時刻です。</summary>
     static readonly DateTimeOffset 終了時刻 = DateTimeOffset.Parse("2026-08-01T10:30:00Z");
-    /// <summary>サーバーへ終了要求を送る対象となる進行中の作業記録です。</summary>
-    readonly TimeRecord 終了対象の記録 = new(記録ID, 開始時刻, null);
+    /// <summary>終了・削除・復元の要求対象に渡す進行中の作業記録です。</summary>
+    readonly TimeRecord 記録中の記録 = new(記録ID, 開始時刻, null);
     /// <summary>終了時刻が未設定の、開始済みの作業を表す応答データです。</summary>
     readonly TimeRecordJson 開始した記録 = new(記録ID, 開始時刻, null);
     /// <summary>同じ記録が終了した状態を、固定の終了時刻で表す応答データです。</summary>
@@ -32,7 +32,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     readonly Mock<HttpMessageHandler> handler = HttpMessageHandlerMocks.Create();
     /// <summary>テストケースが所有し、終了時に解放するHTTPクライアントです。</summary>
     readonly HttpClient client;
-    /// <summary>記録の一覧・開始・終了のHTTP契約を検査するクライアントです。</summary>
+    /// <summary>記録の一覧・開始・終了・削除・復元のHTTP契約を検査するクライアントです。</summary>
     readonly TimeRecordApiClient tested;
 
     /// <summary>既定の認証情報付き要求を観測でき、通常は空の一覧を受信する作業記録APIクライアントを用意します。</summary>
@@ -242,7 +242,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     {
         Arrange終了応答();
 
-        await tested.EndTimeRecordAsync(終了対象の記録);
+        await tested.EndTimeRecordAsync(記録中の記録);
 
         handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Post, $"/api/time-records/{記録ID}/end", "Bearer id-token", Times.Once());
     }
@@ -254,7 +254,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     {
         Arrange終了応答();
 
-        TimeRecord 受信した記録 = await tested.EndTimeRecordAsync(終了対象の記録);
+        TimeRecord 受信した記録 = await tested.EndTimeRecordAsync(記録中の記録);
 
         受信した記録.Should().BeEquivalentTo(終了した記録);
     }
@@ -265,7 +265,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     public async Task 終了応答のJSONにprojectIdがなくても終了した記録は元のプロジェクトに所属します()
     {
         Arrange終了応答();
-        var 終了対象 = 終了対象の記録.AssignProject(new Project("開発", "development"));
+        var 終了対象 = 記録中の記録.AssignProject(new Project("開発", "development"));
 
         var 終了後の記録 = await tested.EndTimeRecordAsync(終了対象);
 
@@ -280,7 +280,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     {
         handler.RespondWithJson(終了した記録 with { Id = 別の記録ID });
 
-        var 操作 = () => tested.EndTimeRecordAsync(終了対象の記録);
+        var 操作 = () => tested.EndTimeRecordAsync(記録中の記録);
 
         await 操作.Should().ThrowAsync<InvalidDataException>();
     }
@@ -292,7 +292,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     {
         handler.RespondWithJson(開始した記録);
 
-        var 操作 = () => tested.EndTimeRecordAsync(終了対象の記録);
+        var 操作 = () => tested.EndTimeRecordAsync(記録中の記録);
 
         await 操作.Should().ThrowAsync<InvalidDataException>();
     }
@@ -304,7 +304,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     {
         handler.RespondWithJson(new { id = 記録ID, startedAt = 開始時刻 });
 
-        var 操作 = () => tested.EndTimeRecordAsync(終了対象の記録);
+        var 操作 = () => tested.EndTimeRecordAsync(記録中の記録);
 
         await 操作.Should().ThrowAsync<JsonException>();
     }
@@ -355,7 +355,7 @@ public sealed class TimeRecordApiClientTests : IDisposable
     {
         Arrange終了応答(HttpStatusCode.Forbidden);
 
-        var 操作 = () => tested.EndTimeRecordAsync(終了対象の記録);
+        var 操作 = () => tested.EndTimeRecordAsync(記録中の記録);
 
         (await 操作.Should().ThrowAsync<HttpRequestException>()).Which.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
@@ -403,7 +403,79 @@ public sealed class TimeRecordApiClientTests : IDisposable
     {
         Arrange終了応答(HttpStatusCode.Unauthorized);
 
-        var 操作 = () => tested.EndTimeRecordAsync(終了対象の記録);
+        var 操作 = () => tested.EndTimeRecordAsync(記録中の記録);
+
+        await 操作.Should().ThrowAsync<AuthenticationRequiredException>();
+    }
+
+    /// <summary>記録の削除では指定した記録IDの記録APIへの認証付きDELETE要求だけを一度送ります。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact]
+    public async Task 作業記録の削除には指定した記録IDの記録APIへDELETE要求を送ります()
+    {
+        Arrange本文のない応答(HttpStatusCode.NoContent);
+
+        await tested.DeleteTimeRecordAsync(記録中の記録);
+
+        handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Delete, $"/api/time-records/{記録ID}", "Bearer id-token", Times.Once());
+    }
+
+    /// <summary>削除した記録の復元では指定した記録IDの復元APIへの認証付きPOST要求だけを一度送ります。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact]
+    public async Task 削除した作業記録の復元には指定した記録IDの復元APIへPOST要求を送ります()
+    {
+        Arrange本文のない応答(HttpStatusCode.NoContent);
+
+        await tested.RestoreTimeRecordAsync(記録中の記録);
+
+        handler.ShouldHaveReceivedOnlyRequests(HttpMethod.Post, $"/api/time-records/{記録ID}/restore", "Bearer id-token", Times.Once());
+    }
+
+    /// <summary>削除する記録がサーバーにないと、ステータスコード付きの例外が発生します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact]
+    public async Task 記録の削除APIの応答がHTTPNotFoundならステータスコード付きの例外が発生します()
+    {
+        Arrange本文のない応答(HttpStatusCode.NotFound);
+
+        var 操作 = () => tested.DeleteTimeRecordAsync(記録中の記録);
+
+        (await 操作.Should().ThrowAsync<HttpRequestException>()).Which.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    /// <summary>記録の削除APIが認証を拒否すると再ログインが必要なことを呼び出し元へ通知します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact]
+    public async Task 記録の削除APIが認証を拒否すると再ログインが必要なことを呼び出し元へ通知します()
+    {
+        Arrange本文のない応答(HttpStatusCode.Unauthorized);
+
+        var 操作 = () => tested.DeleteTimeRecordAsync(記録中の記録);
+
+        await 操作.Should().ThrowAsync<AuthenticationRequiredException>();
+    }
+
+    /// <summary>復元する記録が別の記録と重なると、ステータスコード付きの例外が発生します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact]
+    public async Task 記録の復元APIの応答がHTTPConflictならステータスコード付きの例外が発生します()
+    {
+        Arrange本文のない応答(HttpStatusCode.Conflict);
+
+        var 操作 = () => tested.RestoreTimeRecordAsync(記録中の記録);
+
+        (await 操作.Should().ThrowAsync<HttpRequestException>()).Which.StatusCode.Should().Be(HttpStatusCode.Conflict);
+    }
+
+    /// <summary>記録の復元APIが認証を拒否すると再ログインが必要なことを呼び出し元へ通知します。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact]
+    public async Task 記録の復元APIが認証を拒否すると再ログインが必要なことを呼び出し元へ通知します()
+    {
+        Arrange本文のない応答(HttpStatusCode.Unauthorized);
+
+        var 操作 = () => tested.RestoreTimeRecordAsync(記録中の記録);
 
         await 操作.Should().ThrowAsync<AuthenticationRequiredException>();
     }
@@ -420,6 +492,10 @@ public sealed class TimeRecordApiClientTests : IDisposable
     /// <param name="statusCode">通常の終了結果と組み合わせる HTTP ステータス。省略時は正常な応答。</param>
     void Arrange終了応答(HttpStatusCode statusCode = HttpStatusCode.OK) =>
         handler.RespondWithJson(終了した記録, statusCode);
+
+    /// <summary>本文のない応答に指定したHTTP状態を設定します。</summary>
+    /// <param name="statusCode">応答の HTTP ステータス。</param>
+    void Arrange本文のない応答(HttpStatusCode statusCode) => handler.RespondWith(() => new(statusCode));
 
     /// <summary>通常の記録一件を含む一覧応答に指定したHTTP状態を設定します。</summary>
     /// <param name="statusCode">記録一件を含む一覧応答の HTTP ステータス。</param>

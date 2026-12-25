@@ -5,7 +5,7 @@ using Moq;
 
 namespace Kizamu.Frontend.Blazor.Client.Tests.TimeRecords;
 
-/// <summary>記録サービスの一覧応答を準備し、画面からの一覧取得や終了の要求を検査します。</summary>
+/// <summary>記録サービスの一覧応答を準備し、画面からの一覧取得や終了、削除、復元の要求を検査します。</summary>
 static class TimeRecordGatewayMocks
 {
     /// <summary>実際の通信を行わず、指定された作業記録一覧を返すテスト用の記録サービスを用意します。</summary>
@@ -59,5 +59,22 @@ static class TimeRecordGatewayMocks
         /// <param name="times">いずれかの記録の終了が要求される回数。</param>
         public void ShouldHaveReceivedAnyEndRequest(Times times) =>
             self.Verify(it => it.EndTimeRecordAsync(It.IsAny<TimeRecord>()), times);
+
+        /// <summary>いずれかの記録の削除要求が期待回数行われたことを検証します。</summary>
+        /// <param name="times">いずれかの記録の削除が要求される回数。</param>
+        public void ShouldHaveReceivedAnyDeleteRequest(Times times) =>
+            self.Verify(it => it.DeleteTimeRecordAsync(It.IsAny<TimeRecord>()), times);
+
+        /// <summary>指定した記録の削除要求が期待回数行われたことを検証します。</summary>
+        /// <param name="record">削除を要求される記録。</param>
+        /// <param name="times">指定した記録の削除が要求される回数。</param>
+        public void ShouldHaveReceivedDeleteRequest(TimeRecord record, Times times) =>
+            self.Verify(it => it.DeleteTimeRecordAsync(record), times);
+
+        /// <summary>指定した記録の復元要求が期待回数行われたことを検証します。</summary>
+        /// <param name="record">復元を要求される記録。</param>
+        /// <param name="times">指定した記録の復元が要求される回数。</param>
+        public void ShouldHaveReceivedRestoreRequest(TimeRecord record, Times times) =>
+            self.Verify(it => it.RestoreTimeRecordAsync(record), times);
     }
 }

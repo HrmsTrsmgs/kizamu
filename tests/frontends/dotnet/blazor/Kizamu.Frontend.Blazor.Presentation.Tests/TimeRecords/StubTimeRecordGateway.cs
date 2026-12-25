@@ -4,7 +4,7 @@ using Kizamu.Frontend.Blazor.Presentation.TimeRecords;
 
 namespace Kizamu.Frontend.Blazor.Presentation.Tests.TimeRecords;
 
-/// <summary>作業記録ViewModelのテストで応答を切り替え、一覧取得の回数と開始・終了の要求対象を記録します。</summary>
+/// <summary>作業記録ViewModelのテストで応答を切り替え、一覧取得の回数と開始・終了・削除・復元の要求対象を記録します。</summary>
 /// <param name="startedRecord">開始操作で返す記録。</param>
 /// <param name="endedRecord">終了操作で返す記録。</param>
 sealed class StubTimeRecordGateway(
@@ -34,6 +34,14 @@ sealed class StubTimeRecordGateway(
     public TimeRecord EndedRecord { get; } = endedRecord;
     /// <summary>終了を要求された記録を、要求順に保持します。</summary>
     public List<TimeRecord> EndRequests { get; } = [];
+    /// <summary>削除操作で返す応答です。既定では成功します。</summary>
+    public Task DeleteResponse { get; set; } = Task.CompletedTask;
+    /// <summary>削除を要求された記録を、要求順に保持します。</summary>
+    public List<TimeRecord> DeleteRequests { get; } = [];
+    /// <summary>復元操作で返す応答です。既定では成功します。</summary>
+    public Task RestoreResponse { get; set; } = Task.CompletedTask;
+    /// <summary>復元を要求された記録を、要求順に保持します。</summary>
+    public List<TimeRecord> RestoreRequests { get; } = [];
 
     /// <summary>一覧の応答を、呼び出し側が完了させるまで保留します。</summary>
     /// <returns>記録一覧の保留中の応答を成功または失敗で完了できる完了源。</returns>
@@ -59,6 +67,24 @@ sealed class StubTimeRecordGateway(
     {
         var response = new TaskCompletionSource<TimeRecord>();
         EndResponse = response.Task;
+        return response;
+    }
+
+    /// <summary>削除の応答を、呼び出し側が成功または失敗を返すまで保留します。</summary>
+    /// <returns>記録削除の保留中の応答を成功または失敗で完了できる完了源。</returns>
+    public TaskCompletionSource DelayDeleteResponse()
+    {
+        var response = new TaskCompletionSource();
+        DeleteResponse = response.Task;
+        return response;
+    }
+
+    /// <summary>復元の応答を、呼び出し側が成功または失敗を返すまで保留します。</summary>
+    /// <returns>記録復元の保留中の応答を成功または失敗で完了できる完了源。</returns>
+    public TaskCompletionSource DelayRestoreResponse()
+    {
+        var response = new TaskCompletionSource();
+        RestoreResponse = response.Task;
         return response;
     }
 
@@ -90,5 +116,23 @@ sealed class StubTimeRecordGateway(
     {
         EndRequests.Add(record);
         return EndResponse ?? Task.FromResult(EndedRecord);
+    }
+
+    /// <summary>削除を要求された記録を保持し、設定された応答を返します。</summary>
+    /// <param name="record">削除を要求する記録。</param>
+    /// <returns><see cref="DeleteResponse"/> に設定した応答。</returns>
+    public Task DeleteTimeRecordAsync(TimeRecord record)
+    {
+        DeleteRequests.Add(record);
+        return DeleteResponse;
+    }
+
+    /// <summary>復元を要求された記録を保持し、設定された応答を返します。</summary>
+    /// <param name="record">復元を要求する記録。</param>
+    /// <returns><see cref="RestoreResponse"/> に設定した応答。</returns>
+    public Task RestoreTimeRecordAsync(TimeRecord record)
+    {
+        RestoreRequests.Add(record);
+        return RestoreResponse;
     }
 }
