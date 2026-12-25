@@ -275,7 +275,7 @@ public sealed class UserRecordDeletionTests
     }
 
     /// <summary>一度復元した記録も、削除し直せば直近に削除した一件として復元できることを確かめます。</summary>
-    [Fact(Skip = "[記録の削除・利用者 追加4] 復元した記録を削除し直せることを守るテストとして解除します。")]
+    [Fact]
     public void 元に戻した記録をもう一度削除すると再び元に戻せます()
     {
         var 記録 = Arrange終了済みの記録();
