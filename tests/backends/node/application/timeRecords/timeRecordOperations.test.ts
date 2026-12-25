@@ -308,6 +308,52 @@ describe('別の記録が保存されている場合の時刻修正', () => {
     repository.update.should.have.returnedTimes(0)
   })
 
+  // 033-進行中記録開始時刻修正-01 同じ所属で重ならない修正の仕様を先に登録します。この一件を対象にするテスト準備で解除します。
+  test.skip('進行中記録の修正後の開始時刻が同じプロジェクトの完了記録の終了より後なら修正を保存します', () => {
+    /** 同じプロジェクトの先の完了記録がある、修正対象の進行中記録。 */
+    const 修正対象 = arrangeOngoingRecordForCorrection(開発)
+    /** 先の完了記録の終了から15分後に修正する開始時刻。 */
+    const 修正後の開始時刻 = 先の終了時刻.add({ minutes: 15 })
+
+    tested.correctStartTime(修正対象.id, 修正後の開始時刻)
+
+    repository.update.mock.results.should.toStrictEqual([{
+      type: 'return',
+      value: new TimeRecord(修正対象.id, 修正後の開始時刻, null, 開発),
+    }])
+  })
+
+  // 033-進行中記録開始時刻修正-02 別の所属と重なる修正の仕様を先に登録します。この一件を対象にするテスト準備で解除します。
+  test.skip('進行中記録の開始時刻を異なるプロジェクトの完了記録と重なるよう修正しても修正を保存します', () => {
+    /** 完了記録の開発プロジェクトとは異なる進行中記録の所属先。 */
+    const 資料作成 = new Project('資料作成', 'documentation')
+    /** 資料作成プロジェクトの進行中記録。 */
+    const 修正対象 = arrangeOngoingRecordForCorrection(資料作成)
+    /** 開発の完了記録と15分重なる開始時刻。 */
+    const 修正後の開始時刻 = 先の終了時刻.subtract({ minutes: 15 })
+
+    tested.correctStartTime(修正対象.id, 修正後の開始時刻)
+
+    repository.update.mock.results.should.toStrictEqual([{
+      type: 'return',
+      value: new TimeRecord(修正対象.id, 修正後の開始時刻, null, 資料作成),
+    }])
+  })
+
+  /**
+   * 先の完了記録と10時30分開始の進行中記録を保存済みにし、現在時刻を11時にします。
+   * @param project 進行中記録の所属先。
+   * @returns 更新対象として保存済みにした進行中記録。
+   */
+  function arrangeOngoingRecordForCorrection(project: Project): TimeRecord {
+    /** 10時30分から進行中の修正対象。 */
+    const 修正対象 = new TimeRecord('ongoing', 終了時刻, null, project)
+    arrangeListedRecords([先の完了記録, 修正対象])
+    arrangeSavedRecordForUpdate(修正対象)
+    now = 再終了時刻
+    return 修正対象
+  }
+
   test('完了記録の終了時刻を同じプロジェクトの進行中の記録と重なるように修正すると重複を通知し保存しません', () => {
     ArrangeFor完了記録の終了時刻を同じプロジェクトの進行中の記録と重なるように修正すると重複を通知し保存しません()
     /** 進行中の記録と30分重なる終了時刻。 */
