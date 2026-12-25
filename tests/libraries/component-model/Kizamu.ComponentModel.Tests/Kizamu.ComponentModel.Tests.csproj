@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\..\src\libraries\component-model\Kizamu.ComponentModel\Kizamu.ComponentModel.csproj" />
+        <ProjectReference Include="..\..\..\..\src\libraries\component-model\Kizamu.ComponentModel.Generators\Kizamu.ComponentModel.Generators.csproj" />
+    </ItemGroup>
+
+</Project>

@@ -1,4 +1,4 @@
-import type { Temporal } from 'temporal-polyfill'
+import { Temporal } from 'temporal-polyfill'
 import type { Project } from './project.js'
 
 /** 開始時刻から終了時刻までの作業を表します。終了操作は新しい記録を返します。 */
@@ -48,6 +48,18 @@ export class TimeRecord {
    */
   durationAt(asOf: Temporal.Instant): Temporal.Duration {
     return (this.endedAt ?? asOf).since(this.startedAt, { largestUnit: 'hour' })
+  }
+
+  /**
+   * この記録と指定した記録の時間が重なるかを判定します。
+   * 終了していない記録は以後も続くものとして扱います。
+   * 一方の終了と他方の開始が同じ時刻の場合は重なりではありません。
+   * @param other 比較する作業記録。
+   * @returns 時間が重なる場合は true。
+   */
+  overlapsInTime(other: TimeRecord): boolean {
+    return (this.endedAt === null || Temporal.Instant.compare(other.startedAt, this.endedAt) < 0)
+      && (other.endedAt === null || Temporal.Instant.compare(other.endedAt, this.startedAt) > 0)
   }
 
   /**

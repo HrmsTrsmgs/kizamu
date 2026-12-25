@@ -25,7 +25,7 @@ Git管理外の開発用フォルダーにある `_ai-work-files/<リポジト�
 実行単位のレコード例。数値と識別子は例示です。
 
 ```jsonl
-{"cycle":"RGR-001","phase":"テスト記述","subphase":"リファクタリング判定","attempt":2,"recorded_at":"2026-12-04T10:00:00+09:00","status":"完了","runtime":"Codex","model":"gpt-6.2-sol","effort":"high","work_chat_id":"chat-example","worktree":{"repository":"example-repo","base":"開発用フォルダー","path":"_worktrees/example-repo/example-task","branch":"example-task","head":"0123456789abcdef0123456789abcdef01234567"},"source":"turn.completed.usage","run_id":"run-002","scope":"この実行","usage":{"input_tokens":1000,"output_tokens":200}}
+{"cycle":"RGR-001","phase":"テスト記述","subphase":"リファクタリング判定","attempt":2,"recorded_at":"2026-12-04T10:00:00+09:00","status":"完了","runtime":"Codex","model":"gpt-6.2-sol","effort":"high","work_chat_id":"chat-example","worktree":{"repository":"example-repo","base":"CODEX_HOME","path":"worktrees/example-task/example-repo","branch":"example-task","head":"0123456789abcdef0123456789abcdef01234567"},"source":"turn.completed.usage","run_id":"run-002","scope":"この実行","usage":{"input_tokens":1000,"output_tokens":200}}
 ```
 
 ## CodexでGit状態と一緒に記録する

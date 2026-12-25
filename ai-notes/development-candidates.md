@@ -8,21 +8,15 @@ C004の個別調査は当時の観測・提案であり、記載されたコー�
 
 ## C001：クライアント全体でDomainの変更を感知する
 
-INPCは `INotifyPropertyChanged`、INCCは `INotifyCollectionChanged` を指します。
-
-* 状態：方式・適用範囲は未確定。機能未実装。
-* 発言として確認済み：開発者は「クライアント全体でのドメイン変更の感知」を基本機能として考えたいと述べ、DomainでのINPC・INCC利用にも価値があるという案を提示しました。
-* コード上の事実：現在の [TimeRecord](../src/domains/dotnet/Kizamu.Domain/TimeRecord.cs) はINPCを実装していません。[TimeRecorder](../src/frontends/dotnet/blazor/Kizamu.Frontend.Blazor.Client/TimeRecords/TimeRecorderView.razor) は終了応答に応じて画面の記録を差し替えています。これは現状の観測であり、今後の仕様を確定する根拠とはしません。
-* AIの提案：同じ記録の状態を共有し、通知の購読と各UIの再描画の接続を共通化する案があります。採用は未決定です。
-* 必要になった際に確認すること：どの変更をどの表示へ伝えるか、モデルの同一性をどこで管理するか、DomainへのINPC・INCC導入範囲、MVP内の優先順位。
+* 状態：2026-12-24、方向性は[D026](../docs/decisions.md#d026winui-3版とクライアントの変更通知を構想する)で決定。具体的な方式・適用範囲・着手時期は未確定。未実装。
+* 経緯：開発者は以前からクライアント全体でのDomain変更の感知と、DomainでのINPC・INCC利用を候補に挙げていた。現行のTimeRecordは不変モデルであり、記録終了時にはViewModelの一覧で要素を差し替える。
+* 残る検討事項：通知の設計・クライアント間同期方式・モデルの同一性を含め、[WinUI 3版と変更通知の設計](../docs/winui3-design.md)に集約した。
 
 ## C002：デスクトップ版を別のフロントエンドとして並べる
 
-* 状態：候補。技術、着手時期、リリース範囲は未確定。
-* 発言として確認済み：開発者は、Blazor・React等と並列にデスクトップ版を置く案を提示し、共有Domainへの影響を検討しています。
-* 確認済みの方針：[GitHub Project #1](https://github.com/users/HrmsTrsmgs/projects/1) の公開ベータとMVPの項目ではデスクトップアプリ化はMVP対象外です。今回の議論だけで、その範囲や開発順序を変更したとは扱いません。
-* AIの提案：同列のフロントエンドとして配置し、.NET技術を選ぶ場合は共有Domainを利用する案です。
-* 必要になった際に確認すること：対象OS、UI技術、Web版との共用範囲、バックエンドへの接続方法、着手時期。空プロジェクトは作りません。
+* 状態：2026-12-24、WinUI 3版を既存Web版と同列に完全追従させる方針を[D026](../docs/decisions.md#d026winui-3版とクライアントの変更通知を構想する)で決定。
+* 経緯：当初はBlazor・React等と並列のデスクトップ版を候補に挙げていた。デスクトップアプリ化はMVP対象外として扱ってきた。着手時期・優先順位の変更は未合意。
+* 残る検討事項：[WinUI 3版と変更通知の設計](../docs/winui3-design.md)を参照。スタンドアロン動作の候補は[Issue #78](https://github.com/HrmsTrsmgs/kizamu/issues/78)に残す。
 
 ## C003：Reactの一覧取得で古い応答を反映する範囲
 
