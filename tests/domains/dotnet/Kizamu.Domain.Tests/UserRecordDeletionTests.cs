@@ -419,7 +419,7 @@ public sealed class UserRecordDeletionTests
     }
 
     /// <summary>記録中に削除した記録でも、開始と同じ時刻に終わった記録とは重ならないことを確かめます。</summary>
-    [Fact(Skip = "[記録の削除・利用者 追加14] 記録中に削除した記録の開始時刻の境界を守るテストとして解除します。")]
+    [Fact]
     public void 記録中に削除した記録は開始時刻に終わった同じプロジェクトの記録があっても元に戻せます()
     {
         var 削除した記録 = tested.StartRecording(開始時刻, 開発);

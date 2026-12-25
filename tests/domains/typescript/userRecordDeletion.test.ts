@@ -317,8 +317,7 @@ describe('利用者による記録の削除と復元', () => {
     tested.timeRecords().should.toStrictEqual([重なる記録])
   })
 
-  // [記録の削除・利用者 追加14] 記録中に削除した記録の開始時刻の境界を守るテストとして解除します。
-  it.skip('記録中に削除した記録は開始時刻に終わった同じプロジェクトの記録があっても元に戻せます', () => {
+  it('記録中に削除した記録は開始時刻に終わった同じプロジェクトの記録があっても元に戻せます', () => {
     const 削除した記録 = tested.startRecording(開始時刻, 開発)
     tested.deleteRecord(削除した記録)
     const 直前の記録 = tested.endRecording(tested.startRecording(直前の記録の開始時刻, 開発), 開始時刻)
