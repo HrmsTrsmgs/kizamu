@@ -154,7 +154,8 @@ test('終了時に保存先で予期しない障害が起きると元のエラ�
 })
 
 test('本人の所属あり進行中記録の開始時刻を修正すると同じ識別子と所属の記録中の記録を保存します', () => {
-  const 記録 = arrangeSavedRecordingForCorrection()
+  /** 所属ありの進行中記録として保存された修正対象。 */
+  const 記録 = ArrangeFor本人の所属あり進行中記録の開始時刻を修正すると同じ識別子と所属の記録中の記録を保存します()
   const 修正後の開始時刻 = 開始時刻.subtract({ minutes: 15 })
 
   tested.correctStartTime(記録.id, 修正後の開始時刻)
@@ -171,10 +172,10 @@ test('本人の所属あり進行中記録の開始時刻を修正すると同�
  * 所属ありの進行中の記録が更新対象と一覧に同じ内容で保存されている前提を用意します。
  * @returns 開始時刻が既定時刻の保存済み記録。
  */
-function arrangeSavedRecordingForCorrection(): TimeRecord {
+function ArrangeFor本人の所属あり進行中記録の開始時刻を修正すると同じ識別子と所属の記録中の記録を保存します(): TimeRecord {
+  /** 所属ありで記録中の修正対象。 */
   const record = new TimeRecord('record', 開始時刻, null, new Project('開発', 'development'))
-  arrangeListedRecords([record])
-  arrangeSavedRecordForUpdate(record)
+  arrangeListedRecordsForUpdate([record], record)
   return record
 }
 
@@ -187,8 +188,7 @@ describe('完了記録の時刻修正', () => {
   beforeEach(() => {
     開発 = new Project('開発', 'development')
     完了記録 = new TimeRecord('completed', 開始時刻, 終了時刻, 開発)
-    arrangeListedRecords([完了記録])
-    arrangeSavedRecordForUpdate(完了記録)
+    arrangeListedRecordsForUpdate([完了記録], 完了記録)
   })
 
   test('完了記録の時刻を修正すると同じ識別子と所属で指定した開始時刻と終了時刻を保存します', () => {
@@ -214,7 +214,7 @@ test('本人の保存先にない記録の時刻修正を要求すると不在�
 })
 
 describe('別の記録が保存されている場合の時刻修正', () => {
-  /** 修正対象の所属先。 */
+  /** 先の完了記録の所属先。 */
   let 開発: Project
   /** 先の完了記録の終了時刻。 */
   let 先の終了時刻: Temporal.Instant
@@ -232,8 +232,7 @@ describe('別の記録が保存されている場合の時刻修正', () => {
 
   describe('先の完了記録を修正する場合', () => {
     beforeEach(() => {
-      arrangeListedRecords([先の完了記録, 後の完了記録])
-      arrangeSavedRecordForUpdate(先の完了記録)
+      arrangeListedRecordsForUpdate([先の完了記録, 後の完了記録], 先の完了記録)
     })
 
     test('時刻修正で同じプロジェクトの別の完了記録と一部重なると重複を通知し元の記録を変更しません', () => {
@@ -291,8 +290,7 @@ describe('別の記録が保存されている場合の時刻修正', () => {
     const 先の未所属記録 = new TimeRecord('first', 開始時刻, 開始時刻.add({ hours: 1 }))
     /** 修正対象より後に始まる未所属の完了記録。 */
     const 後の未所属記録 = new TimeRecord('next', 終了時刻, 再終了時刻)
-    arrangeListedRecords([先の未所属記録, 後の未所属記録])
-    arrangeSavedRecordForUpdate(先の未所属記録)
+    arrangeListedRecordsForUpdate([先の未所属記録, 後の未所属記録], 先の未所属記録)
     return { 先の未所属記録, 後の未所属記録 }
   }
 
@@ -307,6 +305,27 @@ describe('別の記録が保存されている場合の時刻修正', () => {
     時刻を修正する.should.throw(TimeRecordOverlapError)
     repository.update.should.have.returnedTimes(0)
   })
+
+  test('進行中記録の開始時刻を同じプロジェクトの先の完了記録と重なるよう修正すると重複を通知し保存しません', () => {
+    /** 先の完了記録より後に開始した、修正対象の進行中記録。 */
+    const 修正対象 = ArrangeFor進行中記録の開始時刻を同じプロジェクトの先の完了記録と重なるよう修正すると重複を通知し保存しません()
+    /** 先の完了記録と15分重なる開始時刻。 */
+    const 修正後の開始時刻 = 先の終了時刻.subtract({ minutes: 15 })
+
+    /** 進行中記録の開始時刻を修正する操作。 */
+    const 開始時刻を修正する = () => tested.correctStartTime(修正対象.id, 修正後の開始時刻)
+
+    開始時刻を修正する.should.throw(TimeRecordOverlapError)
+    repository.update.should.have.returnedTimes(0)
+  })
+
+  /**
+   * 先の完了記録と同じプロジェクトの進行中記録を保存済みにし、現在時刻を11時にします。
+   * @returns 修正対象の進行中記録。
+   */
+  function ArrangeFor進行中記録の開始時刻を同じプロジェクトの先の完了記録と重なるよう修正すると重複を通知し保存しません() {
+    return arrangeOngoingRecordForCorrection(開発)
+  }
 
   // 033-進行中記録開始時刻修正-01 同じ所属で重ならない修正の仕様を先に登録します。この一件を対象にするテスト準備で解除します。
   test.skip('進行中記録の修正後の開始時刻が同じプロジェクトの完了記録の終了より後なら修正を保存します', () => {
@@ -340,20 +359,6 @@ describe('別の記録が保存されている場合の時刻修正', () => {
     }])
   })
 
-  /**
-   * 先の完了記録と10時30分開始の進行中記録を保存済みにし、現在時刻を11時にします。
-   * @param project 進行中記録の所属先。
-   * @returns 更新対象として保存済みにした進行中記録。
-   */
-  function arrangeOngoingRecordForCorrection(project: Project): TimeRecord {
-    /** 10時30分から進行中の修正対象。 */
-    const 修正対象 = new TimeRecord('ongoing', 終了時刻, null, project)
-    arrangeListedRecords([先の完了記録, 修正対象])
-    arrangeSavedRecordForUpdate(修正対象)
-    now = 再終了時刻
-    return 修正対象
-  }
-
   test('完了記録の終了時刻を同じプロジェクトの進行中の記録と重なるように修正すると重複を通知し保存しません', () => {
     ArrangeFor完了記録の終了時刻を同じプロジェクトの進行中の記録と重なるように修正すると重複を通知し保存しません()
     /** 進行中の記録と30分重なる終了時刻。 */
@@ -369,8 +374,7 @@ describe('別の記録が保存されている場合の時刻修正', () => {
   /** 完了記録と同じプロジェクトの12時開始の進行中記録を一覧に用意し、完了記録を更新対象として現在時刻を13時にします。 */
   function ArrangeFor完了記録の終了時刻を同じプロジェクトの進行中の記録と重なるように修正すると重複を通知し保存しません() {
     now = 開始時刻.add({ hours: 4 })
-    arrangeListedRecords([先の完了記録, new TimeRecord('ongoing', 開始時刻.add({ hours: 3 }), null, 開発)])
-    arrangeSavedRecordForUpdate(先の完了記録)
+    arrangeListedRecordsForUpdate([先の完了記録, new TimeRecord('ongoing', 開始時刻.add({ hours: 3 }), null, 開発)], 先の完了記録)
   }
 
   test('修正後の開始時刻が同じプロジェクトの先の完了記録の終了と等しい場合は修正を保存します', () => {
@@ -398,9 +402,7 @@ describe('別の記録が保存されている場合の時刻修正', () => {
 
   test('修正後の期間が異なるプロジェクトの完了記録と一部重なっても修正を保存します', () => {
     /** 修正対象とは異なるプロジェクトの完了記録。 */
-    const 資料作成の完了記録 = new TimeRecord('next', 終了時刻, 再終了時刻, new Project('資料作成', 'documentation'))
-    arrangeListedRecords([先の完了記録, 資料作成の完了記録])
-    arrangeSavedRecordForUpdate(先の完了記録)
+    const 資料作成の完了記録 = ArrangeFor修正後の期間が異なるプロジェクトの完了記録と一部重なっても修正を保存します()
     /** 異なるプロジェクトの記録と15分重なる終了時刻。 */
     const 修正後の終了時刻 = 資料作成の完了記録.startedAt.add({ minutes: 15 })
 
@@ -412,10 +414,37 @@ describe('別の記録が保存されている場合の時刻修正', () => {
     }])
   })
 
-  /** 同じプロジェクトの完了記録を保存済みとして開始順に一覧へ用意し、後の記録を更新対象にします。 */
-  function arrangeLaterRecordForUpdate() {
-    arrangeListedRecords([先の完了記録, 後の完了記録])
-    arrangeSavedRecordForUpdate(後の完了記録)
+  /**
+   * 異なるプロジェクトの完了記録を先の完了記録とともに保存済みにし、先の記録を更新対象にします。
+   * @returns 後に始まる異なるプロジェクトの完了記録。
+   */
+  function ArrangeFor修正後の期間が異なるプロジェクトの完了記録と一部重なっても修正を保存します() {
+    /** 修正対象とは異なるプロジェクトの完了記録。 */
+    const 資料作成の完了記録 = new TimeRecord('next', 終了時刻, 再終了時刻, new Project('資料作成', 'documentation'))
+    arrangeListedRecordsForUpdate([先の完了記録, 資料作成の完了記録], 先の完了記録)
+    return 資料作成の完了記録
+  }
+
+  /**
+   * 先の完了記録と10時30分開始の進行中記録を保存済みにし、現在時刻を11時にします。
+   * @param project 進行中記録の所属先。
+   * @returns 更新対象として保存済みにした進行中記録。
+   */
+  function arrangeOngoingRecordForCorrection(project: Project): TimeRecord {
+    /** 10時30分から進行中の修正対象。 */
+    const 修正対象 = arrangeLaterRecordForUpdate(new TimeRecord('ongoing', 終了時刻, null, project))
+    now = 再終了時刻
+    return 修正対象
+  }
+
+  /**
+   * 先の完了記録と指定された後の記録を保存済みとして開始順に一覧へ用意し、後の記録を更新対象にします。
+   * @param record 更新対象の後の記録。省略時は既定の後の完了記録。
+   * @returns 更新対象として保存済みにした記録。
+   */
+  function arrangeLaterRecordForUpdate(record = 後の完了記録): TimeRecord {
+    arrangeListedRecordsForUpdate([先の完了記録, record], record)
+    return record
   }
 })
 
@@ -492,6 +521,16 @@ function arrangeUpdateFailure(failure: Error) {
  */
 function arrangeListedRecords(records: TimeRecord[]) {
   repository.all.mockReturnValue(records)
+}
+
+/**
+ * 一覧に保存済みの記録を用意し、そのうち指定した記録を更新対象にします。
+ * @param records 保存先の一覧応答に含める記録。
+ * @param record 更新対象の保存済み記録。
+ */
+function arrangeListedRecordsForUpdate(records: TimeRecord[], record: TimeRecord) {
+  arrangeListedRecords(records)
+  arrangeSavedRecordForUpdate(record)
 }
 
 /**

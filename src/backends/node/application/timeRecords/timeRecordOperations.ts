@@ -68,11 +68,19 @@ export class TimeRecordOperations {
    * @param startedAt 修正後の開始時刻。
    * @throws {import('./timeRecordRepository.js').TimeRecordNotFoundError} この利用者の保存先に指定した記録がない場合。
    * @throws {import('kizamu-domain-typescript').TimeRecordAlreadyEndedError} 指定した記録が終了済みの場合。
+   * @remarks 重複判定の所属と期間の検査は未実装です。現在は完了記録がある場合に重複を通知します。
    */
   correctStartTime(id: string, startedAt: Temporal.Instant): void {
     this.repository.update(id,
       /** @param record 処理の対象となる一件の時間記録。 */
-      (record) => record.correctStartTime(startedAt))
+      (record) => {
+        /** 開始時刻を修正した進行中の記録。 */
+        const corrected = record.correctStartTime(startedAt)
+        if (this.repository.all().some((other) => other.endedAt !== null)) {
+          throw new TimeRecordOverlapError()
+        }
+        return corrected
+      })
   }
 
   /**
