@@ -70,6 +70,24 @@ sealed class StubTimeRecordGateway(
         return response;
     }
 
+    /// <summary>削除の応答を、呼び出し側が成功または失敗を返すまで保留します。</summary>
+    /// <returns>記録削除の保留中の応答を成功または失敗で完了できる完了源。</returns>
+    public TaskCompletionSource DelayDeleteResponse()
+    {
+        var response = new TaskCompletionSource();
+        DeleteResponse = response.Task;
+        return response;
+    }
+
+    /// <summary>復元の応答を、呼び出し側が成功または失敗を返すまで保留します。</summary>
+    /// <returns>記録復元の保留中の応答を成功または失敗で完了できる完了源。</returns>
+    public TaskCompletionSource DelayRestoreResponse()
+    {
+        var response = new TaskCompletionSource();
+        RestoreResponse = response.Task;
+        return response;
+    }
+
     /// <summary>一覧取得の回数を記録し、設定された応答を返します。</summary>
     /// <returns>事前に指定した一覧応答。未指定なら通常の記録一覧を返す完了済みタスク。</returns>
     public Task<ImmutableArray<TimeRecord>> GetTimeRecordsAsync()

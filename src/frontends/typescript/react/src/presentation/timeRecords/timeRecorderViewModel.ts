@@ -17,10 +17,17 @@ export class TimeRecorderViewModel {
   private readonly listeners = new Set<() => void>()
   /** 記録一覧と操作可否を含む現在の表示状態。 */
   private snapshot = this.view([])
+  /** 元に戻す対象。元に戻す対象がなければ null です。 */
+  private restorable: {
+    /** 削除が確定した直近の記録。 */
+    record: TimeRecord
+    /** 記録が削除されたときの一覧内の位置。復元時にこの位置へ戻します。 */
+    index: number
+  } | null = null
 
   /**
    * 初回の一覧取得が完了するまで記録操作を保留した状態で開始します。
-   * @param service このセッションの記録を取得・開始・終了する通信先。
+   * @param service このセッションの記録を取得・開始・終了・削除・復元する通信先。
    */
   constructor(private readonly service: TimeRecordGateway) {}
 
@@ -72,7 +79,7 @@ export class TimeRecorderViewModel {
   }
 
   /**
-   * 指定したプロジェクトの記録開始を要求します。
+   * 指定したプロジェクトの記録開始を要求します。開始が確定すると元に戻す対象をなくします。
    * @param project 記録を開始する所属先。
    * @returns 開始要求と表示状態の更新が完了する Promise。操作できない状態では要求せずに完了します。
    */
@@ -84,7 +91,7 @@ export class TimeRecorderViewModel {
   }
 
   /**
-   * 指定した記録の終了を要求します。
+   * 指定した記録の終了を要求します。終了が確定すると元に戻す対象をなくします。
    * @param record 画面が保持している進行中の記録。
    * @returns 終了要求と表示状態の更新が完了する Promise。操作できない状態では要求せずに完了します。
    */
@@ -95,6 +102,7 @@ export class TimeRecorderViewModel {
     return this.runOperation(async () => {
       /** 終了が確定した記録。 */
       const ended = await this.service.endTimeRecord(record)
+      this.restorable = null
       return records.map(
         /** @param current 一覧内で終了結果と置き換える記録。 */
         current => current.id === ended.id ? ended : current)
@@ -102,7 +110,7 @@ export class TimeRecorderViewModel {
   }
 
   /**
-   * 操作可能なら記録中の作業を終了し、進行中の記録がなければ所属未指定の記録を開始します。
+   * 操作可能なら記録中の作業を終了し、進行中の記録がなければ所属未指定の記録を開始します。開始または終了が確定すると元に戻す対象をなくします。
    * @returns 開始・終了要求と表示状態の更新が完了する Promise。操作できない状態では要求せずに完了します。
    */
   toggleRecording = async () => {
@@ -119,33 +127,52 @@ export class TimeRecorderViewModel {
   }
 
   /**
-   * 元に戻せる、直近に削除した記録を取得します。次の開始・終了・削除を行うか、元に戻すと null になります。
-   * @returns 直近に削除した記録。元に戻せる記録がなければ null。
-   * @throws {Error} 未実装のため常に送出します。
+   * 元に戻せる、直近に削除した記録を取得します。削除が確定していなければ、また元に戻した後や記録を開始・終了した後は null です。
+   * @returns 元に戻せる記録。なければ null。
    */
   get restorableRecord(): TimeRecord | null {
-    throw new Error('元に戻す対象の取得は未実装です')
+    return this.restorable?.record ?? null
   }
 
   /**
-   * 指定した記録を削除し、一覧から取り除いて元に戻す対象にします。
+   * 操作できる状態では指定した記録の削除を要求し、応答が確定した後に一覧から取り除きます。削除が確定すると、その記録を元に戻す対象として示します。操作できない状態では要求せずに完了します。
    * @param record 画面が保持している削除対象の記録。
-   * @returns 削除要求と表示状態の更新が完了する Promise。操作できない状態では要求せずに完了します。未実装のため、現在は常に拒否されます。
+   * @returns 削除要求と表示状態の更新が完了する Promise。要求が失敗した場合は一覧を変えずに状態へ反映します。操作できない状態では要求せずに完了します。
    */
-  async deleteRecord(record: TimeRecord): Promise<void> {
-    throw new Error(`記録 ${record.id} の削除は未実装です`)
+  deleteRecord(record: TimeRecord): Promise<void> {
+    if (!this.snapshot.canOperate) return Promise.resolve()
+
+    const { records } = this.snapshot
+    return this.runOperation(async () => {
+      await this.service.deleteTimeRecord(record)
+      this.restorable = { record, index: records.findIndex(current => current.id === record.id) }
+      return records.filter(
+        /** @param current 削除対象と照合する一覧内の記録。 */
+        current => current.id !== record.id)
+    })
   }
 
   /**
-   * 直近に削除した記録を一覧の元の位置に戻します。
-   * @returns 復元要求と表示状態の更新が完了する Promise。対象がないか操作できない状態では要求せずに完了します。未実装のため、現在は常に拒否されます。
+   * 操作できる状態で直近に削除した記録があれば、削除前の一覧の位置に戻します。復元に成功すると元に戻す対象をなくします。操作できない状態や対象がなければ要求せずに完了します。
+   * @returns 復元要求と表示状態の更新が完了する Promise。要求が失敗した場合は一覧を変えずに状態へ反映します。要求しなかった場合は完了します。
    */
-  async restoreDeletedRecord(): Promise<void> {
-    throw new Error('削除した記録の復元は未実装です')
+  restoreDeletedRecord(): Promise<void> {
+    /** この操作の開始時点で元に戻す対象。 */
+    const restorable = this.restorable
+    if (!this.snapshot.canOperate || !restorable) return Promise.resolve()
+
+    const { records } = this.snapshot
+    return this.runOperation(async () => {
+      /** 元に戻す記録と、戻し先の一覧内の位置。 */
+      const { record, index } = restorable
+      await this.service.restoreTimeRecord(record)
+      this.restorable = null
+      return [...records.slice(0, index), record, ...records.slice(index)]
+    })
   }
 
   /**
-   * 指定した所属で作業記録の開始を要求します。元の一覧と表示状態は変更しません。
+   * 指定した所属で作業記録の開始を要求します。開始が確定すると、元に戻す対象をなくします。元の一覧と表示状態は変更しません。
    * @param records 開始要求の前に確定していた作業記録の一覧。
    * @param selection 新しい記録の所属を指定する引数。所属未指定の場合は引数なし、指定する場合はプロジェクト一件。
    * @returns 操作前の一覧順を保ち、末尾に開始した記録を含む新しい一覧を返す Promise。開始要求が失敗した場合はその例外で拒否されます。
@@ -154,7 +181,9 @@ export class TimeRecorderViewModel {
     records: readonly TimeRecord[],
     ...selection: [] | [Project]
   ) {
-    return [...records, await this.service.startTimeRecord(...selection)]
+    const started = await this.service.startTimeRecord(...selection)
+    this.restorable = null
+    return [...records, started]
   }
 
   /**
@@ -199,7 +228,7 @@ export class TimeRecorderViewModel {
       records,
       /** 現在記録中の一件。記録中の項目がなければ null。 */
       activeRecord,
-      /** 記録の開始または終了を受け付けられるときに真。 */
+      /** 記録の開始、終了、削除、復元を受け付けられるときに真。 */
       canOperate: this.status === 'ready',
       /** 記録の状態をサーバーに確認できなかったときに真。 */
       isStateUnconfirmed: this.status === 'stateUnconfirmed',
