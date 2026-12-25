@@ -373,7 +373,7 @@ public sealed class UserRecordDeletionTests
     }
 
     /// <summary>同じプロジェクトの記録が複数ある場合は、そのすべてを重なりの対象にすることを確かめます。</summary>
-    [Fact(Skip = "[記録の削除・利用者 追加11] 複数の記録を重なりの対象にすることを守るテストとして解除します。")]
+    [Fact]
     public void 同じプロジェクトに重ならない記録があっても重なる記録が一件あれば元に戻せません()
     {
         var 削除した記録 = Arrange終了済みの記録(開発);

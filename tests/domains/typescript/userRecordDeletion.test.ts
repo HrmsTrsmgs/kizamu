@@ -283,8 +283,7 @@ describe('利用者による記録の削除と復元', () => {
     tested.timeRecords().should.toStrictEqual([重なる記録])
   })
 
-  // [記録の削除・利用者 追加11] 複数の記録を重なりの対象にすることを守るテストとして解除します。
-  it.skip('同じプロジェクトに重ならない記録があっても重なる記録が一件あれば元に戻せません', () => {
+  it('同じプロジェクトに重ならない記録があっても重なる記録が一件あれば元に戻せません', () => {
     const 削除した記録 = arrangeEndedRecord(開発)
     tested.deleteRecord(削除した記録)
     const 直前の記録 = tested.endRecording(tested.startRecording(直前の記録の開始時刻, 開発), 開始時刻)
