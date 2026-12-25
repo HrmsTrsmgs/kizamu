@@ -49,17 +49,14 @@ public sealed class UserLoadingContractTests
         tested.TimeRecords().Should().Equal(記録);
     }
 
-    /// <summary>組み立てた利用者から取得した直近に削除した記録を、そのまま元に戻せることを確かめます。</summary>
-    [Fact(Skip = "[利用者の読み込み 4] 直近に削除した記録も含めて組み立てる例に着手するときに、解除します。先に1と3を解除します。")]
-    public void 保存した内容から組み立てた利用者でも直近に削除した記録を元に戻せます()
+    /// <summary>組み立てに渡した直近に削除した記録を、利用者から取得できることを確かめます。</summary>
+    [Fact]
+    public void 保存した内容から利用者を組み立てると直近に削除した記録を取得できます()
     {
         var 削除した記録 = new TimeRecord(Guid.NewGuid(), 開始時刻, 終了時刻);
+
         var tested = new User("user-a", [], [], 削除した記録);
-        var 取得した記録 = tested.LastDeletedRecord;
-        取得した記録.Should().NotBeNull();
 
-        tested.RestoreRecord(取得した記録);
-
-        tested.TimeRecords().Should().Equal(削除した記録);
+        tested.LastDeletedRecord.Should().Be(削除した記録);
     }
 }

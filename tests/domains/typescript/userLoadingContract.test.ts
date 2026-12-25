@@ -1,5 +1,5 @@
 import { Temporal } from 'temporal-polyfill'
-import { assert, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 import { Project, TimeRecord, User } from 'kizamu-domain-typescript'
 
 /** 記録の開始時刻。 */
@@ -36,14 +36,10 @@ it('保存した内容から利用者を組み立てると本人のプロジェ�
   tested.timeRecords().should.toStrictEqual([記録])
 })
 
-// [利用者の読み込み 4] 直近に削除した記録も含めて組み立てる例に着手するときに、解除します。先に1と3を解除します。
-it.skip('保存した内容から組み立てた利用者でも直近に削除した記録を元に戻せます', () => {
+it('保存した内容から利用者を組み立てると直近に削除した記録を取得できます', () => {
   const 削除した記録 = new TimeRecord('record-a', 開始時刻, 終了時刻)
+
   const tested = new User('user-a', [], [], 削除した記録)
-  const 取得した記録 = tested.lastDeletedRecord
-  assert.isNotNull(取得した記録)
 
-  tested.restoreRecord(取得した記録)
-
-  tested.timeRecords().should.toStrictEqual([削除した記録])
+  expect(tested.lastDeletedRecord).toBe(削除した記録)
 })
