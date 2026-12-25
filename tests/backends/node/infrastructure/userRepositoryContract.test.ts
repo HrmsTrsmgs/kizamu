@@ -1,4 +1,4 @@
-import { assert, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 import { type Project, type TimeRecord } from 'kizamu-domain-typescript'
 import { Temporal } from 'temporal-polyfill'
 
@@ -118,17 +118,15 @@ it.skip('[利用者保存 7] 同じ状態から異なる変更を保存すると
   expect(restored.projects.map(project => project.name)).toEqual(expect.arrayContaining(['開発', '調査']))
 })
 
-it.skip('[利用者保存 8] 削除した記録を保存すると別のセッションで取り出した本人でも元に戻せます（[利用者の読み込み 4] の解除後、次の Red 着手時に仮入口を切替）', async () => {
+it.skip('[利用者保存 8] 削除した記録を保存すると別のセッションで取り出した本人でも直近に削除した記録として取得できます（次の Red 着手時に仮入口を切替）', async () => {
   const fixture = createFixture()
   const session = fixture.openSession()
   const user = await session.getAsync('user-a')
-  const record = user.startRecording(startedAt, user.registerProject('開発'))
+  const record = user.endRecording(user.startRecording(startedAt, user.registerProject('開発')), endedAt)
   user.deleteRecord(record)
   expect(await session.saveAsync(user)).toBe(true)
   const loaded = await fixture.openSession().getAsync('user-a')
-  assert.isNotNull(loaded.lastDeletedRecord)
-  loaded.restoreRecord(loaded.lastDeletedRecord)
-  expect(loaded.timeRecords).toStrictEqual([record])
+  expect(loaded.lastDeletedRecord).toStrictEqual(record)
 })
 
 /** 共有ストアと失敗注入のテスト準備です。 */
@@ -187,11 +185,6 @@ interface UserStateProposal {
    * @param record 削除する本人の記録。
    */
   deleteRecord(record: TimeRecord): void
-  /**
-   * 直近に削除した記録を本人の一覧に戻します。
-   * @param record 元に戻す、直近に削除した本人の記録。
-   */
-  restoreRecord(record: TimeRecord): void
 }
 /**
  * 未実装の保存先とセッションを用意するテスト用の仮入口です。

@@ -148,20 +148,18 @@ public sealed class UserRepositoryContractTests
         restored.Projects.Select(project => project.Name).Should().BeEquivalentTo(["開発", "調査"]);
     }
 
-    /// <summary>削除した記録を保存すると別のセッションで取り出した本人でも元に戻せます</summary>
-    [Fact(Skip = "[利用者保存 8] この例の Red 着手時に仮入口を対象の保存・復元操作へ置き換えて解除します。先に[利用者の読み込み 4]を解除します。")]
-    public async Task 削除した記録を保存すると別のセッションで取り出した本人でも元に戻せます()
+    /// <summary>削除した記録を保存すると別のセッションで取り出した本人でも直近に削除した記録として取得できます</summary>
+    [Fact(Skip = "[利用者保存 8] この例の Red 着手時に仮入口を対象の保存・復元操作へ置き換えて解除します。")]
+    public async Task 削除した記録を保存すると別のセッションで取り出した本人でも直近に削除した記録として取得できます()
     {
         var fixture = CreateFixture();
         var session = fixture.OpenSession();
         var user = await session.GetAsync("user-a");
-        var record = user.StartRecording(StartedAt, user.RegisterProject("開発"));
+        var record = user.EndRecording(user.StartRecording(StartedAt, user.RegisterProject("開発")), EndedAt);
         user.DeleteRecord(record);
         Assert.True(await session.SaveAsync(user));
         var loaded = await fixture.OpenSession().GetAsync("user-a");
-        Assert.NotNull(loaded.LastDeletedRecord);
-        loaded.RestoreRecord(loaded.LastDeletedRecord);
-        loaded.TimeRecords.Should().Equal(record);
+        loaded.LastDeletedRecord.Should().Be(record);
     }
 
     /// <summary>共有ストアと独立したセッションを用意するテスト用仮入口です。</summary>
@@ -218,9 +216,6 @@ interface IUserStateProposal
     /// <summary>本人の記録を一覧から削除し、直近に削除した記録として保持します。</summary>
     /// <param name="record">削除する本人の記録。</param>
     void DeleteRecord(TimeRecord record);
-    /// <summary>直近に削除した記録を本人の一覧に戻します。</summary>
-    /// <param name="record">元に戻す、直近に削除した本人の記録。</param>
-    void RestoreRecord(TimeRecord record);
 }
 /// <summary>保存失敗を表す仮の例外です。</summary>
 sealed class SaveRejectedException : Exception;
