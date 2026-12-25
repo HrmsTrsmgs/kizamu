@@ -55,7 +55,9 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
             types,
             static (productionContext, type) =>
                 productionContext.AddSource(
-                    $"{type.TypeNamespace}.{type.TypeName}.ObservableProperty.g.cs",
+                    type.TypeNamespace is null
+                        ? $"{type.TypeName}.ObservableProperty.g.cs"
+                        : $"{type.TypeNamespace}.{type.TypeName}.ObservableProperty.g.cs",
                     BuildTypeSource(type.TypeNamespace, type.TypeName, type.PropertySources)));
     }
 

@@ -191,7 +191,7 @@ public sealed class ObservablePropertyGeneratorTests
     }
 
     /// <summary>名前空間のない型に対する生成ファイル名が、区切りのドットではなく型名から始まることを確かめます。</summary>
-    [Fact(Skip = "変更通知・プロパティの生成 22: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void 名前空間のない型の生成ファイル名は型名で始まります()
     {
         GeneratedCodeInspection.GenerateHintName(
