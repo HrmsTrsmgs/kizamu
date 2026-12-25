@@ -303,3 +303,11 @@
 * 決定：共有.NET DomainでINPC・INCCを利用する。内部のObservableCollectionと外部公開用のReadOnlyObservableCollectionを利用できる形とし、不変モデルは通知のために可変化する必要はない。ObservableObjectの基本機能はCommunityToolkit.Mvvmに依存せず独自実装し、プロパティの自動実装も扱う方針とした。
 * 理由：両通知インターフェースとコレクションが.NET標準にあり、業務モデルを保ったまま画面の変更感知に利用できる。クライアント全体での変更感知（従来のC001）の具体的な使い道として、同じ利用者のタブ・ウィンドウ間でサーバー経由の同期を扱う。ASP.NET CoreとNodeの両業務APIで互換性を持たせることは開発者の要件。
 * 詳細：[WinUI 3版と変更通知の設計](winui3-design.md)。ViewModelの共用範囲、通知可能な集合の責務、通信方式（SSEは提案）、ジェネレーターの具体仕様、実施順序は同文書の未決事項を参照する。スタンドアロン動作は既存の[Issue #78](https://github.com/HrmsTrsmgs/kizamu/issues/78)で扱う。
+
+## D027：変更通知のプロパティ生成はrecordに対応しない
+
+* 確認日・状態：2026-12-24、開発者が確定した。
+* 決定：`ObservableProperty` はclassだけに対応し、recordに付けるとコンパイルエラーになる。
+* 理由：recordは基本的に不変で、変更通知を必要としない。通知のイベントを持たせると、`with` の複製が元の購読者を引き継ぎ、値の比較にも購読者が影響する。コンパイルエラーになれば、可変なrecordを誤って作ることも防げる。
+* 採用しなかった案：C#の標準の動きのままrecordに対応する案と、購読者を複製と比較の対象から外すコードを生成する案。
+* 根拠：[テスト](../tests/libraries/component-model/Kizamu.ComponentModel.Tests/Generators/ObservablePropertyGeneratorTests.cs)の「recordのプロパティに属性を付けるとコンパイルエラーになります」。

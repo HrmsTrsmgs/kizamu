@@ -2,8 +2,8 @@ namespace Kizamu.ComponentModel;
 
 /// <summary>値が変わったことを通知するプロパティの本体を、付けたpartialプロパティに生成するよう指定します。</summary>
 /// <remarks>
-/// プロパティを宣言する型もpartialにします。契約上は、その型に <see cref="System.ComponentModel.INotifyPropertyChanged"/> の実装も生成します。
-/// 現在は生成器が未実装のため、付けても何も生成しません。
+/// プロパティを宣言する型はpartialのclassにします。入れ子のclassとジェネリックclassには現在対応していません。recordには対応せず、付けるとコンパイルエラーになります。
+/// 生成器は、その型の <see cref="System.ComponentModel.INotifyPropertyChanged"/> の実装と、値を保持して値が変わると変更を通知する本体を生成します。
 /// </remarks>
 [AttributeUsage(AttributeTargets.Property, Inherited = false)]
 public sealed class ObservablePropertyAttribute : Attribute;
