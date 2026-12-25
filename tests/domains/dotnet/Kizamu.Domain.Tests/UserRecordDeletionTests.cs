@@ -243,7 +243,7 @@ public sealed class UserRecordDeletionTests
     }
 
     /// <summary>直近でない記録の復元を拒否しても、直近に削除した記録が復元の対象のままであることを確かめます。</summary>
-    [Fact(Skip = "[記録の削除・利用者 追加2] 対象違いの復元の拒否で復元の対象が変わらないことを守るテストとして解除します。")]
+    [Fact]
     public void 直近でない記録の復元を拒否された後も直近に削除した記録を元に戻せます()
     {
         var 先に削除した記録 = Arrange終了済みの記録();

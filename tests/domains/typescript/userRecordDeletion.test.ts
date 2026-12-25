@@ -188,8 +188,7 @@ describe('利用者による記録の削除と復元', () => {
     tested.timeRecords().should.toStrictEqual([削除した記録])
   })
 
-  // [記録の削除・利用者 追加2] 対象違いの復元の拒否で復元の対象が変わらないことを守るテストとして解除します。
-  it.skip('直近でない記録の復元を拒否された後も直近に削除した記録を元に戻せます', () => {
+  it('直近でない記録の復元を拒否された後も直近に削除した記録を元に戻せます', () => {
     const 先に削除した記録 = arrangeEndedRecord()
     const 直近に削除した記録 = arrangeEndedRecord()
     tested.deleteRecord(先に削除した記録)
