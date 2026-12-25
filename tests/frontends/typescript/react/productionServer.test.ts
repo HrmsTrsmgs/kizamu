@@ -105,10 +105,7 @@ test.each(['http:', 'https:'] as const)('中継先への%s接続が失敗する�
     /** 公開用サーバーの待ち受けURL。 */
     listeningUrl
   ) => {
-    /** 中継先へ接続できなかった場合のHTTP応答。 */
-    const response = await fetch(`${listeningUrl}/api/health`, { signal: AbortSignal.timeout(3000) })
-
-    response.status.should.equal(HttpStatus.HTTP_STATUS_BAD_GATEWAY)
+    ;(await fetch(`${listeningUrl}/api/health`, { signal: AbortSignal.timeout(3000) })).status.should.equal(HttpStatus.HTTP_STATUS_BAD_GATEWAY)
   }, protocol)
 }, 30000)
 
