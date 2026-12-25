@@ -174,6 +174,136 @@ describe('TimeRecorderViewModelでの記録の削除と復元', () => {
     tested.getSnapshot().isStateUnconfirmed.should.equal(true)
   })
 
+  // [記録の削除・画面の状態 13] 復元の失敗後も元に戻す対象を保つことを固定するときに解除します。
+  it.skip('削除した記録を元に戻せないと元に戻す対象が残ります', async () => {
+    await arrangeDeletedTargetFrom([対象の記録])
+    service.restoreTimeRecord.mockRejectedValueOnce(new Error('復元失敗'))
+
+    await tested.restoreDeletedRecord()
+
+    tested.should.have.property('restorableRecord', 対象の記録)
+  })
+
+  // [記録の削除・画面の状態 14] 復元の認証切れの扱いを固定するときに解除します。
+  it.skip('記録の復元で認証エラーになると再ログインが必要になります', async () => {
+    await arrangeDeletedTargetFrom([対象の記録])
+    service.restoreTimeRecord.mockRejectedValueOnce(new AuthenticationRequiredError())
+
+    await tested.restoreDeletedRecord()
+
+    tested.getSnapshot().isAuthenticationRequired.should.equal(true)
+  })
+
+  // [記録の削除・画面の状態 15] 削除の応答待ち中の操作の抑止を固定するときに解除します。
+  it.skip('記録の削除の応答を待つ間は次の記録の開始を要求しません', async () => {
+    await arrangeLoadedRecords([対象の記録])
+    const 応答 = arrangePendingDelete()
+    const 削除 = tested.deleteRecord(対象の記録)
+
+    await tested.toggleRecording()
+
+    service.startTimeRecord.should.have.callCount(0)
+    応答.resolve()
+    await 削除
+  })
+
+  // [記録の削除・画面の状態 16] 削除の応答待ち中の操作の抑止を固定するときに解除します。
+  it.skip('記録の削除の応答を待つ間は記録の終了を要求しません', async () => {
+    await arrangeLoadedRecords([対象の記録, 進行中の記録])
+    const 応答 = arrangePendingDelete()
+    const 削除 = tested.deleteRecord(対象の記録)
+
+    await tested.toggleRecording()
+
+    service.endTimeRecord.should.have.callCount(0)
+    応答.resolve()
+    await 削除
+  })
+
+  // [記録の削除・画面の状態 17] 削除の応答待ち中の操作の抑止を固定するときに解除します。
+  it.skip('記録の削除の応答を待つ間は別の記録の削除を要求しません', async () => {
+    await arrangeLoadedRecords([対象の記録, 後の記録])
+    const 応答 = arrangePendingDelete()
+    const 削除 = tested.deleteRecord(対象の記録)
+
+    await tested.deleteRecord(後の記録)
+
+    service.deleteTimeRecord.should.have.been.calledOnceWith(対象の記録)
+    応答.resolve()
+    await 削除
+  })
+
+  // [記録の削除・画面の状態 18] 復元の応答待ち中の操作の抑止を固定するときに解除します。
+  it.skip('記録の復元の応答を待つ間は次の記録の開始を要求しません', async () => {
+    await arrangeDeletedTargetFrom([対象の記録])
+    const 応答 = arrangePendingRestore()
+    const 復元 = tested.restoreDeletedRecord()
+
+    await tested.toggleRecording()
+
+    service.startTimeRecord.should.have.callCount(0)
+    応答.resolve()
+    await 復元
+  })
+
+  // [記録の削除・画面の状態 19] 復元の応答待ち中の操作の抑止を固定するときに解除します。
+  it.skip('記録の復元の応答を待つ間は記録の終了を要求しません', async () => {
+    await arrangeDeletedTargetFrom([対象の記録, 進行中の記録])
+    const 応答 = arrangePendingRestore()
+    const 復元 = tested.restoreDeletedRecord()
+
+    await tested.toggleRecording()
+
+    service.endTimeRecord.should.have.callCount(0)
+    応答.resolve()
+    await 復元
+  })
+
+  // [記録の削除・画面の状態 20] 復元の応答待ち中の操作の抑止を固定するときに解除します。
+  it.skip('記録の復元の応答を待つ間は別の記録の削除を要求しません', async () => {
+    await arrangeDeletedTargetFrom([対象の記録, 後の記録])
+    const 応答 = arrangePendingRestore()
+    const 復元 = tested.restoreDeletedRecord()
+
+    await tested.deleteRecord(後の記録)
+
+    service.deleteTimeRecord.should.have.been.calledOnceWith(対象の記録)
+    応答.resolve()
+    await 復元
+  })
+
+  // [記録の削除・画面の状態 21] 終了の応答が確定する前は元に戻す対象を保つことを固定するときに解除します。
+  it.skip('記録終了の応答を待つ間は元に戻す対象が残ります', async () => {
+    await arrangeDeletedTargetFrom([対象の記録, 進行中の記録])
+    const 応答 = arrangePendingEnd()
+
+    const 終了 = tested.toggleRecording()
+
+    tested.should.have.property('restorableRecord', 対象の記録)
+    応答.resolve(終了した記録)
+    await 終了
+  })
+
+  // [記録の削除・画面の状態 22] 記録の終了の失敗後も元に戻す対象を保つことを固定するときに解除します。
+  it.skip('記録の終了に失敗すると元に戻す対象が残ります', async () => {
+    await arrangeDeletedTargetFrom([対象の記録, 進行中の記録])
+    service.endTimeRecord.mockRejectedValueOnce(new Error('終了失敗'))
+
+    await tested.toggleRecording()
+
+    tested.should.have.property('restorableRecord', 対象の記録)
+  })
+
+  // [記録の削除・画面の状態 23] 次の削除の失敗後も前の元に戻す対象を保つことを固定するときに解除します。
+  it.skip('別の記録の削除に失敗すると前の元に戻す対象が残ります', async () => {
+    await arrangeDeletedTargetFrom([対象の記録, 後の記録])
+    service.deleteTimeRecord.mockRejectedValueOnce(new Error('削除失敗'))
+
+    await tested.deleteRecord(後の記録)
+
+    tested.should.have.property('restorableRecord', 対象の記録)
+  })
+
   /**
    * 指定した一覧を取得して画面に反映し、記録を操作できる状態にします。
    * @param records 初回取得で返す記録の一覧。
@@ -190,6 +320,36 @@ describe('TimeRecorderViewModelでの記録の削除と復元', () => {
   function arrangePendingStart() {
     const response = Promise.withResolvers<TimeRecord>()
     service.startTimeRecord.mockReturnValueOnce(response.promise)
+    return response
+  }
+
+  /**
+   * 終了の応答を保留し、任意の時点で確定できるようにします。
+   * @returns 保留した終了の応答を成功または失敗で完了させる操作。
+   */
+  function arrangePendingEnd() {
+    const response = Promise.withResolvers<TimeRecord>()
+    service.endTimeRecord.mockReturnValueOnce(response.promise)
+    return response
+  }
+
+  /**
+   * 削除の応答を保留し、任意の時点で確定できるようにします。
+   * @returns 保留した削除の応答を成功または失敗で完了させる操作。
+   */
+  function arrangePendingDelete() {
+    const response = Promise.withResolvers<void>()
+    service.deleteTimeRecord.mockReturnValueOnce(response.promise)
+    return response
+  }
+
+  /**
+   * 復元の応答を保留し、任意の時点で確定できるようにします。
+   * @returns 保留した復元の応答を成功または失敗で完了させる操作。
+   */
+  function arrangePendingRestore() {
+    const response = Promise.withResolvers<void>()
+    service.restoreTimeRecord.mockReturnValueOnce(response.promise)
     return response
   }
 

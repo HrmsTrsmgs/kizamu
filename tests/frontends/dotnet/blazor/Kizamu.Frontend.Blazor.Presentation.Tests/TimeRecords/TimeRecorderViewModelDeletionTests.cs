@@ -240,6 +240,169 @@ public sealed class TimeRecorderViewModelDeletionTests
         tested.IsStateUnconfirmed.Should().BeTrue();
     }
 
+    /// <summary>復元に失敗しても、元に戻す対象が削除した記録のままであることを確かめます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact(Skip = "[記録の削除・画面の状態 13] 復元の失敗後も元に戻す対象を保つことを固定するときに解除します。")]
+    public async Task 削除した記録を元に戻せないと元に戻す対象が残ります()
+    {
+        await Arrange対象の記録を削除した一覧([対象の記録]);
+        service.RestoreResponse = Task.FromException(new HttpRequestException());
+
+        await tested.RestoreDeletedRecordAsync();
+
+        tested.RestorableRecord.Should().BeSameAs(対象の記録);
+    }
+
+    /// <summary>復元で認証切れが判明すると、再ログインが必要な状態になることを確かめます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact(Skip = "[記録の削除・画面の状態 14] 復元の認証切れの扱いを固定するときに解除します。")]
+    public async Task 記録の復元で認証エラーになると再ログインが必要になります()
+    {
+        await Arrange対象の記録を削除した一覧([対象の記録]);
+        service.RestoreResponse = Task.FromException(new AuthenticationRequiredException());
+
+        await tested.RestoreDeletedRecordAsync();
+
+        tested.IsAuthenticationRequired.Should().BeTrue();
+    }
+
+    /// <summary>削除の応答を待つ間は、記録開始の要求を送らないことを確かめます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact(Skip = "[記録の削除・画面の状態 15] 削除の応答待ち中の操作の抑止を固定するときに解除します。")]
+    public async Task 記録の削除の応答を待つ間は次の記録の開始を要求しません()
+    {
+        await Arrange初回一覧([対象の記録]);
+        var 応答 = service.DelayDeleteResponse();
+        var 削除 = tested.DeleteRecordAsync(対象の記録);
+
+        await tested.ToggleRecordingAsync();
+
+        service.StartProjectRequests.Should().BeEmpty();
+        応答.SetResult();
+        await 削除;
+    }
+
+    /// <summary>削除の応答を待つ間は、進行中の記録の終了を要求しないことを確かめます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact(Skip = "[記録の削除・画面の状態 16] 削除の応答待ち中の操作の抑止を固定するときに解除します。")]
+    public async Task 記録の削除の応答を待つ間は記録の終了を要求しません()
+    {
+        await Arrange初回一覧([対象の記録, 進行中の記録]);
+        var 応答 = service.DelayDeleteResponse();
+        var 削除 = tested.DeleteRecordAsync(対象の記録);
+
+        await tested.ToggleRecordingAsync();
+
+        service.EndRequests.Should().BeEmpty();
+        応答.SetResult();
+        await 削除;
+    }
+
+    /// <summary>削除の応答を待つ間は、別の記録の削除を要求しないことを確かめます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact(Skip = "[記録の削除・画面の状態 17] 削除の応答待ち中の操作の抑止を固定するときに解除します。")]
+    public async Task 記録の削除の応答を待つ間は別の記録の削除を要求しません()
+    {
+        await Arrange初回一覧([対象の記録, 後の記録]);
+        var 応答 = service.DelayDeleteResponse();
+        var 削除 = tested.DeleteRecordAsync(対象の記録);
+
+        var 別の削除 = tested.DeleteRecordAsync(後の記録);
+
+        service.DeleteRequests.Should().Equal(対象の記録);
+        応答.SetResult();
+        await Task.WhenAll(削除, 別の削除);
+    }
+
+    /// <summary>復元の応答を待つ間は、記録開始の要求を送らないことを確かめます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact(Skip = "[記録の削除・画面の状態 18] 復元の応答待ち中の操作の抑止を固定するときに解除します。")]
+    public async Task 記録の復元の応答を待つ間は次の記録の開始を要求しません()
+    {
+        await Arrange対象の記録を削除した一覧([対象の記録]);
+        var 応答 = service.DelayRestoreResponse();
+        var 復元 = tested.RestoreDeletedRecordAsync();
+
+        await tested.ToggleRecordingAsync();
+
+        service.StartProjectRequests.Should().BeEmpty();
+        応答.SetResult();
+        await 復元;
+    }
+
+    /// <summary>復元の応答を待つ間は、進行中の記録の終了を要求しないことを確かめます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact(Skip = "[記録の削除・画面の状態 19] 復元の応答待ち中の操作の抑止を固定するときに解除します。")]
+    public async Task 記録の復元の応答を待つ間は記録の終了を要求しません()
+    {
+        await Arrange対象の記録を削除した一覧([対象の記録, 進行中の記録]);
+        var 応答 = service.DelayRestoreResponse();
+        var 復元 = tested.RestoreDeletedRecordAsync();
+
+        await tested.ToggleRecordingAsync();
+
+        service.EndRequests.Should().BeEmpty();
+        応答.SetResult();
+        await 復元;
+    }
+
+    /// <summary>復元の応答を待つ間は、別の記録の削除を要求しないことを確かめます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact(Skip = "[記録の削除・画面の状態 20] 復元の応答待ち中の操作の抑止を固定するときに解除します。")]
+    public async Task 記録の復元の応答を待つ間は別の記録の削除を要求しません()
+    {
+        await Arrange対象の記録を削除した一覧([対象の記録, 後の記録]);
+        var 応答 = service.DelayRestoreResponse();
+        var 復元 = tested.RestoreDeletedRecordAsync();
+
+        await tested.DeleteRecordAsync(後の記録);
+
+        service.DeleteRequests.Should().Equal(対象の記録);
+        応答.SetResult();
+        await 復元;
+    }
+
+    /// <summary>記録終了の応答を待つ間は、元に戻す対象が削除した記録のままであることを確かめます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact(Skip = "[記録の削除・画面の状態 21] 終了の応答が確定する前は元に戻す対象を保つことを固定するときに解除します。")]
+    public async Task 記録終了の応答を待つ間は元に戻す対象が残ります()
+    {
+        await Arrange対象の記録を削除した一覧([対象の記録, 進行中の記録]);
+        var 応答 = service.DelayEndResponse();
+
+        var 終了 = tested.ToggleRecordingAsync();
+
+        tested.RestorableRecord.Should().BeSameAs(対象の記録);
+        応答.SetResult(service.EndedRecord);
+        await 終了;
+    }
+
+    /// <summary>記録の終了に失敗しても、元に戻す対象が削除した記録のままであることを確かめます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact(Skip = "[記録の削除・画面の状態 22] 記録の終了の失敗後も元に戻す対象を保つことを固定するときに解除します。")]
+    public async Task 記録の終了に失敗すると元に戻す対象が残ります()
+    {
+        await Arrange対象の記録を削除した一覧([対象の記録, 進行中の記録]);
+        service.EndResponse = Task.FromException<TimeRecord>(new HttpRequestException());
+
+        await tested.ToggleRecordingAsync();
+
+        tested.RestorableRecord.Should().BeSameAs(対象の記録);
+    }
+
+    /// <summary>次の削除に失敗しても、元に戻す対象が前に削除した記録のままであることを確かめます。</summary>
+    /// <returns>非同期のテスト操作と検証の完了を表すタスク。</returns>
+    [Fact(Skip = "[記録の削除・画面の状態 23] 次の削除の失敗後も前の元に戻す対象を保つことを固定するときに解除します。")]
+    public async Task 別の記録の削除に失敗すると前の元に戻す対象が残ります()
+    {
+        await Arrange対象の記録を削除した一覧([対象の記録, 後の記録]);
+        service.DeleteResponse = Task.FromException(new HttpRequestException());
+
+        await tested.DeleteRecordAsync(後の記録);
+
+        tested.RestorableRecord.Should().BeSameAs(対象の記録);
+    }
+
     /// <summary>指定した一覧を取得して画面に反映し、記録を操作できる状態にします。</summary>
     /// <param name="records">初回取得で返す、対象の記録を含む一覧。</param>
     /// <returns>初回一覧の反映の完了を表すタスク。</returns>
