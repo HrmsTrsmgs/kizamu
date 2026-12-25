@@ -307,8 +307,7 @@ describe('利用者による記録の削除と復元', () => {
     tested.timeRecords().should.have.deep.members([削除した記録, 終了した記録])
   })
 
-  // [記録の削除・利用者 追加13] 記録中に削除した記録と終了済みの記録の重なりを守るテストとして解除します。
-  it.skip('記録中に削除した記録は開始より後に終わった同じプロジェクトの記録があると元に戻せません', () => {
+  it('記録中に削除した記録は開始より後に終わった同じプロジェクトの記録があると元に戻せません', () => {
     const 削除した記録 = tested.startRecording(開始時刻, 開発)
     tested.deleteRecord(削除した記録)
     const 重なる記録 = tested.endRecording(tested.startRecording(時間内の記録の開始時刻, 開発), 時間内の記録の終了時刻)

@@ -405,7 +405,7 @@ public sealed class UserRecordDeletionTests
     }
 
     /// <summary>記録中に削除した記録は以後も続くため、開始より後の終了済みの記録と重なりになることを確かめます。</summary>
-    [Fact(Skip = "[記録の削除・利用者 追加13] 記録中に削除した記録と終了済みの記録の重なりを守るテストとして解除します。")]
+    [Fact]
     public void 記録中に削除した記録は開始より後に終わった同じプロジェクトの記録があると元に戻せません()
     {
         var 削除した記録 = tested.StartRecording(開始時刻, 開発);
