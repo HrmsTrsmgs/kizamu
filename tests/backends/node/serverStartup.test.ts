@@ -9,10 +9,7 @@ test('Node版の業務APIを空きポートで起動すると、出力されたU
     /** テスト用サーバーが実際に待ち受けを開始した URL。 */
     listeningUrl
   ) => {
-    /** 起動時に出力されたURLで稼働確認にアクセスした応答。 */
-    const response = await fetch(`${listeningUrl}/api/health`, { signal: AbortSignal.timeout(3000) })
-
-    response.status.should.equal(HttpStatus.HTTP_STATUS_OK)
+    ;(await fetch(`${listeningUrl}/api/health`, { signal: AbortSignal.timeout(3000) })).status.should.equal(HttpStatus.HTTP_STATUS_OK)
   })
 }, 10000)
 
@@ -23,10 +20,7 @@ test('待受アドレスに0.0.0.0を指定すると別のアドレスから業�
   ) => {
     /** OSが選んだポート。ホスト名だけを変えて同じサーバーに接続します。 */
     const port = new URL(listeningUrl).port
-    /** ループバックの別アドレスからアクセスした応答。全インターフェイスで待ち受けたかを確かめます。 */
-    const response = await fetch(`http://127.0.0.2:${port}/api/health`, { signal: AbortSignal.timeout(3000) })
-
-    response.status.should.equal(HttpStatus.HTTP_STATUS_OK)
+    ;(await fetch(`http://127.0.0.2:${port}/api/health`, { signal: AbortSignal.timeout(3000) })).status.should.equal(HttpStatus.HTTP_STATUS_OK)
   }, '0.0.0.0')
 }, 10000)
 

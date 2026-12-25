@@ -43,19 +43,13 @@ test('認証済み利用者がプロジェクトを登録すると HTTP Created 
 })
 
 test('認証情報なしでプロジェクト登録を要求すると HTTP Unauthorized が返ります', async () => {
-  /** 同一オリジンだが資格情報を欠く登録要求への応答。 */
-  const response = await 登録要求を送る({ 'sec-fetch-site': 'same-origin' })
-
-  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
+  ;(await 登録要求を送る({ 'sec-fetch-site': 'same-origin' })).statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
 })
 
 test('無効なBearer認証情報でプロジェクト登録を要求すると HTTP Unauthorized が返ります', async () => {
   arrangeNextUnidentifiedUser(verifyToken)
 
-  /** 無効なBearer資格情報で登録を要求した応答。 */
-  const response = await 登録要求を送る({ authorization: 'Bearer invalid', 'sec-fetch-site': 'same-origin' })
-
-  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
+  ;(await 登録要求を送る({ authorization: 'Bearer invalid', 'sec-fetch-site': 'same-origin' })).statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
 })
 
 test.each(同一オリジンを示さないヘッダー値)('同一オリジンを示さずにプロジェクト登録を要求すると本人確認の前に HTTP Forbidden が返ります (%s)', async (
@@ -104,17 +98,11 @@ test('識別子のないプロジェクトを含む一覧の要求は HTTP Inter
 })
 
 test('認証情報なしでプロジェクト一覧を要求すると HTTP Unauthorized が返ります', async () => {
-  /** 同一オリジンだが資格情報を欠く一覧要求への応答。 */
-  const response = await 一覧要求を送る({ 'sec-fetch-site': 'same-origin' })
-
-  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
+  ;(await 一覧要求を送る({ 'sec-fetch-site': 'same-origin' })).statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
 })
 
 test('同一オリジンを示さないプロジェクト一覧要求は本人確認の前にHTTP Forbiddenを返します', async () => {
-  /** 本人の資格情報は有効ですが同一オリジンを示していない一覧要求の応答。 */
-  const response = await 一覧要求を送る({ authorization: authorization() })
-
-  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_FORBIDDEN)
+  ;(await 一覧要求を送る({ authorization: authorization() })).statusCode.should.equal(HttpStatus.HTTP_STATUS_FORBIDDEN)
   verifyToken.should.not.toHaveBeenCalled()
 })
 

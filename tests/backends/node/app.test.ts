@@ -27,10 +27,7 @@ describe('既定の認証構成で組み立てたアプリ', () => {
   })
 
   test('既定の認証構成で組み立てたアプリは未認証の一覧要求にHTTP Unauthorizedを返します', async () => {
-    /** 資格情報を省いた一覧要求が既定構成で拒否されるか確認する応答。 */
-    const response = await tested.inject({ method: 'GET', url: '/api/time-records' })
-
-    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
+    ;(await tested.inject({ method: 'GET', url: '/api/time-records' })).statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
   })
 })
 
@@ -227,8 +224,7 @@ describe('Googleの署名検証と実際の記録サービスをつないだア�
    * @returns 元のアプリで記録が開始されたことの確認が完了するまでの待機処理。
    */
   async function arrangeStartedRecord(headers: ReturnType<typeof 認証済みのヘッダー>) {
-    const response = await tested.inject({ method: 'POST', url: '/api/time-records/start', headers })
-    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_CREATED)
+    ;(await tested.inject({ method: 'POST', url: '/api/time-records/start', headers })).statusCode.should.equal(HttpStatus.HTTP_STATUS_CREATED)
   }
 
   /**
@@ -261,8 +257,7 @@ describe('Googleの署名検証と実際の記録サービスをつないだア�
    * @throws Error 登録応答に有効なプロジェクト識別子がない場合。
    */
   async function arrangeRegisteredProjectId(headers = 認証済みのヘッダー(), name?: string) {
-    const response = await arrangeRegisteredProject(headers, name)
-    const projectId = response.json<{ id: unknown }>().id
+    const projectId = (await arrangeRegisteredProject(headers, name)).json<{ id: unknown }>().id
     if (typeof projectId !== 'string' || !/\S/.test(projectId)) throw new Error('プロジェクト登録応答に識別子がありません。')
     return projectId
   }

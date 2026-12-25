@@ -27,10 +27,7 @@ test('有効なBearer認証の方式名が小文字でも記録一覧を取得�
 test('認証の検証処理に障害が起きると記録一覧の取得要求には HTTP Internal Server Error が返されます', async () => {
   arrangeVerificationFailure()
 
-  /** 検証器が処理中に例外を返したときの一覧応答。 */
-  const response = await getTimeRecordsResponse(api.app)
-
-  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_INTERNAL_SERVER_ERROR)
+  ;(await getTimeRecordsResponse(api.app)).statusCode.should.equal(HttpStatus.HTTP_STATUS_INTERNAL_SERVER_ERROR)
 })
 
 /** 次の要求の認証で検証器の例外を発生させます。 */
@@ -39,17 +36,11 @@ function arrangeVerificationFailure() {
 }
 
 test('認証情報のない記録一覧の取得要求には HTTP Unauthorized が返されます', async () => {
-  /** 認証ヘッダーを付けずに一覧を要求した結果。 */
-  const response = await api.app.inject({ method: 'GET', url: '/api/time-records' })
-
-  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
+  ;(await api.app.inject({ method: 'GET', url: '/api/time-records' })).statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
 })
 
 test('末尾にスラッシュがある記録一覧の取得要求には HTTP Not Found が返されます', async () => {
-  /** 末尾スラッシュ付きの経路に要求したときのルーティング結果。 */
-  const response = await api.app.inject({ method: 'GET', url: '/api/time-records/' })
-
-  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_NOT_FOUND)
+  ;(await api.app.inject({ method: 'GET', url: '/api/time-records/' })).statusCode.should.equal(HttpStatus.HTTP_STATUS_NOT_FOUND)
 })
 
 test('二件の記録が保存済みなら、記録中と終了済みの両方を含むJSON配列で返します', async () => {
