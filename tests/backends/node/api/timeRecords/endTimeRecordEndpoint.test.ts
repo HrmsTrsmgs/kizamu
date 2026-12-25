@@ -76,10 +76,7 @@ describe('記録中の作業が保存済みのとき', () => {
   })
 
   test('終了APIは同一オリジンでない要求に本人確認の前に HTTP Forbidden を返し保存状態を変えません', async () => {
-    /** 別オリジンからの終了要求に対する拒否応答。 */
-    const response = await postWithFetchSite(api.app, 終了API, 'cross-site')
-
-    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_FORBIDDEN)
+    ;(await postWithFetchSite(api.app, 終了API, 'cross-site')).statusCode.should.equal(HttpStatus.HTTP_STATUS_FORBIDDEN)
     api.verifyToken.should.not.toHaveBeenCalled()
     ;(await api.repository().all()).should.toStrictEqual([記録])
   })
@@ -87,10 +84,7 @@ describe('記録中の作業が保存済みのとき', () => {
   test('所有者が保存先にない記録の終了を要求すると HTTP Not Found が返り元の記録は変わりません', async () => {
     /** 形式は有効でも所有者の保存先には追加していない識別子。 */
     const 不在の記録ID = '00000000-0000-0000-0000-000000000000'
-    /** 所有者の保存先に存在しないIDを指定したときの応答。 */
-    const response = await postFromSameOrigin(api.app, `/api/time-records/${不在の記録ID}/end`)
-
-    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_NOT_FOUND)
+    ;(await postFromSameOrigin(api.app, `/api/time-records/${不在の記録ID}/end`)).statusCode.should.equal(HttpStatus.HTTP_STATUS_NOT_FOUND)
     ;(await api.repository().all()).should.toStrictEqual([記録])
   })
 
@@ -99,10 +93,7 @@ describe('記録中の作業が保存済みのとき', () => {
     const 保存障害 = arrangeUnexpectedStorageFailure()
 
     try {
-      /** 更新処理で予期しない例外が発生したときのHTTP応答。 */
-      const response = await postFromSameOrigin(api.app, 終了API)
-
-      response.statusCode.should.equal(HttpStatus.HTTP_STATUS_INTERNAL_SERVER_ERROR)
+      ;(await postFromSameOrigin(api.app, 終了API)).statusCode.should.equal(HttpStatus.HTTP_STATUS_INTERNAL_SERVER_ERROR)
     } finally {
       保存障害.mockRestore()
     }
@@ -122,20 +113,14 @@ test('終了済みの記録の終了を再び要求すると HTTP Conflict が�
   await api.arrangeSavedRecords(終了済みの記録, 別の記録)
   arrangeCurrentTime(終了時刻.add({ minutes: 30 }))
 
-  /** 保存済みの終了時刻を持つ記録にもう一度終了を要求した結果。 */
-  const response = await postFromSameOrigin(api.app, 終了API)
-
-  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_CONFLICT)
+  ;(await postFromSameOrigin(api.app, 終了API)).statusCode.should.equal(HttpStatus.HTTP_STATUS_CONFLICT)
   ;(await api.repository().all()).should.have.deep.members([終了済みの記録, 別の記録])
 })
 
 test('他の利用者が記録の終了を要求すると HTTP Not Found が返り、所有者の記録は変わりません', async () => {
   await api.arrangeSavedRecordsFor('first-user', 記録)
 
-  /** 他の利用者の資格情報で本人の記録IDを指定したときの応答。 */
-  const response = await postFromSameOrigin(api.app, 終了API, 'second-user')
-
-  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_NOT_FOUND)
+  ;(await postFromSameOrigin(api.app, 終了API, 'second-user')).statusCode.should.equal(HttpStatus.HTTP_STATUS_NOT_FOUND)
   ;(await api.repository('first-user').all()).should.toStrictEqual([記録])
 })
 

@@ -75,10 +75,7 @@ test('検証器で障害が発生すると処理を呼ばず元の例外をFasti
   /** 認証処理からそのまま伝わることを照合する障害。 */
   const failure = arrangeVerificationFailure()
 
-  /** 検証器の障害で中断された要求への応答。 */
-  const response = await 要求を送る('Bearer valid-token')
-
-  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_INTERNAL_SERVER_ERROR)
+  ;(await 要求を送る('Bearer valid-token')).statusCode.should.equal(HttpStatus.HTTP_STATUS_INTERNAL_SERVER_ERROR)
   expect(observedError).toBe(failure)
   operation.should.not.toHaveBeenCalled()
 })
@@ -98,10 +95,7 @@ test('本人用の処理で障害が発生すると元の例外をFastifyへ伝�
   /** 認証後の処理からそのまま伝わることを照合する障害。 */
   const failure = arrangeOperationFailure()
 
-  /** 本人用の処理で起きた障害への応答。 */
-  const response = await 要求を送る('Bearer valid-token')
-
-  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_INTERNAL_SERVER_ERROR)
+  ;(await 要求を送る('Bearer valid-token')).statusCode.should.equal(HttpStatus.HTTP_STATUS_INTERNAL_SERVER_ERROR)
   expect(observedError).toBe(failure)
 })
 

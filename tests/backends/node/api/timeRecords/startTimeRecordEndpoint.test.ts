@@ -11,17 +11,11 @@ import {
 const api = setupTimeRecordEndpointTests()
 
 test('同一オリジンを示さず認証情報もない開始要求には HTTP Forbidden が返されます', async () => {
-  /** オリジン情報と資格情報を両方省いた要求に対する応答。 */
-  const response = await api.app.inject({ method: 'POST', url: '/api/time-records/start' })
-
-  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_FORBIDDEN)
+  ;(await api.app.inject({ method: 'POST', url: '/api/time-records/start' })).statusCode.should.equal(HttpStatus.HTTP_STATUS_FORBIDDEN)
 })
 
 test('未認証の利用者が記録の開始を要求すると HTTP Unauthorized が返り、認証済み利用者の保存先は空のままです', async () => {
-  /** 同一オリジンの要求から認証情報だけを省いたときの応答。 */
-  const response = await postWithoutAuthorization(api.app, '/api/time-records/start')
-
-  response.statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
+  ;(await postWithoutAuthorization(api.app, '/api/time-records/start')).statusCode.should.equal(HttpStatus.HTTP_STATUS_UNAUTHORIZED)
   ;(await api.repository().all()).should.toStrictEqual([])
 })
 
@@ -66,10 +60,7 @@ test.each(同一オリジンを示さないヘッダー値)(
   'Sec-Fetch-Siteが同一オリジンを示さない開始要求（%s）には本人確認の前に HTTP Forbidden が返り、保存先は空のままです',
   /** @param secFetchSite 要求元のサイト関係を表す Sec-Fetch-Site ヘッダーの値。 */
   async (secFetchSite) => {
-    /** 同一オリジンを示さない値またはヘッダー省略時の開始応答。 */
-    const response = await postWithFetchSite(api.app, '/api/time-records/start', secFetchSite)
-
-    response.statusCode.should.equal(HttpStatus.HTTP_STATUS_FORBIDDEN)
+    ;(await postWithFetchSite(api.app, '/api/time-records/start', secFetchSite)).statusCode.should.equal(HttpStatus.HTTP_STATUS_FORBIDDEN)
     api.verifyToken.should.not.toHaveBeenCalled()
     ;(await api.repository().all()).should.toStrictEqual([])
   },
