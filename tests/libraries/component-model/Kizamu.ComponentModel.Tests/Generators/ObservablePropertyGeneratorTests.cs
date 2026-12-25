@@ -157,7 +157,7 @@ public sealed class ObservablePropertyGeneratorTests
     }
 
     /// <summary>生成するソースが、字下げ・空行・改行まで含めて読める形で出力されることを確かめます。</summary>
-    [Fact(Skip = "変更通知・プロパティの生成 21: このグループのRGRで、この番号のRedに着手するときに解除する")]
+    [Fact]
     public void 属性を付けたプロパティから字下げと空行を整えたCSharpソースを生成します()
     {
         GeneratedCodeInspection.GenerateSource(
