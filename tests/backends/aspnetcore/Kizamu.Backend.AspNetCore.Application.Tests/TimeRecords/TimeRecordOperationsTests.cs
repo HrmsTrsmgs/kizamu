@@ -216,8 +216,7 @@ public sealed class TimeRecordOperationsTests
     [Fact]
     public void 完了記録の時刻を修正すると同じ識別子と所属で指定した開始時刻と終了時刻を保存します()
     {
-        var 記録 = Arrange更新対象の記録(早い時刻, 中間の時刻, 開発);
-        Arrange保存済みの一覧([記録]);
+        var 記録 = Arrange保存済みの更新対象の記録(早い時刻, 中間の時刻, 開発);
         var 修正後の開始時刻 = 早い時刻.AddMinutes(-15);
         var 修正後の終了時刻 = 中間の時刻.AddMinutes(20);
 
@@ -230,7 +229,7 @@ public sealed class TimeRecordOperationsTests
     [Fact]
     public void 進行中記録の開始時刻を修正すると同じ識別子と所属で記録中のまま保存します()
     {
-        var 記録 = ArrangeFor進行中記録の開始時刻を修正すると同じ識別子と所属で記録中のまま保存します(早い時刻, null, 開発);
+        var 記録 = Arrange保存済みの更新対象の記録(早い時刻, null, 開発);
         var 修正後の開始時刻 = 早い時刻.AddMinutes(-15);
 
         tested.CorrectStartTime(記録.Id, 修正後の開始時刻);
@@ -238,18 +237,6 @@ public sealed class TimeRecordOperationsTests
         var 保存された記録 = 更新後の記録.Should().ContainSingle().Which;
         保存された記録.Should().Be(new TimeRecord(記録.Id, 修正後の開始時刻, null, 開発));
         保存された記録.IsRecording.Should().BeTrue();
-    }
-
-    /// <summary>本人の進行中記録を保存先に用意し、更新内容を観測できるようにします。</summary>
-    /// <param name="startedAt">保存済み記録の開始時刻。</param>
-    /// <param name="endedAt">保存済み記録の終了時刻。記録中の場合は null。</param>
-    /// <param name="project">保存済み記録の所属先。</param>
-    /// <returns>保存済みの記録。</returns>
-    TimeRecord ArrangeFor進行中記録の開始時刻を修正すると同じ識別子と所属で記録中のまま保存します(DateTimeOffset startedAt, DateTimeOffset? endedAt, Project? project)
-    {
-        var 記録 = Arrange更新対象の記録(startedAt, endedAt, project);
-        Arrange保存済みの一覧([記録]);
-        return 記録;
     }
 
     /// <summary>本人の保存先に時刻修正の対象がない場合、記録の不在を示す例外が呼び出し側へ届くことを確かめます。</summary>
@@ -280,13 +267,51 @@ public sealed class TimeRecordOperationsTests
     [Fact]
     public void 後の完了記録の開始時刻を同じプロジェクトの先の完了記録と重なるよう修正すると重複を通知し保存しません()
     {
-        var (先の終了時刻, 修正対象) = Arrange同じプロジェクトの先と後の完了記録();
+        var (先の終了時刻, 修正対象) = Arrange同じプロジェクトの先の完了記録と修正対象(遅い時刻);
         var 修正後の開始時刻 = 先の終了時刻.AddMinutes(-15);
 
         var 時刻を修正する = () => tested.CorrectTimes(修正対象.Id, 修正後の開始時刻, 遅い時刻);
 
         時刻を修正する.Should().ThrowExactly<TimeRecordOverlapException>();
         更新後の記録.Should().BeEmpty();
+    }
+
+    /// <summary>進行中記録の開始時刻を同じプロジェクトの先の完了記録に重なるよう修正すると、重複を通知し保存しないことを確かめます。</summary>
+    [Fact]
+    public void 進行中記録の開始時刻を同じプロジェクトの先の完了記録と重なるよう修正すると重複を通知し保存しません()
+    {
+        var (先の終了時刻, 修正対象) = Arrange先の完了記録がある進行中記録(開発);
+        var 修正後の開始時刻 = 先の終了時刻.AddMinutes(-15);
+
+        var 開始時刻を修正する = () => tested.CorrectStartTime(修正対象.Id, 修正後の開始時刻);
+
+        開始時刻を修正する.Should().ThrowExactly<TimeRecordOverlapException>();
+        更新後の記録.Should().BeEmpty();
+    }
+
+    /// <summary>同じプロジェクトの先の完了記録が終わった後まで、進行中記録の開始時刻を早めて保存できることを確かめます。</summary>
+    [Fact(Skip = "033-進行中記録開始時刻修正-01 同じ所属で重ならない修正の仕様を先に登録します。この一件を対象にするテスト準備で解除します。")]
+    public void 進行中記録の修正後の開始時刻が同じプロジェクトの完了記録の終了より後なら修正を保存します()
+    {
+        var (先の終了時刻, 修正対象) = Arrange先の完了記録がある進行中記録(開発);
+        var 修正後の開始時刻 = 先の終了時刻.AddMinutes(15);
+
+        tested.CorrectStartTime(修正対象.Id, 修正後の開始時刻);
+
+        更新後の記録.Should().Equal(new TimeRecord(修正対象.Id, 修正後の開始時刻, null, 開発));
+    }
+
+    /// <summary>異なるプロジェクトの完了記録と重なる時刻まで、進行中記録の開始時刻を早めて保存できることを確かめます。</summary>
+    [Fact(Skip = "033-進行中記録開始時刻修正-02 別の所属と重なる修正の仕様を先に登録します。この一件を対象にするテスト準備で解除します。")]
+    public void 進行中記録の開始時刻を異なるプロジェクトの完了記録と重なるよう修正しても修正を保存します()
+    {
+        var 資料作成 = new Project("資料作成", "documentation");
+        var (先の終了時刻, 修正対象) = Arrange先の完了記録がある進行中記録(資料作成);
+        var 修正後の開始時刻 = 先の終了時刻.AddMinutes(-15);
+
+        tested.CorrectStartTime(修正対象.Id, 修正後の開始時刻);
+
+        更新後の記録.Should().Equal(new TimeRecord(修正対象.Id, 修正後の開始時刻, null, 資料作成));
     }
 
     /// <summary>同じプロジェクトの進行中記録と修正後の完了記録が重なる場合、重複を通知し保存しないことを確かめます。</summary>
@@ -355,7 +380,7 @@ public sealed class TimeRecordOperationsTests
     [Fact]
     public void 修正後の開始時刻が同じプロジェクトの別の完了記録の終了より後なら修正を保存します()
     {
-        var (_, 修正対象) = Arrange同じプロジェクトの先と後の完了記録();
+        var (_, 修正対象) = Arrange同じプロジェクトの先の完了記録と修正対象(遅い時刻);
         var 修正後の開始時刻 = 中間の時刻.AddMinutes(-15);
 
         tested.CorrectTimes(修正対象.Id, 修正後の開始時刻, 遅い時刻);
@@ -367,7 +392,7 @@ public sealed class TimeRecordOperationsTests
     [Fact]
     public void 修正後の開始時刻が同じプロジェクトの先の完了記録の終了と同じなら修正を保存します()
     {
-        var (先の終了時刻, 修正対象) = Arrange同じプロジェクトの先と後の完了記録();
+        var (先の終了時刻, 修正対象) = Arrange同じプロジェクトの先の完了記録と修正対象(遅い時刻);
 
         tested.CorrectTimes(修正対象.Id, 先の終了時刻, 遅い時刻);
 
@@ -456,13 +481,32 @@ public sealed class TimeRecordOperationsTests
         return records;
     }
 
-    /// <summary>同じプロジェクトの完了記録を二件用意し、後の記録への更新を観測できるようにします。</summary>
+    /// <summary>同じプロジェクトの先の完了記録と後の修正対象を用意し、修正対象への更新を観測できるようにします。</summary>
+    /// <param name="修正対象の終了時刻">後の記録の終了時刻。null なら進行中の記録を用意します。</param>
     /// <returns>先の記録の終了時刻と修正対象の記録。</returns>
-    (DateTimeOffset 先の終了時刻, TimeRecord 修正対象) Arrange同じプロジェクトの先と後の完了記録()
+    (DateTimeOffset 先の終了時刻, TimeRecord 修正対象) Arrange同じプロジェクトの先の完了記録と修正対象(DateTimeOffset? 修正対象の終了時刻) =>
+        Arrange先の完了記録と修正対象(修正対象の終了時刻, 開発);
+
+    /// <summary>先の完了記録と10時30分からの進行中記録を保存済みにし、現在時刻を11時に設定します。</summary>
+    /// <param name="修正対象の所属">進行中記録の所属先。</param>
+    /// <returns>先の完了記録の終了時刻と、保存先に用意した修正対象の進行中記録。</returns>
+    (DateTimeOffset 先の終了時刻, TimeRecord 修正対象) Arrange先の完了記録がある進行中記録(Project 修正対象の所属)
+    {
+        var 記録 = Arrange先の完了記録と修正対象(null, 修正対象の所属);
+        timeProvider.SetUtcNow(遅い時刻);
+        return 記録;
+    }
+
+    /// <summary>開発の9時から10時までの完了記録と10時30分開始の修正対象を保存済みにし、修正内容を観測できるようにします。</summary>
+    /// <param name="修正対象の終了時刻">後の記録の終了時刻。null なら進行中の記録を用意します。</param>
+    /// <param name="修正対象の所属">後の記録の所属先。</param>
+    /// <returns>先の完了記録の終了時刻と、保存先に用意した修正対象の記録。</returns>
+    (DateTimeOffset 先の終了時刻, TimeRecord 修正対象) Arrange先の完了記録と修正対象(
+        DateTimeOffset? 修正対象の終了時刻, Project 修正対象の所属)
     {
         var 先の終了時刻 = 早い時刻.AddHours(1);
         var 先の完了記録 = TimeRecord.Start(早い時刻, 開発).End(先の終了時刻);
-        var 修正対象 = Arrange更新対象の記録(中間の時刻, 遅い時刻, 開発);
+        var 修正対象 = Arrange更新対象の記録(中間の時刻, 修正対象の終了時刻, 修正対象の所属);
         Arrange保存済みの一覧([先の完了記録, 修正対象]);
         return (先の終了時刻, 修正対象);
     }
@@ -531,6 +575,18 @@ public sealed class TimeRecordOperationsTests
         var 次の完了記録 = 次の記録.End(遅い時刻);
         Arrange保存済みの一覧([修正対象, 次の完了記録]);
         return (修正対象, 次の完了記録);
+    }
+
+    /// <summary>指定した記録を保存済みとして用意し、更新内容を観測できるようにします。</summary>
+    /// <param name="startedAt">保存済み記録の開始時刻。</param>
+    /// <param name="endedAt">保存済み記録の終了時刻。記録中の場合は null。</param>
+    /// <param name="project">保存済み記録の所属先。</param>
+    /// <returns>保存済みの記録。</returns>
+    TimeRecord Arrange保存済みの更新対象の記録(DateTimeOffset startedAt, DateTimeOffset? endedAt, Project? project)
+    {
+        var 記録 = Arrange更新対象の記録(startedAt, endedAt, project);
+        Arrange保存済みの一覧([記録]);
+        return 記録;
     }
 
     /// <summary>指定した記録に対する更新を受け付け、保存する内容を観測できるようにします。</summary>

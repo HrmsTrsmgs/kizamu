@@ -88,8 +88,18 @@ public sealed class TimeRecordOperations(
     /// <param name="startedAt">修正後の開始時刻。</param>
     /// <exception cref="TimeRecordNotFoundException">この利用者の保存先に指定した記録がない場合。</exception>
     /// <exception cref="Kizamu.Domain.TimeRecordAlreadyEndedException">指定した記録が終了済みの場合。</exception>
+    /// <remarks>現在は所属を問わず、終了時刻が修正後の開始時刻より後の完了記録がある場合に修正を拒否します。所属による重複判定は未実装です。</remarks>
+    /// <exception cref="TimeRecordOverlapException">現在は所属を問わず、終了時刻が修正後の開始時刻より後の完了記録がある場合。</exception>
     public void CorrectStartTime(Guid id, DateTimeOffset startedAt) =>
-        repository.Update(id, record => record.CorrectStartTime(startedAt));
+        repository.Update(id, record =>
+        {
+            var corrected = record.CorrectStartTime(startedAt);
+            // TODO: 別所属の完了記録と重複する修正を許可する処理は未対応。
+            if (repository.All.Any(existingRecord => existingRecord.EndedAt > startedAt))
+                throw new TimeRecordOverlapException();
+
+            return corrected;
+        });
 
     /// <summary>取得時点で利用者が所有する記録を保存順に取得します。</summary>
     /// <returns>利用者の記録一覧。記録がなければ空です。記録中の終了時刻はnullです。</returns>
