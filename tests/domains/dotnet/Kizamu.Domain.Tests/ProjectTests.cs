@@ -86,7 +86,7 @@ public sealed class ProjectTests
     }
 
     /// <summary>識別子が一致するプロジェクトを重複として除けるよう、ハッシュコードも等価性と整合することを確かめます。</summary>
-    [Fact(Skip = "[プロジェクトの同一性 7] ハッシュコードが識別子による等価性と整合することを守るテストとして解除します。等価性を上書きするC#だけの例です。")]
+    [Fact]
     public void 同じ識別子のプロジェクトは名前が違っても集合では一件にまとまります()
     {
         new HashSet<Project> { new("開発", "development"), new("新しい開発", "development") }.Should().ContainSingle();
