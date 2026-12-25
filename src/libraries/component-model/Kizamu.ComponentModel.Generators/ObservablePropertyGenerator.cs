@@ -11,7 +11,7 @@ namespace Kizamu.ComponentModel.Generators;
 /// 属性の付いたすべてのプロパティの本体を含みます。プロパティの本体は、<c>field</c> キーワードで示す自動のバッキングフィールドに値を保持し、設定時は <c>NotifyPropertyChangedExtensions.SetProperty</c> で値を更新して変更を通知します。
 /// <c>NotifyPropertyChangedFor</c> 属性で指定した連動するプロパティは、付けた順に、プロパティ自身の変更に続けて通知します。
 /// recordには対応せず、属性を付けるとコンパイルエラーになります。
-/// 現在は、class以外の型には対応していません。
+/// 現在は、class以外の型、入れ子のclass、ジェネリックclassには対応していません。
 /// </remarks>
 [Generator]
 public sealed class ObservablePropertyGenerator : IIncrementalGenerator
@@ -55,10 +55,18 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
             types,
             static (productionContext, type) =>
                 productionContext.AddSource(
-                    type.TypeNamespace is null
-                        ? $"{type.TypeName}.ObservableProperty.g.cs"
-                        : $"{type.TypeNamespace}.{type.TypeName}.ObservableProperty.g.cs",
+                    HintName(type.TypeNamespace, type.TypeName),
                     BuildTypeSource(type.TypeNamespace, type.TypeName, type.PropertySources)));
+    }
+
+    /// <summary>型ごとの生成ソースを識別するファイル名を組み立てます。</summary>
+    /// <param name="typeNamespace">宣言する型の名前空間。グローバル名前空間の型では <see langword="null"/>。</param>
+    /// <param name="typeName">宣言する型の名前。</param>
+    /// <returns>型名に <c>.ObservableProperty.g.cs</c> を付けたファイル名。名前空間があれば、型名の前に名前空間とピリオドを付けます。</returns>
+    static string HintName(string? typeNamespace, string typeName)
+    {
+        var qualifiedName = typeNamespace is null ? typeName : $"{typeNamespace}.{typeName}";
+        return $"{qualifiedName}.ObservableProperty.g.cs";
     }
 
     /// <summary>二つのプロパティの本体のソースを、空行一つを挟んでつなぎます。</summary>
