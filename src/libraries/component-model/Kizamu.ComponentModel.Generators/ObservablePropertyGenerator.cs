@@ -121,7 +121,7 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
     /// <param name="typeNamespace">宣言する型の名前空間。グローバル名前空間の型では <see langword="null"/>。</param>
     /// <param name="typeName">変更通知を実装する型の名前。</param>
     /// <param name="propertySources">この型のプロパティの本体のソースを、空行で区切って並べたもの。</param>
-    /// <returns>生成するC#ソースの本文。末尾に改行が一つあります。名前空間がなければ <c>using</c> の後に空行を挟み、あれば空行の後に名前空間の宣言を置きます。</returns>
+    /// <returns>生成するC#ソースの本文。末尾は改行一つで終わります。</returns>
     static string BuildTypeSource(string? typeNamespace, string typeName, string propertySources) =>
         $$"""
         #nullable enable
