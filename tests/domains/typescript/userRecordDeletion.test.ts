@@ -347,8 +347,7 @@ describe('利用者による記録の削除と復元', () => {
     tested.timeRecords().should.have.deep.members([削除した記録, 開発の記録])
   })
 
-  // [プロジェクトの同一性 5] 復元時の重なりを識別子で判定する例に着手するときに解除します。先に4を解除します。
-  it.skip('読み込み直した同じプロジェクトの記録と時間が重なる場合は元に戻せません', () => {
+  it('読み込み直した同じプロジェクトの記録と時間が重なる場合は元に戻せません', () => {
     const 削除した記録 = arrangeEndedRecord(開発)
     tested.deleteRecord(削除した記録)
     const 重なる記録 = tested.startRecording(記録の途中の時刻, new Project('開発', 開発.id))

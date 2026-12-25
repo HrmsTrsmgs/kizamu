@@ -86,8 +86,11 @@ export class User {
    */
   restoreRecord(record: TimeRecord): void {
     if (record !== this.lastDeletedRecord) throw new RecordNotRestorableError()
-    if (record.project !== undefined && this.records.some(
-      other => other.project === record.project && record.overlapsInTime(other),
+    const project = record.project
+    if (project !== undefined && this.records.some(
+      other => other.project !== undefined
+        && project.isSameAs(other.project)
+        && record.overlapsInTime(other),
     )) throw new RecordOverlapError()
     this.records.push(record)
     this.lastDeletedRecord = null
