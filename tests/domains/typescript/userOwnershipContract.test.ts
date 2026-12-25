@@ -44,8 +44,7 @@ it('自分のプロジェクトがあっても他の利用者のプロジェク�
   expect(user.timeRecords()).toEqual([])
 })
 
-// [プロジェクトの同一性 4] 本人のプロジェクトかどうかを識別子で確認する例に着手するときに解除します。
-it.skip('読み込み直した本人のプロジェクトでも記録を開始できます', () => {
+it('読み込み直した本人のプロジェクトでも記録を開始できます', () => {
   const user = new User('user-a')
   const project = user.registerProject('開発')
 

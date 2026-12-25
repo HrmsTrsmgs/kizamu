@@ -34,11 +34,13 @@ export class User {
   /**
    * 本人の作業記録を開始します。
    * @param at 開始時刻。
-   * @param project 本人の所属先。省略時は未指定。
+   * @param project 本人の所属先。保存済みの識別子で照合するため、読み込み直して別のインスタンスになったものも指定できます。省略時は未指定。
    * @returns 開始した作業記録。
+   * @throws ProjectNotOwnedError プロジェクトが本人に属していない場合。
    */
   startRecording(at: Temporal.Instant, project?: Project): TimeRecord {
-    if (project && !this.registeredProjects.includes(project)) throw new ProjectNotOwnedError()
+    if (project && !this.registeredProjects.some(registered => registered.isSameAs(project)))
+      throw new ProjectNotOwnedError()
     const record = new TimeRecord(Math.random().toString(36), at, null, project)
     this.records.push(record)
     return record
