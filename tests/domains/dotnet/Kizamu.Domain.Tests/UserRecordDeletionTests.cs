@@ -259,7 +259,7 @@ public sealed class UserRecordDeletionTests
     }
 
     /// <summary>次の削除で破棄した前の一件が、直近の一件を元に戻した後に復元の対象へ戻らないことを確かめます。</summary>
-    [Fact(Skip = "[記録の削除・利用者 追加3] 前に削除した記録を破棄し続けることを守るテストとして解除します。")]
+    [Fact]
     public void 直近に削除した記録を元に戻した後も前に削除した記録は元に戻せません()
     {
         var 先に削除した記録 = Arrange終了済みの記録();
