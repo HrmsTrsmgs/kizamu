@@ -79,7 +79,7 @@ public sealed class ProjectTests
     }
 
     /// <summary>アーカイブ状態が異なっていても、識別子が一致すれば等値演算子が真を返すことを確かめます。</summary>
-    [Fact(Skip = "[プロジェクトの同一性 6] アーカイブ状態の違いを同一性の判断に含めないことを守るテストとして解除します。アーカイブ状態を持つC#だけの例です。")]
+    [Fact]
     public void 同じ識別子のプロジェクトはアーカイブ状態が違っても同じプロジェクトとして扱われます()
     {
         (new Project("開発", "development") == new Project("開発", "development") { IsArchived = true }).Should().BeTrue();
