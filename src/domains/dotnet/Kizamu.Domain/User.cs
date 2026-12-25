@@ -4,6 +4,23 @@ namespace Kizamu.Domain;
 /// <param name="Id">利用者の識別子。</param>
 public sealed record User(string Id)
 {
+    /// <summary>保存したプロジェクトと作業記録を持つ利用者を組み立てます。</summary>
+    /// <param name="id">利用者の識別子。</param>
+    /// <param name="projects">本人が登録したプロジェクト。</param>
+    /// <param name="records">本人の一覧にある作業記録。</param>
+    /// <param name="lastDeletedRecord">本人が直近に削除した作業記録。ない場合は null。未実装のため、現在は読み込まず無視します。</param>
+    /// <remarks>直近に削除した記録は読み込まず、組み立てた利用者では <see cref="LastDeletedRecord"/> が null のままです。</remarks>
+    public User(
+        string id,
+        IReadOnlyList<Project> projects,
+        IReadOnlyList<TimeRecord> records,
+        TimeRecord? lastDeletedRecord)
+        : this(id)
+    {
+        this.projects.AddRange(projects);
+        this.records.AddRange(records);
+    }
+
     /// <summary>本人が登録したプロジェクトを保持します。</summary>
     readonly List<Project> projects = [];
 

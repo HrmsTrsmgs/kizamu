@@ -14,10 +14,23 @@ export class User {
   private deletedRecord: TimeRecord | null = null
 
   /**
-   * 利用者別のプロジェクトと記録を照合するための利用者を作成します。
+   * 利用者別のプロジェクトと記録を照合するための利用者を作成します。保存したプロジェクトと記録を指定すると、それらを持つ利用者を組み立てます。
+   * 直近に削除した記録は読み込まず、組み立てた利用者では lastDeletedRecord は null のままです。
    * @param id 同じ利用者を複数の操作にまたがって識別する値。
+   * @param projects 本人が登録したプロジェクト。省略時は空。
+   * @param records 本人の一覧にある作業記録。省略時は空。
+   * @param lastDeletedRecord 本人が直近に削除した作業記録。未実装のため、現在は読み込まず無視します。
    */
-  constructor(readonly id: string) {}
+  constructor(
+    readonly id: string,
+    projects: readonly Project[] = [],
+    records: readonly TimeRecord[] = [],
+    lastDeletedRecord: TimeRecord | null = null,
+  ) {
+    this.registeredProjects.push(...projects)
+    this.records.push(...records)
+    void lastDeletedRecord
+  }
 
   /**
    * 本人が登録したプロジェクトの一覧を取得します。

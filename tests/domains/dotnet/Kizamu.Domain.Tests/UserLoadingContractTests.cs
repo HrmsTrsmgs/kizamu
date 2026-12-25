@@ -37,24 +37,24 @@ public sealed class UserLoadingContractTests
     }
 
     /// <summary>組み立てに渡したプロジェクトと記録が、所属を保って本人の一覧に入ることを確かめます。</summary>
-    [Fact(Skip = "[利用者の読み込み 3] 保存した内容から利用者を組み立てる例に着手するときに、仮入口を User のコンストラクターへ置き換えて解除します。")]
+    [Fact]
     public void 保存した内容から利用者を組み立てると本人のプロジェクトと記録が一覧に現れます()
     {
         var 開発 = new Project("開発", "development");
         var 記録 = new TimeRecord(Guid.NewGuid(), 開始時刻, 終了時刻, 開発);
 
-        var tested = UserLoadingProposals.Load("user-a", [開発], [記録], lastDeletedRecord: null);
+        var tested = new User("user-a", [開発], [記録], lastDeletedRecord: null);
 
         tested.Projects.Should().Equal(開発);
         tested.TimeRecords().Should().Equal(記録);
     }
 
     /// <summary>組み立てた利用者から取得した直近に削除した記録を、そのまま元に戻せることを確かめます。</summary>
-    [Fact(Skip = "[利用者の読み込み 4] 直近に削除した記録も含めて組み立てる例に着手するときに、仮入口を User のコンストラクターへ置き換えて解除します。先に1と3を解除します。")]
+    [Fact(Skip = "[利用者の読み込み 4] 直近に削除した記録も含めて組み立てる例に着手するときに、解除します。先に1と3を解除します。")]
     public void 保存した内容から組み立てた利用者でも直近に削除した記録を元に戻せます()
     {
         var 削除した記録 = new TimeRecord(Guid.NewGuid(), 開始時刻, 終了時刻);
-        var tested = UserLoadingProposals.Load("user-a", [], [], 削除した記録);
+        var tested = new User("user-a", [], [], 削除した記録);
         var 取得した記録 = tested.LastDeletedRecord;
         取得した記録.Should().NotBeNull();
 
@@ -62,17 +62,4 @@ public sealed class UserLoadingContractTests
 
         tested.TimeRecords().Should().Equal(削除した記録);
     }
-}
-
-/// <summary>未実装の、利用者の組み立ての仮入口です。公開APIの提案であり実装ではありません。</summary>
-static class UserLoadingProposals
-{
-    /// <summary>保存した内容から利用者を組み立てる、User のコンストラクターの仮入口です。</summary>
-    /// <param name="id">利用者の識別子。</param>
-    /// <param name="projects">本人が登録したプロジェクト。</param>
-    /// <param name="records">本人の一覧にある作業記録。</param>
-    /// <param name="lastDeletedRecord">本人が直近に削除した作業記録。ない場合は null。</param>
-    /// <returns>保存した内容を持つ利用者。</returns>
-    /// <exception cref="NotImplementedException">仮入口のため常に送出します。</exception>
-    public static User Load(string id, IReadOnlyList<Project> projects, IReadOnlyList<TimeRecord> records, TimeRecord? lastDeletedRecord) => throw new NotImplementedException();
 }

@@ -26,21 +26,20 @@ it('削除した記録を元に戻すと直近に削除した記録はなくな�
   expect(tested.lastDeletedRecord).toBeNull()
 })
 
-// [利用者の読み込み 3] 保存した内容から利用者を組み立てる例に着手するときに、仮入口を User のコンストラクターへ置き換えて解除します。
-it.skip('保存した内容から利用者を組み立てると本人のプロジェクトと記録が一覧に現れます', () => {
+it('保存した内容から利用者を組み立てると本人のプロジェクトと記録が一覧に現れます', () => {
   const 開発 = new Project('開発', 'development')
   const 記録 = new TimeRecord('record-a', 開始時刻, 終了時刻, 開発)
 
-  const tested = loadUser('user-a', [開発], [記録], null)
+  const tested = new User('user-a', [開発], [記録], null)
 
   tested.projects.should.toStrictEqual([開発])
   tested.timeRecords().should.toStrictEqual([記録])
 })
 
-// [利用者の読み込み 4] 直近に削除した記録も含めて組み立てる例に着手するときに、仮入口を User のコンストラクターへ置き換えて解除します。先に1と3を解除します。
+// [利用者の読み込み 4] 直近に削除した記録も含めて組み立てる例に着手するときに、解除します。先に1と3を解除します。
 it.skip('保存した内容から組み立てた利用者でも直近に削除した記録を元に戻せます', () => {
   const 削除した記録 = new TimeRecord('record-a', 開始時刻, 終了時刻)
-  const tested = loadUser('user-a', [], [], 削除した記録)
+  const tested = new User('user-a', [], [], 削除した記録)
   const 取得した記録 = tested.lastDeletedRecord
   assert.isNotNull(取得した記録)
 
@@ -48,19 +47,3 @@ it.skip('保存した内容から組み立てた利用者でも直近に削除�
 
   tested.timeRecords().should.toStrictEqual([削除した記録])
 })
-
-/**
- * 保存した内容から利用者を組み立てる、User のコンストラクターの仮入口です。公開APIの提案であり実装ではありません。
- * @param id 利用者の識別子。
- * @param projects 本人が登録したプロジェクト。
- * @param records 本人の一覧にある作業記録。
- * @param lastDeletedRecord 本人が直近に削除した作業記録。ない場合は null。
- * @returns 保存した内容を持つ利用者。
- * @throws 常に仮入口であることを示すエラー。
- */
-const loadUser: (
-  id: string,
-  projects: readonly Project[],
-  records: readonly TimeRecord[],
-  lastDeletedRecord: TimeRecord | null,
-) => User = () => { throw new Error('利用者の組み立ての仮入口') }
