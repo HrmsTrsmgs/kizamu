@@ -32,8 +32,9 @@ public sealed record User(string Id)
 
     /// <summary>本人の作業記録を開始します。</summary>
     /// <param name="at">開始時刻。</param>
-    /// <param name="project">本人の所属先。未指定の場合は null。</param>
+    /// <param name="project">本人の所属先。保存済みの識別子で照合するため、読み込み直して別のインスタンスになったものも指定できます。未指定の場合は null。</param>
     /// <returns>開始した作業記録。</returns>
+    /// <exception cref="ProjectNotOwnedException">プロジェクトが本人に属していません。</exception>
     public TimeRecord StartRecording(DateTimeOffset at, Project? project = null)
     {
         if (project is not null && !projects.Contains(project))

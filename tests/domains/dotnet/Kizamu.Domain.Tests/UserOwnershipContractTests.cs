@@ -49,7 +49,7 @@ public sealed class UserOwnershipContractTests
     }
 
     /// <summary>登録時とは別のインスタンスでも、識別子が一致すれば本人のプロジェクトとして記録を開始できることを確かめます。</summary>
-    [Fact(Skip = "[プロジェクトの同一性 4] 本人のプロジェクトかどうかを識別子で確認する例に着手するときに解除します。")]
+    [Fact]
     public void 読み込み直した本人のプロジェクトでも記録を開始できます()
     {
         var user = new User("user-a");
