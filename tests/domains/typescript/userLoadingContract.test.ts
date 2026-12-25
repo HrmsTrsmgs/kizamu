@@ -16,8 +16,7 @@ it('記録を削除すると直近に削除した記録としてその記録を�
   expect(tested.lastDeletedRecord).toBe(記録)
 })
 
-// [利用者の読み込み 2] 元に戻した記録を対象から外すことを守るテストとして解除します。先に1を解除します。
-it.skip('削除した記録を元に戻すと直近に削除した記録はなくなります', () => {
+it('削除した記録を元に戻すと直近に削除した記録はなくなります', () => {
   const tested = new User('user-a')
   const 記録 = tested.startRecording(開始時刻)
   tested.deleteRecord(記録)

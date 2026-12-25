@@ -24,7 +24,7 @@ public sealed class UserLoadingContractTests
     }
 
     /// <summary>元に戻した記録が、直近に削除した記録として残らないことを確かめます。</summary>
-    [Fact(Skip = "[利用者の読み込み 2] 元に戻した記録を対象から外すことを守るテストとして解除します。先に1を解除します。")]
+    [Fact]
     public void 削除した記録を元に戻すと直近に削除した記録はなくなります()
     {
         var tested = new User("user-a");
