@@ -177,8 +177,7 @@ describe('利用者による記録の削除と復元', () => {
     tested.timeRecords().should.toStrictEqual([重なる記録])
   })
 
-  // [記録の削除・利用者 追加1] 削除の拒否で復元の対象が変わらないことを守るテストとして解除します。
-  it.skip('別の利用者の記録の削除を拒否された後も直近に削除した記録を元に戻せます', () => {
+  it('別の利用者の記録の削除を拒否された後も直近に削除した記録を元に戻せます', () => {
     const 削除した記録 = arrangeEndedRecord()
     tested.deleteRecord(削除した記録)
     const 別の利用者の記録 = 別の利用者.startRecording(開始時刻)
