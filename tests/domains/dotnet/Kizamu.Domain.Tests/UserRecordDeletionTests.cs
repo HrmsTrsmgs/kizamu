@@ -445,7 +445,7 @@ public sealed class UserRecordDeletionTests
     }
 
     /// <summary>未指定の記録を戻すときは、所属のある記録との重なりを拒否の理由にしないことを確かめます。</summary>
-    [Fact(Skip = "[記録の削除・利用者 追加16] 戻す側だけが未指定の重なりを許すことを守るテストとして解除します。")]
+    [Fact]
     public void プロジェクト未指定の記録はプロジェクトの記録と時間が重なっても元に戻せます()
     {
         var 削除した記録 = Arrange終了済みの記録();
