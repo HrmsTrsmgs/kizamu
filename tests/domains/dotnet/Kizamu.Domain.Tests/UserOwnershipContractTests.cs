@@ -48,6 +48,18 @@ public sealed class UserOwnershipContractTests
         Assert.Empty(user.TimeRecords());
     }
 
+    /// <summary>登録時とは別のインスタンスでも、識別子が一致すれば本人のプロジェクトとして記録を開始できることを確かめます。</summary>
+    [Fact(Skip = "[プロジェクトの同一性 4] 本人のプロジェクトかどうかを識別子で確認する例に着手するときに解除します。")]
+    public void 読み込み直した本人のプロジェクトでも記録を開始できます()
+    {
+        var user = new User("user-a");
+        var project = user.RegisterProject("開発");
+
+        user.StartRecording(StartedAt, new Project("開発", project.Id!));
+
+        user.TimeRecords().Select(it => it.Project?.Id).Should().Equal(project.Id);
+    }
+
     /// <summary>別の利用者が記録の終了を要求すると拒否され所有者の一覧では終了時刻は未設定のままです</summary>
     [Fact]
     public void 別の利用者が記録の終了を要求すると拒否され所有者の一覧では終了時刻は未設定のままです()

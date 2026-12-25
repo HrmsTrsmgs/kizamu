@@ -34,6 +34,16 @@ it('[利用者所有 3] 他の利用者のプロジェクトでは記録を開�
   expect(user.timeRecords()).toEqual([])
 })
 
+// [プロジェクトの同一性 4] 本人のプロジェクトかどうかを識別子で確認する例に着手するときに解除します。
+it.skip('読み込み直した本人のプロジェクトでも記録を開始できます', () => {
+  const user = new User('user-a')
+  const project = user.registerProject('開発')
+
+  user.startRecording(startedAt, new Project('開発', project.id))
+
+  user.timeRecords().map(record => record.project?.id).should.deep.equal([project.id])
+})
+
 it('別の利用者が記録の終了を要求すると拒否され所有者の一覧では終了時刻は未設定のままです', () => {
   const user = new User('user-a')
   const other = new User('user-b')
