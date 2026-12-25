@@ -7,14 +7,13 @@ const 開始時刻 = Temporal.Instant.from('2026-08-01T09:00:00Z')
 /** 記録の終了時刻。 */
 const 終了時刻 = Temporal.Instant.from('2026-08-01T10:00:00Z')
 
-// [利用者の読み込み 1] 直近に削除した記録を取得する例に着手するときに、仮入口を User の公開プロパティへ置き換えて解除します。
-it.skip('記録を削除すると直近に削除した記録としてその記録を取得できます', () => {
+it('記録を削除すると直近に削除した記録としてその記録を取得できます', () => {
   const tested = new User('user-a')
   const 記録 = tested.startRecording(開始時刻)
 
   tested.deleteRecord(記録)
 
-  expect(lastDeletedRecordOf(tested)).toBe(記録)
+  expect(tested.lastDeletedRecord).toBe(記録)
 })
 
 // [利用者の読み込み 2] 元に戻した記録を対象から外すことを守るテストとして解除します。先に1を解除します。
@@ -25,7 +24,7 @@ it.skip('削除した記録を元に戻すと直近に削除した記録はな�
 
   tested.restoreRecord(記録)
 
-  expect(lastDeletedRecordOf(tested)).toBeNull()
+  expect(tested.lastDeletedRecord).toBeNull()
 })
 
 // [利用者の読み込み 3] 保存した内容から利用者を組み立てる例に着手するときに、仮入口を User のコンストラクターへ置き換えて解除します。
@@ -43,7 +42,7 @@ it.skip('保存した内容から利用者を組み立てると本人のプロ�
 it.skip('保存した内容から組み立てた利用者でも直近に削除した記録を元に戻せます', () => {
   const 削除した記録 = new TimeRecord('record-a', 開始時刻, 終了時刻)
   const tested = loadUser('user-a', [], [], 削除した記録)
-  const 取得した記録 = lastDeletedRecordOf(tested)
+  const 取得した記録 = tested.lastDeletedRecord
   assert.isNotNull(取得した記録)
 
   tested.restoreRecord(取得した記録)
@@ -66,11 +65,3 @@ const loadUser: (
   records: readonly TimeRecord[],
   lastDeletedRecord: TimeRecord | null,
 ) => User = () => { throw new Error('利用者の組み立ての仮入口') }
-
-/**
- * 本人が直近に削除した作業記録を取得する、User の読み取り専用プロパティ lastDeletedRecord の仮入口です。
- * @param user 直近に削除した記録を調べる利用者。
- * @returns 直近に削除した作業記録。ない場合は null。
- * @throws 常に仮入口であることを示すエラー。
- */
-const lastDeletedRecordOf: (user: User) => TimeRecord | null = () => { throw new Error('直近に削除した記録の仮入口') }

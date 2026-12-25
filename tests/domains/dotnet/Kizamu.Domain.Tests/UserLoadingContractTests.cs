@@ -12,7 +12,7 @@ public sealed class UserLoadingContractTests
     static readonly DateTimeOffset 終了時刻 = DateTimeOffset.Parse("2026-08-01T10:00:00Z");
 
     /// <summary>削除した記録を、削除を要求した側が控えていなくても利用者から取得できることを確かめます。</summary>
-    [Fact(Skip = "[利用者の読み込み 1] 直近に削除した記録を取得する例に着手するときに、仮入口を User の公開プロパティへ置き換えて解除します。")]
+    [Fact]
     public void 記録を削除すると直近に削除した記録としてその記録を取得できます()
     {
         var tested = new User("user-a");
@@ -64,7 +64,7 @@ public sealed class UserLoadingContractTests
     }
 }
 
-/// <summary>未実装の、利用者の組み立てと直近に削除した記録の取得の仮入口です。公開APIの提案であり実装ではありません。</summary>
+/// <summary>未実装の、利用者の組み立ての仮入口です。公開APIの提案であり実装ではありません。</summary>
 static class UserLoadingProposals
 {
     /// <summary>保存した内容から利用者を組み立てる、User のコンストラクターの仮入口です。</summary>
@@ -75,13 +75,4 @@ static class UserLoadingProposals
     /// <returns>保存した内容を持つ利用者。</returns>
     /// <exception cref="NotImplementedException">仮入口のため常に送出します。</exception>
     public static User Load(string id, IReadOnlyList<Project> projects, IReadOnlyList<TimeRecord> records, TimeRecord? lastDeletedRecord) => throw new NotImplementedException();
-
-    /// <summary>利用者に追加する公開プロパティの仮入口です。</summary>
-    /// <param name="self">直近に削除した記録を調べる利用者。</param>
-    extension(User self)
-    {
-        /// <summary>本人が直近に削除した作業記録を取得する仮入口です。ない場合は null とします。</summary>
-        /// <exception cref="NotImplementedException">仮入口のため常に送出します。</exception>
-        public TimeRecord? LastDeletedRecord => throw new NotImplementedException();
-    }
 }

@@ -23,8 +23,8 @@ public sealed record User(string Id)
     /// <summary>本人の作業記録。</summary>
     readonly List<TimeRecord> records = [];
 
-    /// <summary>本人が直近に削除した作業記録を保持します。次の削除で置き換えられ、元に戻すと null に戻ります。未削除の場合も null です。</summary>
-    TimeRecord? lastDeletedRecord;
+    /// <summary>本人が直近に削除した作業記録を取得します。次の削除で置き換えられ、元に戻すと null に戻ります。未削除の場合も null です。</summary>
+    public TimeRecord? LastDeletedRecord { get; private set; }
 
     /// <summary>本人の作業記録を取得します。</summary>
     /// <returns>本人の作業記録の一覧。</returns>
@@ -65,7 +65,7 @@ public sealed record User(string Id)
     public void DeleteRecord(TimeRecord record)
     {
         records.RemoveAt(IndexOfOwnRecord(record));
-        lastDeletedRecord = record;
+        LastDeletedRecord = record;
     }
 
     /// <summary>直近に削除した本人の作業記録を、削除前の識別子・時刻・所属を保って本人の一覧に戻します。</summary>
@@ -75,14 +75,14 @@ public sealed record User(string Id)
     /// <exception cref="RecordOverlapException">同じプロジェクトの記録と時間が重なる場合。</exception>
     public void RestoreRecord(TimeRecord record)
     {
-        if (record != lastDeletedRecord)
+        if (record != LastDeletedRecord)
             throw new RecordNotRestorableException();
         if (record.Project is not null && records.Any(
             other => other.Project == record.Project && record.OverlapsInTime(other)))
             throw new RecordOverlapException();
 
         records.Add(record);
-        lastDeletedRecord = null;
+        LastDeletedRecord = null;
     }
 
     /// <summary>本人の作業記録の一覧内の位置を取得します。</summary>

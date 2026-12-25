@@ -10,8 +10,8 @@ export class User {
   /** 本人の作業記録。 */
   private readonly records: TimeRecord[] = []
 
-  /** 本人が直近に削除した作業記録。次の削除で置き換えられ、元に戻すと null に戻る。未削除の場合も null。 */
-  private lastDeletedRecord: TimeRecord | null = null
+  /** 公開する lastDeletedRecord の値。 */
+  private deletedRecord: TimeRecord | null = null
 
   /**
    * 利用者別のプロジェクトと記録を照合するための利用者を作成します。
@@ -30,6 +30,12 @@ export class User {
    * @returns 本人の作業記録。
    */
   timeRecords(): readonly TimeRecord[] { return this.records }
+
+  /**
+   * 本人が直近に削除した作業記録を取得します。次の削除で置き換えられ、元に戻すと null に戻ります。
+   * @returns 直近に削除した作業記録。未削除の場合や元に戻した後は null。
+   */
+  get lastDeletedRecord(): TimeRecord | null { return this.deletedRecord }
 
   /**
    * 本人の作業記録を開始します。
@@ -69,7 +75,7 @@ export class User {
    */
   deleteRecord(record: TimeRecord): void {
     this.records.splice(this.indexOfOwnRecord(record), 1)
-    this.lastDeletedRecord = record
+    this.deletedRecord = record
   }
 
   /**
@@ -85,13 +91,13 @@ export class User {
    * @throws RecordOverlapError 同じプロジェクトの記録と時間が重なる場合。
    */
   restoreRecord(record: TimeRecord): void {
-    if (record !== this.lastDeletedRecord) throw new RecordNotRestorableError()
+    if (record !== this.deletedRecord) throw new RecordNotRestorableError()
     const project = record.project
     if (project !== undefined && this.records.some(
       other => other.project?.isSameAs(project) && record.overlapsInTime(other),
     )) throw new RecordOverlapError()
     this.records.push(record)
-    this.lastDeletedRecord = null
+    this.deletedRecord = null
   }
 
   /**
