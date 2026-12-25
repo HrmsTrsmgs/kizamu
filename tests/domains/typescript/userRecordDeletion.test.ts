@@ -223,8 +223,7 @@ describe('利用者による記録の削除と復元', () => {
     tested.timeRecords().should.toStrictEqual([記録])
   })
 
-  // [記録の削除・利用者 追加5] 復元の対象の確認を重なりの判定より先に行うことを守るテストとして解除します。
-  it.skip('元に戻したプロジェクトの記録をもう一度戻そうとすると重なりではなく対象外として拒否されます', () => {
+  it('元に戻したプロジェクトの記録をもう一度戻そうとすると重なりではなく対象外として拒否されます', () => {
     const 記録 = arrangeEndedRecord(開発)
     tested.deleteRecord(記録)
     tested.restoreRecord(記録)
