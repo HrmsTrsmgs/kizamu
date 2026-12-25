@@ -295,8 +295,7 @@ describe('利用者による記録の削除と復元', () => {
     tested.timeRecords().should.have.deep.members([直前の記録, 重なる記録, 直後の記録])
   })
 
-  // [記録の削除・利用者 追加12] 重なりの拒否で復元の対象が変わらないことを守るテストとして解除します。
-  it.skip('重なりで復元を拒否された記録は重なる記録を削除した記録の開始時刻で終了すると元に戻せます', () => {
+  it('重なりで復元を拒否された記録は重なる記録を削除した記録の開始時刻で終了すると元に戻せます', () => {
     const 削除した記録 = arrangeEndedRecord(開発)
     tested.deleteRecord(削除した記録)
     const 重なる記録 = tested.startRecording(直前の記録の開始時刻, 開発)
