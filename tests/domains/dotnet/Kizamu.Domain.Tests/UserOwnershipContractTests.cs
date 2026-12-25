@@ -48,6 +48,19 @@ public sealed class UserOwnershipContractTests
         Assert.Empty(user.TimeRecords());
     }
 
+    /// <summary>登録したプロジェクトがある利用者でも、他の利用者のプロジェクトでは記録を開始できないことを確かめます。</summary>
+    [Fact]
+    public void 自分のプロジェクトがあっても他の利用者のプロジェクトでは記録を開始できません()
+    {
+        var user = new User("user-a");
+        user.RegisterProject("開発");
+        var project = new User("user-b").RegisterProject("開発");
+
+        Assert.Throws<ProjectNotOwnedException>(() => user.StartRecording(StartedAt, project));
+
+        Assert.Empty(user.TimeRecords());
+    }
+
     /// <summary>登録時とは別のインスタンスでも、識別子が一致すれば本人のプロジェクトとして記録を開始できることを確かめます。</summary>
     [Fact]
     public void 読み込み直した本人のプロジェクトでも記録を開始できます()

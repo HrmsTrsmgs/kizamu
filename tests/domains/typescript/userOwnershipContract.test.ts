@@ -34,6 +34,16 @@ it('[利用者所有 3] 他の利用者のプロジェクトでは記録を開�
   expect(user.timeRecords()).toEqual([])
 })
 
+it('自分のプロジェクトがあっても他の利用者のプロジェクトでは記録を開始できません', () => {
+  const user = new User('user-a')
+  user.registerProject('開発')
+  const project = new User('user-b').registerProject('開発')
+
+  expect(() => user.startRecording(startedAt, project)).toThrow(ProjectNotOwnedError)
+
+  expect(user.timeRecords()).toEqual([])
+})
+
 // [プロジェクトの同一性 4] 本人のプロジェクトかどうかを識別子で確認する例に着手するときに解除します。
 it.skip('読み込み直した本人のプロジェクトでも記録を開始できます', () => {
   const user = new User('user-a')
