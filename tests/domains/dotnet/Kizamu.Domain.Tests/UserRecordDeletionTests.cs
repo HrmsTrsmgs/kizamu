@@ -457,6 +457,20 @@ public sealed class UserRecordDeletionTests
         tested.TimeRecords().Should().BeEquivalentTo([削除した記録, 開発の記録]);
     }
 
+    /// <summary>重なる記録の所属が別のインスタンスでも、識別子が一致すれば同じプロジェクトの重なりとして復元を拒否することを確かめます。</summary>
+    [Fact]
+    public void 読み込み直した同じプロジェクトの記録と時間が重なる場合は元に戻せません()
+    {
+        var 削除した記録 = Arrange終了済みの記録(開発);
+        tested.DeleteRecord(削除した記録);
+        var 重なる記録 = tested.StartRecording(記録の途中の時刻, new Project("開発", 開発.Id!));
+
+        var 操作 = () => tested.RestoreRecord(削除した記録);
+
+        操作.Should().ThrowExactly<RecordOverlapException>();
+        tested.TimeRecords().Should().Equal(重なる記録);
+    }
+
     /// <summary>開始時刻から終了時刻までの、本人の終了済みの記録を用意します。</summary>
     /// <param name="project">記録の所属先。省略時はプロジェクト未指定です。</param>
     /// <returns>本人の一覧にある終了済みの記録。</returns>

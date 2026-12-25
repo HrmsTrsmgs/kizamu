@@ -148,6 +148,20 @@ public sealed class UserRepositoryContractTests
         restored.Projects.Select(project => project.Name).Should().BeEquivalentTo(["開発", "調査"]);
     }
 
+    /// <summary>削除した記録を保存すると別のセッションで取り出した本人でも直近に削除した記録として取得できます</summary>
+    [Fact(Skip = "[利用者保存 8] この例の Red 着手時に仮入口を対象の保存・復元操作へ置き換えて解除します。")]
+    public async Task 削除した記録を保存すると別のセッションで取り出した本人でも直近に削除した記録として取得できます()
+    {
+        var fixture = CreateFixture();
+        var session = fixture.OpenSession();
+        var user = await session.GetAsync("user-a");
+        var record = user.EndRecording(user.StartRecording(StartedAt, user.RegisterProject("開発")), EndedAt);
+        user.DeleteRecord(record);
+        Assert.True(await session.SaveAsync(user));
+        var loaded = await fixture.OpenSession().GetAsync("user-a");
+        loaded.LastDeletedRecord.Should().Be(record);
+    }
+
     /// <summary>共有ストアと独立したセッションを用意するテスト用仮入口です。</summary>
     /// <returns>共有ストアを用意するテスト用の仮の準備。</returns>
     /// <exception cref="NotImplementedException">仮入口のため常に送出します。</exception>
@@ -183,6 +197,8 @@ interface IUserStateProposal
     IReadOnlyList<Project> Projects { get; }
     /// <summary>本人の記録です。</summary>
     IReadOnlyList<TimeRecord> TimeRecords { get; }
+    /// <summary>本人が直近に削除した記録です。ない場合は null です。</summary>
+    TimeRecord? LastDeletedRecord { get; }
     /// <summary>本人のプロジェクトを登録します。</summary>
     /// <param name="name">登録する名前。</param>
     /// <returns>登録したプロジェクトの仮の戻り値。</returns>
@@ -197,6 +213,9 @@ interface IUserStateProposal
     /// <param name="at">終了時刻。</param>
     /// <returns>終了した記録の仮の戻り値。</returns>
     TimeRecord EndRecording(TimeRecord record, DateTimeOffset at);
+    /// <summary>本人の記録を一覧から削除し、直近に削除した記録として保持します。</summary>
+    /// <param name="record">削除する本人の記録。</param>
+    void DeleteRecord(TimeRecord record);
 }
 /// <summary>保存失敗を表す仮の例外です。</summary>
 sealed class SaveRejectedException : Exception;

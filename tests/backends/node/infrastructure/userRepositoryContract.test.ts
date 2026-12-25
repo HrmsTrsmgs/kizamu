@@ -118,6 +118,17 @@ it.skip('[利用者保存 7] 同じ状態から異なる変更を保存すると
   expect(restored.projects.map(project => project.name)).toEqual(expect.arrayContaining(['開発', '調査']))
 })
 
+it.skip('[利用者保存 8] 削除した記録を保存すると別のセッションで取り出した本人でも直近に削除した記録として取得できます（次の Red 着手時に仮入口を切替）', async () => {
+  const fixture = createFixture()
+  const session = fixture.openSession()
+  const user = await session.getAsync('user-a')
+  const record = user.endRecording(user.startRecording(startedAt, user.registerProject('開発')), endedAt)
+  user.deleteRecord(record)
+  expect(await session.saveAsync(user)).toBe(true)
+  const loaded = await fixture.openSession().getAsync('user-a')
+  expect(loaded.lastDeletedRecord).toStrictEqual(record)
+})
+
 /** 共有ストアと失敗注入のテスト準備です。 */
 interface UserStoreFixture {
   /** @returns 共有ストアに接続する独立した仮のセッション。 */
@@ -147,6 +158,8 @@ interface UserStateProposal {
   readonly projects: readonly Project[]
   /** 本人の記録。 */
   readonly timeRecords: readonly TimeRecord[]
+  /** 本人が直近に削除した記録。ない場合は null。 */
+  readonly lastDeletedRecord: TimeRecord | null
   /**
    * プロジェクトを登録します。
    * @param name 登録する名前。
@@ -167,6 +180,11 @@ interface UserStateProposal {
    * @returns 終了した記録の仮の戻り値。
    */
   endRecording(record: TimeRecord, at: Temporal.Instant): TimeRecord
+  /**
+   * 本人の記録を一覧から削除し、直近に削除した記録として保持します。
+   * @param record 削除する本人の記録。
+   */
+  deleteRecord(record: TimeRecord): void
 }
 /**
  * 未実装の保存先とセッションを用意するテスト用の仮入口です。

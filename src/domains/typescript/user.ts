@@ -10,14 +10,27 @@ export class User {
   /** 本人の作業記録。 */
   private readonly records: TimeRecord[] = []
 
-  /** 本人が直近に削除した作業記録。次の削除で置き換えられ、元に戻すと null に戻る。未削除の場合も null。 */
-  private lastDeletedRecord: TimeRecord | null = null
+  /** 公開する lastDeletedRecord の値。 */
+  private deletedRecord: TimeRecord | null
 
   /**
    * 利用者別のプロジェクトと記録を照合するための利用者を作成します。
+   * 保存したプロジェクト・記録・直近に削除した記録を指定すると、それらを持つ利用者を組み立てます。
    * @param id 同じ利用者を複数の操作にまたがって識別する値。
+   * @param projects 本人が登録したプロジェクト。省略時は空。
+   * @param records 本人の一覧にある作業記録。省略時は空。
+   * @param lastDeletedRecord 本人が直近に削除した作業記録。省略時は null。
    */
-  constructor(readonly id: string) {}
+  constructor(
+    readonly id: string,
+    projects: readonly Project[] = [],
+    records: readonly TimeRecord[] = [],
+    lastDeletedRecord: TimeRecord | null = null,
+  ) {
+    this.registeredProjects.push(...projects)
+    this.records.push(...records)
+    this.deletedRecord = lastDeletedRecord
+  }
 
   /**
    * 本人が登録したプロジェクトの一覧を取得します。
@@ -32,13 +45,21 @@ export class User {
   timeRecords(): readonly TimeRecord[] { return this.records }
 
   /**
+   * 本人が直近に削除した作業記録を取得します。次の削除で置き換えられ、元に戻すと null に戻ります。
+   * @returns 直近に削除した作業記録。未削除の場合や元に戻した後は null。
+   */
+  get lastDeletedRecord(): TimeRecord | null { return this.deletedRecord }
+
+  /**
    * 本人の作業記録を開始します。
    * @param at 開始時刻。
-   * @param project 本人の所属先。省略時は未指定。
+   * @param project 本人の所属先。保存済みの識別子で照合するため、読み込み直して別のインスタンスになったものも指定できます。省略時は未指定。
    * @returns 開始した作業記録。
+   * @throws ProjectNotOwnedError プロジェクトが本人に属していない場合。
    */
   startRecording(at: Temporal.Instant, project?: Project): TimeRecord {
-    if (project && !this.registeredProjects.includes(project)) throw new ProjectNotOwnedError()
+    if (project && !this.registeredProjects.some(registered => registered.isSameAs(project)))
+      throw new ProjectNotOwnedError()
     const record = new TimeRecord(Math.random().toString(36), at, null, project)
     this.records.push(record)
     return record
@@ -67,7 +88,7 @@ export class User {
    */
   deleteRecord(record: TimeRecord): void {
     this.records.splice(this.indexOfOwnRecord(record), 1)
-    this.lastDeletedRecord = record
+    this.deletedRecord = record
   }
 
   /**
@@ -83,12 +104,13 @@ export class User {
    * @throws RecordOverlapError 同じプロジェクトの記録と時間が重なる場合。
    */
   restoreRecord(record: TimeRecord): void {
-    if (record !== this.lastDeletedRecord) throw new RecordNotRestorableError()
-    if (record.project !== undefined && this.records.some(
-      other => other.project === record.project && record.overlapsInTime(other),
+    if (record !== this.deletedRecord) throw new RecordNotRestorableError()
+    const project = record.project
+    if (project !== undefined && this.records.some(
+      other => other.project?.isSameAs(project) && record.overlapsInTime(other),
     )) throw new RecordOverlapError()
     this.records.push(record)
-    this.lastDeletedRecord = null
+    this.deletedRecord = null
   }
 
   /**

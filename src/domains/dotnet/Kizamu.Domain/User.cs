@@ -4,6 +4,23 @@ namespace Kizamu.Domain;
 /// <param name="Id">利用者の識別子。</param>
 public sealed record User(string Id)
 {
+    /// <summary>保存したプロジェクト・作業記録・直近に削除した記録を持つ利用者を組み立てます。</summary>
+    /// <param name="id">利用者の識別子。</param>
+    /// <param name="projects">本人が登録したプロジェクト。</param>
+    /// <param name="records">本人の一覧にある作業記録。</param>
+    /// <param name="lastDeletedRecord">本人が直近に削除した作業記録。ない場合は null。</param>
+    public User(
+        string id,
+        IReadOnlyList<Project> projects,
+        IReadOnlyList<TimeRecord> records,
+        TimeRecord? lastDeletedRecord)
+        : this(id)
+    {
+        this.projects.AddRange(projects);
+        this.records.AddRange(records);
+        LastDeletedRecord = lastDeletedRecord;
+    }
+
     /// <summary>本人が登録したプロジェクトを保持します。</summary>
     readonly List<Project> projects = [];
 
@@ -23,8 +40,8 @@ public sealed record User(string Id)
     /// <summary>本人の作業記録。</summary>
     readonly List<TimeRecord> records = [];
 
-    /// <summary>本人が直近に削除した作業記録を保持します。次の削除で置き換えられ、元に戻すと null に戻ります。未削除の場合も null です。</summary>
-    TimeRecord? lastDeletedRecord;
+    /// <summary>本人が直近に削除した作業記録を取得します。次の削除で置き換えられ、元に戻すと null に戻ります。未削除の場合も null です。</summary>
+    public TimeRecord? LastDeletedRecord { get; private set; }
 
     /// <summary>本人の作業記録を取得します。</summary>
     /// <returns>本人の作業記録の一覧。</returns>
@@ -32,8 +49,9 @@ public sealed record User(string Id)
 
     /// <summary>本人の作業記録を開始します。</summary>
     /// <param name="at">開始時刻。</param>
-    /// <param name="project">本人の所属先。未指定の場合は null。</param>
+    /// <param name="project">本人の所属先。保存済みの識別子で照合するため、読み込み直して別のインスタンスになったものも指定できます。未指定の場合は null。</param>
     /// <returns>開始した作業記録。</returns>
+    /// <exception cref="ProjectNotOwnedException">プロジェクトが本人に属していません。</exception>
     public TimeRecord StartRecording(DateTimeOffset at, Project? project = null)
     {
         if (project is not null && !projects.Contains(project))
@@ -64,7 +82,7 @@ public sealed record User(string Id)
     public void DeleteRecord(TimeRecord record)
     {
         records.RemoveAt(IndexOfOwnRecord(record));
-        lastDeletedRecord = record;
+        LastDeletedRecord = record;
     }
 
     /// <summary>直近に削除した本人の作業記録を、削除前の識別子・時刻・所属を保って本人の一覧に戻します。</summary>
@@ -74,14 +92,14 @@ public sealed record User(string Id)
     /// <exception cref="RecordOverlapException">同じプロジェクトの記録と時間が重なる場合。</exception>
     public void RestoreRecord(TimeRecord record)
     {
-        if (record != lastDeletedRecord)
+        if (record != LastDeletedRecord)
             throw new RecordNotRestorableException();
         if (record.Project is not null && records.Any(
             other => other.Project == record.Project && record.OverlapsInTime(other)))
             throw new RecordOverlapException();
 
         records.Add(record);
-        lastDeletedRecord = null;
+        LastDeletedRecord = null;
     }
 
     /// <summary>本人の作業記録の一覧内の位置を取得します。</summary>

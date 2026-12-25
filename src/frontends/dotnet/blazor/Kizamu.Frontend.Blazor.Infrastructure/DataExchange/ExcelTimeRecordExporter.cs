@@ -11,10 +11,10 @@ namespace Kizamu.Frontend.Blazor.Infrastructure.DataExchange;
 public static partial class ExcelTimeRecordExporter
 {
     /// <summary>
-    /// 本人の作業記録と登録プロジェクトを、指定された Excel ひな型に書き込みます。プロジェクト表には、登録プロジェクトと作業記録の所属先を、同じインスタンスなら1行にして書き込みます。
+    /// 本人の作業記録と登録プロジェクトを、指定された Excel ひな型に書き込みます。プロジェクト表には、登録プロジェクトと作業記録の所属先を、同じプロジェクトなら1行にして書き込みます。
     /// </summary>
     /// <param name="records">出力する本人の作業記録。</param>
-    /// <param name="registeredProjects">作業記録に使われていないものも含む、本人の登録プロジェクト。作業記録の所属先と同じプロジェクトは、同じインスタンスを渡します。</param>
+    /// <param name="registeredProjects">作業記録に使われていないものも含む、本人の登録プロジェクト。作業記録の所属先と同じプロジェクトは、同じ名前で渡します。</param>
     /// <param name="template">利用者が指定した、Kizamu の項目を持つ Excel ひな型。読み込み位置が先頭にあるストリームを渡します。</param>
     /// <param name="destination">完成したブックの保存先ストリーム。</param>
     /// <exception cref="ArgumentException">
@@ -52,7 +52,7 @@ public static partial class ExcelTimeRecordExporter
     /// プロジェクトにファイル内だけで通用する通し番号を振り、作業記録には所属先の番号を付けます。番号は出力のたびに先頭から振り直します。
     /// </summary>
     /// <param name="timeRecords">番号を付ける作業記録。</param>
-    /// <param name="projects">番号を振るプロジェクト。同じインスタンスは1回だけ含めます。</param>
+    /// <param name="projects">番号を振るプロジェクト。同じプロジェクトは1回だけ含めます。</param>
     /// <returns>番号を振ったプロジェクトと、所属先の番号を付けた作業記録。</returns>
     static (NumberedTimeRecord[] TimeRecords, NumberedProject[] Projects) NumberProjects(
         TimeRecord[] timeRecords,
