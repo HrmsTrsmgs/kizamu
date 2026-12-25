@@ -303,7 +303,7 @@ public sealed class UserRecordDeletionTests
     }
 
     /// <summary>削除の前からあった重なりも、復元を拒否する理由になることを確かめます。</summary>
-    [Fact(Skip = "[記録の削除・利用者 追加6] 削除前からある重なりの拒否を守るテストとして解除します。")]
+    [Fact]
     public void 削除する前から同じプロジェクトの記録と重なっていた記録は元に戻せません()
     {
         var 削除する記録 = Arrange終了済みの記録(開発);
