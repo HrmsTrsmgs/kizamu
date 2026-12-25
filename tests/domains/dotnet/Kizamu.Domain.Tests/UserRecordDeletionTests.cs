@@ -331,7 +331,7 @@ public sealed class UserRecordDeletionTests
     }
 
     /// <summary>削除した記録の時間内に始まり、その後に終わった記録とも重なりになることを確かめます。</summary>
-    [Fact(Skip = "[記録の削除・利用者 追加8] 終了をまたぐ記録との重なりを守るテストとして解除します。")]
+    [Fact]
     public void 削除した記録の終了をまたぐ同じプロジェクトの終了済みの記録がある場合は元に戻せません()
     {
         var 削除した記録 = Arrange終了済みの記録(開発);
