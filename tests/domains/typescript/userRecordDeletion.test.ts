@@ -327,8 +327,7 @@ describe('利用者による記録の削除と復元', () => {
     tested.timeRecords().should.have.deep.members([削除した記録, 直前の記録])
   })
 
-  // [記録の削除・利用者 追加15] 一覧側だけが未指定の重なりを許すことを守るテストとして解除します。
-  it.skip('プロジェクトの記録はプロジェクト未指定の記録と時間が重なっても元に戻せます', () => {
+  it('プロジェクトの記録はプロジェクト未指定の記録と時間が重なっても元に戻せます', () => {
     const 削除した記録 = arrangeEndedRecord(開発)
     tested.deleteRecord(削除した記録)
     const 未指定の記録 = tested.startRecording(記録の途中の時刻)
