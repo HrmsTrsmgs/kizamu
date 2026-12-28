@@ -31,16 +31,28 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'azure/Common.ps1')
+. (Join-Path $PSScriptRoot 'Docker.ps1')
 $config = Read-AzureConfig $ConfigPath
 $infra = Join-Path $PSScriptRoot '../infra/azure'
 if (-not $Preview -and -not $ImageTag) { throw 'デプロイにはImageTagを指定してください。' }
 if ($GoogleClientId -notmatch '^[A-Za-z0-9_.-]+\.apps\.googleusercontent\.com$') { throw '有効なGoogle OAuthクライアントIDを指定してください。' }
 
 $imageDefinitions = Get-AzureImageDefinitions
+$owner = $config.githubRepository.Split('/')[0].ToLowerInvariant()
 if ($UseExistingImages) {
     if (-not $ImageTag) { throw '既存イメージの指定にはImageTagが必要です。' }
-    foreach ($image in $imageDefinitions) {
-        Invoke-Az acr repository show --name $config.registryName --image "$($image.Repository):$ImageTag" --output none
+    $dockerHost = New-DockerHost -Distribution $Distribution
+    $authDir = [IO.Directory]::CreateTempSubdirectory('kizamu-ghcr-').FullName
+    try {
+        @{ auths = @{ 'ghcr.io' = @{} } } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $authDir 'config.json')
+        $dockerAuthDir = Resolve-DockerPath -DockerHost $dockerHost -Path $authDir -RequirePath
+        foreach ($image in $imageDefinitions) {
+            $reference = "ghcr.io/$owner/$($image.Repository):$ImageTag"
+            Invoke-DockerCommand $dockerHost @('--config', $dockerAuthDir, 'manifest', 'inspect', $reference) | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "Dockerが失敗しました: manifest inspect $reference" }
+        }
+    } finally {
+        [IO.Directory]::Delete($authDir, $true)
     }
 }
 
@@ -48,7 +60,7 @@ Invoke-AzureTemplate -Config $config -Template (Join-Path $infra 'foundation.bic
 
 $images = @{}
 if ($ImageTag) {
-    $registry = Invoke-Az acr show --name $config.registryName --query loginServer -o tsv
+    $registry = if ($UseExistingImages -or $Preview) { "ghcr.io/$owner" } else { Invoke-Az acr show --name $config.registryName --query loginServer -o tsv }
     foreach ($image in $imageDefinitions) {
         $images[$image.Key] = "$registry/$($image.Repository):$ImageTag"
     }
