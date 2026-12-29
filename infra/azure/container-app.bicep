@@ -1,16 +1,10 @@
 param location string
 param environmentId string
-param registryServer string
-param pullIdentityId string
 param app object
 
 resource service 'Microsoft.App/containerApps@2025-01-01' = {
   name: app.name
   location: location
-  identity: {
-    type: 'UserAssigned'
-    userAssignedIdentities: { '${pullIdentityId}': {} }
-  }
   properties: {
     environmentId: environmentId
     workloadProfileName: 'Consumption'
@@ -25,7 +19,6 @@ resource service 'Microsoft.App/containerApps@2025-01-01' = {
         allowInsecure: false
         traffic: [{ latestRevision: true, weight: 100 }]
       }
-      registries: [{ server: registryServer, identity: pullIdentityId }]
     }
     template: {
       containers: [

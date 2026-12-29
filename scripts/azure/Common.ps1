@@ -43,7 +43,7 @@ System.Management.Automation.PSCustomObject
 #>
 function Read-AzureConfig([string]$Path) {
     $config = Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json
-    foreach ($field in @('resourceGroup', 'location', 'registryName', 'registrySku', 'environmentName', 'logsName', 'pullIdentityName', 'deploymentIdentityName', 'githubRepository', 'githubEnvironment', 'apps')) {
+    foreach ($field in @('resourceGroup', 'location', 'environmentName', 'logsName', 'deploymentIdentityName', 'githubRepository', 'githubEnvironment', 'apps')) {
         if (-not $config.$field) { throw "構成に $field がありません。" }
     }
     $names = @($config.apps.PSObject.Properties | ForEach-Object { $_.Value.name })
@@ -65,6 +65,38 @@ function Get-AzureImageDefinitions {
         @{ Key = 'blazor'; Repository = 'kizamu-web'; Dockerfile = 'src/frontends/dotnet/blazor/Dockerfile'; PreviewAppKey = 'blazorAspnet'; RequiresGoogleClientId = $true },
         @{ Key = 'react'; Repository = 'kizamu-react'; Dockerfile = 'src/frontends/typescript/react/Dockerfile'; PreviewAppKey = 'reactAspnet'; RequiresGoogleClientId = $true }
     )
+}
+
+<#
+.SYNOPSIS
+配布イメージのキーに対応するGHCR参照名を返します。
+.PARAMETER Config
+GitHubリポジトリを含む配布構成。
+.PARAMETER ImageTag
+各イメージに付けるタグ。
+.OUTPUTS
+System.Collections.Hashtable
+配布イメージのキーをGHCR参照名に対応付けた表。
+#>
+function Get-AzureImageReferences($Config, [string]$ImageTag) {
+    $owner = $Config.githubRepository.Split('/')[0].ToLowerInvariant()
+    $references = @{}
+    foreach ($image in (Get-AzureImageDefinitions)) {
+        $references[$image.Key] = "ghcr.io/$owner/$($image.Repository):$ImageTag"
+    }
+    $references
+}
+
+<#
+.SYNOPSIS
+指定ディレクトリにGHCRの空のDocker認証設定を書き込みます。
+.PARAMETER Directory
+作成済みのDocker設定用ディレクトリ。
+.NOTES
+config.jsonを上書きします。ディレクトリの作成と削除は呼び出し元が管理します。
+#>
+function Write-EmptyGhcrDockerConfig([string]$Directory) {
+    @{ auths = @{ 'ghcr.io' = @{} } } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $Directory 'config.json')
 }
 
 <#

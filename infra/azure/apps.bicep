@@ -7,13 +7,6 @@ param googleClientId string
 resource environment 'Microsoft.App/managedEnvironments@2025-01-01' existing = {
   name: config.environmentName
 }
-resource registry 'Microsoft.ContainerRegistry/registries@2025-11-01' existing = {
-  name: config.registryName
-}
-resource pullIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' existing = {
-  name: config.pullIdentityName
-}
-
 var databaseDirectory = '/data'
 var databasePath = '${databaseDirectory}/kizamu.db'
 
@@ -70,8 +63,6 @@ module services './container-app.bicep' = [for (app, index) in definitions: {
   params: {
     location: config.location
     environmentId: environment.id
-    registryServer: registry.properties.loginServer
-    pullIdentityId: toLower(pullIdentity.id)
     app: union(app, {
       env: app.external ? concat(app.env, [{
         name: app.proxyKey

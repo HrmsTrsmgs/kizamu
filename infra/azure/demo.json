@@ -1,11 +1,8 @@
 {
   "resourceGroup": "kizamu-demo-rg",
   "location": "japaneast",
-  "registryName": "kizamudemo20261112",
-  "registrySku": "Standard",
   "environmentName": "kizamu-demo-env",
   "logsName": "workspace-kizamudemorgehrm",
-  "pullIdentityName": "kizamu-demo-pull",
   "deploymentIdentityName": "kizamu-demo-github",
   "githubRepository": "HrmsTrsmgs/kizamu",
   "githubEnvironment": "azure-demo",
