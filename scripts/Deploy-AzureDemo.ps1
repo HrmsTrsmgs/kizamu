@@ -38,7 +38,7 @@ if (-not $Preview -and -not $ImageTag) { throw 'デプロイにはImageTagを指
 if ($GoogleClientId -notmatch '^[A-Za-z0-9_.-]+\.apps\.googleusercontent\.com$') { throw '有効なGoogle OAuthクライアントIDを指定してください。' }
 
 $imageDefinitions = Get-AzureImageDefinitions
-$owner = $config.githubRepository.Split('/')[0].ToLowerInvariant()
+$imageReferences = if ($ImageTag) { Get-AzureImageReferences -Config $config -ImageTag $ImageTag }
 if ($UseExistingImages -and -not $ImageTag) { throw '既存イメージの指定にはImageTagが必要です。' }
 if (-not $Preview -and -not $UseExistingImages) {
     & (Join-Path $PSScriptRoot 'Publish-AzureImages.ps1') -ConfigPath $ConfigPath -ImageTag $ImageTag -Distribution $Distribution -GoogleClientId $GoogleClientId
@@ -47,10 +47,10 @@ if ($UseExistingImages -or -not $Preview) {
     $dockerHost = New-DockerHost -Distribution $Distribution
     $authDir = [IO.Directory]::CreateTempSubdirectory('kizamu-ghcr-').FullName
     try {
-        @{ auths = @{ 'ghcr.io' = @{} } } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $authDir 'config.json')
+        Write-EmptyGhcrDockerConfig -Directory $authDir
         $dockerAuthDir = Resolve-DockerPath -DockerHost $dockerHost -Path $authDir -RequirePath
         foreach ($image in $imageDefinitions) {
-            $reference = "ghcr.io/$owner/$($image.Repository):$ImageTag"
+            $reference = $imageReferences[$image.Key]
             Invoke-DockerCommand $dockerHost @('--config', $dockerAuthDir, 'manifest', 'inspect', $reference) | Out-Null
             if ($LASTEXITCODE -ne 0) { throw "Dockerが失敗しました: manifest inspect $reference" }
         }
@@ -61,13 +61,10 @@ if ($UseExistingImages -or -not $Preview) {
 
 Invoke-AzureTemplate -Config $config -Template (Join-Path $infra 'foundation.bicep') -Name 'kizamu-foundation' -Preview:$Preview
 
-$images = @{}
 if ($ImageTag) {
-    $registry = "ghcr.io/$owner"
-    foreach ($image in $imageDefinitions) {
-        $images[$image.Key] = "$registry/$($image.Repository):$ImageTag"
-    }
+    $images = $imageReferences
 } else {
+    $images = @{}
     # プレビューでは現在のイメージを使い、構成だけの差を確認する。
     foreach ($image in $imageDefinitions) {
         $images[$image.Key] = Invoke-Az containerapp show --resource-group $config.resourceGroup --name $config.apps.($image.PreviewAppKey).name --query 'properties.template.containers[0].image' -o tsv

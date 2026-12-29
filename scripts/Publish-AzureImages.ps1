@@ -31,8 +31,8 @@ $ErrorActionPreference = 'Stop'
 $config = Read-AzureConfig $ConfigPath
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $dockerHost = New-DockerHost -Distribution $Distribution
-$registry = "ghcr.io/$($config.githubRepository.Split('/')[0].ToLowerInvariant())"
-$authDir = Join-Path ([IO.Path]::GetTempPath()) ('kizamu-acr-' + [guid]::NewGuid().ToString('N'))
+$imageReferences = Get-AzureImageReferences -Config $config -ImageTag $ImageTag
+$authDir = Join-Path ([IO.Path]::GetTempPath()) ('kizamu-ghcr-' + [guid]::NewGuid().ToString('N'))
 $parent = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd([IO.Path]::DirectorySeparatorChar)
 if ([IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($authDir)) -ne $parent) { throw '認証用一時パスが不正です。' }
 [void][IO.Directory]::CreateDirectory($authDir)
@@ -52,7 +52,7 @@ function Invoke-PublishDocker {
 }
 
 try {
-    @{ auths = @{ 'ghcr.io' = @{} } } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $authDir 'config.json')
+    Write-EmptyGhcrDockerConfig -Directory $authDir
     $dockerRoot = Resolve-DockerPath -DockerHost $dockerHost -Path $root -FailureMessage 'WSLのビルドパスを取得できませんでした。'
     $dockerAuthDir = Resolve-DockerPath -DockerHost $dockerHost -Path $authDir -FailureMessage 'WSLの認証パスを取得できませんでした。' -RequirePath
     $env:GITHUB_TOKEN | Invoke-DockerCommand $dockerHost @(
@@ -62,7 +62,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'レジストリへのサインインに失敗しました。' }
     $environmentNotice = $env:KIZAMU_ENVIRONMENT_NOTICE
     foreach ($image in (Get-AzureImageDefinitions)) {
-        $target = "$registry/$($image.Repository):$ImageTag"
+        $target = $imageReferences[$image.Key]
         $buildArguments = @('build', '--file', "$dockerRoot/$($image.Dockerfile)", '--tag', $target)
         if ($image.RequiresGoogleClientId) {
             $buildArguments += @('--build-arg', "GOOGLE_CLIENT_ID=$GoogleClientId")
