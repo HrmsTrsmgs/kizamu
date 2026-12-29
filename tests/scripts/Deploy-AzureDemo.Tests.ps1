@@ -451,9 +451,9 @@ try {
     $env:GITHUB_ACTOR = $githubActor
     $env:GITHUB_TOKEN = $githubToken
     @{
-        resourceGroup = 'test-group'; location = 'test-location'; registryName = 'test-registry'
-        registrySku = 'test-sku'; environmentName = 'test-env'; logsName = 'test-logs'
-        pullIdentityName = 'test-pull'; deploymentIdentityName = 'test-deploy'
+        resourceGroup = 'test-group'; location = 'test-location'
+        environmentName = 'test-env'; logsName = 'test-logs'
+        deploymentIdentityName = 'test-deploy'
         githubRepository = 'FixtureOwner/test'; githubEnvironment = 'preview'
         apps = @{
             aspnetApi = @{ name = 'aspnet-app' }; nodeApi = @{ name = 'node-app' }

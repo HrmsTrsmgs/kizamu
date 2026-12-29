@@ -139,7 +139,7 @@ Azureの必要なプロバイダー登録とリソースグループ・配布基
 配布基盤を定義したBicepファイル。
 #>
 function Initialize-AzureFoundation($Config, [string]$Template) {
-    foreach ($provider in @('Microsoft.App', 'Microsoft.ContainerRegistry', 'Microsoft.ManagedIdentity', 'Microsoft.OperationalInsights', 'Microsoft.Storage')) {
+    foreach ($provider in @('Microsoft.App', 'Microsoft.ManagedIdentity', 'Microsoft.OperationalInsights', 'Microsoft.Storage')) {
         $state = Invoke-Az provider show --namespace $provider --query registrationState -o tsv
         if ($state -ne 'Registered') { Invoke-Az provider register --namespace $provider --wait --output none }
     }
@@ -149,33 +149,17 @@ function Initialize-AzureFoundation($Config, [string]$Template) {
 
 <#
 .SYNOPSIS
-イメージ取得用のマネージドIDに、指定レジストリのAcrPull権限を付与します。
-.PARAMETER Config
-対象リソースグループとイメージ取得用IDの設定。
-.PARAMETER RegistryId
-権限を付与する対象レジストリのリソースID。
-#>
-function Set-AzurePullPermission($Config, [string]$RegistryId) {
-    $pullPrincipal = Invoke-Az identity show --resource-group $Config.resourceGroup --name $Config.pullIdentityName --query principalId -o tsv
-    Set-Role $pullPrincipal 'AcrPull' $RegistryId
-}
-
-<#
-.SYNOPSIS
-配備用IDに対象リソースグループのContributor、指定レジストリのAcrPushと、指定されたGitHub環境の信頼関係を設定します。
+配備用IDに対象リソースグループのContributorと、指定されたGitHub環境の信頼関係を設定します。
 .PARAMETER Config
 対象リソースグループと配備用IDの設定。
 .PARAMETER Identity
 Azureから取得した配備用マネージドID。
-.PARAMETER RegistryId
-イメージ発行の対象となるレジストリのリソースID。
 .PARAMETER Subject
 確認済みの対象環境に対応するOIDC信頼条件。
 #>
-function Set-AzureDeploymentPermissions($Config, $Identity, [string]$RegistryId, [string]$Subject) {
+function Set-AzureDeploymentPermissions($Config, $Identity, [string]$Subject) {
     $groupId = Invoke-Az group show --name $Config.resourceGroup --query id -o tsv
     Set-Role $Identity.principalId 'Contributor' $groupId
-    Set-Role $Identity.principalId 'AcrPush' $RegistryId
     Invoke-Az identity federated-credential create --resource-group $Config.resourceGroup --identity-name $Config.deploymentIdentityName --name 'github-actions' --issuer 'https://token.actions.githubusercontent.com' --subject $Subject --audiences 'api://AzureADTokenExchange' --output none
 }
 
@@ -205,17 +189,14 @@ $environmentSetup = Get-EnvironmentSetup $config
 if ($Preview) {
     Invoke-AzureTemplate -Config $config -Template $foundation -Name 'kizamu-foundation' -Preview
     Write-Host "初回セットアップの信頼条件: $subject"
-    Write-Host '権限: pull用IDにレジストリのAcrPull、CI用IDに対象グループのContributorとレジストリのAcrPush。'
+    Write-Host '権限: CI用IDに対象グループのContributor。'
     Write-Host 'GitHub Environmentはmainからのデプロイに限定し、Azureの識別子3件を変数へ設定します。'
     return
 }
 
 Initialize-GitHubEnvironment $environmentSetup
 Initialize-AzureFoundation $config $foundation
-$registryId = Invoke-Az acr show --name $config.registryName --query id -o tsv
-Set-AzurePullPermission $config $registryId
-
 $identity = Invoke-Az identity create --resource-group $config.resourceGroup --name $config.deploymentIdentityName --location $config.location -o json | ConvertFrom-Json
-Set-AzureDeploymentPermissions $config $identity $registryId $subject
+Set-AzureDeploymentPermissions $config $identity $subject
 Set-GitHubAzureVariables $config $identity
 Write-Host 'AzureとGitHubの初回セットアップが完了しました。'

@@ -43,7 +43,7 @@ System.Management.Automation.PSCustomObject
 #>
 function Read-AzureConfig([string]$Path) {
     $config = Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json
-    foreach ($field in @('resourceGroup', 'location', 'registryName', 'registrySku', 'environmentName', 'logsName', 'pullIdentityName', 'deploymentIdentityName', 'githubRepository', 'githubEnvironment', 'apps')) {
+    foreach ($field in @('resourceGroup', 'location', 'environmentName', 'logsName', 'deploymentIdentityName', 'githubRepository', 'githubEnvironment', 'apps')) {
         if (-not $config.$field) { throw "構成に $field がありません。" }
     }
     $names = @($config.apps.PSObject.Properties | ForEach-Object { $_.Value.name })

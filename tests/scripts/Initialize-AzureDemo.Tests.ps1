@@ -153,19 +153,15 @@ function Expect-Role([string]$Principal, [string]$Role, [string]$Scope, [bool]$E
 必要なプロバイダー登録が全て済んでいるケースならtrue。
 #>
 function Expect-AzureSetup([bool]$ExistingRoles, [bool]$Registered) {
-    foreach ($provider in @('Microsoft.App', 'Microsoft.ContainerRegistry', 'Microsoft.ManagedIdentity', 'Microsoft.OperationalInsights', 'Microsoft.Storage')) {
+    foreach ($provider in @('Microsoft.App', 'Microsoft.ManagedIdentity', 'Microsoft.OperationalInsights', 'Microsoft.Storage')) {
         Expect-Cli "az provider show --namespace $provider --query registrationState -o tsv" ($Registered ? 'Registered' : 'NotRegistered')
         if (-not $Registered) { Expect-Cli "az provider register --namespace $provider --wait --output none" }
     }
     Expect-Cli 'az group create --name test-group --location test-location --output none'
     Expect-Cli 'az deployment group create --resource-group test-group --name kizamu-foundation --template-file <foundation> --parameters <json> --mode Incremental --output none'
-    Expect-Cli 'az acr show --name test-registry --query id -o tsv' 'registry-id'
-    Expect-Cli 'az identity show --resource-group test-group --name test-pull --query principalId -o tsv' 'pull-principal'
-    Expect-Role 'pull-principal' 'AcrPull' 'registry-id' $ExistingRoles
     Expect-Cli 'az identity create --resource-group test-group --name test-deploy --location test-location -o json' '{"principalId":"deploy-principal","clientId":"client-id"}'
     Expect-Cli 'az group show --name test-group --query id -o tsv' 'group-id'
     Expect-Role 'deploy-principal' 'Contributor' 'group-id' $ExistingRoles
-    Expect-Role 'deploy-principal' 'AcrPush' 'registry-id' $ExistingRoles
     Expect-Cli 'az identity federated-credential create --resource-group test-group --identity-name test-deploy --name github-actions --issuer https://token.actions.githubusercontent.com --subject repo:example/test:environment:ci%3Ademo --audiences api://AzureADTokenExchange --output none'
     Expect-Cli 'az account show --query {subscription:id,tenant:tenantId} -o json' '{"subscription":"subscription-id","tenant":"tenant-id"}'
     Expect-Cli "gh variable set AZURE_CLIENT_ID --repo $repository --env $environment --body client-id"
@@ -208,9 +204,9 @@ function Invoke-Setup([switch]$Preview, [string]$ExpectedError) {
 $configPath = [IO.Path]::GetTempFileName()
 try {
     @{
-        resourceGroup = 'test-group'; location = 'test-location'; registryName = 'test-registry'
-        registrySku = 'test-sku'; environmentName = 'test-env'; logsName = 'test-logs'
-        pullIdentityName = 'test-pull'; deploymentIdentityName = 'test-deploy'
+        resourceGroup = 'test-group'; location = 'test-location'
+        environmentName = 'test-env'; logsName = 'test-logs'
+        deploymentIdentityName = 'test-deploy'
         githubRepository = $repository; githubEnvironment = $environment
         apps = @{
             a = @{ name = 'a' }; b = @{ name = 'b' }; c = @{ name = 'c' }
@@ -239,6 +235,9 @@ try {
         Expect-Environment $case.Status $case.Environment $case.Policies
         Expect-Cli "az deployment group what-if --resource-group test-group --template-file <foundation> --parameters <json> --no-pretty-print --query changes[?changeType!='Ignore'].{resource:resourceId,change:changeType,properties:delta[].path} -o json" 'preview-result'
         $output = @(Invoke-Setup -Preview)
+        if (($output -join "`n") -notlike '*権限: CI用IDに対象グループのContributor。*' -or ($output -join "`n") -match 'AcrPull|AcrPush') {
+            throw 'プレビューの権限案内が異なります。'
+        }
         if ($output -notcontains 'preview-result' -or ($output -join "`n") -notlike "*初回セットアップの信頼条件: $($case.Subject)*") {
             throw 'プレビューの出力または信頼条件が異なります。'
         }

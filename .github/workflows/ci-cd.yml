@@ -42,6 +42,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./tests/scripts/AzurePersistence.Tests.ps1
           pwsh -NoProfile -File ./tests/scripts/Initialize-AzureDemo.Tests.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pwsh -NoProfile -File ./tests/scripts/Deploy-AzureDemo.Tests.ps1
 
   deploy:
     needs: verify
@@ -55,6 +57,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
+      packages: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -69,9 +72,15 @@ jobs:
         run: |
           az bicep install --version $env:BICEP_VERSION
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Configure environment, publish images and deploy
+      - name: Publish images to GHCR
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+          KIZAMU_ENVIRONMENT_NOTICE: ${{ vars.KIZAMU_ENVIRONMENT_NOTICE }}
+        run: ./scripts/Publish-AzureImages.ps1 -ImageTag $env:GITHUB_SHA -GoogleClientId $env:GOOGLE_CLIENT_ID
+      - name: Verify public images and deploy
         shell: pwsh
         env:
           GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
-          KIZAMU_ENVIRONMENT_NOTICE: ${{ vars.KIZAMU_ENVIRONMENT_NOTICE }}
-        run: ./scripts/Deploy-AzureDemo.ps1 -ImageTag $env:GITHUB_SHA
+        run: ./scripts/Deploy-AzureDemo.ps1 -ImageTag $env:GITHUB_SHA -UseExistingImages

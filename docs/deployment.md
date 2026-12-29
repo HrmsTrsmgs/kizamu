@@ -6,7 +6,7 @@
 
 - PRではnpmのlint・build・testと.NETのbuild・test、Bicepのコンパイルを実行する。コンパイル後、架空のIDによるローカルのスナップショット検証でDBパス・マウント・共有の構造を確認し、再デプロイ前後の共有IDと共有直下のSQLiteファイル名を照合し、マウント設定の条件を検査する。Azureでの動作検証ではない。
 - mainへのpushとmainを選んだ手動実行では、検証成功後にAzureへデプロイする。
-- レジストリ、ログ、Container Apps環境、取得用IDを構成し、4種類のイメージをコミットSHAで登録する。
+- GitHub Container Registry（GHCR）へ4種類のイメージをコミットSHAで発行する。匿名で4件のマニフェストを取得できたら、Azureの基盤とContainer Appsを配備する。
 - ReactとBlazorの各イメージを二つの画面へ配置する。画面の接続先は環境変数で固定し、APIは各実装につき1サービスとする。
 - 画面はHTTPSで公開し、APIのingressは環境内に限定する。画面の `/api` 中継は外部から利用できる。
 - 最後に4画面のHTTP応答とAPI healthを確認する。失敗はworkflowの失敗となる。デプロイ全体の自動ロールバックは行わない。
@@ -17,9 +17,9 @@
 
 ## 設定ファイル
 
-`infra/azure/demo.json` に配置先のリソース名、リージョン、SKU、各アプリのCPU・メモリ・最小レプリカ数を置く。現在のリソース名を指定しているため、既存URLを引き継ぐ。
+`infra/azure/demo.json` に配置先のリソース名、リージョン、各アプリのCPU・メモリ・最小レプリカ数を置く。現在のリソース名を指定しているため、既存URLを引き継ぐ。
 
-環境を作り直す場合はこのJSONを変更する。レジストリ名にはAzure全体で一意の値が必要になる。別のGitHub Environment名を選ぶときは、workflowの `environment` と `concurrency.group` も合わせる。
+環境を作り直す場合はこのJSONを変更する。GHCRの名前空間には `githubRepository` の所有者名を小文字にして使う。別のGitHub Environment名を選ぶときは、workflowの `environment` と `concurrency.group` も合わせる。
 
 サブスクリプションID・テナントID・CI用IDと、既存のGoogle OAuth WebクライアントIDはGitHub Environmentの変数として設定する。パスワードや接続文字列をJSONへ書かない。テンプレートはIncrementalモードで配置し、対象グループ内の別リソースを削除しない。
 
@@ -45,8 +45,8 @@ az bicep install --version v0.49.2
 
 | 対象 | 権限・設定 |
 | --- | --- |
-| コンテナのイメージ取得用ID | 対象レジストリのAcrPull |
-| CI用のマネージドID | 対象リソースグループのContributor、対象レジストリのAcrPush |
+| GitHub Actionsの配備ジョブ | `packages: write`。発行ステップの環境変数にのみ `GITHUB_TOKEN` を渡す |
+| CI用のマネージドID | 対象リソースグループのContributor |
 | CI用IDのフェデレーション | このリポジトリの `azure-demo` EnvironmentのOIDC subject |
 | GitHub Environment | mainブランチのみ許可 |
 | Environment変数 | `AZURE_CLIENT_ID`、`AZURE_TENANT_ID`、`AZURE_SUBSCRIPTION_ID` |
@@ -60,6 +60,13 @@ az bicep install --version v0.49.2
 OIDC subjectはGitHubの現在設定から取得する。所有者・リポジトリIDを含む形式にも対応する。独自にカスタマイズしたsubjectは自動で変更しない。[GitHubのOIDC設定](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-azure)、[subject形式](https://docs.github.com/en/actions/reference/security/oidc)
 
 初回セットアップ後、workflowがmainへ入ると自動デプロイを開始できる。新規環境の6サービスは最初のデプロイで作成される。
+
+## 公開イメージへの切り替え
+
+1. 発行先は `ghcr.io/<owner>/<イメージ名>:<コミットSHA>`。APIは `kizamu-api` と `kizamu-node-api`、画面は `kizamu-web` と `kizamu-react`。公開前に同名パッケージの所有者・既存バージョンと、イメージの内容・履歴を確認する。画面に埋め込むGoogleクライアントIDと環境注記は公開される。秘密情報や個人データを含めない。
+2. [GHCRの初回発行](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)では新規パッケージは既定で非公開になる。この状態では匿名照合でジョブが停止し、Azureの配備は始まらない。公開を承認した4件だけGitHubの各パッケージの設定からPublicにする。[公開すると非公開には戻せない](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility)。
+3. 同じSHAで下記の `-UseExistingImages` を実行すれば、再ビルドせずに照合から再開できる。6サービスの実行イメージ、4画面とAPIの疎通、ログイン、両APIの記録保持を確認する。復旧に使えるのは4件が公開済みのタグ。画面に組み込んだGoogleクライアントIDと配備時のIDも合わせる。
+4. [Incrementalモード](https://learn.microsoft.com/en-us/azure/azure-resource-manager/templates/deployment-modes)では、以前のAzure Container Registry（ACR）や取得用IDは残る。ACRの費用は切り替えだけでは止まらない。旧revision、ほかの利用先、復旧に必要なイメージを確認し、旧権限・取得用ID・ACRの削除は別途判断する。リソースグループやファイル共有は削除しない。
 
 ## 手動デプロイとプレビュー
 
@@ -79,7 +86,7 @@ OIDC subjectはGitHubの現在設定から取得する。所有者・リポジ�
 
 `-UseExistingImages` は4種類すべてのタグが存在することを先に確認する。現在のソースをそのタグで再ビルドしない。自動化導入前の、実装ごとに異なるタグの組にはこのコマンドをそのまま適用できない。
 
-Windowsのイメージ作成にはWSLのUbuntu内のDockerを使い、`-Distribution` でディストリビューションを変更できる。LinuxではローカルのDockerを直接使う。レジストリへの認証情報は一時ディレクトリに置き、終了時に削除する。
+Windowsのイメージ作成と匿名照合にはWSLのUbuntu内のDockerを使い、`-Distribution` でディストリビューションを変更できる。LinuxではローカルのDockerを直接使う。手動で発行する場合は `GITHUB_ACTOR` と発行権限のある `GITHUB_TOKEN` を実行時に渡す。認証情報を設定ファイルや履歴に残さない。既存イメージの匿名照合は発行用の認証情報を使わない。
 
 プレビューは変更するリソースとプロパティ名を表示し、設定値は表示しない。Azureが参照式を解決できず差を表示する場合があるため、プレビューだけで無変更を保証しない。初回の取り込みでは、画面の中継先が環境内FQDNのHTTPS URLへ揃う。
 
