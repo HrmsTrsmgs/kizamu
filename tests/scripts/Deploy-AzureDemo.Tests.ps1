@@ -13,7 +13,8 @@ $imageBuildArguments = [Collections.Generic.List[object]]::new()
 $deployScript = Join-Path $PSScriptRoot '../../scripts/Deploy-AzureDemo.ps1'
 $publishScript = Join-Path $PSScriptRoot '../../scripts/Publish-AzureImages.ps1'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
-$registry = 'registry.example.invalid'
+$githubActor = 'fixture-publisher'
+$githubToken = 'fixture-login-input'
 $tag = 'test-image'
 $clientId = 'fixture.apps.googleusercontent.com'
 $distribution = 'FixtureLinux'
@@ -25,8 +26,7 @@ $rows = @(
     @{ Key = 'react'; Repository = 'kizamu-react'; Dockerfile = 'src/frontends/typescript/react/Dockerfile'; PreviewName = 'react-aspnet-app'; Google = $true }
 )
 $publicApps = @('blazor-aspnet-app', 'blazor-node-app', 'react-aspnet-app', 'react-node-app')
-$taggedImages = @{}
-$existingImages = @{
+$ghcrImages = @{
     aspnetApi = "ghcr.io/fixtureowner/kizamu-api:$tag"
     nodeApi = "ghcr.io/fixtureowner/kizamu-node-api:$tag"
     blazor = "ghcr.io/fixtureowner/kizamu-web:$tag"
@@ -34,7 +34,6 @@ $existingImages = @{
 }
 $currentImages = @{}
 foreach ($row in $rows) {
-    $taggedImages[$row.Key] = "$registry/$($row.Repository):$tag"
     $currentImages[$row.Key] = "existing.example.invalid/$($row.Repository):current"
 }
 
@@ -124,7 +123,7 @@ function Invoke-FakeDocker([object[]]$Arguments, [object[]]$LoginInput) {
     Register-AuthDirectory $configDirectory
     $parts[1] = '<auth>'
     if ($parts[2] -eq 'login') {
-        if ($LoginInput.Count -ne 1 -or $LoginInput[0] -cne 'fixture-login-input') { throw 'ログイン入力が異なります。' }
+        if ($LoginInput.Count -ne 1 -or $LoginInput[0] -cne $githubToken) { throw 'ログイン入力が異なります。' }
     }
     if ($parts[2] -eq 'build') { $imageBuildArguments.Add($parts.Clone()) }
     $parts = @($parts | ForEach-Object { ([string]$_).Replace($dockerRoot, '<root>') })
@@ -277,28 +276,20 @@ function Expect-Template([string]$Name, [bool]$Preview, [int]$ExitCode = 0) {
 
 <#
 .SYNOPSIS
-既存のGHCRイメージを使う配備で四種類のイメージを匿名で照合する期待値を登録します。
+四種類のGHCRイメージを匿名で照合する期待値を登録します。
 .PARAMETER MissingImage
 最初のマニフェスト照合でCLIが失敗する場合に指定します。
 #>
-function Expect-ExistingImages([switch]$MissingImage) {
+function Expect-AnonymousImageChecks([switch]$MissingImage) {
     if ($IsWindows) { Expect-Call 'wslpath <anonymous>' $anonymousWslPath }
     foreach ($row in $rows) {
-        $command = "docker --config <anonymous> manifest inspect $($existingImages[$row.Key])"
+        $command = "docker --config <anonymous> manifest inspect $($ghcrImages[$row.Key])"
         if ($MissingImage) {
             Expect-Call $command -ExitCode 1
             return
         }
         Expect-Call $command '{"schemaVersion":2}'
     }
-}
-
-<#
-.SYNOPSIS
-配布先レジストリの接続先を取得する期待値を登録します。
-#>
-function Expect-Registry {
-    Expect-Call 'az acr show --name test-registry --query loginServer -o tsv' $registry
 }
 
 <#
@@ -320,19 +311,17 @@ Windowsで認証領域のパス変換が失敗するケースを指定します�
 失敗を指定した地点までだけ期待呼び出しに登録します。
 #>
 function Expect-Publish([switch]$BuildFailure, [switch]$PushFailure, [switch]$LoginFailure, [switch]$RootPathFailure, [switch]$AuthPathFailure, [hashtable]$NoticeBuildArguments = @{}) {
-    Expect-Registry
     if ($IsWindows) {
         if ($RootPathFailure) { Expect-Call 'wslpath <root>' -ExitCode 7; return }
         Expect-Call 'wslpath <root>' '/fixture/root'
         if ($AuthPathFailure) { Expect-Call 'wslpath <auth>' -ExitCode 7; return }
         Expect-Call 'wslpath <auth>' $publishWslPath
     }
-    Expect-Call 'az acr login --name test-registry --expose-token --query accessToken -o tsv' 'fixture-login-input'
-    $loginCommand = "docker --config <auth> login $registry --username 00000000-0000-0000-0000-000000000000 --password-stdin"
+    $loginCommand = "docker --config <auth> login ghcr.io --username $githubActor --password-stdin"
     if ($LoginFailure) { Expect-Call $loginCommand -ExitCode 7; return }
     Expect-Call $loginCommand 'mock-login-output'
     foreach ($row in $rows) {
-        $target = "$registry/$($row.Repository):$tag"
+        $target = $ghcrImages[$row.Key]
         $build = "docker --config <auth> build --file <root>/$($row.Dockerfile) --tag $target"
         if ($row.Google) { $build += " --build-arg GOOGLE_CLIENT_ID=$clientId" }
         if ($NoticeBuildArguments.ContainsKey($row.Key)) { $build += " --build-arg $($NoticeBuildArguments[$row.Key])" }
@@ -356,7 +345,7 @@ function Expect-Publish([switch]$BuildFailure, [switch]$PushFailure, [switch]$Lo
 アプリ配備のCLI終了コード。省略時は0。
 #>
 function Expect-ExistingImageDeployment([int]$AppExitCode = 0) {
-    Expect-ExistingImages
+    Expect-AnonymousImageChecks
     Expect-Template 'foundation' $false
     Expect-Template 'apps' $false -ExitCode $AppExitCode
 }
@@ -395,14 +384,14 @@ function Expect-PublicHealthChecks {
 
 <#
 .SYNOPSIS
-イメージを新規発行して配備し、四つの公開画面を確認する一連のCLIとHTTP呼び出しを期待値として登録します。
+イメージを新規発行し、匿名照合を完了してから配備と四つの公開画面の確認を行う期待値を登録します。
 .PARAMETER NoticeBuildArguments
 注記を渡すイメージのキーと、そのイメージに期待する注記のビルド引数の対応。
 #>
 function Expect-NewImageDeployment([hashtable]$NoticeBuildArguments = @{}) {
-    Expect-Template 'foundation' $false
-    Expect-Registry
     Expect-Publish -NoticeBuildArguments $NoticeBuildArguments
+    Expect-AnonymousImageChecks
+    Expect-Template 'foundation' $false
     Expect-Template 'apps' $false
     Expect-PublicHealthChecks
 }
@@ -453,10 +442,14 @@ $configPath = Join-Path $temporaryRoot 'demo.json'
 $tempVariables = if ($IsWindows) { @('TMP', 'TEMP') } else { @('TMPDIR') }
 $originalTempValues = @{}
 $originalNotice = $env:KIZAMU_ENVIRONMENT_NOTICE
+$originalGithubActor = $env:GITHUB_ACTOR
+$originalGithubToken = $env:GITHUB_TOKEN
 try {
     foreach ($name in $tempVariables) { $originalTempValues[$name] = [Environment]::GetEnvironmentVariable($name) }
     foreach ($name in $tempVariables) { [Environment]::SetEnvironmentVariable($name, $temporaryRoot) }
     $env:KIZAMU_ENVIRONMENT_NOTICE = $null
+    $env:GITHUB_ACTOR = $githubActor
+    $env:GITHUB_TOKEN = $githubToken
     @{
         resourceGroup = 'test-group'; location = 'test-location'; registryName = 'test-registry'
         registrySku = 'test-sku'; environmentName = 'test-env'; logsName = 'test-logs'
@@ -469,7 +462,7 @@ try {
         }
     } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $configPath -Encoding utf8
 
-    $expectedImages = $existingImages
+    $expectedImages = $ghcrImages
     Expect-ExistingImageDeployment
     Expect-PublicHealthChecks
     $output = @(Invoke-DeploymentCase @{ ImageTag = $tag; UseExistingImages = $true })
@@ -477,7 +470,7 @@ try {
     Write-Output '指定タグのGHCRイメージ4件を匿名で照合し、同じ参照で配備して4公開画面を順に確認します。'
 
     foreach ($useExisting in @($false, $true)) {
-        if ($useExisting) { Expect-ExistingImages }
+        if ($useExisting) { Expect-AnonymousImageChecks }
         Expect-Template 'foundation' $true
         Expect-Template 'apps' $true
         $output = @(Invoke-DeploymentCase @{ ImageTag = $tag; Preview = $true; UseExistingImages = $useExisting })
@@ -495,20 +488,20 @@ try {
     if (($output -join ',') -cne 'plan-foundation,plan-apps') { throw 'タグなしのプレビュー出力が異なります。' }
     Write-Output 'タグなしのプレビューは各種別の既存の4イメージをそのまま参照します。'
 
-    $expectedImages = $existingImages
+    $expectedImages = $ghcrImages
     Expect-ExistingImageDeployment
     Expect-PublicHealthFailure 'blazor-aspnet-app' ([int][System.Net.HttpStatusCode]::NoContent) 6
     Invoke-DeploymentCase @{ ImageTag = $tag; UseExistingImages = $true } -ExpectedError 'blazor-aspnet-app の公開経路を確認できませんでした: 画面の応答が不正です。'
     Write-Output 'HTTP OK以外の画面応答では従来どおり再試行し、失敗を報告します。'
 
-    $expectedImages = $taggedImages
+    $expectedImages = $ghcrImages
     Expect-NewImageDeployment
     $output = @(Invoke-DeploymentCase @{ ImageTag = $tag })
     if ($output -notcontains 'mock-login-output') { throw 'Dockerログインの出力が転送されていません。' }
     foreach ($row in $rows) {
         if ($output -notcontains "mock-build-$($row.Key)" -or $output -notcontains "mock-push-$($row.Key)") { throw 'ビルドまたはpushの出力が転送されていません。' }
     }
-    Write-Output '通常配備では4イメージを順にビルド・pushし、画面用2件だけにGoogle設定を渡します。'
+    Write-Output '通常配備ではGHCRへログインし、4イメージを順にビルド・pushします。画面用2件だけにGoogle設定を渡し、4件を匿名照合してから配備します。'
 
     $noticeBuildArguments = @{
         blazor = 'ENVIRONMENT_NOTICE_JSON="テスト用の注記 \"確認\""'
@@ -522,7 +515,7 @@ try {
         [void](Invoke-DeploymentCase @{ ImageTag = $tag })
 
         foreach ($key in $noticeBuildArguments.Keys) {
-            $builds = @($imageBuildArguments.Where({ $_ -ccontains $taggedImages[$key] }))
+            $builds = @($imageBuildArguments.Where({ $_ -ccontains $ghcrImages[$key] }))
             if ($builds.Count -ne 1) { throw "$key のビルドを1回期待しました。" }
             $noticeIndex = [Array]::IndexOf($builds[0], $noticeBuildArguments[$key])
             if ($noticeIndex -lt 1 -or $builds[0][$noticeIndex - 1] -cne '--build-arg') {
@@ -536,7 +529,7 @@ try {
 
     Expect-Template 'foundation' $true -ExitCode 7
     Invoke-DeploymentCase @{ Preview = $true } -ExpectedError 'Azure CLIが失敗しました: az deployment group'
-    $expectedImages = $existingImages
+    $expectedImages = $ghcrImages
     Expect-ExistingImageDeployment -AppExitCode 7
     Invoke-DeploymentCase @{ ImageTag = $tag; UseExistingImages = $true } -ExpectedError 'Azure CLIが失敗しました: az deployment group'
     Write-Output 'プレビュー・配備のBicep操作で失敗した場合も、一時JSONを削除してCLIの例外を返します。'
@@ -556,13 +549,15 @@ try {
         Expect-Publish -AuthPathFailure
         Invoke-DeploymentCase @{ ImageTag = $tag } -Publish -ExpectedError 'WSLの認証パスを取得できませんでした。'
     }
-    Expect-ExistingImages -MissingImage
-    Invoke-DeploymentCase @{ ImageTag = $tag; UseExistingImages = $true } -ExpectedError "Dockerが失敗しました: manifest inspect $($existingImages.aspnetApi)"
+    Expect-AnonymousImageChecks -MissingImage
+    Invoke-DeploymentCase @{ ImageTag = $tag; UseExistingImages = $true } -ExpectedError "Dockerが失敗しました: manifest inspect $($ghcrImages.aspnetApi)"
     Invoke-DeploymentCase @{ Preview = $true; UseExistingImages = $true } -ExpectedError '既存イメージの指定にはImageTagが必要です。'
     Invoke-DeploymentCase @{} -ExpectedError 'デプロイにはImageTagを指定してください。'
     Write-Output '照合・パス変換・ログイン・ビルド・pushの失敗時とタグ欠落時は後続処理を行わず、生成した一時領域を片付けます。'
 } finally {
     $env:KIZAMU_ENVIRONMENT_NOTICE = $originalNotice
+    $env:GITHUB_ACTOR = $originalGithubActor
+    $env:GITHUB_TOKEN = $originalGithubToken
     foreach ($name in $originalTempValues.Keys) { [Environment]::SetEnvironmentVariable($name, $originalTempValues[$name]) }
     [IO.Directory]::Delete($temporaryRoot, $true)
 }

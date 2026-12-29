@@ -8,18 +8,18 @@ Azureの配布基盤とアプリを指定された構成・イメージで配備
 .PARAMETER ConfigPath
 配布先リソースとアプリの定義を持つJSON構成ファイル。
 .PARAMETER Distribution
-イメージを発行する際にWindowsで利用するWSLディストリビューション名。
+Windowsでイメージの発行と匿名照合に利用するWSLディストリビューション名。
 .PARAMETER GoogleClientId
 公開画面のGoogleログイン設定に使用するOAuthクライアントID。省略時は環境変数GOOGLE_CLIENT_IDの値を使用し、プレビューや既存イメージ利用でも有効な値が必要です。
 .PARAMETER UseExistingImages
-指定時は既にレジストリにあるイメージを照合し、ビルド・発行を省略します。
+指定時は公開GHCRイメージを匿名で照合し、ビルド・発行を省略します。
 .PARAMETER Preview
 指定時は配備を変更せずwhat-if結果を確認します。タグ省略時は現在のイメージを使用します。
 .OUTPUTS
 System.Object
 プレビュー結果、または配備・疎通確認の実行出力。
 .NOTES
-構成やCLI操作に問題がある場合は後続の工程へ進まず例外を通知します。
+公開GHCRイメージ4件をすべて匿名で照合してからAzureを更新します。構成やCLI操作に問題がある場合は後続の工程へ進まず例外を通知します。
 #>
 param(
     [ValidatePattern('^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$')][string]$ImageTag,
@@ -39,8 +39,11 @@ if ($GoogleClientId -notmatch '^[A-Za-z0-9_.-]+\.apps\.googleusercontent\.com$')
 
 $imageDefinitions = Get-AzureImageDefinitions
 $owner = $config.githubRepository.Split('/')[0].ToLowerInvariant()
-if ($UseExistingImages) {
-    if (-not $ImageTag) { throw '既存イメージの指定にはImageTagが必要です。' }
+if ($UseExistingImages -and -not $ImageTag) { throw '既存イメージの指定にはImageTagが必要です。' }
+if (-not $Preview -and -not $UseExistingImages) {
+    & (Join-Path $PSScriptRoot 'Publish-AzureImages.ps1') -ConfigPath $ConfigPath -ImageTag $ImageTag -Distribution $Distribution -GoogleClientId $GoogleClientId
+}
+if ($UseExistingImages -or -not $Preview) {
     $dockerHost = New-DockerHost -Distribution $Distribution
     $authDir = [IO.Directory]::CreateTempSubdirectory('kizamu-ghcr-').FullName
     try {
@@ -60,7 +63,7 @@ Invoke-AzureTemplate -Config $config -Template (Join-Path $infra 'foundation.bic
 
 $images = @{}
 if ($ImageTag) {
-    $registry = if ($UseExistingImages -or $Preview) { "ghcr.io/$owner" } else { Invoke-Az acr show --name $config.registryName --query loginServer -o tsv }
+    $registry = "ghcr.io/$owner"
     foreach ($image in $imageDefinitions) {
         $images[$image.Key] = "$registry/$($image.Repository):$ImageTag"
     }
@@ -69,9 +72,6 @@ if ($ImageTag) {
     foreach ($image in $imageDefinitions) {
         $images[$image.Key] = Invoke-Az containerapp show --resource-group $config.resourceGroup --name $config.apps.($image.PreviewAppKey).name --query 'properties.template.containers[0].image' -o tsv
     }
-}
-if (-not $Preview -and -not $UseExistingImages) {
-    & (Join-Path $PSScriptRoot 'Publish-AzureImages.ps1') -ConfigPath $ConfigPath -ImageTag $ImageTag -Distribution $Distribution -GoogleClientId $GoogleClientId
 }
 Invoke-AzureTemplate -Config $config -Template (Join-Path $infra 'apps.bicep') -Name 'kizamu-apps' -AdditionalParameters @{ images = $images; googleClientId = $GoogleClientId } -Preview:$Preview
 if (-not $Preview) { & (Join-Path $PSScriptRoot 'Test-AzureDemo.ps1') -ConfigPath $ConfigPath }
